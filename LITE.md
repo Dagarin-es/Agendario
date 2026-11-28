@@ -44,3 +44,27 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 ## Google Play
 
 - La revisión de Google Play se plantea **con la Lite**. Lo apuntado en `PENDIENTES.md` («Revisión en Google Play») sobre el formulario de permisos de llamadas, el vídeo de llamadas y el usuario de demostración en el servidor **ya no aplica**: se rehará para la Lite (ficha de la tienda, seguridad de los datos, privacidad con Drive, capturas).
+
+### Calidad adaptable en Google Play (plegables y pantallas grandes)
+
+Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android.com/blog/posts/google-play-adaptive-quality-standards). Guardado el 28-11-2026. **Revisar antes de enviar la Lite**, por si ha cambiado.
+
+**Fechas**
+- **Abril de 2027**: las apps nuevas y las actualizaciones deben cumplir el **nivel 3 («Adaptable»)** en plegables. Si no, **no se pueden publicar ni actualizar** y pueden perder visibilidad en la tienda (las ya publicadas que no se actualicen siguen descargándose). Desde esa fecha, la ficha necesita además **3 capturas de plegable + 2 de móvil normal**.
+- **Agosto de 2027**: apps nuevas y actualizaciones con **targetSdk 37 (Android 17)**. Desaparece la opción de bloquear la orientación o el cambio de tamaño en pantallas grandes: la app tiene que adaptarse a cualquier tamaño.
+- Ya (noviembre de 2026): se pueden subir capturas de plegable en Play Console; cumplir los niveles 2 o 1 permite pedir la insignia de pantalla grande.
+
+**Nivel 3 (obligatorio) — lo que tiene que cumplir la Lite**
+- Usar toda la pantalla, sin bandas negras ni modo de compatibilidad (en Capacitor: no fijar `screenOrientation` ni `resizeableActivity="false"` en el manifiesto; la web ya es adaptable).
+- **Conservar el estado** al girar, plegar/desplegar y cambiar de tamaño: posición del desplazamiento, texto que se esté escribiendo, pestaña y pantalla abiertas. En Capacitor, comprobar que la actividad no se recrea perdiendo lo escrito (`configChanges` en el manifiesto y estado guardado en la web).
+- Funcionar en **multiventana** (pantalla dividida y ventana flotante).
+
+**Niveles 2 y 1 (opcionales, dan insignia)**: diseño a varios paneles en pantalla grande sin elementos estirados (lista de contactos + ficha al lado), teclado, ratón, trackpad y lápiz; el nivel 1 (posturas de mesa/libro, imagen en imagen, varias instancias) es para apps de vídeo, lectura o multitarea: no aplica.
+
+**Capturas para la ficha** (se pueden sacar del emulador de Android con perfil de plegable)
+- Móvil normal: vertical 9:16 (obligatoria; la horizontal 16:9 es opcional).
+- Plegable con pantalla interior 1:1 (tipo Pixel Fold / Z Fold Ultra): al menos una desplegada a 1:1.
+- Plegable con pantalla interior 4:3 (tipo Z Fold): al menos una desplegada a 4:3 y una vertical de la exterior plegada a 10:16 (horizontal 16:10 opcional).
+- Probar con plegables 1:1 y 4:3 del emulador, o con Android Device Streaming: plegar, desplegar y girar sin perder nada.
+
+**Enlaces**: nivel 3 https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3 · nivel 2 https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2 · capturas con Android CLI y emulador https://developer.android.com/google/play/requirements/screenshots-android-cli · normas de capturas de Play https://support.google.com/googleplay/android-developer/answer/9866151 · preparar la app para cambio de tamaño (Android 17) https://android-developers.googleblog.com/2026/02/prepare-your-app-for-resizability-and.html
