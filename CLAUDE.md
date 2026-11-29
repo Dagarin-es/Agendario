@@ -45,6 +45,7 @@ No hay tests automáticos: se prueba la API con `curl` y la interfaz con Playwri
 ## Versiones y publicación
 
 1. Subir la versión en: `packages/shared/src/index.ts` (`APP_VERSION`), los cuatro `package.json` (raíz, shared, server, web) y `ARG APP_VERSION` del `Dockerfile`; después `npm install` para el lockfile.
+1b. **Dependencias al día (siempre, en cada versión)**: buscar las últimas versiones de los paquetes que usamos (`npm outdated` en la raíz y en cada app, `npm audit`, y avisos de seguridad recientes de Hono, @hono/node-server, Drizzle, postgres, React, Vite, Capacitor, sharp, la imagen base del Dockerfile y Postgres) y subir las que traigan parches de seguridad o correcciones; las versiones mayores, solo tras probarlas o preguntándolo a Daniel. Subir también el mínimo en `package.json` (no solo el lockfile) cuando haya un parche de seguridad. Anotar en el CHANGELOG qué se ha actualizado.
 2. Entrada en `CHANGELOG.md` y actualizar `README.md` (versión, funciones, hoja de ruta).
 3. `npm run typecheck && npm run build`.
 4. Zip `agendario-X.Y.Z.zip` (sin node_modules, dist, dist-app, carpetas build/.gradle de android, assets/public, keystore.properties, local.properties, *.jks, .env, .git) y comprobar que no lleva claves. Daniel lo instala con el script, que hace commit en `main`, etiqueta `vX.Y.Z` y push. La etiqueta dispara:
