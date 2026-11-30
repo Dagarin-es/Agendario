@@ -35,6 +35,16 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 
 - **«Pasar a Agendario»**: exportar todo en un fichero que el servidor importe tal cual (contactos, fotos, fechas, regalos, apuntes, recordatorios…), para cambiar a la edición completa sin perder nada.
 
+## Idea: listas de deseos entre usuarios de la Lite (30-11-2026, por decidir)
+
+Propuesta de Daniel: sin servidor no hay página para que los invitados marquen, pero sí se puede **mandar la lista ya hecha** (por WhatsApp, etc.) para que el invitado la incorpore a su Agendario Lite.
+- **Enlace con la lista dentro**: los datos de la lista (título, ocasión, fecha y cada deseo con nombre, precio, enlace a la tienda, URL de la foto y nota pública; nunca la nota privada) van comprimidos en la parte del enlace tras `#`, que el navegador no envía a ningún servidor. Ej.: `https://dagarin.es/regalario/l#…`.
+- **Con la Lite instalada**: el enlace abre la app (App Links) y ofrece «Añadir a mis listas de otras personas», asociada al contacto que la manda.
+- **Sin la app**: la misma dirección muestra la lista en el navegador (solo lectura, se pinta con JavaScript a partir del `#`, sin guardar nada) con el botón «Descargar Agendario Lite» (Google Play). Tras instalar, abrir el enlace otra vez la importa (valorar Play Install Referrer para que entre sola).
+- **Límite**: las fotos no caben en el enlace; van como URL de la tienda (si la tienda la quita, se ve el hueco).
+- **Lo que no da**: la coordinación («lo regalo yo», que nadie repita y que el dueño no se entere). Opciones a decidir con Daniel: (a) nada, cada uno se organiza; (b) botón «Lo regalo yo» que lo apunta en mis regalos y prepara un mensaje de WhatsApp para avisar al resto de invitados; (c) un pequeño servicio de coordinación (rompe la idea de «sin servidor» y obliga a declararlo en Play).
+- Sirve también al revés: un usuario de la edición completa podría mandar su lista así a quien solo tenga la Lite.
+
 ## Técnica (a valorar al empezar)
 
 - Reaprovechar el código del servidor con **PGlite** (Postgres dentro de la app) + Drizzle, o SQLite nativo. Decidir con una prueba antes de empezar.
