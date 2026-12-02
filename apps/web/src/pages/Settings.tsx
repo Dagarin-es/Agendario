@@ -36,6 +36,7 @@ import { isApp } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
+import { Icon } from "../components/Icon";
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 const size = (n: number | null) => (n == null ? "" : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -499,8 +500,8 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
   return (
     <Section icon="🛟" title={title} desc="Copia cifrada de toda la base de datos (todos los usuarios) y de las fotos. Solo la ve el administrador. Cada copia tiene su destino, contraseña, programación y registro.">
       <div className="-mt-2 flex flex-wrap gap-3 text-xs">
-        <button className="text-indigo-700 hover:underline" onClick={onRename}>✏️ Cambiar el nombre</button>
-        {onDelete && <button className="text-red-700 hover:underline" onClick={onDelete}>🗑️ Quitar esta copia</button>}
+        <button className="text-indigo-700 hover:underline" onClick={onRename}><Icon name="edit" /> Cambiar el nombre</button>
+        {onDelete && <button className="text-red-700 hover:underline" onClick={onDelete}><Icon name="trash" /> Quitar esta copia</button>}
       </div>
       {/* Estado */}
       <div className="grid gap-2 rounded-xl bg-indigo-50/60 p-3 text-sm sm:grid-cols-[1fr_auto] sm:items-center">

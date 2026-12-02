@@ -16,6 +16,7 @@ import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { GmailLogo } from "../components/BrandIcons";
 import { haptic } from "../lib/native";
 import { keepInView } from "../lib/keepInView";
+import { Icon } from "../components/Icon";
 
 type Drop = { id: string; zone: "before" | "after" | "inside" } | { root: true } | null;
 
@@ -494,7 +495,7 @@ function TagEditor({ model, tag, onDone }: { model: Model; tag: Tag | null; onDo
             <Link to={`/?tag=${tag.id}`} className="btn-ghost rounded-xl bg-slate-100 px-4 py-2.5">👥 Ver contactos</Link>
             {tag.contactCount > 0 && <a className="btn-ghost rounded-xl bg-slate-100 px-4 py-2.5" href={apiUrl(`/export/contacts.vcf?tag=${tag.id}`)} title="Exporta sus contactos con los teléfonos, emails y direcciones de esta etiqueta">⤒ Exportar .vcf</a>}
             <div className="relative ml-auto">
-              <button type="button" className="btn-danger rounded-xl bg-red-50 px-4 py-2.5" onClick={() => setDelMenu(!delMenu)} aria-expanded={delMenu}>🗑 Borrar…</button>
+              <button type="button" className="btn-danger rounded-xl bg-red-50 px-4 py-2.5" onClick={() => setDelMenu(!delMenu)} aria-expanded={delMenu}><Icon name="trash" /> Borrar…</button>
               {delMenu && <div className="fixed inset-0 z-10" onClick={() => setDelMenu(false)} />}
               {delMenu && (
                 <div ref={keepInView} className="absolute bottom-full right-0 z-20 mb-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
@@ -650,7 +651,7 @@ function TagSheet({ model, tag, onClose, onEdit, onMove }: { model: Model; tag: 
             <p className="truncate text-[21px] font-bold leading-tight">{tag.name}</p>
             <p className="text-slate-500">{countLabel(tag.contactCount)}{subCount ? ` · ${subCount} ${subCount === 1 ? "subetiqueta" : "subetiquetas"}` : ""}</p>
           </div>
-          <button type="button" className="grid h-11 w-11 place-items-center rounded-full text-xl active:bg-indigo-100" onClick={onEdit} aria-label="Cambiar nombre y color">✏️</button>
+          <button type="button" className="grid h-11 w-11 place-items-center rounded-full text-xl active:bg-indigo-100" onClick={onEdit} aria-label="Cambiar nombre y color"><Icon name="edit" /></button>
         </div>
         <Link to={`/?tag=${tag.id}`} className={row} onClick={onClose}>👥 Ver sus contactos</Link>
         <Item onClick={onMove}>📂 Mover dentro de…</Item>
@@ -675,8 +676,8 @@ function TagSheet({ model, tag, onClose, onEdit, onMove }: { model: Model; tag: 
           </>
         )}
         <div className="my-2 h-px bg-slate-200" />
-        <Item className={`${row} text-red-700`} onClick={async () => { if (await model.askDelete(tag)) onClose(); }}>🗑 Borrar etiqueta…</Item>
-        {tag.contactCount > 0 && <Item className={`${row} text-red-700`} onClick={async () => { if (await model.askDeleteWithContacts(tag)) onClose(); }}>🗑 Borrar con sus {tag.contactCount} contactos…</Item>}
+        <Item className={`${row} text-red-700`} onClick={async () => { if (await model.askDelete(tag)) onClose(); }}><Icon name="trash" /> Borrar etiqueta…</Item>
+        {tag.contactCount > 0 && <Item className={`${row} text-red-700`} onClick={async () => { if (await model.askDeleteWithContacts(tag)) onClose(); }}><Icon name="trash" /> Borrar con sus {tag.contactCount} contactos…</Item>}
       </div>
     </div>
   );

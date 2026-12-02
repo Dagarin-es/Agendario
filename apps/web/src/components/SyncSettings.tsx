@@ -9,6 +9,8 @@ import {
   syncProviders,
   type SyncAccount,
   type SyncAccountInput,
+  type ConflictSide,
+  type SyncConflictVersions,
   type SyncLogEntry,
   type SyncPreview,
   type SyncProvider,
@@ -388,6 +390,84 @@ const filters = [
   { id: "error", label: "Errores" },
 ] as const;
 
+const sideRows = (v: ConflictSide): [string, string][] => [
+  ["Nombre", v.displayName],
+  ["Nombre de pila", v.givenName],
+  ["Apellidos", v.familyName],
+  ["Apodo", v.nickname],
+  ["Empresa", v.organization],
+  ["Cargo", v.jobTitle],
+  ["Cumpleaños", v.birthday ?? ""],
+  ["Teléfonos", v.phones.map((x) => `${x.value}${x.label ? ` (${x.label})` : ""}`).join("\n")],
+  ["Emails", v.emails.map((x) => `${x.value}${x.label ? ` (${x.label})` : ""}`).join("\n")],
+  ["Direcciones", v.addresses.map((a) => [a.street, a.postalCode, a.city, a.region, a.country].filter(Boolean).join(", ")).join("\n")],
+  ["Webs", v.urls.map((x) => x.value).join("\n")],
+  ["Notas", v.notes],
+];
+
+/** Conflicto guardado: las dos versiones lado a lado (lo distinto resaltado) y quedarse con una. */
+function ConflictDialog({ accountId, logId, onClose }: { accountId: string; logId: string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const showAlert = useAlert();
+  const { data, isLoading, error } = useQuery({ queryKey: ["sync-conflict", logId], queryFn: () => api.get<SyncConflictVersions>(`/sync/${accountId}/log/${logId}/versions`) });
+  const keep = useMutation({
+    mutationFn: (side: "local" | "remote") => api.post(`/sync/${accountId}/log/${logId}/keep`, { side }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["sync-conflict", logId] });
+      if (data?.contactId) qc.invalidateQueries({ queryKey: ["contact", data.contactId] });
+      void showAlert("Hecho", "El contacto se ha quedado con esa versión. En la próxima sincronización se envía también al servicio.");
+      onClose();
+    },
+    onError: (e) => showAlert("No se ha podido cambiar", (e as Error).message),
+  });
+  const rows = data ? sideRows(data.local).map(([label, a], i) => ({ label, a, b: sideRows(data.remote)[i]![1] })).filter((r) => r.a || r.b) : [];
+  const col = (side: "local" | "remote") => (side === "local" ? "Agendario" : data?.service ?? "Servicio");
+  return (
+    <Modal title={`Conflicto · ${data?.contactName ?? ""}`} onClose={onClose} size="lg">
+      <div className="space-y-3 p-4">
+        {isLoading && <p className="text-sm text-slate-500">Cargando…</p>}
+        {error && <p className="text-sm text-red-700">{(error as Error).message}</p>}
+        {data && (
+          <>
+            <p className="text-sm text-slate-600">
+              El contacto cambió a la vez en los dos sitios ({new Date(data.at).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}). Se quedó sola la versión de <b>{col(data.winner)}</b>, la más reciente.
+              {data.kept && <> Después elegiste la de <b>{col(data.kept)}</b>.</>}
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-slate-500">
+                    <th className="w-28 py-1 pr-2 font-medium"></th>
+                    <th className="py-1 pr-2 font-semibold text-slate-700">{col("local")}{data.winner === "local" && " ✓"}</th>
+                    <th className="py-1 font-semibold text-slate-700">{col("remote")}{data.winner === "remote" && " ✓"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const diff = r.a !== r.b;
+                    return (
+                      <tr key={r.label} className={`border-t border-slate-100 align-top ${diff ? "bg-amber-50" : ""}`}>
+                        <td className="py-1.5 pr-2 text-xs font-medium text-slate-500">{r.label}</td>
+                        <td className="whitespace-pre-wrap py-1.5 pr-2">{r.a || <span className="text-slate-400">—</span>}</td>
+                        <td className="whitespace-pre-wrap py-1.5">{r.b || <span className="text-slate-400">—</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-slate-500">En amarillo, lo que es distinto. Elegir una versión deja el contacto así (queda en su historial, por si acaso).</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn-ghost border border-slate-200" disabled={keep.isPending} onClick={() => keep.mutate("local")}>Quedarme con {col("local")}</button>
+              <button type="button" className="btn-ghost border border-slate-200" disabled={keep.isPending} onClick={() => keep.mutate("remote")}>Quedarme con {col("remote")}</button>
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 function SyncLogDialog({ account, onClose }: { account: SyncAccount; onClose: () => void }) {
   const { data, isLoading } = useQuery({ queryKey: ["sync-log", account.id], queryFn: () => api.get<SyncLogEntry[]>(`/sync/${account.id}/log`) });
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
@@ -407,9 +487,11 @@ function SyncLogDialog({ account, onClose }: { account: SyncAccount; onClose: ()
       .sort((a, b) => b.at.localeCompare(a.at));
   }, [data, filter, q]);
   const fmt = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const [review, setReview] = useState<string | null>(null);
 
   return (
     <Modal title={`Historial de ${account.name}`} onClose={onClose} size="lg" full>
+      {review && <ConflictDialog accountId={account.id} logId={review} onClose={() => setReview(null)} />}
       <div className="sticky top-0 z-10 space-y-2 border-b border-slate-100 bg-white p-3">
         <div className="flex flex-wrap gap-1.5">
           {filters.map((f) => (
@@ -447,6 +529,7 @@ function SyncLogDialog({ account, onClose }: { account: SyncAccount; onClose: ()
                         </div>
                         {e.detail && <div className="text-xs text-slate-500">{e.detail}</div>}
                       </div>
+                      {e.hasVersions && <button type="button" className="btn-ghost shrink-0 border border-slate-200 px-2 py-1 text-xs" onClick={() => setReview(e.id)}>Revisar</button>}
                     </li>
                   );
                 })}

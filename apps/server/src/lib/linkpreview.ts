@@ -101,6 +101,50 @@ function jsonLdImage(html: string): string | null {
   return null;
 }
 
+/** «49,90», «1.299,00 €», «49.90» → céntimos (o null si no parece un precio). */
+export function parsePrice(raw: string | number | null | undefined): number | null {
+  if (raw == null) return null;
+  if (typeof raw === "number") return Number.isFinite(raw) && raw > 0 && raw < 1_000_000 ? Math.round(raw * 100) : null;
+  let t = String(raw).replace(/[^\d.,]/g, "");
+  if (!t) return null;
+  const lastComma = t.lastIndexOf(","), lastDot = t.lastIndexOf(".");
+  // El último separador seguido de 1–2 cifras es el decimal; los demás, de miles
+  const dec = Math.max(lastComma, lastDot);
+  if (dec >= 0 && t.length - dec - 1 <= 2) t = t.slice(0, dec).replace(/[.,]/g, "") + "." + t.slice(dec + 1);
+  else t = t.replace(/[.,]/g, "");
+  const n = Number(t);
+  return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) : null;
+}
+
+/** Precio de la página: metadatos de producto, JSON-LD (Product/Offer) o lo habitual de Amazon. */
+function pagePrice(html: string): number | null {
+  const m = meta(html, ["product:price:amount", "og:price:amount", "twitter:data1"]);
+  const fromMeta = m && /\d/.test(m) ? parsePrice(m) : null;
+  if (fromMeta) return fromMeta;
+  for (const x of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const stack: unknown[] = [JSON.parse(x[1]!)];
+      while (stack.length) {
+        const v = stack.pop();
+        if (Array.isArray(v)) stack.push(...v);
+        else if (v && typeof v === "object") {
+          const o = v as Record<string, unknown>;
+          if (/Offer/i.test(String(o["@type"] ?? ""))) {
+            const p = parsePrice((o.price ?? o.lowPrice) as string | number | undefined);
+            if (p) return p;
+          }
+          stack.push(...Object.values(o));
+        }
+      }
+    } catch {
+      /* JSON-LD roto */
+    }
+  }
+  // Amazon: <span class="a-offscreen">49,90&nbsp;€</span> o priceAmount en sus datos
+  const amz = html.match(/class=["']a-offscreen["'][^>]*>\s*([^<]{1,30})</i)?.[1] ?? html.match(/"priceAmount"\s*:\s*([\d.]+)/)?.[1];
+  return amz ? parsePrice(decode(amz).replace(/&nbsp;/g, " ")) : null;
+}
+
 export async function linkPreview(raw: string): Promise<LinkPreview> {
   const out: LinkPreview = { url: raw, title: null, image: null };
   const { url, body } = await fetchLimited(raw, MAX_HTML, "text/html,application/xhtml+xml");
@@ -112,6 +156,7 @@ export async function linkPreview(raw: string): Promise<LinkPreview> {
     html.match(/<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']/i)?.[1] ??
     null;
   if (img) out.image = new URL(decode(img), url).toString();
+  out.priceCents = pagePrice(html);
   return out;
 }
 

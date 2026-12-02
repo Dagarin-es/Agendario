@@ -7,6 +7,7 @@ import { AddressSearch, useGeocoder } from "../components/AddressSearch";
 import { LabelInput, useItemLabels } from "../components/LabelInput";
 import { api } from "../lib/api";
 import { formatPartialDate } from "../lib/format";
+import { Icon } from "../components/Icon";
 
 type Side = "a" | "b";
 type SingleKey = "displayName" | "givenName" | "familyName" | "nickname" | "organization" | "jobTitle" | "birthday";
@@ -426,7 +427,7 @@ export function MergePage() {
                   <div className="flex flex-wrap gap-x-2">
                     {!isP && <button className="text-xs font-medium text-indigo-800 hover:underline" onClick={() => makePrincipal(sd)}>Hacer principal</button>}
                     <Link className="text-xs text-slate-600 hover:underline" to={`/contacts/${c.id}/edit?back=${encodeURIComponent(`/duplicates/merge?a=${ids.a}&b=${ids.b}&p=${C[principal]!.id}`)}`}>
-                      ✏️ Editar
+                      <Icon name="edit" /> Editar
                     </Link>
                   </div>
                 </div>

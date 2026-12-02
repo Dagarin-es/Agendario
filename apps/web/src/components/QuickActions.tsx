@@ -14,6 +14,7 @@ import { api } from "../lib/api";
 import { openMailNative, useInstalledFilter, useMailApps } from "../lib/installed";
 import { isApp } from "../lib/platform";
 import { isMobileLike, isWebLink, messageLink, telLink, emailLink } from "../lib/links";
+import { Icon } from "./Icon";
 
 /** Enlace para escribir a una dirección con la app de correo elegida en Ajustes. */
 export function useEmailHref() {
@@ -39,7 +40,7 @@ export function resolveDefaults(c: ContactDetail, prefs: ContactPrefs, user?: Us
   };
 }
 
-function Split({ href, label, icon, children, onMain, disabled }: { href: string; label: ReactNode; icon: string; children: ReactNode; onMain?: (e: React.MouseEvent) => void; disabled?: boolean }) {
+function Split({ href, label, icon, children, onMain, disabled }: { href: string; label: ReactNode; icon: ReactNode; children: ReactNode; onMain?: (e: React.MouseEvent) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   if (disabled) return null;
   return (
@@ -122,7 +123,7 @@ export function QuickActions({ c, onCall, align = "center" }: { c: ContactDetail
   return (
     <div className={`flex flex-wrap gap-2 ${align === "start" ? "justify-start" : "justify-center"}`}>
       {d.callPhone && (
-        <Split href={telLink(d.callPhone.value)} icon="📞" label="Llamar" onMain={(e) => onCall?.(d.callPhone!.value, e)}>
+        <Split href={telLink(d.callPhone.value)} icon={<Icon name="phone" />} label="Llamar" onMain={(e) => onCall?.(d.callPhone!.value, e)}>
           <span className={menuTitle}>Llamar a…</span>
           {c.phones.map((p) => (
             <ItemRow key={p.id ?? p.value} href={telLink(p.value)} item={p} isDefault={p === d.callPhone} onDefault={() => save.mutate({ callPhoneId: p.id ?? null })} onUse={(e) => onCall?.(p.value, e)} />
@@ -130,7 +131,7 @@ export function QuickActions({ c, onCall, align = "center" }: { c: ContactDetail
         </Split>
       )}
       {d.messagePhone && (
-        <Split href={messageLink(d.app, d.messagePhone.value, cc)} icon="💬" label={messagingAppLabels[d.app]}>
+        <Split href={messageLink(d.app, d.messagePhone.value, cc)} icon={<Icon name="chat" />} label={messagingAppLabels[d.app]}>
           <span className={menuTitle}>Escribir por {messagingAppLabels[d.app]} a…</span>
           {c.phones.map((p) => (
             <ItemRow key={p.id ?? p.value} href={messageLink(d.app, p.value, cc)} item={p} isDefault={p === d.messagePhone} onDefault={() => save.mutate({ messagePhoneId: p.id ?? null })} />
@@ -150,7 +151,7 @@ export function QuickActions({ c, onCall, align = "center" }: { c: ContactDetail
         </Split>
       )}
       {d.email && (
-        <Split href={mailHref(d.email.value)} icon="✉️" label="Email" onMain={mailNative(d.email.value)}>
+        <Split href={mailHref(d.email.value)} icon={<Icon name="mail" />} label="Email" onMain={mailNative(d.email.value)}>
           <span className={menuTitle}>Escribir a…</span>
           {c.emails.map((e) => (
             <ItemRow key={e.id ?? e.value} href={mailHref(e.value)} item={e} isDefault={e === d.email} onDefault={() => save.mutate({ emailId: e.id ?? null })} onUse={mailNative(e.value)} />

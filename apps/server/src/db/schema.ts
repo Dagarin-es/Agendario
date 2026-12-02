@@ -392,6 +392,8 @@ export const reminders = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** Opcional: un recordatorio puede no ser de ningún contacto */
     contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "cascade" }),
+    /** Opcional: la llamada (o apunte) desde la que se creó */
+    interactionId: uuid("interaction_id").references((): AnyPgColumn => interactions.id, { onDelete: "set null" }),
     /** call · email · message · note · other */
     kind: text("kind").notNull(),
     text: text("text").notNull().default(""),
@@ -614,6 +616,8 @@ export const syncLog = pgTable(
     contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
     contactName: text("contact_name").notNull().default(""),
     detail: text("detail").notNull().default(""),
+    /** Conflictos: las dos versiones del contacto, por si se quiere revisar (se borran con el registro a los 60 días) */
+    versions: jsonb("versions").$type<{ winner: "local" | "remote"; service: string; local: Record<string, unknown>; remote: Record<string, unknown>; keptAt?: string; kept?: "local" | "remote" }>(),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("sync_log_account_at_idx").on(t.accountId, t.at)],
@@ -664,7 +668,10 @@ export const wishes = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     url: text("url"),
+    /** Nota para los invitados (sale en la página de la lista) */
     notes: text("notes").notNull().default(""),
+    /** Nota para mí: solo la ve el dueño */
+    privateNotes: text("private_notes").notNull().default(""),
     priceCents: integer("price_cents"),
     imageKey: text("image_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

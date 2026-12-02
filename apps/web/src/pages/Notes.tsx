@@ -1,3 +1,4 @@
+import { fmtDuration } from "../lib/duration";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -8,6 +9,7 @@ import { InteractionForm, localInput } from "../components/Interactions";
 import { ago } from "../components/PersonalEvents";
 import { tagTree, useTags } from "../components/Tags";
 import { api } from "../lib/api";
+import { Icon } from "../components/Icon";
 
 type KindFilter = "" | "calls" | "meeting" | "message" | "note";
 const kindFilters: [KindFilter, string][] = [
@@ -144,8 +146,8 @@ function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
           </div>
           <div className="text-xs text-slate-500">
             {interactionKindIcons[n.kind]} {interactionKindLabels[n.kind]}
-            {n.durationMin != null && ` · ${n.durationMin} min`}
-            {n.attachments.length > 0 && ` · 📎 ${n.attachments.length}`}
+            {n.durationMin != null && ` · ${fmtDuration(n.durationMin)}`}
+            {n.attachments.length > 0 && <> · <Icon name="attach" size={13} /> {n.attachments.length}</>}
           </div>
           {n.notes && (
             <button type="button" className="mt-1 block w-full text-left" onClick={() => setOpen(!open)} aria-expanded={open}>

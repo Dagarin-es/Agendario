@@ -23,6 +23,14 @@ async function checkContact(contactId: string | null | undefined, userId: string
   if (!row) throw new HTTPException(404, { message: "Contacto no encontrado" });
 }
 
+/** La llamada tiene que ser del usuario (y, si hay contacto, de ese contacto). */
+async function checkInteraction(interactionId: string | null | undefined, contactId: string | null, userId: string) {
+  if (!interactionId) return;
+  const it = schema.interactions;
+  const [row] = await db.select({ id: it.id, contactId: it.contactId }).from(it).where(and(eq(it.id, interactionId), eq(it.userId, userId)));
+  if (!row || (contactId && row.contactId !== contactId)) throw new HTTPException(404, { message: "Llamada no encontrada" });
+}
+
 const toUnknown = (x: typeof u.$inferSelect, attachments: InteractionAttachment[] = []): UnknownCall => ({
   id: x.id, number: x.number, type: x.type as UnknownCall["type"], occurredAt: x.occurredAt.toISOString(), durationSec: x.durationSec, notes: x.notes, attachments,
 });
@@ -43,6 +51,7 @@ export const reminderRoutes = new Hono<AppEnv>()
     const user = ctx.get("user");
     const b = ctx.req.valid("json");
     await checkContact(b.contactId, user.id);
+    await checkInteraction(b.interactionId, b.contactId, user.id);
     const [row] = await db.insert(r).values({ ...b, dueAt: new Date(b.dueAt), userId: user.id }).returning();
     const [out] = (await remindersOf(user.id, { contactId: row!.contactId ?? undefined })).filter((x) => x.id === row!.id);
     pushLater(user.id, row!.id);
@@ -52,6 +61,7 @@ export const reminderRoutes = new Hono<AppEnv>()
     const user = ctx.get("user");
     const { done, ...b } = ctx.req.valid("json");
     if (b.contactId) await checkContact(b.contactId, user.id);
+    if (b.interactionId) await checkInteraction(b.interactionId, b.contactId ?? null, user.id);
     const set: Partial<typeof r.$inferInsert> = { updatedAt: new Date() };
     if (b.kind) set.kind = b.kind;
     if (b.text !== undefined) set.text = b.text;

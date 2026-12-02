@@ -40,7 +40,7 @@ import { startSessionCleanup } from "./lib/auth.js";
 import { startBackupScheduler } from "./lib/backup.js";
 import { exportRoutes, upcomingRoutes } from "./routes/misc.js";
 import { wishPublicRoutes, wishRoutes } from "./routes/wishes.js";
-import { publicHost, startWishScheduler } from "./lib/wishes.js";
+import { hostName, publicHost, startWishScheduler } from "./lib/wishes.js";
 import { WISH_FAVICON, wishPageHeaders, wishPageHtml } from "./lib/wishPage.js";
 import { randomBytes } from "node:crypto";
 
@@ -53,7 +53,7 @@ app.use(logger());
 // Ni la web, ni el inicio de sesión, ni el resto de la API: quien recibe un enlace no ve nada más.
 app.use(async (c, next) => {
   const ph = await publicHost();
-  const host = (c.req.header("host") ?? "").toLowerCase();
+  const host = hostName(c.req.header("host"));
   if (!ph || host !== ph) return next();
   const path = c.req.path;
   if (path.startsWith("/api/l/")) return next();

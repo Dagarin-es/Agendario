@@ -3,7 +3,7 @@ import { and, eq, gte, isNull, like, lte } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { callImportSchema, contactPrefsSchema, interactionInputSchema, userPrefsSchema, type CallImportResult } from "@agendario/shared";
+import { callImportSchema, contactPrefsSchema, interactionInputSchema, userPrefsSchema, type CallImportResult, patchOf } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { canReadSql } from "../lib/access.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
@@ -87,7 +87,7 @@ export const personalRoutes = new Hono<AppEnv>()
       .returning();
     return ctx.json(toInteraction(row), 201);
   })
-  .patch("/interactions/:id", idParam, zValidator("json", interactionInputSchema.partial()), async (ctx) => {
+  .patch("/interactions/:id", idParam, zValidator("json", patchOf(interactionInputSchema)), async (ctx) => {
     const user = ctx.get("user");
     const b = ctx.req.valid("json");
     const [row] = await db

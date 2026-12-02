@@ -281,9 +281,9 @@ export const wishPublicRoutes = new Hono<PublicEnv>()
     await publicSuggest(c.get("guest"), c.req.valid("json"));
     return c.json({ ok: true });
   })
-  .get("/images/:id", claimParam, async (c) => {
+  .get("/images/:id", claimParam, zValidator("query", z.object({ size: z.enum(["full", "thumb"]).default("thumb") })), async (c) => {
     const key = await publicImageKey(c.get("guest"), c.req.valid("param").id);
     if (!key) throw new HTTPException(404, { message: "Sin imagen" });
-    const data = await readPhoto(key, "thumb");
+    const data = await readPhoto(key, c.req.valid("query").size);
     return c.body(new Uint8Array(data), 200, { "Content-Type": photoType(key) });
   });

@@ -1,3 +1,4 @@
+import { PhotoViewer } from "./PhotoViewer";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -21,6 +22,7 @@ import { euros, formatDate } from "../lib/format";
 import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
+import { Icon } from "./Icon";
 
 type WishesData = { wishes: Wish[]; lists: WishListSummary[]; publicUrl: string };
 const useWishes = () => useQuery({ queryKey: ["wishes"], queryFn: () => api.get<WishesData>("/wishes") });
@@ -48,11 +50,20 @@ const whenText = (d: string) => {
   return n < 0 ? "ya pasó" : n === 0 ? "es hoy" : n === 1 ? "mañana" : `dentro de ${n} días`;
 };
 
-export function WishThumb({ w, size = 56 }: { w: Pick<Wish, "id" | "imageKey">; size?: number }) {
-  return (
+export function WishThumb({ w, size = 56, zoom }: { w: Pick<Wish, "id" | "imageKey" | "title">; size?: number; zoom?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = (
     <span style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-100 to-pink-100 text-2xl">
-      {w.imageKey ? <img src={apiUrl(`/wishes/${w.id}/image?size=thumb&v=${w.imageKey}`)} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span aria-hidden="true">🌟</span>}
+      {w.imageKey ? <img src={apiUrl(`/wishes/${w.id}/image?size=thumb&v=${w.imageKey}`)} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span aria-hidden="true">🧞</span>}
     </span>
+  );
+  // Tocar la foto la abre en grande (si la hay)
+  if (!zoom || !w.imageKey) return box;
+  return (
+    <>
+      <button type="button" className="shrink-0 rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500" aria-label={`Ver la foto de ${w.title} en grande`} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>{box}</button>
+      {open && <PhotoViewer src={apiUrl(`/wishes/${w.id}/image?size=full&v=${w.imageKey}`)} alt={w.title} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
@@ -68,7 +79,7 @@ function PublicUrlNotice({ url }: { url: string }) {
   );
 }
 
-// ---------- Pestaña Regalos › Mis deseos ----------
+// ---------- Pestaña Regalos › Deseos ----------
 
 export function WishesView() {
   const { data, isLoading } = useWishes();
@@ -87,7 +98,7 @@ export function WishesView() {
 
       <section className="card space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="section-title">🌟 Mis deseos{data ? ` · ${data.wishes.length}` : ""}</h2>
+          <h2 className="section-title">🧞 Mis deseos{data ? ` · ${data.wishes.length}` : ""}</h2>
           <button className="btn-primary px-3 py-1.5 text-sm" onClick={() => setEditing("new")}>＋ Deseo</button>
         </div>
         {isLoading && <p className="text-sm text-slate-500">Cargando…</p>}
@@ -98,12 +109,13 @@ export function WishesView() {
         )}
         <ul className="divide-y divide-slate-100">
           {data?.wishes.map((w) => (
-            <li key={w.id}>
-              <button type="button" className="flex w-full items-center gap-3 py-2.5 text-left" onClick={() => setEditing(w)}>
-                <WishThumb w={w} />
+            <li key={w.id} className="flex items-center gap-3">
+              <WishThumb w={w} zoom />
+              <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left" onClick={() => setEditing(w)}>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-slate-900">{w.title}</span>
                   <span className="block truncate text-sm text-slate-500">{[host(w.url), w.priceCents != null ? euros(w.priceCents) : "", w.notes ? `«${w.notes}»` : ""].filter(Boolean).join(" · ")}</span>
+                  {w.privateNotes && <span className="block truncate text-sm text-amber-800">🔒 {w.privateNotes}</span>}
                   <span className="mt-1 flex flex-wrap gap-1">
                     {w.lists.length ? w.lists.map((l) => <span key={l.id} className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{l.emoji} {l.title}</span>)
                       : <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">Sin ocasión</span>}
@@ -146,9 +158,10 @@ function WishDialog({ wish, onClose }: { wish: Wish | null; onClose: () => void 
   const [url, setUrl] = useState(wish?.url ?? "");
   const [price, setPrice] = useState(priceText(wish?.priceCents ?? null));
   const [notes, setNotes] = useState(wish?.notes ?? "");
+  const [privateNotes, setPrivateNotes] = useState(wish?.privateNotes ?? "");
   const done = () => { qc.invalidateQueries({ queryKey: ["wishes"] }); onClose(); };
   const fail = (e: unknown) => showAlert("No se ha podido guardar", (e as Error).message);
-  const body = () => ({ title: title.trim(), url: url.trim() || null, notes: notes.trim(), priceCents: parsePrice(price) });
+  const body = () => ({ title: title.trim(), url: url.trim() || null, notes: notes.trim(), privateNotes: privateNotes.trim(), priceCents: parsePrice(price) });
   const save = useMutation({ mutationFn: () => (wish ? api.patch(`/wishes/${wish.id}`, body()) : api.post("/wishes", body())), onSuccess: done, onError: fail });
   const del = useMutation({ mutationFn: () => api.del(`/wishes/${wish!.id}`), onSuccess: done, onError: fail });
   const img = useMutation({
@@ -170,13 +183,18 @@ function WishDialog({ wish, onClose }: { wish: Wish | null; onClose: () => void 
         <label className="block"><span className="label">Enlace (opcional)</span><input className="input" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" /></label>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_1fr]">
           <label className="block"><span className="label">Precio (€)</span><input className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="49,90" /></label>
-          <label className="block"><span className="label">Nota para quien te lo regale</span><input className="input" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} placeholder="Talla M, azul o negra" /></label>
+          <label className="block"><span className="label">Nota para los invitados</span><input className="input" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} placeholder="Talla M, azul o negra" /></label>
         </div>
+        <label className="block">
+          <span className="label">🔒 Nota para mí</span>
+          <textarea className="input min-h-16" value={privateNotes} maxLength={2000} onChange={(e) => setPrivateNotes(e.target.value)} placeholder="Solo la ves tú: dónde lo viste, si hay otro modelo…" />
+          <span className="mt-1 block text-xs text-slate-500">No sale en la lista ni la ve nadie más.</span>
+        </label>
         {current && (
           <div className="flex flex-wrap items-center gap-2">
-            <WishThumb w={current} size={64} />
-            <label className="btn-ghost cursor-pointer border border-slate-200 text-sm">📷 Subir imagen<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && img.mutate(e.target.files[0])} /></label>
-            {current.url && <button type="button" className="btn-ghost border border-slate-200 text-sm" onClick={() => img.mutate("web")}>🌐 De la web</button>}
+            <WishThumb w={current} size={64} zoom />
+            <label className="btn-ghost cursor-pointer border border-slate-200 text-sm"><Icon name="camera" /> Subir imagen<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && img.mutate(e.target.files[0])} /></label>
+            {current.url && <button type="button" className="btn-ghost border border-slate-200 text-sm" onClick={() => img.mutate("web")}><Icon name="web" /> De la web</button>}
             {current.imageKey && <button type="button" className="btn-ghost text-sm text-red-700" onClick={() => img.mutate("remove")}>Quitar</button>}
           </div>
         )}
@@ -249,7 +267,7 @@ export function WishListFormPage() {
       {!all && (
         <section className="card space-y-1">
           <h2 className="section-title">¿Qué deseos entran? · {sel.size} de {wishes?.wishes.length ?? 0}</h2>
-          {wishes && !wishes.wishes.length && <p className="text-sm text-slate-500">Aún no tienes deseos. Añádelos en Regalos › Mis deseos (también puedes hacerlo después).</p>}
+          {wishes && !wishes.wishes.length && <p className="text-sm text-slate-500">Aún no tienes deseos. Añádelos en Regalos › Deseos (también puedes hacerlo después).</p>}
           <ul className="divide-y divide-slate-100">
             {wishes?.wishes.map((w) => (
               <li key={w.id}>
@@ -366,7 +384,7 @@ export function WishListPage() {
       )}
 
       <div className="flex flex-wrap gap-2">
-        {active && <button className="btn-ghost border border-slate-200" onClick={() => nav(`/gifts/lists/${l.id}/edit`)}>✏️ Editar lista</button>}
+        {active && <button className="btn-ghost border border-slate-200" onClick={() => nav(`/gifts/lists/${l.id}/edit`)}><Icon name="edit" /> Editar lista</button>}
         {active && <button className="btn-ghost border border-slate-200" onClick={() => setPreview(true)}>👁 Ver como invitado</button>}
         {active && l.kind === "open" && <button className="btn-ghost border border-slate-200" onClick={async () => (await confirm({ title: "¿Revelar ahora?", message: "Verás quién te regaló cada cosa elegida hasta hoy: pasa a Recibidos y sale de la lista. Lo demás sigue en la lista para quien quiera elegirlo.", confirmText: "Revelar" })) && reveal.mutate()}>🎉 Revelar</button>}
         {l.status === "revealed" && <button className="btn-ghost border border-slate-200" onClick={() => archive.mutate()}>📦 Archivar</button>}
@@ -447,7 +465,7 @@ function GuestPreview({ list, onClose }: { list: WishListDetail; onClose: () => 
         <p className="text-sm text-slate-500">Así ven la lista tus invitados (aquí sin lo que han elegido, para no estropear la sorpresa).</p>
         {items.map((w) => (
           <div key={w.id} className="flex gap-3 rounded-2xl border border-slate-200 p-3">
-            <WishThumb w={w} size={56} />
+            <WishThumb w={w} size={56} zoom />
             <div className="min-w-0">
               <p className="font-semibold">{w.title}</p>
               <p className="text-sm text-slate-500">{[w.priceCents != null ? euros(w.priceCents) : "", w.url ? `Ver en ${host(w.url)} ↗` : ""].filter(Boolean).join(" · ")}</p>

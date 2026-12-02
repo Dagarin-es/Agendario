@@ -1,5 +1,24 @@
 # Historial de cambios
 
+## 1.7.0 — anotar llamadas al momento, compartir desde tiendas y más claridad
+- **Anotar una llamada**: al tocar el aviso de la llamada ya no se abre la ficha entera, sino una **pantalla sencilla** con lo básico del contacto (foto, nombre, empresa y teléfono), la llamada (entrante o saliente, fecha y duración) y los apuntes con adjuntos. Desde ahí, **«Crear recordatorio»** (queda en el contacto **y enlazado a esa llamada**) y **«Ver ficha completa»**. El botón «Recordatorio» del aviso abre esta misma pantalla.
+- **Recordatorios de una llamada**: en la lista de recordatorios se ve «De la llamada del…» con un enlace a ella, y en la ficha las llamadas con recordatorio llevan un despertador.
+- **Foto del contacto en las notificaciones** de la llamada (aviso al colgar, llamada en curso y Android Auto). Si no tiene foto, sus iniciales. Se guarda en el móvil, así que sale al instante y también sin conexión.
+- **Duración de las llamadas clara**: el campo se llama «Duración (minutos)» y lleva «min» al lado; en las listas se ve como «12 min» o «1 h 5 min».
+- **Llamadas de números que no son contactos**: botón **«Descartar»** junto a «Guardar…» (con «Deshacer» unos segundos). En el móvil, también deslizando la fila. Si el número tiene varias llamadas, pregunta si se descartan todas.
+- **Compartir desde una tienda → regalo**: además del nombre y la foto, **saca el precio** de la página; arriba salen **tus últimos contactos elegidos**; eliges **Idea · Comprado · Ya regalado**, una **nota**, y si es comprado o regalado, **para qué ocasión** (te propone la próxima fecha de esa persona).
+- **Mis deseos**: cada deseo tiene **nota para los invitados** (la de siempre) y **🔒 nota para mí**, que solo ves tú y nunca sale en la lista. Al revelarse, pasa a la anotación del regalo recibido. **La foto se ve en grande** al tocarla, también en la página de los invitados.
+- **Regalos**: las pestañas pasan a llamarse **Regalar · Regalados · Recibidos · 🧞 Deseos** y caben las cuatro en el móvil. El emoji de Mis deseos es ahora el **genio 🧞** (la estrella se confundía con Favoritos).
+- **Página del invitado**: el aviso de entrada dice «Hola Ana. Este enlace es solo para ti. No lo compartas con nadie. Si no eres Ana, no debes continuar».
+- **Arreglo**: la dirección pública de las listas **con puerto** (p. ej. `https://regalos.tudominio.es:8443`) ya funciona; antes «Comprobar» decía que dejaba pasar el resto de la aplicación y los invitados no veían la lista.
+- **Conflictos de sincronización** (Fastmail/CardDAV): cuando un contacto cambia a la vez en los dos sitios sigue ganando solo el cambio más reciente, pero ahora **se guardan las dos versiones** 60 días. En el historial de la sincronización, «Revisar» las enseña lado a lado (lo distinto en amarillo) y te deja quedarte con la otra. No hace falta revisar nada: es por si notas algo raro.
+- **Iconos más claros**: los botones de llamar, mensaje, email, editar, borrar, foto y adjuntar usan **iconos de línea** que se ven bien en modo claro y oscuro (los emojis salían casi negros en Android). También en la burbuja de la llamada.
+- **Seguridad, dependencias al día**: Hono 4.13.23, @hono/node-server 2, Drizzle ORM 0.45 (arreglo de inyección SQL), sharp 0.35 (fallos de libvips, libheif y librsvg), tar 8 (lo usan las copias de seguridad) y zod 4, además de las demás dependencias en sus últimas versiones compatibles.
+- **Copias de seguridad**: las copias de versiones anteriores siguen restaurando aunque falten campos nuevos (toman su valor por defecto).
+- **Web**: hoja de ruta con lo de la 1.7, crédito en el pie y la política de privacidad en dagarin.es/agendario/privacidad (ahora explica que la página consulta GitHub para la última versión).
+- Manual: capítulo 18 con las novedades.
+- La APK anterior sigue funcionando con este servidor; la pantalla de anotar, la foto en los avisos, los iconos y compartir desde tiendas llegan con la APK nueva (en la web, al actualizar el servidor).
+
 ## 1.6.0 — Mis deseos: listas para que te regalen (y sin compartir)
 - **Regalos › 🌟 Mis deseos** (pestaña nueva): tu lista de lo que te gustaría que te regalaran, con enlace, foto (sale sola de la web), precio y una nota para quien te lo regale («talla M, azul o negra»). Desde el móvil, **Compartir → Agendario** en cualquier tienda y «🌟 Es para mí».
 - **Ocasiones** («🎄 Navidad 2026», tu cumpleaños…): nombre, emoji y fecha, eliges qué deseos entran y mandas la lista a quien quieras de tus contactos. También la **lista siempre abierta**, para quien te pregunte «¿qué te regalo?» en cualquier momento del año.

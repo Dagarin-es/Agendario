@@ -68,8 +68,14 @@ public final class CallNotify {
      * En el móvil se ve como una conversación: «contacto» → texto.
      */
     static NotificationCompat.MessagingStyle carStyle(String sender, String message) {
+        return carStyle(sender, message, null);
+    }
+
+    static NotificationCompat.MessagingStyle carStyle(String sender, String message, androidx.core.graphics.drawable.IconCompat icon) {
         Person me = new Person.Builder().setName("Tú").setKey("me").build();
-        Person who = new Person.Builder().setName(sender == null || sender.isEmpty() ? "Agendario" : sender).setKey("c:" + sender).build();
+        Person.Builder pb = new Person.Builder().setName(sender == null || sender.isEmpty() ? "Agendario" : sender).setKey("c:" + sender);
+        if (icon != null) pb.setIcon(icon);
+        Person who = pb.build();
         return new NotificationCompat.MessagingStyle(me)
             .setGroupConversation(false)
             .addMessage(message, System.currentTimeMillis(), who);
@@ -105,17 +111,20 @@ public final class CallNotify {
         int id = iid.hashCode();
         int min = Math.max(1, Math.round(item.optInt("durationSec") / 60f));
         String title = "Llamada con " + item.optString("contactName") + " · " + min + " min";
+        // Foto del contacto (o sus iniciales): se llama desde el trabajo de fondo, puede bajarla si no está guardada
+        android.graphics.Bitmap photo = ContactPhotos.round(ctx, cid, item.optString("contactName"), true);
         Intent r = new Intent(ctx, NoteReplyReceiver.class).putExtra("target", "call").putExtra("id", iid).putExtra("notificationId", id).putExtra("title", title);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_note)
             .setContentTitle(title)
             .setContentText("¿Quieres apuntar algo o dejarte un recordatorio?")
-            .setStyle(carStyle(item.optString("contactName"), "Llamada de " + min + " min. ¿Quieres apuntar algo de la llamada?"))
-            .setContentIntent(openPath(ctx, id + 1, "/contacts/" + cid + "?call=" + iid))
+            .setLargeIcon(photo)
+            .setStyle(carStyle(item.optString("contactName"), "Llamada de " + min + " min. ¿Quieres apuntar algo de la llamada?", androidx.core.graphics.drawable.IconCompat.createWithBitmap(photo)))
+            .setContentIntent(openPath(ctx, id + 1, "/contacts/" + cid + "/llamada/" + iid))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .addAction(reply(ctx, id, "Nota de la llamada", r))
-            .addAction(new NotificationCompat.Action(0, "Recordatorio", openPath(ctx, id + 2, "/contacts/" + cid + "?remind=1")))
+            .addAction(new NotificationCompat.Action(0, "Recordatorio", openPath(ctx, id + 2, "/contacts/" + cid + "/llamada/" + iid + "?remind=1")))
             .addAction(dismiss(ctx, id));
         post(ctx, id, b.build());
     }
@@ -161,8 +170,12 @@ public final class CallNotify {
         PendingIntent pi = PendingIntent.getBroadcast(ctx, ONGOING_ID, r, PendingIntent.FLAG_UPDATE_CURRENT | mutable());
         NotificationCompat.Action note = new NotificationCompat.Action.Builder(0, "Anotar", pi).addRemoteInput(input).setAllowGeneratedReplies(false).build();
         String pending = InCallNotes.peek(ctx);
+        // Foto del contacto, solo la ya guardada (esto puede ir en el hilo principal); desconocidos sin foto
+        String cid = CallSync.prefs(ctx).getString("callContactId", "");
+        android.graphics.Bitmap photo = name != null && !name.isEmpty() && !cid.isEmpty() ? ContactPhotos.round(ctx, cid, name, false) : null;
         return new NotificationCompat.Builder(ctx, CHANNEL_INCALL)
             .setSmallIcon(R.drawable.ic_stat_note)
+            .setLargeIcon(photo)
             .setContentTitle(title)
             .setContentText(noted && !pending.isEmpty() ? "✓ " + pending.replace('\n', ' ') : "Toca «Anotar» para escribir mientras hablas")
             .setStyle(noted && !pending.isEmpty() ? new NotificationCompat.BigTextStyle().bigText("✓ " + pending) : null)

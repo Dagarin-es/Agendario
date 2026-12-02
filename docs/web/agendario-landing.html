@@ -297,6 +297,7 @@
 #agendario .feat.bento .more{margin-top:auto;padding-top:18px;font-weight:700}
 @media(max-width:560px){#agendario .feat.bento .big{grid-column:auto;grid-row:auto}#agendario .feat.bento .big ul{grid-template-columns:1fr}}
 #agendario .genio{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.15em}#agendario .genio-img{width:1.15em;height:1.15em;display:inline-block}
+#agendario .foot .credit{flex-basis:100%;margin:6px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:#8f94c9;text-align:center}
 </style>
 
 <!-- ======================= NAVEGACIÓN ======================= -->
@@ -336,7 +337,7 @@
           Ver en GitHub
         </a>
       </div>
-      <div class="ver"><span class="dot"></span> Última versión: <b data-gh-version>1.6.0</b> <span data-gh-date></span></div>
+      <div class="ver"><span class="dot"></span> Última versión: <b data-gh-version>1.7.0</b> <span data-gh-date></span></div>
     </div>
     <div class="devices rv">
       <div class="laptop"><div class="screen"><span data-shot="hero_web"></span></div></div>
@@ -700,13 +701,12 @@ EOF</div>
     </div>
     <div class="road rv">
       <!-- Hoja de ruta: «Hecho» = lo de las últimas versiones; «En marcha» e «Ideas» son propuestas, edítalas a tu gusto -->
-      <div class="col done"><h3>✅ Hecho · 1.6</h3>
-        <div class="item"><b>Mis deseos</b>: tu lista de lo que quieres que te regalen</div>
-        <div class="item">Ocasiones y lista siempre abierta, con un enlace personal para cada invitado (sin app ni cuenta)</div>
-        <div class="item">«Lo regalo yo» o entre varios, con sorpresa hasta la revelación, que pasa todo a Recibidos</div>
-        <div class="item">«¿Falta alguien?» y «Añadir a mi Agendario»</div>
-        <div class="item">Gestor personal: cada usuario con su agenda, sin compartir contactos</div>
-        <div class="item">En el móvil, el texto de cada captura debajo de la imagen en esta web</div>
+      <div class="col done"><h3>✅ Hecho · 1.7</h3>
+        <div class="item"><b>Anotar llamadas</b> en una pantalla sencilla al colgar, con recordatorio y la foto del contacto en el aviso</div>
+        <div class="item">Compartir desde cualquier tienda rellena el regalo: precio, idea, comprado o ya regalado y para qué ocasión</div>
+        <div class="item">En Mis deseos, nota privada solo para ti y foto en grande</div>
+        <div class="item">Conflictos de sincronización guardados para revisarlos y quedarte con la versión que quieras</div>
+        <div class="item">Iconos más claros, también en modo oscuro, y descartar llamadas de desconocidos</div>
         <button type="button" class="btn btn-g road-all" data-changelog-open>📜 Ver todos los cambios</button>
       </div>
       <div class="col now"><h3>🚧 En marcha</h3>
@@ -754,9 +754,10 @@ EOF</div>
     <div style="display:flex;flex-wrap:wrap;gap:22px">
       <a data-gh-link href="https://github.com/Dagarin-es/agendario" target="_blank" rel="noopener">GitHub</a>
       <a data-manual-link href="#" target="_blank" rel="noopener">Manual (PDF)</a>
-      <a href="https://dagarin.es/politica-de-privacidad-de-agendario/">Política de privacidad</a>
+      <a href="https://dagarin.es/agendario/privacidad">Política de privacidad</a>
       <a data-mail href="#">¿Un fallo o una idea? <span data-email></span></a>
     </div>
+    <p class="credit">Página generada mediante Claude bajo la dirección de Dagarín</p>
   </div>
 </footer>
 

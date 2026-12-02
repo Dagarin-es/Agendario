@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 import { GmailLogo } from "./BrandIcons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
@@ -175,7 +176,7 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
                   {a.connected && (
                     <>
                       <button type="button" className="btn-ghost border border-slate-200" onClick={() => syncNow.mutate(a.id)} disabled={syncNow.isPending || a.running}>{syncNow.isPending && syncNow.variables === a.id || a.running ? "Sincronizando…" : "🔄 Sincronizar ahora"}</button>
-                      <button type="button" className="btn-ghost border border-slate-200" onClick={() => photos.mutate(a.id)} disabled={photos.isPending || a.running}>{photos.isPending && photos.variables === a.id ? "Buscando fotos…" : "📷 Buscar fotos en Google ahora"}</button>
+                      <button type="button" className="btn-ghost border border-slate-200" onClick={() => photos.mutate(a.id)} disabled={photos.isPending || a.running}>{photos.isPending && photos.variables === a.id ? "Buscando fotos…" : <><Icon name="camera" /> Buscar fotos en Google ahora</>}</button>
                     </>
                   )}
                   {!a.connected && !isApp && st.appConfigured && (

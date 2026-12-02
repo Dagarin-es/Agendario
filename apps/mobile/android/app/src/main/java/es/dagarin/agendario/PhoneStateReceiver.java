@@ -30,7 +30,7 @@ public class PhoneStateReceiver extends BroadcastReceiver {
         if (TelephonyManager.EXTRA_STATE_RINGING.equals(state)) {
             if (incoming == null || incoming.isEmpty()) return; // llega dos veces: la buena trae el número
             if (incoming.equals(p.getString("callNumber", "")) && p.getBoolean("ringing", false)) return;
-            p.edit().putBoolean("ringing", true).putBoolean("inCall", false).putString("callNumber", incoming).putString("callName", "").apply();
+            p.edit().putBoolean("ringing", true).putBoolean("inCall", false).putString("callNumber", incoming).putString("callName", "").putString("callContactId", "").apply();
             if (overlay) lookupAndShow(app, incoming, false);
             return;
         }
@@ -80,7 +80,10 @@ public class PhoneStateReceiver extends BroadcastReceiver {
             JSONObject res = lookup(app, number);
             SharedPreferences p = CallSync.prefs(app);
             String name = res != null ? res.optString("name") : "";
-            p.edit().putString("callName", name).apply();
+            String cid = res != null && !res.isNull("contactId") ? res.optString("contactId") : "";
+            p.edit().putString("callName", name).putString("callContactId", cid).apply();
+            // Deja guardada la foto del contacto para las notificaciones de la llamada (aquí estamos en segundo plano)
+            if (!cid.isEmpty()) ContactPhotos.round(app, cid, name, true);
             if (res != null && !res.isNull("contactId") && !res.optString("contactId").isEmpty()) {
                 CallOverlay.showCard(app, number, res, outgoing || p.getBoolean("inCall", false));
             } else if (outgoing || p.getBoolean("inCall", false)) {
@@ -96,7 +99,9 @@ public class PhoneStateReceiver extends BroadcastReceiver {
         new Thread(() -> {
             JSONObject res = lookup(app, number);
             String name = res != null ? res.optString("name") : "";
-            CallSync.prefs(app).edit().putString("callName", name).apply();
+            String cid = res != null && !res.isNull("contactId") ? res.optString("contactId") : "";
+            CallSync.prefs(app).edit().putString("callName", name).putString("callContactId", cid).apply();
+            if (!cid.isEmpty()) ContactPhotos.round(app, cid, name, true);
             if (!name.isEmpty() && CallSync.prefs(app).getBoolean("inCall", false)) CallOverlayService.start(app, number, name);
             pr.finish();
         }).start();

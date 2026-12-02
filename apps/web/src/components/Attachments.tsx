@@ -4,6 +4,7 @@ import { ATTACHMENT_ACCEPT, ATTACHMENT_MAX_BYTES, type InteractionAttachment } f
 import { api, apiUrl } from "../lib/api";
 import { isApp } from "../lib/platform";
 import { useAlert, useConfirm } from "./Dialogs";
+import { Icon } from "./Icon";
 
 /** «1,2 MB», «830 KB» */
 export const fileSize = (n: number) =>
@@ -43,7 +44,7 @@ export function AttachButton({ onFiles, small }: { onFiles: (files: File[]) => v
   const showAlert = useAlert();
   return (
     <>
-      <button type="button" className={`btn-ghost ${small ? "px-2 py-1 text-xs" : "px-2 text-sm"}`} onClick={() => ref.current?.click()}>📎 Adjuntar</button>
+      <button type="button" className={`btn-ghost ${small ? "px-2 py-1 text-xs" : "px-2 text-sm"}`} onClick={() => ref.current?.click()}><Icon name="attach" /> Adjuntar</button>
       <input
         ref={ref}
         type="file"

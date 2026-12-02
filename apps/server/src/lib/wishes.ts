@@ -57,17 +57,21 @@ export async function setPublicUrl(url: string) {
   publicUrlCache = clean;
 }
 /** Host de la dirección pública (sin puerto en minúsculas), o "" si no está configurada. */
+/** Nombre del subdominio de las listas, SIN puerto: los proxies (Nginx Proxy Manager) mandan la cabecera Host sin él. */
 export async function publicHost(): Promise<string> {
   const url = await getPublicUrl();
   if (!url) return "";
   try {
-    return new URL(url).host.toLowerCase();
+    return new URL(url).hostname.toLowerCase();
   } catch {
     return "";
   }
 }
 
 // ---------- Códigos de los enlaces ----------
+
+/** Nombre de la cabecera Host sin el puerto (también vale para [IPv6]:puerto). */
+export const hostName = (h: string | undefined) => (h ?? "").trim().toLowerCase().replace(/:\d+$/, "");
 
 export const newToken = () => randomBytes(32).toString("base64url"); // 256 bits
 export const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -102,6 +106,7 @@ export async function listWishes(userId: string): Promise<Wish[]> {
     title: r.title,
     url: r.url,
     notes: r.notes,
+    privateNotes: r.privateNotes,
     priceCents: r.priceCents,
     imageKey: r.imageKey,
     createdAt: r.createdAt.toISOString(),
@@ -360,7 +365,7 @@ export async function revealList(listId: string, opts: { close: boolean }) {
           contactId: alive[0] ?? null,
           description: wish.title,
           receivedAt: list.eventDate ?? today(),
-          notes: [wish.notes, wish.url ?? ""].filter(Boolean).join("\n"),
+          notes: [wish.notes, wish.privateNotes, wish.url ?? ""].filter(Boolean).join("\n"),
           imageKey: wish.imageKey, // la foto pasa al regalo recibido
           fromNames: loose.length || alive.length ? loose : ["?"],
         })

@@ -548,10 +548,18 @@ export async function restoreArchive(work: string) {
         // Copias anteriores a la 1.3.1: sin cuenta → la conexión de entonces («main»)
         : t === "gmail_links" ? rows.map((r) => ({ account_id: "main", ...(r as object) }))
         : rows;
+      // Solo las columnas que trae la copia: las que se han añadido después (p. ej. una nota nueva)
+      // toman su valor por defecto en vez de NULL, así las copias de versiones anteriores siguen restaurando.
+      const tableCols = new Set(
+        ((await tx.execute(sql`SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ${t}`)) as unknown as { column_name: string }[]).map((r) => r.column_name),
+      );
       for (let i = 0; i < prepared.length; i += 2000) {
-        const chunk = JSON.stringify(prepared.slice(i, i + 2000));
+        const part = prepared.slice(i, i + 2000) as Record<string, unknown>[];
+        const cols = [...new Set(part.flatMap((r) => Object.keys(r)))].filter((k) => tableCols.has(k));
+        if (!cols.length) continue;
+        const list = sql.join(cols.map((k) => sql.identifier(k)), sql`, `);
         await tx.execute(
-          sql`INSERT INTO ${sql.identifier(t)} SELECT * FROM json_populate_recordset(NULL::${sql.identifier(t)}, ${chunk}::json) ON CONFLICT DO NOTHING`,
+          sql`INSERT INTO ${sql.identifier(t)} (${list}) SELECT ${list} FROM json_populate_recordset(NULL::${sql.identifier(t)}, ${JSON.stringify(part)}::json) ON CONFLICT DO NOTHING`,
         );
       }
       // Copias anteriores a la 1.3.2: sin fecha de evento aparte (era la de givenAt)

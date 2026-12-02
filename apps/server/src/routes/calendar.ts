@@ -8,7 +8,7 @@ import { visibleContacts } from "../lib/access.js";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { calendarFeedSchema, personalEventInputSchema, type CalendarFeed, type PersonalEvent } from "@agendario/shared";
+import { calendarFeedSchema, personalEventInputSchema, type CalendarFeed, type PersonalEvent, patchOf } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { parsePartial } from "../lib/dates.js";
@@ -68,7 +68,7 @@ export const personalEventRoutes = new Hono<AppEnv>()
     const [row] = await db.insert(pe).values({ ...body, contactIds: [...new Set(body.contactIds)], userId }).returning();
     return c.json(toEvent(row!, await linkedContacts(userId, [row!])), 201);
   })
-  .patch("/:id", idParam, zValidator("json", personalEventInputSchema.partial()), async (c) => {
+  .patch("/:id", idParam, zValidator("json", patchOf(personalEventInputSchema)), async (c) => {
     const { id } = c.req.valid("param");
     await own(id, c.get("user").id);
     const body = c.req.valid("json");
@@ -232,7 +232,7 @@ export const calendarRoutes = new Hono<AppEnv>()
     await setSetting(confKey(userId), conf);
     return c.json(feedOut(conf));
   })
-  .get("/export.ics", zValidator("query", calendarFeedSchema.partial()), async (c) => {
+  .get("/export.ics", zValidator("query", patchOf(calendarFeedSchema)), async (c) => {
     const q = c.req.valid("query");
     const opts = { events: q.events !== false, personal: q.personal !== false };
     return c.body(await buildIcs(c.get("user").id, opts), 200, icsHeaders(true));

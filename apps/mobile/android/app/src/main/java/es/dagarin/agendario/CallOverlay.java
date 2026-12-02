@@ -325,15 +325,21 @@ final class CallOverlay {
             actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
             actions.setPadding(0, dp(app, 8), 0, 0);
             // 📷 foto con la cámara del móvil · 📎 foto o archivo del móvil: se suben a la llamada al colgar
-            Button camera = button(app, "📷", false);
+            // Iconos de línea con el color del botón (los emojis 📷 📎 salían casi negros en modo oscuro)
+            Button camera = button(app, "", false);
             camera.setContentDescription("Hacer una foto");
-            Button attach = button(app, "📎", false);
+            Button attach = button(app, "", false);
             attach.setContentDescription("Adjuntar una foto o un archivo");
-            for (Button ib : new Button[]{camera, attach}) {
-                ib.setPadding(0, 0, 0, 0);
+            int[] icons = {R.drawable.ic_line_camera, R.drawable.ic_line_attach};
+            Button[] ibs = {camera, attach};
+            for (int k = 0; k < ibs.length; k++) {
+                Button ib = ibs[k];
                 ib.setMinWidth(0);
                 ib.setMinimumWidth(0);
-                ib.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+                android.graphics.drawable.Drawable d = androidx.core.content.ContextCompat.getDrawable(app, icons[k]).mutate();
+                d.setTint(ib.getCurrentTextColor());
+                ib.setCompoundDrawablesWithIntrinsicBounds(d, null, null, null);
+                ib.setPadding(dp(app, 13), 0, 0, 0);
             }
             Button cancel = button(app, "Cancelar", false);
             Button save = button(app, "Guardar", true);

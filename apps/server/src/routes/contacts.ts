@@ -19,8 +19,7 @@ import {
   type ContactSummary,
   type GiftStatus,
   relationshipInverse,
-  type TagLite,
-} from "@agendario/shared";
+  type TagLite, patchOf } from "@agendario/shared";
 import { listReceived } from "../lib/giftsReceived.js";
 import { db, schema } from "../db/index.js";
 import {
@@ -521,7 +520,7 @@ export const contactRoutes = new Hono<AppEnv>()
     return ctx.json(row, 201);
   })
 
-  .patch("/:id/dates/:subId", subParam, zValidator("json", importantDateInputSchema.partial()), async (ctx) => {
+  .patch("/:id/dates/:subId", subParam, zValidator("json", patchOf(importantDateInputSchema)), async (ctx) => {
     const user = ctx.get("user");
     const { id, subId } = ctx.req.valid("param");
     await requireEdit(id, user.id);

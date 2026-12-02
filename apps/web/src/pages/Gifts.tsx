@@ -13,6 +13,7 @@ import { api } from "../lib/api";
 import { syncNativeReminders } from "../lib/native";
 import { formatDate } from "../lib/format";
 import { GiftIcon } from "./Upcoming";
+import { Icon } from "../components/Icon";
 
 type Sort = "next" | "name";
 
@@ -51,7 +52,7 @@ function Card({ it, onAdd, onEdit, onChanged }: { it: GiftOverviewItem; onAdd: (
                 {g.url ? <a href={g.url} target="_blank" rel="noreferrer" className="text-slate-800 hover:text-indigo-700">{g.title} ↗</a> : g.title}
               </span>
               <GiftStatusButton idea={g} onChanged={() => onChanged(g)} />
-              <button className="btn-ghost shrink-0 px-1.5 py-1 text-sm" onClick={() => onEdit(g)} aria-label={`Editar ${g.title}`} title="Editar">✏️</button>
+              <button className="btn-ghost shrink-0 px-1.5 py-1 text-sm" onClick={() => onEdit(g)} aria-label={`Editar ${g.title}`} title="Editar"><Icon name="edit" /></button>
             </li>
           ))}
         </ul>
@@ -62,16 +63,16 @@ function Card({ it, onAdd, onEdit, onChanged }: { it: GiftOverviewItem; onAdd: (
   );
 }
 
-/** Regalos: «Para regalar» (fechas e ideas), «Regalados» (lo ya regalado), «Recibidos» (lo que te han regalado) y «Mis deseos» (lo que quieres que te regalen). */
+/** Regalos: «Regalar» (fechas e ideas), «Regalados» (lo ya regalado), «Recibidos» (lo que te han regalado) y «Deseos» (lo que quieres que te regalen). */
 export function GiftsPage() {
   const [params, setParams] = useSearchParams();
   const v = params.get("vista");
   const view = v === "recibidos" || v === "regalados" || v === "deseos" ? v : "regalar";
   const tabs = [
-    { id: "regalar", label: "🎁 Para regalar" },
-    { id: "regalados", label: "✅ Regalados" },
-    { id: "recibidos", label: "🎀 Recibidos" },
-    { id: "deseos", label: "🌟 Mis deseos" },
+    { id: "regalar", emoji: "🎁", label: "Regalar" },
+    { id: "regalados", emoji: "✅", label: "Regalados" },
+    { id: "recibidos", emoji: "🎀", label: "Recibidos" },
+    { id: "deseos", emoji: "🧞", label: "Deseos" },
   ] as const;
   // La pestaña elegida, siempre a la vista en la banda (en el móvil se desplaza de lado)
   const navRef = useRef<HTMLElement>(null);
@@ -90,7 +91,7 @@ export function GiftsPage() {
             onClick={() => setParams(t.id === "regalar" ? {} : { vista: t.id }, { replace: true })}
             className={`m3-subtab ${view === t.id ? "is-on" : ""}`}
           >
-            {t.label}
+            <span className="sub-emoji" aria-hidden="true">{t.emoji}</span>{t.label}
           </button>
         ))}
       </nav>
@@ -99,7 +100,7 @@ export function GiftsPage() {
   );
 }
 
-/** «Para regalar»: quién tiene fechas de regalo, cuándo es la próxima y qué ideas hay. */
+/** «Regalar»: quién tiene fechas de regalo, cuándo es la próxima y qué ideas hay. */
 function ToGive() {
   const [sort, setSort] = useGiftSort();
   const [adding, setAdding] = useState<GiftOverviewItem | null>(null);
@@ -186,7 +187,7 @@ function GivenList() {
                   {g.contactName}
                 </Link>
               }
-              actions={<button className="btn-ghost -mr-1 -mt-1 shrink-0 px-2 py-1 text-sm" onClick={() => setEditing(g)} aria-label={`Editar ${g.title}`} title="Editar">✏️</button>}
+              actions={<button className="btn-ghost -mr-1 -mt-1 shrink-0 px-2 py-1 text-sm" onClick={() => setEditing(g)} aria-label={`Editar ${g.title}`} title="Editar"><Icon name="edit" /></button>}
             />
           </li>
         ))}

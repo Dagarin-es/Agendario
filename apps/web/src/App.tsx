@@ -23,6 +23,7 @@ import { UpcomingPage } from "./pages/Upcoming";
 import { GiftsPage } from "./pages/Gifts";
 import { RemoteListPage, WishListFormPage, WishListPage } from "./components/Wishes";
 import { ShareGiftPage } from "./pages/ShareGift";
+import { CallNotePage } from "./pages/CallNote";
 import { ShareImagePage } from "./pages/ShareImage";
 import { UnknownCallPage } from "./pages/UnknownCall";
 
@@ -58,6 +59,7 @@ export function App() {
         <Route path="contacts/new" element={<ContactFormPage />} />
         <Route path="contacts/:id" element={<ContactDetailPage />} />
         <Route path="contacts/:id/edit" element={<ContactFormPage />} />
+        <Route path="contacts/:id/llamada/:callId" element={<CallNotePage />} />
         <Route path="upcoming" element={<UpcomingPage />} />
         <Route path="gifts" element={<GiftsPage />} />
         <Route path="gifts/lists/new" element={<WishListFormPage />} />

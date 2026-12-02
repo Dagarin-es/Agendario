@@ -8,6 +8,7 @@ import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { ImagePicker, receivedImage, ReceivedGiftRow, StarRating } from "./GiftExtras";
+import { Icon } from "./Icon";
 
 type Person = { id: string; displayName: string; hasPhoto?: boolean; updatedAt?: string };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -101,7 +102,7 @@ export function ReceivedGiftDialog({ gift, initialPeople = [], onClose }: { gift
           <textarea className="input min-h-16" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} placeholder="Opcional" />
         </label>
         <div className="sm:col-span-2"><span className="label">Foto</span>
-          <ImagePicker current={gift && !dropImage ? receivedImage(gift) : null} file={image} onChange={(f) => { setImage(f); if (f) setDropImage(false); }} onRemove={() => setDropImage(true)} label="📷 Añadir foto" />
+          <ImagePicker current={gift && !dropImage ? receivedImage(gift) : null} file={image} onChange={(f) => { setImage(f); if (f) setDropImage(false); }} onRemove={() => setDropImage(true)} label="Añadir foto" />
         </div>
         {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
         <div className="flex justify-end gap-2 sm:col-span-2">
@@ -172,7 +173,7 @@ export function GiftsReceived({ contactId, contactName, gifts }: { contactId: st
                 )}
                 actions={
                   <span className="-mr-1 -mt-1 flex shrink-0">
-                    <button className="btn-ghost px-2 py-1" onClick={() => setEditing(g)} aria-label="Editar" title="Editar">✏️</button>
+                    <button className="btn-ghost px-2 py-1" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
                     <button className="btn-danger text-xs" onClick={() => void remove(g)} aria-label="Borrar">✕</button>
                   </span>
                 }
@@ -252,7 +253,7 @@ export function ReceivedGiftsList() {
               ) : "De alguien que ya no está en tu agenda"}
               actions={
                 <span className="-mr-1 -mt-1 flex shrink-0">
-                  <button className="btn-ghost px-2 py-1 text-sm" onClick={() => setEditing(g)} aria-label={`Editar ${g.description}`} title="Editar">✏️</button>
+                  <button className="btn-ghost px-2 py-1 text-sm" onClick={() => setEditing(g)} aria-label={`Editar ${g.description}`} title="Editar"><Icon name="edit" /></button>
                   <button className="btn-danger text-xs" onClick={() => void remove(g)} aria-label="Borrar">✕</button>
                 </span>
               }

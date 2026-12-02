@@ -30,7 +30,7 @@ export async function savePhoto(input: Buffer): Promise<string> {
   const transparent = !!meta.hasAlpha && !(await sharp(input).stats()).isOpaque;
   const key = randomBytes(12).toString("hex") + (transparent ? "-png" : "");
   const base = sharp(input, { failOn: "error" }).rotate();
-  const out = (s: sharp.Sharp, q: number) => (transparent ? s.png({ compressionLevel: 9, palette: false }) : s.flatten({ background: "#ffffff" }).jpeg({ quality: q }));
+  const out = (s: ReturnType<typeof sharp>, q: number) => (transparent ? s.png({ compressionLevel: 9, palette: false }) : s.flatten({ background: "#ffffff" }).jpeg({ quality: q }));
   // Los logotipos se centran en un cuadrado con margen, para que el círculo no les corte las esquinas
   const clear = { r: 0, g: 0, b: 0, alpha: 0 };
   const logo = (side: number) => {

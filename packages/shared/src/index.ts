@@ -1,11 +1,23 @@
 import { z } from "zod";
+
+/**
+ * Esquema para un PATCH: todos los campos opcionales y SIN sus valores por defecto.
+ * (En zod 4, `.partial()` sigue aplicando los `.default()` a los campos que faltan: un PATCH
+ * con solo el título dejaría en blanco el resto. Esto recupera el comportamiento de zod 3.)
+ */
+export function patchOf<T extends z.ZodRawShape>(schema: z.ZodObject<T>): z.ZodObject<{ [K in keyof T]: z.ZodOptional<T[K]> }> {
+  const strip = (t: z.ZodType): z.ZodType => (t instanceof z.ZodDefault || t instanceof z.ZodPrefault ? strip(t.unwrap() as z.ZodType) : t);
+  const shape: Record<string, z.ZodType> = {};
+  for (const [k, v] of Object.entries(schema.shape)) shape[k] = strip(v as z.ZodType).optional();
+  return z.object(shape) as unknown as z.ZodObject<{ [K in keyof T]: z.ZodOptional<T[K]> }>;
+}
 export { saintDateFor } from "./santoral";
 
 // ---------- Versión ----------
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "1.6.0";
+export const APP_VERSION = "1.7.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -255,7 +267,7 @@ export const mobileNameLabels: Record<ContactInput["mobileName"], string> = {
   nickname: "Apodo",
   display: "Nombre a mostrar",
 };
-export const contactPatchSchema = contactInputSchema.partial();
+export const contactPatchSchema = patchOf(contactInputSchema);
 
 export interface ContactSummary {
   id: string;
@@ -313,7 +325,7 @@ export const tagInputSchema = z.object({
 export const tagOrderSchema = z.object({
   items: z.array(z.object({ id: z.string().uuid(), parentId: z.string().uuid().nullable(), position: z.number().int().min(0) })).max(1000),
 });
-export const tagPatchSchema = tagInputSchema.partial();
+export const tagPatchSchema = patchOf(tagInputSchema);
 export type TagInput = z.infer<typeof tagInputSchema>;
 
 export interface TagLite {
@@ -453,7 +465,7 @@ export const giftIdeaInputSchema = z.object({
   givenNote: z.string().max(2000).optional(),
 });
 export type GiftIdeaInput = z.infer<typeof giftIdeaInputSchema>;
-export const giftIdeaPatchSchema = giftIdeaInputSchema.partial();
+export const giftIdeaPatchSchema = patchOf(giftIdeaInputSchema);
 
 export interface GiftIdea extends GiftIdeaInput {
   id: string;
@@ -485,6 +497,8 @@ export interface LinkPreview {
   url: string;
   title: string | null;
   image: string | null;
+  /** Precio en céntimos sacado de la página (si lo dice), para precargarlo */
+  priceCents?: number | null;
 }
 
 /** Llamadas del registro del móvil (app Android). */
@@ -547,17 +561,21 @@ export const reminderKindIcons: Record<ReminderKind, string> = { call: "📞", e
 
 export const reminderInputSchema = z.object({
   contactId: z.string().uuid().nullable().default(null),
+  /** La llamada (o apunte) desde la que se creó, si es el caso */
+  interactionId: z.string().uuid().nullable().default(null),
   kind: z.enum(reminderKinds),
   text: z.string().max(2000).default(""),
   dueAt: z.string().datetime({ offset: true }),
 });
-export const reminderPatchSchema = reminderInputSchema.partial().extend({ done: z.boolean().optional() });
+export const reminderPatchSchema = patchOf(reminderInputSchema).extend({ done: z.boolean().optional() });
 export type ReminderInput = z.infer<typeof reminderInputSchema>;
 export interface Reminder extends ReminderInput {
   id: string;
   doneAt: string | null;
   createdAt: string;
   contact: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string } | null;
+  /** La llamada a la que va enlazado (si sigue existiendo) */
+  call?: { id: string; kind: string; occurredAt: string } | null;
   /** Enlazado con una tarea de Todoist */
   todoist?: boolean;
   /** La tarea de Todoist se borró: ya no está enlazado */
@@ -647,7 +665,7 @@ export const giftReceivedInputSchema = z.object({
   contactIds: z.array(z.string().uuid()).max(50).optional(),
 });
 export type GiftReceivedInput = z.infer<typeof giftReceivedInputSchema>;
-export const giftReceivedPatchSchema = giftReceivedInputSchema.partial().extend({
+export const giftReceivedPatchSchema = patchOf(giftReceivedInputSchema).extend({
   contactIds: z.array(z.string().uuid()).max(50).optional(),
   /** Personas que solo son un nombre (sin contacto), p. ej. desde una lista de deseos */
   fromNames: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
@@ -1006,7 +1024,7 @@ export const userPrefsSchema = z.object({
   /** Santos calculados por el nombre en Fechas */
   autoSaints: z.boolean().default(false),
   /** Servidor CardDAV: libretas que se publican (todos los contactos y/o por etiqueta) */
-  carddav: z.object({ all: z.boolean().default(true), tagIds: z.array(z.string().uuid()).max(100).default([]) }).default({}),
+  carddav: z.object({ all: z.boolean().default(true), tagIds: z.array(z.string().uuid()).max(100).default([]) }).prefault({}),
   /** Etiquetas de teléfonos, emails y webs que se ofrecen en la lista */
   itemLabels: z
     .object({
@@ -1014,7 +1032,7 @@ export const userPrefsSchema = z.object({
       emails: z.array(z.string().max(40)).max(60).default(["Personal", "Trabajo"]),
       urls: z.array(z.string().max(40)).max(60).default(["Web", "Instagram", "LinkedIn"]),
     })
-    .default({}),
+    .prefault({}),
 });
 export type UserPrefs = z.infer<typeof userPrefsSchema>;
 
@@ -1027,7 +1045,7 @@ export const contactPrefsSchema = z.object({
   /** false = sin santo automático para este contacto */
   autoSaint: z.boolean().default(true),
   /** Ajustes de cada fecha (birthday · saint · date:<id>): si lleva regalo y su emoji en el calendario */
-  events: z.record(z.string().max(80), z.object({ gift: z.boolean().optional(), emoji: z.string().max(16).optional() })).default({}),
+  events: z.record(z.string().max(80), z.object({ gift: z.boolean().optional(), emoji: z.string().max(16).optional() })).prefault({}),
 });
 export type ContactPrefs = z.infer<typeof contactPrefsSchema>;
 
@@ -1077,7 +1095,7 @@ export const backupConfigSchema = z.object({
   monthDay: z.number().int().min(1).max(28).default(1),
   /** Número de copias que se conservan (las más recientes) */
   keepCount: z.number().int().min(1).max(1000).default(7),
-  dest: backupDestSchema.default({}),
+  dest: backupDestSchema.prefault({}),
   /** Al guardar: nueva contraseña de cifrado (vacía = conservar) */
   encryptionPassword: z.string().min(8).max(500).optional(),
   hasEncryptionPassword: z.boolean().optional(),
@@ -1203,6 +1221,37 @@ export interface SyncLogEntry {
   contactName: string;
   detail: string;
   at: string;
+  /** Conflictos: se guardaron las dos versiones y se pueden revisar */
+  hasVersions?: boolean;
+}
+
+/** Los datos de un contacto tal como estaban en cada sitio al chocar los cambios. */
+export interface ConflictSide {
+  displayName: string;
+  givenName: string;
+  familyName: string;
+  nickname: string;
+  organization: string;
+  jobTitle: string;
+  birthday: string | null;
+  notes: string;
+  phones: { label: string; value: string }[];
+  emails: { label: string; value: string }[];
+  addresses: Address[];
+  urls: { label: string; value: string }[];
+}
+export interface SyncConflictVersions {
+  id: string;
+  contactId: string | null;
+  contactName: string;
+  at: string;
+  service: string;
+  /** La que se aplicó sola (la más reciente) */
+  winner: "local" | "remote";
+  local: ConflictSide;
+  remote: ConflictSide;
+  /** Si ya se eligió una a mano */
+  kept: "local" | "remote" | null;
 }
 
 
@@ -1212,10 +1261,13 @@ export interface SyncLogEntry {
 export const wishInputSchema = z.object({
   title: z.string().trim().min(1).max(200),
   url: z.string().url().max(2000).nullable().default(null),
+  /** Nota para los invitados (la ven en la lista) */
   notes: z.string().max(1000).default(""),
+  /** Nota para mí (solo la ve el dueño) */
+  privateNotes: z.string().max(2000).default(""),
   priceCents: z.number().int().nonnegative().max(100_000_000).nullable().default(null),
 });
-export const wishPatchSchema = wishInputSchema.partial();
+export const wishPatchSchema = patchOf(wishInputSchema);
 export type WishInput = z.infer<typeof wishInputSchema>;
 
 export interface Wish {
@@ -1223,6 +1275,7 @@ export interface Wish {
   title: string;
   url: string | null;
   notes: string;
+  privateNotes: string;
   priceCents: number | null;
   imageKey: string | null;
   createdAt: string;
@@ -1245,7 +1298,7 @@ export const wishListInputSchema = z.object({
   includeAll: z.boolean().default(false),
   wishIds: z.array(z.string().uuid()).max(300).default([]),
 });
-export const wishListPatchSchema = wishListInputSchema.omit({ kind: true }).partial();
+export const wishListPatchSchema = patchOf(wishListInputSchema.omit({ kind: true }));
 export type WishListInput = z.infer<typeof wishListInputSchema>;
 
 export type WishListStatus = "active" | "revealed" | "archived";

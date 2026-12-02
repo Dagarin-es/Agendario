@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { copyText } from "../lib/clipboard";
 import { apiUrl, getServer, isApp } from "../lib/platform";
 import { useConfirm } from "./Dialogs";
+import { Icon } from "./Icon";
 
 type SectionT = (p: { title: string; icon: ReactNode; desc?: string; children: ReactNode }) => ReactNode;
 
@@ -69,7 +70,7 @@ export function CalendarFeedSettings({ Section }: { Section: SectionT }) {
           </div>
         </div>
       ) : (
-        <button className="btn-primary" disabled={token.isPending || nothing} onClick={() => token.mutate()}>🔗 Crear enlace de suscripción</button>
+        <button className="btn-primary" disabled={token.isPending || nothing} onClick={() => token.mutate()}><Icon name="link" /> Crear enlace de suscripción</button>
       )}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">

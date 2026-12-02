@@ -28,6 +28,10 @@ h1{font-size:clamp(23px,6vw,30px);font-weight:800;letter-spacing:-.02em;margin:1
 .item.taken{opacity:.78}
 .thumb{width:64px;height:64px;border-radius:14px;flex-shrink:0;background:linear-gradient(135deg,#e0e7ff,#fbcfe8);display:grid;place-items:center;font-size:28px;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.zoom{cursor:zoom-in;border:0;padding:0}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(10,8,30,.92);display:flex;align-items:center;justify-content:center;padding:16px}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.lb .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;cursor:pointer}
 .grow{flex:1;min-width:0}
 .t{font-weight:700;overflow-wrap:anywhere}
 .m{font-size:13.5px;color:var(--mut);overflow-wrap:anywhere}
@@ -115,6 +119,24 @@ function image(item, box){
   fetch("/api/l/images/" + item.id, { headers: { "X-Lista-Token": token }, referrerPolicy: "no-referrer" }).then(function(r){ if (!r.ok) throw 0; return r.blob(); })
     .then(function(b){ imgCache[item.id] = URL.createObjectURL(b); var i = el("img"); i.alt = ""; i.src = imgCache[item.id]; box.textContent = ""; box.appendChild(i); })
     .catch(function(){ box.textContent = "🎁"; });
+}
+
+// Foto en grande: ✕, tocar fuera, Esc o el botón Atrás del móvil
+var lbEl = null;
+function closeLightbox(fromBack){ if (!lbEl) return; lbEl.remove(); lbEl = null; document.removeEventListener("keydown", lbKey); if (!fromBack) { try { history.back(); } catch (e) {} } }
+function lbKey(e){ if (e.key === "Escape") closeLightbox(false); }
+window.addEventListener("popstate", function(){ closeLightbox(true); });
+function openLightbox(item){
+  if (lbEl) return;
+  lbEl = el("div", "lb"); lbEl.setAttribute("role", "dialog"); lbEl.setAttribute("aria-label", item.title);
+  var x = el("button", "x", "✕"); x.type = "button"; x.setAttribute("aria-label", "Cerrar");
+  var img = el("img"); img.alt = item.title; if (imgCache[item.id]) img.src = imgCache[item.id];
+  lbEl.appendChild(img); lbEl.appendChild(x); document.body.appendChild(lbEl);
+  lbEl.addEventListener("click", function(e){ if (e.target !== img) closeLightbox(false); });
+  document.addEventListener("keydown", lbKey);
+  try { history.pushState({ lb: 1 }, ""); } catch (e) {}
+  fetch("/api/l/images/" + item.id + "?size=full", { headers: { "X-Lista-Token": token }, referrerPolicy: "no-referrer" }).then(function(r){ if (!r.ok) throw 0; return r.blob(); })
+    .then(function(b){ if (lbEl) img.src = URL.createObjectURL(b); }).catch(function(){});
 }
 
 function closeSheet(){ if (sheetEl) { sheetEl.remove(); sheetEl = null; } }
@@ -252,8 +274,8 @@ function render(){
   root.appendChild(el("h1", null, L.emoji + " " + L.title + " de " + L.ownerName));
   if (!seen) {
     var g = el("div", "card");
-    g.appendChild(el("p", null, "Hola, " + state.me.name + ". Este enlace es personal: es solo para ti."));
-    var w = el("p", "sub", "Si eres " + L.ownerName + ", no sigas: verías lo que te van a regalar. 🤫"); w.style.marginTop = "6px"; g.appendChild(w);
+    g.appendChild(el("p", null, "Hola " + state.me.name + ". Este enlace es solo para ti. No lo compartas con nadie."));
+    var w = el("p", "sub", "Si no eres " + state.me.name + ", no debes continuar."); w.style.marginTop = "6px"; g.appendChild(w);
     g.appendChild(btn("Soy " + state.me.name + ", continuar", "b-p full", function(){ try { localStorage.setItem(key, "1"); } catch (e) {} render(); }));
     root.appendChild(g); return;
   }
@@ -274,7 +296,10 @@ function render(){
   if (!state.items.length) root.appendChild(el("p", "empty", "Esta lista aún no tiene deseos."));
   state.items.forEach(function(it){
     var card = el("div", "item" + ((it.claim && !it.claim.people.some(function(p){ return p.me; })) || it.takenElsewhere ? " taken" : ""));
-    var th = el("div", "thumb"); image(it, th); card.appendChild(th);
+    var th;
+    if (it.hasImage) { th = el("button", "thumb zoom"); th.type = "button"; th.setAttribute("aria-label", "Ver la foto en grande"); (function(item){ th.addEventListener("click", function(){ openLightbox(item); }); })(it); }
+    else th = el("div", "thumb");
+    image(it, th); card.appendChild(th);
     var g2 = el("div", "grow"); g2.appendChild(el("div", "t", it.title));
     var m = el("div", "m"); var parts = [];
     if (it.priceCents != null) parts.push(euros(it.priceCents));

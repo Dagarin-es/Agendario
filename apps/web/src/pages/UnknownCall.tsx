@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { ContactPicker } from "../components/ContactPicker";
 import { useAlert } from "../components/Dialogs";
 import { AttachButton, AttachmentList, uploadAttachments } from "../components/Attachments";
+import { Icon } from "../components/Icon";
 
 /** Llamada de un número que no es contacto: guardar el número (nuevo o en un contacto) y apuntar algo. */
 export function UnknownCallPage() {
@@ -58,7 +59,7 @@ export function UnknownCallPage() {
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <div className="card space-y-1">
-        <h1 className="text-xl font-semibold">{call.type === "out" ? "📞↗" : "📞↙"} {call.number}</h1>
+        <h1 className="text-xl font-semibold"><Icon name="phone" /> {call.type === "out" ? "↗" : "↙"} {call.number}</h1>
         <p className="text-sm text-slate-500">{call.type === "out" ? "Llamada saliente" : "Llamada entrante"} · {when} · {Math.max(1, Math.round(call.durationSec / 60))} min</p>
         <p className="text-sm text-slate-600">Este número no está en tu agenda.</p>
       </div>

@@ -267,14 +267,15 @@ function buildMatcher(rows: ContactRow[]) {
 
 const running = new Set<string>();
 
-type LogEntry = { action: string; contactId?: string | null; contactName?: string; detail?: string };
+type Versions = NonNullable<typeof schema.syncLog.$inferInsert.versions>;
+type LogEntry = { action: string; contactId?: string | null; contactName?: string; detail?: string; versions?: Versions };
 const sl_log = schema.syncLog;
 
 /** Guarda las entradas de una pasada (y borra las de más de 60 días). */
 async function saveLog(accountId: string, runId: string, entries: LogEntry[]) {
   const at = new Date();
   for (let i = 0; i < entries.length; i += 500) {
-    await db.insert(sl_log).values(entries.slice(i, i + 500).map((e) => ({ accountId, runId, at, action: e.action, contactId: e.contactId ?? null, contactName: e.contactName ?? "", detail: (e.detail ?? "").slice(0, 500) })));
+    await db.insert(sl_log).values(entries.slice(i, i + 500).map((e) => ({ accountId, runId, at, action: e.action, contactId: e.contactId ?? null, contactName: e.contactName ?? "", detail: (e.detail ?? "").slice(0, 500), versions: e.versions ?? null })));
   }
   await db.delete(sl_log).where(and(eq(sl_log.accountId, accountId), sql`${sl_log.at} < now() - interval '60 days'`));
 }
@@ -424,7 +425,9 @@ async function doSync(account: Account, force: boolean, log: LogEntry[]): Promis
     if (remoteChanged && localChanged) {
       sum.conflicts++;
       useRemote = !!remote!.rev && remote!.rev > row.updatedAt; // gana lo más reciente
-      log.push({ action: "conflict", contactId: row.id, contactName: row.displayName, detail: useRemote ? `Cambió en los dos sitios: gana ${account.name} (más reciente)` : "Cambió en los dos sitios: gana Agendario (más reciente)" });
+      // Se guardan las dos versiones por si luego se quiere revisar y quedarse con la otra
+      const versions: Versions = { winner: useRemote ? "remote" : "local", service: account.name, local: conflictSide(row), remote: conflictSide({ ...row, ...remoteFields(remote!.parsed), ...mergeFromRemote(row, exported, remote!.parsed) }) };
+      log.push({ versions, action: "conflict", contactId: row.id, contactName: row.displayName, detail: useRemote ? `Cambió en los dos sitios: gana ${account.name} (más reciente)` : "Cambió en los dos sitios: gana Agendario (más reciente)" });
     }
     if (useRemote && remote) {
       const updated = await applyRemote(account, row, exported, remote, link, source);
@@ -727,6 +730,37 @@ async function replacePhoto(row: ContactRow, photo: Buffer | null): Promise<stri
 }
 
 /** Aplica los cambios del servicio a un contacto ya enlazado. Devuelve la fila nueva (o null si nada cambió). */
+const SIDE_FIELDS = ["displayName", "givenName", "familyName", "nickname", "organization", "jobTitle", "birthday", "notes", "phones", "emails", "addresses", "urls"] as const;
+
+/** Lo que se guarda de cada versión en un conflicto (lo que se ve y se puede recuperar). */
+function conflictSide(r: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of SIDE_FIELDS) out[k] = r[k] ?? (k === "birthday" ? null : Array.isArray(r[k]) ? [] : "");
+  return out;
+}
+const remoteFields = (p: ParsedContact) => ({ givenName: p.givenName, familyName: p.familyName, displayName: p.displayName, nickname: p.nickname, organization: p.organization, jobTitle: p.jobTitle, birthday: p.birthday, notes: p.notes });
+
+/**
+ * Conflicto revisado a mano: deja el contacto como estaba en el lado elegido. Se aplica en Agendario
+ * (con su entrada en el historial) y la siguiente sincronización lo envía al servicio.
+ */
+export async function keepConflictVersion(userId: string, logId: string, side: "local" | "remote") {
+  const [entry] = await db.select().from(sl_log).where(eq(sl_log.id, logId));
+  if (!entry?.versions || !entry.contactId) throw new Error("Este cambio ya no se puede revisar");
+  const [row] = await db.select().from(c).where(and(eq(c.id, entry.contactId), eq(c.ownerId, userId), isNull(c.deletedAt)));
+  if (!row) throw new Error("El contacto ya no existe");
+  const v = entry.versions[side] as Record<string, unknown>;
+  const patch: Record<string, unknown> = {};
+  for (const k of SIDE_FIELDS) if (k in v) patch[k] = v[k];
+  if (patch.organization !== row.organization) patch.organizationContactId = null;
+  const items = ensureItemIds({ phones: patch.phones as Items["phones"], emails: patch.emails as Items["emails"], addresses: patch.addresses as Items["addresses"], urls: patch.urls as Items["urls"] });
+  const [after] = await db.update(c).set({ ...patch, ...items, updatedAt: new Date(), revision: sql`${c.revision} + 1` }).where(eq(c.id, row.id)).returning();
+  await recordHistory(db, { contactId: row.id, userId, action: "update", before: row, after: after!, meta: { source: `Conflicto revisado: versión de ${side === "local" ? "Agendario" : entry.versions.service}` } });
+  await cleanupItemTags(row.id, itemIdsOf(after!));
+  await db.update(sl_log).set({ versions: { ...entry.versions, kept: side, keptAt: new Date().toISOString() } }).where(eq(sl_log.id, logId));
+  return after!;
+}
+
 async function applyRemote(account: Account, row: ContactRow, exported: Items, remote: Remote, link: Link, source: string) {
   const p = remote.parsed;
   const items = mergeFromRemote(row, exported, p);

@@ -310,7 +310,7 @@ function SortMenu() {
   return <HeaderSortMenu options={sortOptions} value={sort} onChange={setSort} />;
 }
 
-/** «Ordenar por» en la cabecera (pestaña Regalos · Para regalar, en el móvil). */
+/** «Ordenar por» en la cabecera (pestaña Regalos · Regalar, en el móvil). */
 function GiftSortMenu() {
   const [sort, setSort] = useGiftSort();
   return <HeaderSortMenu options={giftSortOptions} value={sort} onChange={setSort} />;

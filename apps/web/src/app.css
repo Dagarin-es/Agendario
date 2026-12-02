@@ -162,6 +162,10 @@
 .m3-subtab:active { background: var(--color-indigo-50); }
 .m3-subtab.is-on { background: var(--color-indigo-700); border-color: var(--color-indigo-700); color: #fff; font-weight: 600; box-shadow: 0 2px 6px -2px rgb(67 56 202 / .5); }
 @media (min-width: 600px) { .m3-subtab { flex: 0 0 auto; padding: 8px 16px; } .m3-subtabs { border-bottom: 0; } }
+/* Móviles estrechos: las cuatro pestañas de Regalos caben a la vez (más juntas; por debajo de 400 px, sin emoji) */
+.m3-subtab .sub-emoji { margin-right: 4px; }
+@media (max-width: 440px) { .m3-subtabs { gap: 5px; } .m3-subtab { padding: 7px 7px; font-size: 13.5px; } .m3-subtab .sub-emoji { margin-right: 3px; } }
+@media (max-width: 400px) { .m3-subtab .sub-emoji { display: none; } }
 .dark .m3-subtab.is-on { background: var(--color-indigo-300); border-color: var(--color-indigo-300); color: #fff; }
 
 /* Señal de recordatorio (lista y ficha) */

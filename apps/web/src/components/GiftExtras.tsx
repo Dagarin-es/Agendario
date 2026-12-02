@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { occasionLabels, type GiftIdea, type GiftReceived } from "@agendario/shared";
 import { apiUrl } from "../lib/api";
 import { euros, formatDate } from "../lib/format";
+import { Icon } from "./Icon";
 
 /**
  * Valoración de 0 a 5 estrellas con medias (se guarda como 0–10 medias estrellas).
@@ -55,7 +56,7 @@ export function StarRating({ value, onChange, size = 18, showNumber = true }: { 
  * Elegir una imagen al crear o editar (aún sin subir). Muestra la que hay (`current`) o la elegida.
  * `onChange(file)` = nueva; `onChange(null)` con `onRemove` = quitar la actual.
  */
-export function ImagePicker({ current, file, onChange, onRemove, hint, label = "📷 Añadir imagen" }: { current?: string | null; file: File | null; onChange: (f: File | null) => void; onRemove?: () => void; hint?: ReactNode; label?: string }) {
+export function ImagePicker({ current, file, onChange, onRemove, hint, label = "Añadir imagen" }: { current?: string | null; file: File | null; onChange: (f: File | null) => void; onRemove?: () => void; hint?: ReactNode; label?: string }) {
   const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => {
     if (!file) { setPreview(null); return; }
@@ -72,7 +73,7 @@ export function ImagePicker({ current, file, onChange, onRemove, hint, label = "
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap gap-2">
           <label className="btn-ghost cursor-pointer border border-slate-200 bg-indigo-50 text-indigo-800">
-            {shown ? "📷 Cambiar" : label}
+            <Icon name="camera" /> {shown ? "Cambiar" : label}
             <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onChange(f); e.target.value = ""; }} />
           </label>
           {file && <button type="button" className="btn-ghost text-sm" onClick={() => onChange(null)}>Deshacer</button>}

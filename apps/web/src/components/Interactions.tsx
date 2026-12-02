@@ -12,6 +12,8 @@ import {
 import { api } from "../lib/api";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { useAlert, useConfirm } from "./Dialogs";
+import { fmtDuration } from "../lib/duration";
+import { Icon } from "./Icon";
 
 /** «2026-11-15T16:30» en hora local, para <input type="datetime-local"> */
 export const localInput = (d: Date) => {
@@ -75,13 +77,19 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
         <input className="input" type="datetime-local" value={d.at} onChange={(e) => setD({ ...d, at: e.target.value })} required aria-label="Fecha y hora" />
       </div>
       {(isCall || d.kind === "message") && (
-        <div className="grid gap-2 sm:grid-cols-[1fr_9rem]">
+        <div className="grid items-end gap-2 sm:grid-cols-[1fr_10rem]">
           <input className="input" list={`ch-${c.id}`} placeholder={isCall ? "Teléfono" : "Por dónde (WhatsApp, email…)"} value={d.channel} onChange={(e) => setD({ ...d, channel: e.target.value })} aria-label="Teléfono o canal" />
           <datalist id={`ch-${c.id}`}>
             {c.phones.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </datalist>
           {isCall && d.kind !== "call_missed" && (
-            <input className="input" type="number" min={0} max={1440} placeholder="Minutos" value={d.durationMin} onChange={(e) => setD({ ...d, durationMin: e.target.value })} aria-label="Duración en minutos" />
+            <label className="block">
+              <span className="label">Duración (minutos)</span>
+              <span className="relative block">
+                <input className="input pr-12" type="number" min={0} max={1440} placeholder="0" value={d.durationMin} onChange={(e) => setD({ ...d, durationMin: e.target.value })} />
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500">min</span>
+              </span>
+            </label>
           )}
         </div>
       )}
@@ -126,7 +134,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
         {embedded ? <span /> : <h2 className="section-title mb-0">Llamadas y apuntes</h2>}
         {!adding && (
           <div className="flex gap-1">
-            <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(emptyDraft({ kind: "call_out", channel: c.phones[0]?.value }))}>📞 Llamada</button>
+            <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(emptyDraft({ kind: "call_out", channel: c.phones[0]?.value }))}><Icon name="phone" /> Llamada</button>
             <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(emptyDraft({ kind: "note" }))}>📝 Apunte</button>
           </div>
         )}
@@ -157,9 +165,10 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <span className="text-sm font-medium text-slate-800">
                   {interactionKindLabels[it.kind]}
-                  {it.durationMin != null && <span className="font-normal text-slate-500"> · {it.durationMin} min</span>}
+                  {it.durationMin != null && <span className="font-normal text-slate-500"> · {fmtDuration(it.durationMin)}</span>}
                   {it.channel && <span className="font-normal text-slate-500"> · {it.channel}</span>}
-                  {it.attachments?.length > 0 && <span className="font-normal text-slate-500" title={`${it.attachments.length} adjunto(s)`}> · 📎{it.attachments.length > 1 ? it.attachments.length : ""}</span>}
+                  {c.reminders?.some((r) => r.interactionId === it.id) && <span className="font-normal text-indigo-700" title="Tiene un recordatorio"> · <Icon name="alarm" size={13} /></span>}
+                  {it.attachments?.length > 0 && <span className="font-normal text-slate-500" title={`${it.attachments.length} adjunto(s)`}> · <Icon name="attach" size={13} />{it.attachments.length > 1 ? it.attachments.length : ""}</span>}
                 </span>
                 <span className="text-xs text-slate-500">{fmt(it.occurredAt)}</span>
               </div>

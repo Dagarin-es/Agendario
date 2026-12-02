@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Chevron } from "./Chevron";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   occasionLabels,
   occasions,
@@ -13,6 +13,7 @@ import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { euros, formatDate } from "../lib/format";
 import { syncNativeReminders } from "../lib/native";
 import { givenImage, GivenGiftRow, ImagePicker, StarRating } from "./GiftExtras";
+import { Icon } from "./Icon";
 
 /** Sube la imagen elegida al crear o regalar (multipart «photo»). */
 async function uploadIdeaImage(id: string, f: File) {
@@ -168,7 +169,7 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
                     </div>
                   </div>
                   <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
-                    <button className="btn-ghost px-2 py-1.5" onClick={() => setEditing(g)} aria-label="Editar" title="Editar">✏️</button>
+                    <button className="btn-ghost px-2 py-1.5" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
                     <GiftStatusButton idea={g} onChanged={refresh} />
                   </div>
                 </div>
@@ -189,7 +190,7 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
                 <div className="text-sm text-slate-500">{[euros(g.priceCents), g.notes].filter(Boolean).join(" · ")}</div>
               </div>
               <GiftStatusButton idea={g} onChanged={refresh} className="mt-0.5" />
-              <button className="btn-ghost px-2" onClick={() => setEditing(g)} aria-label="Editar" title="Editar">✏️</button>
+              <button className="btn-ghost px-2" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
               <button className="btn-danger" onClick={async () => (await confirm({ title: "¿Borrar esta idea de regalo?", message: g.title, confirmText: "Borrar", danger: true })) && remove.mutate(g.id)}>✕</button>
             </div>
           </li>
@@ -218,7 +219,7 @@ export function GivenGifts({ contactId, ideas }: { contactId: string; ideas: Gif
             <GivenGiftRow
               g={g}
               onPhoto={g.imageKey ? () => setViewing(g) : () => setEditing(g)}
-              actions={<button className="btn-ghost -mr-1 -mt-1 shrink-0 px-2 py-1" onClick={() => setEditing(g)} aria-label={`Editar ${g.title}`} title="Editar">✏️</button>}
+              actions={<button className="btn-ghost -mr-1 -mt-1 shrink-0 px-2 py-1" onClick={() => setEditing(g)} aria-label={`Editar ${g.title}`} title="Editar"><Icon name="edit" /></button>}
             />
           </li>
         ))}
@@ -261,7 +262,7 @@ export function GivenEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; on
           <textarea className="input min-h-20" value={d.givenNote} onChange={(e) => setD({ ...d, givenNote: e.target.value })} placeholder="¿Le gustó? ¿Acertaste?" />
         </label>
         <div><span className="label">Foto</span>
-          <ImagePicker current={current} file={image} onChange={(f) => { setImage(f); if (f) setDropImage(false); }} onRemove={() => setDropImage(true)} label="📷 Añadir foto" />
+          <ImagePicker current={current} file={image} onChange={(f) => { setImage(f); if (f) setDropImage(false); }} onRemove={() => setDropImage(true)} label="Añadir foto" />
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -411,7 +412,7 @@ function EventForm({ idea, mode, onCancel, onSave, busy }: { idea: GiftIdea; mod
           </label>
           <div>
             <span className="label">Foto</span>
-            <ImagePicker current={givenImage(idea)} file={image} onChange={setImage} label="📷 Añadir foto" hint="Del regalo envuelto, del momento de darlo…" />
+            <ImagePicker current={givenImage(idea)} file={image} onChange={setImage} label="Añadir foto" hint="Del regalo envuelto, del momento de darlo…" />
           </div>
         </>
       )}
@@ -496,35 +497,81 @@ export function GiftStatusButton({ idea, onChanged, className = "" }: { idea: Gi
 }
 
 /** Añadir una idea rápida (pestaña Regalos y «Compartir» desde el móvil). */
-export function QuickIdeaForm({ contactId, initial, onDone, onCancel }: { contactId: string; initial?: { title?: string; url?: string }; onDone: () => void; onCancel: () => void }) {
+/**
+ * Idea rápida (ficha, Regalos y «Compartir → Agendario» desde una tienda).
+ * Con `share`, además: Idea · Comprado · Ya regalado (con su ocasión, la próxima de esa persona por defecto) y una nota.
+ */
+export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
+  contactId: string; initial?: { title?: string; url?: string; priceCents?: number | null }; onDone: () => void; onCancel: () => void; share?: boolean;
+}) {
   const qc = useQueryClient();
-  const [d, setD] = useState({ title: initial?.title ?? "", url: initial?.url ?? "", price: "" });
+  const [d, setD] = useState({ title: initial?.title ?? "", url: initial?.url ?? "", price: initial?.priceCents != null ? (initial.priceCents / 100).toFixed(2).replace(".", ",") : "", notes: "" });
+  const [kind, setKind] = useState<"idea" | "bought" | "given">("idea");
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState("");
+  // Segundo paso (comprado/regalado): la ocasión, con el mismo formulario que en la ficha
+  const [created, setCreated] = useState<GiftIdea | null>(null);
+  const refresh = () => { for (const k of [["contact", contactId], ["upcoming"], ["gifts-overview"], ["gifts-given"]]) qc.invalidateQueries({ queryKey: k }); };
+  // El precio de la página llega después de abrir el formulario: se rellena si aún está vacío
+  useEffect(() => {
+    if (initial?.priceCents != null) setD((x) => (x.price ? x : { ...x, price: (initial.priceCents! / 100).toFixed(2).replace(".", ",") }));
+  }, [initial?.priceCents]);
   const add = useMutation({
     mutationFn: async () => {
       const row = await api.post<GiftIdea>(`/contacts/${contactId}/gift-ideas`, {
-        title: d.title.trim(), url: d.url.trim() || null, notes: "",
-        priceCents: d.price ? Math.round(parseFloat(d.price.replace(",", ".")) * 100) : null,
+        title: d.title.trim(), url: d.url.trim() || null, notes: d.notes.trim(),
+        priceCents: d.price ? Math.round(parseFloat(d.price.replace(/\./g, "").replace(",", ".")) * 100) || null : null,
       });
       if (image) await uploadIdeaImage(row.id, image);
+      return row;
     },
-    onSuccess: () => {
-      for (const k of [["contact", contactId], ["upcoming"], ["gifts-overview"]]) qc.invalidateQueries({ queryKey: k });
-      onDone();
+    onSuccess: (row) => {
+      refresh();
+      if (kind === "idea") onDone();
+      else setCreated(row);
     },
     onError: (e) => setError((e as Error).message),
   });
+  const setEvent = useMutation({
+    mutationFn: async ({ b, img }: { b: Partial<GiftIdea>; img?: File | null }) => {
+      await api.patch(`/gift-ideas/${created!.id}`, b);
+      if (img) await uploadIdeaImage(created!.id, img);
+    },
+    onSuccess: () => { refresh(); onDone(); },
+    onError: (e) => setError((e as Error).message),
+  });
+  if (created && kind !== "idea") {
+    return (
+      <div className="space-y-2 p-4">
+        <p className="text-sm text-slate-600">Guardado «{created.title}». {kind === "bought" ? "¿Para qué ocasión lo has comprado?" : "¿Cuándo y para qué lo regalaste?"}</p>
+        <EventForm idea={created} mode={kind} busy={setEvent.isPending} onCancel={onDone} onSave={(b, img) => setEvent.mutate({ b, img })} />
+        {error && <p className="text-sm text-red-600">{error}</p>}
+      </div>
+    );
+  }
+  const kinds = [["idea", "💡 Idea"], ["bought", "🛍️ Comprado"], ["given", "✅ Ya regalado"]] as const;
   return (
     <form className="grid gap-2 p-4" onSubmit={(e) => { e.preventDefault(); if (d.title.trim()) add.mutate(); }}>
-      <input className="input" placeholder="Idea (p. ej. Bufanda de lana)" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} autoFocus required />
-      <input className="input" type="url" placeholder="Enlace (opcional; trae la imagen sola)" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} />
-      <input className="input" inputMode="decimal" placeholder="Precio € (opcional)" value={d.price} onChange={(e) => setD({ ...d, price: e.target.value })} />
+      {share && (
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="radiogroup" aria-label="Tipo">
+          {kinds.map(([k, label]) => (
+            <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
+              className={`whitespace-nowrap rounded-lg px-1 py-2 text-[13px] font-semibold ${kind === k ? "bg-white text-indigo-800 shadow" : "text-slate-600"}`}>{label}</button>
+          ))}
+        </div>
+      )}
+      <input className="input" placeholder="Idea (p. ej. Bufanda de lana)" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} autoFocus={!share} required aria-label="Qué es" />
+      <input className="input" type="url" placeholder="Enlace (opcional; trae la imagen sola)" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} aria-label="Enlace" />
+      <label className="relative block">
+        <input className="input pr-8" inputMode="decimal" placeholder="Precio (opcional)" value={d.price} onChange={(e) => setD({ ...d, price: e.target.value })} aria-label="Precio en euros" />
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500">€</span>
+      </label>
+      {share && <textarea className="input min-h-16" placeholder="Nota (opcional): talla, color, dónde lo viste…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} aria-label="Nota" />}
       <ImagePicker file={image} onChange={setImage} hint="Si pones enlace y no eliges imagen, se intenta sacar de la web." />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
-        <button className="btn-primary" disabled={add.isPending}>{add.isPending ? "Guardando…" : "Guardar idea"}</button>
+        <button className="btn-primary" disabled={add.isPending}>{add.isPending ? "Guardando…" : kind === "idea" ? "Guardar idea" : "Siguiente: la ocasión"}</button>
       </div>
     </form>
   );

@@ -42,6 +42,7 @@ import { noteDial } from "../lib/native";
 import { formatPartialDate } from "../lib/format";
 import { StarIcon } from "../components/StarIcon";
 import { haptic } from "../lib/native";
+import { Icon } from "../components/Icon";
 
 function PencilIcon({ className }: { className?: string }) {
   return (
@@ -81,8 +82,8 @@ function Employees({ c }: { c: ContactDetail }) {
                 {e.jobTitle && <span className="block truncate text-xs text-slate-500">{e.jobTitle}</span>}
               </span>
             </Link>
-            {e.phone && <a className="btn-ghost px-2 py-1 text-sm" href={telLink(e.phone)} title={`Llamar al ${e.phone}`}>📞</a>}
-            {e.email && <a className="btn-ghost px-2 py-1 text-sm" href={mail(e.email)} target={mail(e.email).startsWith("http") ? "_blank" : undefined} rel="noreferrer" title={e.email}>✉️</a>}
+            {e.phone && <a className="btn-ghost px-2 py-1 text-sm" href={telLink(e.phone)} title={`Llamar al ${e.phone}`}><Icon name="phone" /></a>}
+            {e.email && <a className="btn-ghost px-2 py-1 text-sm" href={mail(e.email)} target={mail(e.email).startsWith("http") ? "_blank" : undefined} rel="noreferrer" title={e.email}><Icon name="mail" /></a>}
           </li>
         ))}
       </ul>
@@ -183,7 +184,7 @@ export function ContactDetailPage() {
   const tag = (itemId?: string) => <ItemTag contactId={c.id} itemId={itemId} current={itemId ? c.itemTags[itemId] : undefined} contactTags={c.tags} />;
   const mobileAlias = c.mobileName === "nickname" ? c.nickname.trim() : c.mobileName === "display" ? c.displayName : "";
   const hasOther = !!c.nickname || !!mobileAlias; // el cumpleaños se ve en Celebraciones → Fechas importantes
-  const contactTabs = [["tel", "📞 Teléfonos", c.phones.length], ["mail", "✉️ Emails", c.emails.length], ["otros", "🗂️ Otros", (c.nickname ? 1 : 0) + (mobileAlias ? 1 : 0)]] as const;
+  const contactTabs = [["tel", <><Icon name="phone" /> Teléfonos</>, c.phones.length], ["mail", <><Icon name="mail" /> Emails</>, c.emails.length], ["otros", "🗂️ Otros", (c.nickname ? 1 : 0) + (mobileAlias ? 1 : 0)]] as const;
   const dueNow = c.reminders.some((r) => new Date(r.dueAt).getTime() <= Date.now());
   // Notas y recordatorios que se enseñan antes de llamar
   const lastNotes = c.interactions.filter((x) => x.notes.trim()).slice(0, 3);
@@ -238,8 +239,8 @@ export function ContactDetailPage() {
             onClose={() => setViewer(null)}
             actions={c.canEdit && (
               <>
-                <button className={viewerBtn} onClick={() => fileRef.current?.click()}>📷 Cambiar foto</button>
-                <button className={viewerBtn} onClick={() => removePhoto.mutate()}>🗑️ Quitar foto</button>
+                <button className={viewerBtn} onClick={() => fileRef.current?.click()}><Icon name="camera" /> Cambiar foto</button>
+                <button className={viewerBtn} onClick={() => removePhoto.mutate()}><Icon name="trash" /> Quitar foto</button>
               </>
             )}
           />
@@ -252,7 +253,7 @@ export function ContactDetailPage() {
             actions={c.canEdit && (
               <>
                 <button className={viewerBtn} onClick={() => coverRef.current?.click()}>🖼️ Cambiar portada</button>
-                <button className={viewerBtn} onClick={() => removeCover.mutate()}>🗑️ Quitar portada</button>
+                <button className={viewerBtn} onClick={() => removeCover.mutate()}><Icon name="trash" /> Quitar portada</button>
               </>
             )}
           />
@@ -305,10 +306,10 @@ export function ContactDetailPage() {
             </div>
           )}
           {preCall && (
-            <Modal title={<span>📞 Antes de llamar a {c.displayName}</span>} onClose={() => setPreCall(null)} size="md"
+            <Modal title={<span><Icon name="phone" /> Antes de llamar a {c.displayName}</span>} onClose={() => setPreCall(null)} size="md"
               footer={<>
                 <button className="btn-ghost" onClick={() => setPreCall(null)}>Cancelar</button>
-                <a className="btn-primary" href={telLink(preCall)} onClick={() => { setLastCall({ phone: preCall, at: Date.now() }); setPreCall(null); }}>📞 Llamar · {preCall}</a>
+                <a className="btn-primary" href={telLink(preCall)} onClick={() => { setLastCall({ phone: preCall, at: Date.now() }); setPreCall(null); }}><Icon name="phone" /> Llamar · {preCall}</a>
               </>}>
               <div className="space-y-4 p-4">
                 {c.reminders.length > 0 && (
@@ -596,7 +597,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
         <div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
           <span className="flex-1">{c.prefs.events?.birthday?.emoji ?? "🎂"} Cumpleaños <span className="text-slate-500">· {formatPartialDate(c.birthday)}</span></span>
           <EventControls c={c} eventKey="birthday" defaultGift onChange={onChange} />
-          {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing("birthday")}>✏️</button>}
+          {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing("birthday")}><Icon name="edit" /></button>}
         </div>
       ))}
       {showAuto && (
@@ -616,7 +617,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           <li key={d.id} className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
             <span className="flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· {formatPartialDate(d.date)}</span></span>
             <EventControls c={c} eventKey={`date:${d.id}`} defaultGift={["anniversary", "saint_day"].includes(d.type)} onChange={onChange} />
-            {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(d.id)}>✏️</button>}
+            {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(d.id)}><Icon name="edit" /></button>}
             {c.canEdit && <button className="btn-danger text-xs" onClick={() => remove.mutate(d.id)}>✕</button>}
           </li>
         ))}

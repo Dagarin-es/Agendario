@@ -1,3 +1,4 @@
+import { Icon } from "../components/Icon";
 import { LabelInput, useItemLabels, type LabelKind } from "../components/LabelInput";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -192,7 +193,7 @@ export function ContactFormPage() {
             ) : editing && existing ? (
               <Avatar id={existing.id} name={existing.displayName} hasPhoto={existing.hasPhoto} size={96} version={existing.updatedAt} />
             ) : (
-              <span className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-slate-300 bg-slate-50 text-3xl text-slate-400">📷</span>
+              <span className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-slate-300 bg-slate-50 text-3xl text-slate-400"><Icon name="camera" size={30} /></span>
             )}
             <span className="absolute inset-0 hidden items-center justify-center rounded-full bg-black/40 text-xs text-white group-hover:flex">Cambiar</span>
           </button>

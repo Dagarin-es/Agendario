@@ -10,6 +10,7 @@ import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { EmojiPicker } from "./EmojiPicker";
 import { PhotoViewer } from "./PhotoViewer";
+import { Icon } from "./Icon";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -202,9 +203,9 @@ function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => 
             className="btn-ghost text-red-700"
             onClick={async () => (await confirm({ title: `¿Borrar «${e.title}»?`, message: "Se borra con su foto y su comentario. No se puede deshacer.", confirmText: "Borrar", danger: true })) && del.mutate()}
           >
-            🗑️ Borrar
+            <Icon name="trash" /> Borrar
           </button>
-          <button className="btn-ghost border border-slate-200" onClick={onEdit}>✏️ Editar</button>
+          <button className="btn-ghost border border-slate-200" onClick={onEdit}><Icon name="edit" /> Editar</button>
           <button className="btn-primary" onClick={onClose}>Aceptar</button>
         </div>
       </div>
@@ -322,7 +323,7 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
           {hasPhoto && (
             <img src={preview ?? (initial ? personalPhoto(initial, "thumb") : "")} alt="" className="h-16 w-16 rounded-xl object-cover" />
           )}
-          <button type="button" className="btn-ghost border border-slate-200" onClick={() => fileRef.current?.click()}>📷 {hasPhoto ? "Cambiar foto" : "Añadir foto"}</button>
+          <button type="button" className="btn-ghost border border-slate-200" onClick={() => fileRef.current?.click()}><Icon name="camera" /> {hasPhoto ? "Cambiar foto" : "Añadir foto"}</button>
           {hasPhoto && <button type="button" className="btn-ghost text-red-700" onClick={() => { setPhoto(null); setDropPhoto(true); }}>Quitar</button>}
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(f); setDropPhoto(false); } e.target.value = ""; }} />
         </div>
