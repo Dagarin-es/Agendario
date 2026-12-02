@@ -4,7 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-(Nada todavía: lo de la 1.7.0 ya está hecho.)
+- **Etiquetas en «Últimas notas» (02-12-2026)**: el filtro de etiquetas es un `<select>` nativo del navegador (`apps/web/src/pages/Notes.tsx`, «Todas las etiquetas») y su lista desplegable no encaja con el resto de la app. Cambiarlo por un botón con aspecto de chip (punto de color + nombre de la etiqueta elegida, ▾) que abre una ventana con el estilo de la app (`Modal` de `Dialogs.tsx`; hoja inferior en el móvil, centrada en escritorio): buscador «Buscar etiqueta» arriba (como en la pantalla Etiquetas), fila «Todas las etiquetas» y el árbol de etiquetas con sangría por nivel, punto de color (`tagColorClasses`) y ✓ en la activa; al tocar una se aplica y se cierra. Compatible con modo oscuro (`dark.css`).
 
 ## Revisión en Google Play (cuando Daniel diga)
 
