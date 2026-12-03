@@ -29,9 +29,10 @@ export function useMailApps() {
 }
 
 /** En la app, escribe el correo con la app nativa: la elegida en Ajustes si está instalada; si no, la predeterminada. */
-export function openMailNative(to: string, app?: EmailApp | string) {
+export function openMailNative(to: string, app?: EmailApp | string, extra?: { subject: string; body: string }) {
   const pkg = app && app.includes(".") ? app : app ? packages[app as EmailApp] : undefined;
-  return nativeApi.openMail?.(to, pkg).catch(() => { window.location.href = `mailto:${to}`; });
+  const query = extra ? `?subject=${encodeURIComponent(extra.subject)}&body=${encodeURIComponent(extra.body)}` : "";
+  return nativeApi.openMail?.(to, pkg, extra).catch(() => { window.location.href = `mailto:${to}${query}`; });
 }
 
 /** En la app de Android, filtra la lista a las apps instaladas (más la elegida ahora). En la web, todas. */

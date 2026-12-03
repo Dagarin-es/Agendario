@@ -1,5 +1,5 @@
 import {
-  AlarmClock, AtSign, Camera, ExternalLink, Globe, Link2, Lock, Mail, MapPin, MessageCircle, Paperclip, Pencil, Phone,
+  AlarmClock, AtSign, Camera, ExternalLink, Globe, Link2, Lock, Mail, Send, MapPin, MessageCircle, Paperclip, Pencil, Phone,
   PhoneCall, Plus, Share2, Smartphone, Trash2, User, X, type LucideIcon,
 } from "lucide-react";
 
@@ -18,6 +18,7 @@ const ICONS = {
   edit: Pencil,
   attach: Paperclip,
   mail: Mail,
+  send: Send,
   at: AtSign,
   chat: MessageCircle,
   link: Link2,

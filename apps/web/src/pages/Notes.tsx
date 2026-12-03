@@ -9,7 +9,7 @@ import { InteractionForm, localInput } from "../components/Interactions";
 import { ago } from "../components/PersonalEvents";
 import { tagColorClasses, tagTree, useTags } from "../components/Tags";
 import { Chevron } from "../components/Chevron";
-import { Modal } from "../components/Dialogs";
+import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { api } from "../lib/api";
 import { Icon } from "../components/Icon";
 import type { Tag } from "@agendario/shared";
@@ -119,6 +119,17 @@ export function NotesPage() {
 function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const confirm = useConfirm();
+  const showAlert = useAlert();
+  const remove = async () => {
+    if (!(await confirm({ title: "¿Borrar esta anotación?", message: `De ${n.contactName}, ${day(n.occurredAt)}. No se puede deshacer.`, confirmText: "Borrar", danger: true }))) return;
+    try {
+      await api.del(`/interactions/${n.id}`);
+      onChanged();
+    } catch (e) {
+      void showAlert("No se ha podido borrar", (e as Error).message);
+    }
+  };
   if (editing) {
     return (
       <InteractionForm
@@ -156,7 +167,10 @@ function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
             </button>
           )}
           <AttachmentList items={n.attachments} canDelete={false} compact />
-          <button type="button" className="mt-1 text-xs text-slate-500 hover:underline" onClick={() => setEditing(true)}>Editar</button>
+          <div className="mt-1 flex justify-between gap-4 text-xs">
+            <button type="button" className="py-1 text-slate-500 hover:underline" onClick={() => setEditing(true)}>Editar</button>
+            <button type="button" className="py-1 text-red-600 hover:underline" onClick={remove}>Borrar</button>
+          </div>
         </div>
       </div>
     </div>

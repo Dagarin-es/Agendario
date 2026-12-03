@@ -2,6 +2,8 @@ import type { EmailApp, LabeledValue, MessagingApp } from "@agendario/shared";
 
 const isAndroid = () => /Android/i.test(navigator.userAgent);
 
+const whatsappIntent = (pkg: string, query: string) => `intent://send/?${query}#Intent;scheme=whatsapp;package=${pkg};end`;
+
 /** Número en formato internacional sin «+» (p. ej. 34600111222). */
 export function intlDigits(raw: string, countryCode: string) {
   const t = raw.trim().replace(/[^\d+]/g, "");
@@ -15,13 +17,13 @@ export const telLink = (raw: string) => `tel:${raw.replace(/[^\d+*#]/g, "")}`;
 export function messageLink(app: MessagingApp, raw: string, countryCode: string) {
   const d = intlDigits(raw, countryCode);
   switch (app) {
+    // En Android se abre la app elegida y no la que decida el sistema (si están WhatsApp y WhatsApp Business)
     case "whatsapp":
-      return `https://wa.me/${d}`;
+      return isAndroid() ? whatsappIntent("com.whatsapp", `phone=${d}`) : `https://wa.me/${d}`;
     case "whatsapp_business":
-      // En Android se abre directamente WhatsApp Business; en otros sistemas, el enlace general
-      return isAndroid() ? `intent://send/?phone=${d}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end` : `https://wa.me/${d}`;
+      return isAndroid() ? whatsappIntent("com.whatsapp.w4b", `phone=${d}`) : `https://wa.me/${d}`;
     case "telegram":
-      return `https://t.me/+${d}`;
+      return isAndroid() ? `tg://resolve?phone=${d}` : `https://t.me/+${d}`;
     case "signal":
       return `https://signal.me/#p/+${d}`;
     case "sms":
@@ -65,11 +67,18 @@ export function shareLink(app: MessagingApp, text: string, destino: string | und
   const d = destino ? intlDigits(destino, countryCode) : "";
   switch (app) {
     case "whatsapp":
-      return isAndroid() ? `intent://send/?${d ? `phone=${d}&` : ""}text=${t}#Intent;scheme=whatsapp;package=com.whatsapp;end` : `https://wa.me/${d}?text=${t}`;
-    case "whatsapp_business":
-      return isAndroid() ? `intent://send/?${d ? `phone=${d}&` : ""}text=${t}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end` : `https://wa.me/${d}?text=${t}`;
-    case "telegram":
-      return `https://t.me/share/url?url=${encodeURIComponent(" ")}&text=${t}`;
+    case "whatsapp_business": {
+      const query = `${d ? `phone=${d}&` : ""}text=${t}`;
+      return isAndroid() ? whatsappIntent(app === "whatsapp" ? "com.whatsapp" : "com.whatsapp.w4b", query) : `https://wa.me/${d}?text=${t}`;
+    }
+    case "telegram": {
+      // Con teléfono: el chat de esa persona con el mensaje escrito. Sin él, Telegram deja elegir el chat
+      if (isAndroid() && d) return `tg://resolve?phone=${d}&text=${t}`;
+      if (!isAndroid() && d) return `https://t.me/+${d}?text=${t}`;
+      const link = text.match(/https?:\/\/\S+/)?.[0] ?? "";
+      const q = `url=${encodeURIComponent(link || " ")}&text=${encodeURIComponent(text.replace(link, "").trim())}`;
+      return isAndroid() ? `tg://msg_url?${q}` : `https://t.me/share/url?${q}`;
+    }
     case "sms":
       return `sms:${d ? "+" + d : ""}?body=${t}`;
     case "signal":

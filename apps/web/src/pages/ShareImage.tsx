@@ -8,6 +8,7 @@ import { Avatar } from "../components/Avatar";
 import { ContactPicker } from "../components/ContactPicker";
 import { useAlert } from "../components/Dialogs";
 import { PhotoCropper } from "../components/PhotoCropper";
+import { leaveShare } from "../lib/leaveShare";
 
 /** «Compartir» una imagen desde la galería → foto de perfil o portada de un contacto. */
 export function ShareImagePage() {
@@ -29,7 +30,7 @@ export function ShareImagePage() {
       clearSharedImage();
       qc.invalidateQueries({ queryKey: ["contact", contact!.id] });
       qc.invalidateQueries({ queryKey: ["contacts"] });
-      nav(`/contacts/${contact!.id}`, { replace: true });
+      leaveShare(nav, `/contacts/${contact!.id}`, "Imagen guardada");
     },
     onError: (e) => showAlert("No se ha podido guardar la imagen", (e as Error).message),
   });
@@ -56,7 +57,7 @@ export function ShareImagePage() {
       ) : (
         <button className="btn-primary w-full" onClick={() => setPicking(true)}>Elegir contacto</button>
       )}
-      <div className="text-center"><button className="btn-ghost text-sm text-slate-500" onClick={() => { clearSharedImage(); nav("/", { replace: true }); }}>Cancelar</button></div>
+      <div className="text-center"><button className="btn-ghost text-sm text-slate-500" onClick={() => { clearSharedImage(); leaveShare(nav, "/"); }}>Cancelar</button></div>
       {picking && <ContactPicker title="¿A qué contacto se la pones?" onClose={() => setPicking(false)} onPick={(c) => { setContact(c); setPicking(false); }} />}
       {target && (
         <PhotoCropper file={file} aspect={target === "cover" ? 3 : 1} title={target === "cover" ? "Encuadrar la portada" : "Encuadrar la foto"}

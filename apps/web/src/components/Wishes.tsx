@@ -21,14 +21,15 @@ import { api, apiUrl } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { copyText } from "../lib/clipboard";
 import { useUserPrefs } from "./QuickActions";
-import { useInstalledFilter } from "../lib/installed";
+import { openMailNative, useInstalledFilter } from "../lib/installed";
+import { isApp } from "../lib/platform";
 import { emailShareLink, isMobileLike, messageLink, shareLink } from "../lib/links";
 import { euros, formatDate } from "../lib/format";
 import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon } from "./Icon";
-import { messagingAppLabels, messagingApps } from "@agendario/shared";
+import { parsePrice, messagingAppLabels, messagingApps } from "@agendario/shared";
 
 type WishesData = { wishes: Wish[]; lists: WishListSummary[]; publicUrl: string };
 export const useWishes = () => useQuery({ queryKey: ["wishes"], queryFn: () => api.get<WishesData>("/wishes") });
@@ -40,10 +41,6 @@ const host = (u: string | null) => {
   } catch {
     return "";
   }
-};
-const parsePrice = (t: string) => {
-  const n = Number(t.replace(/[€\s]/g, "").replace(/\./g, "").replace(",", "."));
-  return t.trim() && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
 const priceText = (c: number | null) => (c == null ? "" : (c / 100).toLocaleString("es-ES", { minimumFractionDigits: c % 100 ? 2 : 0 }));
 const daysTo = (d: string) => {
@@ -450,17 +447,20 @@ function SendLinkDialog({ list, guest, onClose }: { list: WishListDetail; guest:
   const phones = [...(contact?.phones ?? [])].sort((x, y) => Number(isMobileLike(y)) - Number(isMobileLike(x)));
   const emails = contact?.emails ?? [];
   const [phoneIdx, setPhoneIdx] = useState(0);
-  const [emailIdx, setEmailIdx] = useState(0);
   const phone = phones[phoneIdx]?.value;
-  const email = emails[emailIdx]?.value;
   const open = (href: string) => { window.location.href = href; };
+  const sendMail = (to: string) => {
+    const subject = `Mi lista para ${list.title}`;
+    // En la app, la app de correo del móvil (nunca la web del proveedor)
+    if (isApp) return void openMailNative(to, me?.emailApp, { subject, body: text });
+    open(emailShareLink(me?.emailApp, to, subject, text));
+  };
   const sendApp = async (app: MessagingApp) => {
     const href = shareLink(app, text, phone, cc);
     if (!href) { await copyText(text); setCopied("mensaje"); open(messageLink(app, phone ?? "", cc)); return; }
     open(href);
   };
   const share = async () => { try { await navigator.share({ text }); } catch { /* cancelado */ } };
-  const pickerClass = "input mt-1 w-full";
   return (
     <Modal title={`Enlace para ${guest.name}`} onClose={onClose}>
       <div className="space-y-3 p-4">
@@ -471,33 +471,31 @@ function SendLinkDialog({ list, guest, onClose }: { list: WishListDetail; guest:
             {/* Colores fijos (burbuja clara): sin esto, en modo oscuro el texto queda blanco sobre claro */}
             <div className="whitespace-pre-wrap break-words rounded-xl p-3 text-sm" style={{ background: "#e7fdd8", color: "#111b21" }}>{text}</div>
             {phones.length > 1 && (
-              <label className="block text-sm font-medium">Teléfono
-                <select className={pickerClass} value={phoneIdx} onChange={(e) => setPhoneIdx(Number(e.target.value))}>
-                  {phones.map((p, i) => <option key={i} value={i}>{p.label ? `${p.label}: ` : ""}{p.value}</option>)}
-                </select>
-              </label>
+              <fieldset className="space-y-1">
+                <legend className="mb-1 text-sm font-semibold">¿A qué teléfono?</legend>
+                {phones.map((p, i) => (
+                  <label key={i} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${i === phoneIdx ? "border-indigo-400 bg-indigo-50" : "border-slate-200"}`}>
+                    <input type="radio" name="telefono" checked={i === phoneIdx} onChange={() => setPhoneIdx(i)} />
+                    <span className="min-w-0 flex-1 truncate tabular-nums">{p.value}</span>
+                    {p.label && <span className="text-sm text-slate-500">{p.label}</span>}
+                  </label>
+                ))}
+              </fieldset>
             )}
-            <p className="text-sm font-semibold">Enviar por…</p>
+            <p className="text-sm font-semibold">Pulsa para enviarlo</p>
             <div className="grid grid-cols-2 gap-2">
               {ordered.map((a) => (
-                <button key={a} className={a === preferred ? "btn-primary" : "btn-ghost border border-slate-200"} onClick={() => sendApp(a)}>
-                  {messagingAppLabels[a]}
+                <button key={a} type="button" className={`${a === preferred ? "btn-primary" : "btn-ghost border border-slate-200"} min-h-[48px] justify-center gap-2`} onClick={() => sendApp(a)}>
+                  <Icon name="send" size={17} /> {messagingAppLabels[a]}
                 </button>
               ))}
             </div>
             {ordered.includes("signal") && <p className="text-xs text-slate-500">Signal no admite texto por enlace: se copia el mensaje y se abre la app para que lo pegues.</p>}
-            {emails.length > 0 && (
-              <div className="space-y-1">
-                {emails.length > 1 && (
-                  <label className="block text-sm font-medium">Correo
-                    <select className={pickerClass} value={emailIdx} onChange={(e) => setEmailIdx(Number(e.target.value))}>
-                      {emails.map((p, i) => <option key={i} value={i}>{p.label ? `${p.label}: ` : ""}{p.value}</option>)}
-                    </select>
-                  </label>
-                )}
-                <button className="btn-ghost w-full border border-slate-200" onClick={() => open(emailShareLink(me?.emailApp, email!, `Mi lista para ${list.title}`, text))}>Enviar por correo a {email}</button>
-              </div>
-            )}
+            {emails.map((e, i) => (
+              <button key={i} type="button" className="btn-ghost min-h-[48px] w-full justify-center gap-2 border border-slate-200" onClick={() => sendMail(e.value)}>
+                <Icon name="mail" size={17} /> <span className="min-w-0 truncate">Correo a {e.value}</span>
+              </button>
+            ))}
             {typeof navigator.share === "function" && <button className="btn-ghost w-full border border-slate-200" onClick={share}>Compartir…</button>}
             <div className="grid grid-cols-2 gap-2">
               <button className="btn-ghost border border-slate-200" onClick={() => copy(text, "mensaje")}>{copied === "mensaje" ? "✓ Copiado" : "Copiar mensaje"}</button>

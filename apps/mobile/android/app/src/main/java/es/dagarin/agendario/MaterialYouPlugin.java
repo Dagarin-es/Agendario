@@ -4,7 +4,9 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import java.util.Arrays;
 import java.util.HashSet;
+import android.widget.Toast;
 import java.util.List;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -77,7 +79,6 @@ public class MaterialYouPlugin extends Plugin {
         call.resolve();
     }
 
-    /** Qué apps de la lista están instaladas (para ofrecer solo esas en Ajustes). */
     /** Apps de correo instaladas (las que atienden un enlace mailto:). */
     @PluginMethod
     public void mailApps(PluginCall call) {
@@ -101,12 +102,66 @@ public class MaterialYouPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /** Apps a las que se puede mandar un enlace «intent://» desde la web. */
+    private static final List<String> CHAT_APPS = Arrays.asList("com.whatsapp", "com.whatsapp.w4b");
+
+    /**
+     * El WebView de Capacitor no entiende los enlaces «intent://…» (no hacía nada al pulsar WhatsApp).
+     * Aquí se abren con la app que indican, sin dejar que Android elija otra (WhatsApp ≠ WhatsApp Business).
+     */
+    @Override
+    public Boolean shouldOverrideLoad(Uri url) {
+        if (url == null || !"intent".equals(url.getScheme())) return null;
+        try {
+            Intent parsed = Intent.parseUri(url.toString(), Intent.URI_INTENT_SCHEME);
+            String pkg = parsed.getPackage();
+            Uri data = parsed.getData();
+            if (pkg == null || !CHAT_APPS.contains(pkg) || data == null || !"whatsapp".equals(data.getScheme())) return true;
+            // Se construye un Intent limpio: nada de componentes ni extras que vengan en el enlace
+            Intent i = new Intent(Intent.ACTION_VIEW, data);
+            i.setPackage(pkg);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(getContext(), "No se ha podido abrir la app", Toast.LENGTH_SHORT).show();
+        }
+        return true;
+    }
+
+    /** Vuelve a la app desde la que se compartió (Agendario queda detrás), con un aviso breve opcional. */
+    @PluginMethod
+    public void leaveApp(PluginCall call) {
+        String message = call.getString("message", "");
+        getActivity().runOnUiThread(() -> {
+            if (message != null && !message.isEmpty()) Toast.makeText(getContext().getApplicationContext(), message, Toast.LENGTH_SHORT).show();
+            getActivity().moveTaskToBack(true);
+            call.resolve();
+        });
+    }
+
+    /** Título, precio y foto de un producto de Amazon, leídos desde el propio móvil (ver PageReader). */
+    @PluginMethod
+    public void readProduct(PluginCall call) {
+        String url = call.getString("url", "");
+        Uri u = Uri.parse(url == null ? "" : url);
+        if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) { call.reject("Enlace no válido"); return; }
+        if (!PageReader.isAmazon(u.getHost())) { call.reject("No es una página de Amazon"); return; }
+        getActivity().runOnUiThread(() -> new PageReader(getActivity(), call).read("https" + url.substring(url.indexOf(':'))));
+    }
+
     /** Escribe un correo con la app indicada (o con la predeterminada / el selector si no se indica). */
     @PluginMethod
     public void openMail(PluginCall call) {
         String to = call.getString("to", "");
         String pkg = call.getString("package");
-        Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(to, "@")));
+        String subject = call.getString("subject", "");
+        String body = call.getString("body", "");
+        // El asunto y el texto van en el enlace y como extras: cada app de correo lee una cosa u otra
+        StringBuilder uri = new StringBuilder("mailto:").append(Uri.encode(to, "@"));
+        if (!subject.isEmpty() || !body.isEmpty()) uri.append("?subject=").append(Uri.encode(subject)).append("&body=").append(Uri.encode(body));
+        Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse(uri.toString()));
+        if (!subject.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, subject);
+        if (!body.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, body);
         if (pkg != null && !pkg.isEmpty()) i.setPackage(pkg);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
@@ -121,6 +176,7 @@ public class MaterialYouPlugin extends Plugin {
         }
     }
 
+    /** Qué apps de la lista están instaladas (para ofrecer solo esas en Ajustes). */
     @PluginMethod
     public void installedApps(PluginCall call) {
         JSObject ret = new JSObject();

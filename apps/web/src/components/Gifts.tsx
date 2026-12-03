@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Chevron } from "./Chevron";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
+  parsePrice,
   occasionLabels,
   occasions,
   type GiftIdea,
@@ -104,7 +105,7 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
         title: draft.title.trim(),
         url: draft.url.trim() || null,
         notes: draft.notes,
-        priceCents: draft.price ? Math.round(parseFloat(draft.price.replace(",", ".")) * 100) : null,
+        priceCents: parsePrice(draft.price),
       });
       if (image) await uploadIdeaImage(row.id, image);
     },
@@ -287,9 +288,8 @@ export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftId
   });
   const [error, setError] = useState("");
   // «24,90», «24.90» o «1.250,50»
-  const raw = d.price.trim().replace(/\s|€/g, "");
-  const price = raw ? Math.round(parseFloat(raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw) * 100) : null;
-  const badPrice = d.price.trim() !== "" && (price == null || Number.isNaN(price) || price < 0);
+  const price = parsePrice(d.price);
+  const badPrice = d.price.trim() !== "" && price == null && !/^[0\s.,€]+$/.test(d.price);
   const save = useMutation({
     mutationFn: () => api.patch(`/gift-ideas/${idea.id}`, { title: d.title.trim(), url: d.url.trim() || null, priceCents: price, notes: d.notes }),
     onSuccess: () => { onSaved(); onClose(); },
@@ -504,7 +504,7 @@ export function GiftStatusButton({ idea, onChanged, className = "" }: { idea: Gi
  */
 export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
   /** null = idea sin asignar a nadie (solo «Idea») */
-  contactId: string | null; initial?: { title?: string; url?: string; priceCents?: number | null }; onDone: () => void; onCancel: () => void; share?: boolean;
+  contactId: string | null; initial?: { title?: string; url?: string; priceCents?: number | null; imageUrl?: string | null }; onDone: () => void; onCancel: () => void; share?: boolean;
 }) {
   const qc = useQueryClient();
   const [d, setD] = useState({ title: initial?.title ?? "", url: initial?.url ?? "", price: initial?.priceCents != null ? (initial.priceCents / 100).toFixed(2).replace(".", ",") : "", notes: "" });
@@ -522,9 +522,11 @@ export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
     mutationFn: async () => {
       const row = await api.post<GiftIdea>(contactId ? `/contacts/${contactId}/gift-ideas` : "/gifts/ideas", {
         title: d.title.trim().slice(0, 200), url: d.url.trim() || null, notes: d.notes.trim(),
-        priceCents: d.price ? Math.round(parseFloat(d.price.replace(/\./g, "").replace(",", ".")) * 100) || null : null,
+        priceCents: parsePrice(d.price),
       });
       if (image) await uploadIdeaImage(row.id, image);
+      // Foto leída de la tienda desde el móvil: mejor que la que consiga el servidor por su cuenta
+      else if (initial?.imageUrl && d.url.trim() === initial.url) await api.put(`/gift-ideas/${row.id}/image`, { url: initial.imageUrl }).catch(() => undefined);
       return row;
     },
     onSuccess: (row) => {

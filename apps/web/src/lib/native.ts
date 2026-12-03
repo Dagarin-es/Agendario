@@ -60,7 +60,9 @@ export async function initNative() {
     setIcon(o: { theme: string }): Promise<void>;
     installedApps(o: { packages: string[] }): Promise<Record<string, boolean>>;
     mailApps(): Promise<{ apps: MailApp[] }>;
-    openMail(o: { to: string; package?: string }): Promise<void>;
+    openMail(o: { to: string; package?: string; subject?: string; body?: string }): Promise<void>;
+    leaveApp(o: { message?: string }): Promise<void>;
+    readProduct(o: { url: string }): Promise<ProductPage>;
     consumeShare(): Promise<{ text?: string; title?: string; image?: string }>;
     consumeOpen(): Promise<{ path?: string }>;
     addListener(e: "open", fn: (d: { path?: string }) => void): Promise<unknown>;
@@ -68,7 +70,9 @@ export async function initNative() {
   }>("MaterialYou");
   nativeApi.installedApps = (packages) => MaterialYou.installedApps({ packages });
   nativeApi.mailApps = () => MaterialYou.mailApps().then((r) => r.apps ?? []);
-  nativeApi.openMail = (to, pkg) => MaterialYou.openMail({ to, ...(pkg ? { package: pkg } : {}) });
+  nativeApi.openMail = (to, pkg, extra) => MaterialYou.openMail({ to, ...(pkg ? { package: pkg } : {}), ...extra });
+  nativeApi.leaveApp = (message) => MaterialYou.leaveApp(message ? { message } : {});
+  nativeApi.readProduct = (url) => MaterialYou.readProduct({ url });
   // «Compartir» desde otra app → Añadir idea de regalo
   // «Compartir» una imagen desde la galería → foto o portada de un contacto
   const share = (d: { text?: string; title?: string; image?: string }) => {
@@ -113,10 +117,14 @@ export async function initNative() {
 
 /** Funciones nativas que usan otras pantallas (solo en la app). */
 export interface MailApp { package: string; label: string }
+/** Lo leído de una ficha de Amazon desde el móvil (textos vacíos si no se ha encontrado). */
+export interface ProductPage { title: string; price: string; image: string }
 export const nativeApi: {
   installedApps?: (packages: string[]) => Promise<Record<string, boolean>>;
   mailApps?: () => Promise<MailApp[]>;
-  openMail?: (to: string, pkg?: string) => Promise<void>;
+  openMail?: (to: string, pkg?: string, extra?: { subject?: string; body?: string }) => Promise<void>;
+  leaveApp?: (message?: string) => Promise<void>;
+  readProduct?: (url: string) => Promise<ProductPage>;
 } = {};
 
 // ---------- Registro de llamadas ----------

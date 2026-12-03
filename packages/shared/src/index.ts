@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "1.8.0";
+export const APP_VERSION = "1.8.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -437,6 +437,31 @@ export interface BulkResult {
 }
 
 // ---------- Regalos (siempre personales de cada usuario) ----------
+
+/**
+ * «49,90», «1.299,00 €», «4.099,96», «49.90» → céntimos (o null si no parece un precio).
+ * El último separador seguido de 1–2 cifras es el decimal; los demás, de miles.
+ */
+export function parsePrice(raw: string | number | null | undefined): number | null {
+  if (raw == null) return null;
+  if (typeof raw === "number") return Number.isFinite(raw) && raw > 0 && raw < 1_000_000 ? Math.round(raw * 100) : null;
+  let t = raw.replace(/[^\d.,]/g, "").replace(/^[.,]+(?=\d{3})|[.,]+$/g, "");
+  if (!t) return null;
+  const dec = Math.max(t.lastIndexOf(","), t.lastIndexOf("."));
+  if (dec >= 0 && t.length - dec - 1 <= 2) t = t.slice(0, dec).replace(/[.,]/g, "") + "." + t.slice(dec + 1);
+  else t = t.replace(/[.,]/g, "");
+  const n = Number(t);
+  return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) : null;
+}
+
+/** ¿Es un enlace de Amazon (incluidos los cortos)? */
+export function isAmazonUrl(raw: string) {
+  try {
+    return /(^|\.)(amazon\.(com|[a-z]{2}|com\.[a-z]{2}|co\.[a-z]{2})|amzn\.(eu|to|com|asia|in)|a\.co)$/i.test(new URL(raw).hostname);
+  } catch {
+    return false;
+  }
+}
 
 /** Estado de una idea: pendiente → comprada (para un evento) → regalada. */
 export const giftStatuses = ["idea", "bought", "given"] as const;

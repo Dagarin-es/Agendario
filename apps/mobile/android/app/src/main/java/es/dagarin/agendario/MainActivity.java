@@ -54,6 +54,7 @@ public class MainActivity extends BridgeActivity {
         }
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
         if (text == null) return;
+        intent.setAction(null); // que no se vuelva a procesar al girar la pantalla o al volver
         JSObject data = new JSObject();
         data.put("text", text);
         data.put("title", intent.getStringExtra(Intent.EXTRA_SUBJECT));

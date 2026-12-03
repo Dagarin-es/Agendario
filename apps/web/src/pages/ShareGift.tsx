@@ -1,13 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import type { LinkPreview } from "@agendario/shared";
+import { isAmazonUrl, parsePrice, type LinkPreview } from "@agendario/shared";
 import { ContactPicker } from "../components/ContactPicker";
 import { Avatar } from "../components/Avatar";
 import { QuickIdeaForm } from "../components/Gifts";
 import { api, apiUrl } from "../lib/api";
 import { parseListLink, useWishes } from "../components/Wishes";
 import { useAlert } from "../components/Dialogs";
+import { leaveShare } from "../lib/leaveShare";
+import { nativeApi } from "../lib/native";
+import { isApp } from "../lib/platform";
+
+type Preview = LinkPreview & { fromPhone?: boolean };
+
+/** Vista previa del enlace. En la app, Amazon se lee además desde el móvil (al servidor suele bloquearlo). */
+async function readLink(url: string): Promise<Preview> {
+  const phone = isApp && isAmazonUrl(url) ? nativeApi.readProduct?.(url).catch(() => null) : null;
+  const server = api.get<LinkPreview>(`/link-preview?url=${encodeURIComponent(url)}`).catch((e) => { if (!phone) throw e; return null; });
+  const [s, p] = await Promise.all([server, phone]);
+  const out: Preview = s ?? { url, title: null, image: null };
+  if (!p) return out;
+  const price = parsePrice(p.price);
+  return { ...out, title: p.title || out.title, image: p.image || out.image, priceCents: price ?? out.priceCents, fromPhone: !!p.image };
+}
 
 /** Primer enlace de un texto compartido («Mira esto https://…»). */
 export function firstUrl(s: string | null | undefined) {
@@ -41,8 +57,9 @@ export function ShareGiftPage() {
   const toWishes = async () => {
     setSavingWish(true);
     try {
-      await api.post("/wishes", { title: (preview?.title || sharedTitle || url || "Deseo").slice(0, 200), url: url || null, priceCents: preview?.priceCents ?? null, listIds });
-      nav("/gifts?vista=deseos", { replace: true });
+      const wish = await api.post<{ id: string }>("/wishes", { title: (preview?.title || sharedTitle || url || "Deseo").slice(0, 200), url: url || null, priceCents: preview?.priceCents ?? null, listIds });
+      if (preview?.fromPhone && preview.image) await api.put(`/wishes/${wish.id}/image`, { url: preview.image }).catch(() => undefined);
+      leaveShare(nav, "/gifts?vista=deseos", "Guardado en Mis deseos");
     } catch (e) {
       setSavingWish(false);
       void showAlert("No se ha podido guardar", (e as Error).message);
@@ -51,7 +68,7 @@ export function ShareGiftPage() {
   const { data: preview, isLoading } = useQuery({
     queryKey: ["link-preview", url],
     enabled: !!url,
-    queryFn: () => api.get<LinkPreview>(`/link-preview?url=${encodeURIComponent(url)}`),
+    queryFn: () => readLink(url),
     staleTime: Infinity,
   });
   const title = (preview?.title || sharedTitle).slice(0, 200);
@@ -73,13 +90,13 @@ export function ShareGiftPage() {
       {unassigned && !contact ? (
         <div className="card space-y-3">
           <p className="text-sm">Idea <strong>sin asignar</strong> · <button className="text-indigo-700 hover:underline" onClick={() => setUnassigned(false)}>cambiar</button></p>
-          {!isLoading && <QuickIdeaForm share contactId={null} initial={{ title, url, priceCents: preview?.priceCents ?? null }} onCancel={() => nav("/gifts")} onDone={() => nav("/gifts?vista=ideas")} />}
+          {!isLoading && <QuickIdeaForm share contactId={null} initial={{ title, url, priceCents: preview?.priceCents ?? null, imageUrl: preview?.fromPhone ? preview.image : null }} onCancel={() => leaveShare(nav, "/gifts")} onDone={() => leaveShare(nav, "/gifts?vista=ideas", "Idea guardada")} />}
         </div>
       ) : contact ? (
         <div className="card space-y-3">
           <p className="text-sm">Para <strong>{contact.displayName}</strong> · <button className="text-indigo-700 hover:underline" onClick={() => setPicking(true)}>cambiar</button></p>
           {!isLoading && (
-            <QuickIdeaForm key={contact.id} share contactId={contact.id} initial={{ title, url, priceCents: preview?.priceCents ?? null }} onCancel={() => nav("/gifts")} onDone={() => nav(`/contacts/${contact.id}`)} />
+            <QuickIdeaForm key={contact.id} share contactId={contact.id} initial={{ title, url, priceCents: preview?.priceCents ?? null, imageUrl: preview?.fromPhone ? preview.image : null }} onCancel={() => leaveShare(nav, "/gifts")} onDone={() => leaveShare(nav, `/contacts/${contact.id}`, "Guardado")} />
           )}
         </div>
       ) : (

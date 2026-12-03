@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 1.8.1 — envío de listas, compartir desde Amazon y detalles pulidos
+- **Enviar el enlace de una lista** (app): **al pulsar una vía, se envía**. WhatsApp y WhatsApp Business no hacían nada y ahora abren cada uno su app; **Telegram** abre el chat de ese número con el mensaje escrito (antes pasaba por la web y salía como «Reenviar»); el **correo** abre tu app de correo con destinatario, asunto y texto. Los teléfonos se eligen de una lista a la vista (fuera el desplegable que no se recogía) y cada correo tiene su botón.
+- **WhatsApp es WhatsApp**: si tienes también WhatsApp Business, al deslizar, desde la ficha o al enviar una lista se abre **la app que has elegido**, no la que decida Android. Telegram se abre directamente, sin pasar por la web.
+- **Compartir desde Amazon** (app): el **precio de la opción elegida y la foto principal** se leen ahora desde el propio móvil, porque Amazon suele ocultárselos al servidor. El servidor también busca mejor el precio y la foto.
+- **Compartir y volver**: al guardar (o cancelar) lo compartido desde otra app, Agendario se quita de en medio y vuelves a la web o app donde estabas, con un aviso «Guardado».
+- **Precios con punto de miles**: «4.099,96» se guardaba como 4,10 € desde la ficha, y «24.90» como 2.490 € al compartir. Todos los formularios leen ya el precio igual. Revisa los precios altos que hayas escrito a mano.
+- **Últimas notas**: nuevo botón **«Borrar»** en cada anotación (pide confirmación).
+- **Dependencias**: tar 8.1.2. Las versiones mayores pendientes (Capacitor 9, Vite 8, React Router 8, TypeScript 7, postgres 4, tsup 9) se probarán aparte; los avisos de `npm audit` que quedan son de herramientas de compilación, no del servidor en marcha.
+- Sin cambios en la base de datos. **Para los arreglos de WhatsApp, Telegram, correo, Amazon y volver al compartir hay que instalar la APK nueva.**
+
 ## 1.8.0 — ideas sin asignar, menú como pestaña, gestos en la lista y compartir listas por todas las vías
 - **Ideas de regalo sin asignar**: puedes apuntar una idea sin decir para quién es. Nueva pestaña **💡 Ideas** en Regalos con todas tus ideas (con o sin persona), filtro **Todas · Sin asignar · Asignadas**, buscador, «+ Idea» y un botón **«Asignar a…»** en las que no tienen dueño (también al tocar la idea para editarla). Comprado y regalado siguen pidiendo persona.
 - **Pestañas de Regalos con flechas**: con cinco pestañas ya no caben en el móvil; ahora salen flechas ‹ › y una barra fina cuando hay más a los lados.

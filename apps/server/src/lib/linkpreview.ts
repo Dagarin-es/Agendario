@@ -6,7 +6,7 @@
 import sharp from "sharp";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import type { LinkPreview } from "@agendario/shared";
+import { isAmazonUrl, parsePrice, type LinkPreview } from "@agendario/shared";
 import { savePhoto } from "./photos.js";
 
 const UA =
@@ -102,23 +102,24 @@ function jsonLdImage(html: string): string | null {
   return null;
 }
 
-/** «49,90», «1.299,00 €», «49.90» → céntimos (o null si no parece un precio). */
-export function parsePrice(raw: string | number | null | undefined): number | null {
-  if (raw == null) return null;
-  if (typeof raw === "number") return Number.isFinite(raw) && raw > 0 && raw < 1_000_000 ? Math.round(raw * 100) : null;
-  let t = String(raw).replace(/[^\d.,]/g, "");
-  if (!t) return null;
-  const lastComma = t.lastIndexOf(","), lastDot = t.lastIndexOf(".");
-  // El último separador seguido de 1–2 cifras es el decimal; los demás, de miles
-  const dec = Math.max(lastComma, lastDot);
-  if (dec >= 0 && t.length - dec - 1 <= 2) t = t.slice(0, dec).replace(/[.,]/g, "") + "." + t.slice(dec + 1);
-  else t = t.replace(/[.,]/g, "");
-  const n = Number(t);
-  return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) : null;
-}
-
 /** Precio de la página: metadatos de producto, JSON-LD (Product/Offer) o lo habitual de Amazon. */
-function pagePrice(html: string): number | null {
+function pagePrice(html: string, url: URL): number | null {
+  // Amazon: primero el precio de la caja de compra (el primer «a-offscreen» de la página puede ser de otra cosa)
+  if (isAmazonUrl(url.toString())) {
+    const at = html.search(/id=["'](?:corePriceDisplay_(?:desktop|mobile)_feature_div|corePrice_(?:mobile_)?feature_div)["']/i);
+    if (at >= 0) {
+      const box = html.slice(at, at + 6000);
+      // Se quita antes el precio anterior (tachado): a veces el precio a pagar trae el «a-offscreen» vacío
+      const pay = box
+        .slice(Math.max(0, box.search(/priceToPay/i)))
+        .replace(/a-text-price[\s\S]{0,300}?class=["']a-offscreen["'][^>]*>[^<]*/gi, "");
+      const off = pay.match(/class=["']a-offscreen["'][^>]*>\s*([^<]*\d[^<]{0,20})</i)?.[1];
+      const whole = pay.match(/class=["']a-price-whole["'][^>]*>\s*([\d.,]+)/i)?.[1];
+      const frac = pay.match(/class=["']a-price-fraction["'][^>]*>\s*(\d{1,2})/i)?.[1];
+      const p = off ? parsePrice(decode(off).replace(/&nbsp;/g, " ")) : whole ? parsePrice(`${whole.replace(/\D/g, "")},${frac ?? "00"}`) : null;
+      if (p) return p;
+    }
+  }
   const m = meta(html, ["product:price:amount", "og:price:amount", "twitter:data1"]);
   const fromMeta = m && /\d/.test(m) ? parsePrice(m) : null;
   if (fromMeta) return fromMeta;
@@ -148,7 +149,7 @@ function pagePrice(html: string): number | null {
 
 /** Imagen de una ficha de Amazon: atributos de la foto principal o, si la página no los trae, la imagen pública por ASIN. */
 function amazonImage(html: string, url: URL): string | null {
-  if (!/(^|\.)(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co)$/i.test(url.hostname)) return null;
+  if (!isAmazonUrl(url.toString())) return null;
   const tag = html.match(/<img[^>]+id=["'](?:landingImage|imgBlkFront|ebooksImgBlkFront)["'][^>]*>/i)?.[0];
   const hires = tag?.match(/data-old-hires=["']([^"']+)["']/i)?.[1];
   if (hires) return hires;
@@ -182,14 +183,16 @@ export async function linkPreview(raw: string): Promise<LinkPreview> {
   const { url, body } = fetched;
   const html = body.toString("utf8");
   out.title = meta(html, ["og:title", "twitter:title"]) ?? (html.match(/<title[^>]*>([^<]{1,300})<\/title>/i)?.[1] ? decode(html.match(/<title[^>]*>([^<]{1,300})<\/title>/i)![1]!) : null);
+  // En Amazon manda la foto del producto: sus metadatos a veces traen un logotipo
   const img =
+    (isAmazonUrl(url.toString()) ? amazonImage(html, url) : null) ??
     meta(html, ["og:image:secure_url", "og:image", "twitter:image", "twitter:image:src"]) ??
     jsonLdImage(html) ??
     amazonImage(html, url) ??
     html.match(/<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']/i)?.[1] ??
     null;
   if (img) out.image = new URL(decode(img), url).toString();
-  out.priceCents = pagePrice(html);
+  out.priceCents = pagePrice(html, url);
   return out;
 }
 
