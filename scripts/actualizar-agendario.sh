@@ -126,7 +126,15 @@ if [ "$SUBIR" = s ]; then
   gh -C "$REPO" ls-remote -q origin >/dev/null 2>&1 || fallo "No consigo hablar con GitHub desde $REPO (¿credenciales?). Prueba a mano:  cd $REPO && git ls-remote origin"
   case "$ZV" in
     *-*) echo "  Es una beta ($ZV): irá a la rama «beta» y no se borra ninguna etiqueta.";;
-    *)   printf "  Es una versión estable ($ZV) y irá a «main». ¿Versión anterior cuya etiqueta se borra? (Enter = ninguna) "
+    *)   # Qué versión está activa ahora en GitHub: la de package.json en «main» y las últimas etiquetas estables
+         gh -C "$REPO" fetch -q origin main 2>/dev/null || true
+         ACTIVA="$(git -C "$REPO" show origin/main:package.json 2>/dev/null | grep -m1 '"version"' | sed -E 's/.*"version": *"([^"]+)".*/\1/')"
+         ETIQ="$(gh -C "$REPO" ls-remote --tags --refs origin 'v*' 2>/dev/null | sed -E 's#.*refs/tags/v##' | grep -v -e '-' | sort -V | tail -3 | tr '\n' ' ')"
+         echo "  Es una versión estable ($ZV) y irá a «main»."
+         echo "  Versión activa ahora en GitHub (main): ${ACTIVA:-no he podido leerla}"
+         echo "  Últimas etiquetas estables en GitHub:  ${ETIQ:-ninguna}"
+         [ "$ACTIVA" = "$ZV" ] && echo "  ⚠ Es la misma versión que vas a subir: su etiqueta se sustituye sola, no hace falta borrarla."
+         printf "  ¿Etiqueta de qué versión anterior se borra? (solo el número, p. ej. %s; Enter = ninguna) " "${ACTIVA:-1.7.0}"
          read -r OLD_TAG;;
   esac
 fi
