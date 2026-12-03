@@ -42,10 +42,7 @@
 #regalario .brand small{font-weight:600;color:var(--mut);font-size:14px}
 #regalario .nav .btn{margin-left:auto;padding:9px 16px;font-size:14px}
 /* Portada */
-#regalario .hero{padding:64px 0 40px;background:radial-gradient(1100px 500px at 85% -10%,#e0e4ff 0,transparent 60%),radial-gradient(700px 400px at -10% 30%,#fff3c4 0,transparent 60%)}
 #regalario .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
-#regalario .hero h1{font-size:clamp(38px,5.6vw,66px);margin:12px 0 20px}
-#regalario .hero h1 span{background:linear-gradient(90deg,var(--ind),#7c3aed 60%,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent}
 #regalario .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
 #regalario .phone{border-radius:34px;background:#1e1b3a;padding:9px;box-shadow:0 40px 80px -36px rgba(67,56,202,.6);max-width:300px;margin:0 auto}
 #regalario .phone .shot,#regalario .phone .ph{border-radius:26px;width:100%;aspect-ratio:9/19.3;object-fit:cover;object-position:top}
@@ -108,12 +105,38 @@
 @media(prefers-reduced-motion:reduce){#regalario .rv{opacity:1;transform:none;transition:none}}
 #regalario .genio{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.15em}#regalario .genio-img{width:1.15em;height:1.15em;display:inline-block}
 #regalario .foot .credit{flex-basis:100%;margin:6px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:#8f94c9;text-align:center}
+/* Cabecera de Regalario (barra y portada oscura) */
+#regalario .brand{line-height:1.1;white-space:nowrap}#regalario .brand span{display:flex;flex-direction:column}#regalario .brand small{font-size:12px}
+#regalario .brand svg{width:38px;height:38px}
+#regalario .nav .btn{white-space:nowrap}
+#regalario header.hero{padding:48px 0 52px;background:radial-gradient(700px 420px at 88% 8%,#6d5ae6 0,transparent 65%),linear-gradient(160deg,#1e1b3a,#312e81)}
+#regalario .hero .top{display:flex;align-items:center;gap:18px;margin-bottom:18px}
+#regalario .hero .top .big{flex-shrink:0;width:104px;height:104px;border-radius:25px;line-height:0;transform:rotate(-5deg);box-shadow:0 0 0 2px rgba(255,255,255,.22),0 20px 34px -12px rgba(0,0,0,.55)}
+#regalario .hero .top .big svg{width:100%;height:100%}
+#regalario .hero .eyebrow{background:rgba(255,255,255,.12);color:var(--yel);margin:0;line-height:1.5}
+#regalario .hero h1{color:#fff;font-size:clamp(34px,5vw,62px);line-height:1.08;margin:0 0 18px;text-wrap:balance}
+#regalario .hero h1 span{display:block;margin-top:6px;background:linear-gradient(90deg,#fcd34d,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+#regalario .hero .lead{color:#c7cbf5;margin-bottom:24px;max-width:600px}#regalario .hero .lead b{color:#fff}
+#regalario .hero .btn-y{background:var(--yel)!important;color:var(--ink)!important}
+#regalario .hero .btn-o{background:rgba(255,255,255,.1);color:#fff!important;border:1px solid rgba(255,255,255,.28)}
+#regalario .hero .phone{box-shadow:0 0 0 2px rgba(255,255,255,.16),0 40px 70px -30px rgba(0,0,0,.7)}
+@media(max-width:600px){
+ #regalario .wrap{padding:0 20px}
+ #regalario header.hero{padding:24px 0 34px}
+ #regalario .hero .top{gap:16px}
+ #regalario .hero .top .big{width:78px;height:78px;border-radius:19px}
+ #regalario .hero .eyebrow{font-size:12px;border-radius:14px;padding:8px 14px}
+ #regalario .hero h1{font-size:clamp(30px,8.6vw,44px)}
+ #regalario .hero .lead{font-size:16px}
+ #regalario .hero .cta{flex-direction:column;gap:10px}#regalario .hero .btn{justify-content:center}
+ #regalario .hero .phone{max-width:270px}
+}
 </style>
 
 <nav class="nav" aria-label="Regalario">
   <div class="wrap">
-    <a class="brand" href="#inicio"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><circle cx="44" cy="36" r="8" fill="#4338CA"/><path d="M30 60 Q44 44 58 60 Z" fill="#4338CA"/></svg>Agendario <small>· listas de deseos</small></a>
-    <a class="btn btn-p" href="https://dagarin.es/agendario">Conoce Agendario</a>
+    <a class="brand" href="#inicio"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><rect x="38" y="24" width="10" height="56" fill="#FCD34D"/><rect x="22" y="45" width="44" height="10" fill="#FCD34D"/><g transform="translate(43 29) scale(1.15)" fill="#FCD34D" stroke="#312E81" stroke-width="1.6" stroke-linejoin="round"><path d="M0 0 C-4 -12 -18 -13 -17 -5 C-16 1 -7 1 0 0 Z"/><path d="M0 0 C4 -12 18 -13 17 -5 C16 1 7 1 0 0 Z"/><circle cx="0" cy="-1" r="4"/></g></svg><span>Regalario<small>by Agendario</small></span></a>
+    <a class="btn btn-p" href="https://dagarin.es/agendario">Agendario →</a>
   </div>
 </nav>
 
@@ -121,12 +144,12 @@
 <header class="hero" id="inicio">
   <div class="wrap">
     <div class="rv">
-      <span class="eyebrow">🎁 Te han mandado una lista de deseos</span>
-      <h1>Regala lo que de verdad quiere.<br><span>Sin repetir. Sin chivatazos.</span></h1>
-      <p class="lead">Alguien ha hecho su lista de deseos con Agendario y te ha mandado tu enlace personal. Ábrelo en el navegador, sin instalar nada ni crear cuenta, marca lo que vas a regalar y coordínate con el resto. Quien hizo la lista no se entera de nada hasta después.</p>
+      <div class="top"><span class="big" aria-hidden="true"><svg viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><rect x="38" y="24" width="10" height="56" fill="#FCD34D"/><rect x="22" y="45" width="44" height="10" fill="#FCD34D"/><g transform="translate(43 29) scale(1.15)" fill="#FCD34D" stroke="#312E81" stroke-width="1.6" stroke-linejoin="round"><path d="M0 0 C-4 -12 -18 -13 -17 -5 C-16 1 -7 1 0 0 Z"/><path d="M0 0 C4 -12 18 -13 17 -5 C16 1 7 1 0 0 Z"/><circle cx="0" cy="-1" r="4"/></g></svg></span><span class="eyebrow">Te han mandado una lista de deseos</span></div>
+      <h1>Regala lo que de verdad quiere.<span>Sin repetir.<br>Sin chivatazos.</span></h1>
+      <p class="lead">Abre tu enlace personal en el navegador, <b>sin instalar nada ni crear cuenta</b>, marca lo que vas a regalar y coordínate con el resto. Quien hizo la lista no se entera hasta después.</p>
       <div class="cta">
-        <a class="btn btn-p" href="#como">Así funciona ↓</a>
-        <a class="btn btn-g" href="#agendario">¿Y si quiero mi propia lista?</a>
+        <a class="btn btn-y" href="#como">Así funciona ↓</a>
+        <a class="btn btn-o" href="#agendario">¿Y si quiero mi propia lista?</a>
       </div>
     </div>
     <div class="rv"><div class="phone tilt"><span data-shot="regalario_lista"></span></div></div>
@@ -264,6 +287,13 @@ window.REGALARIO_CONFIG = {
 (function () {
   var root = document.getElementById("regalario"); if (!root) return;
   var C = window.REGALARIO_CONFIG;
+  /* Favicon de Regalario solo en esta página (el resto del blog conserva el suyo) */
+  (function () {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><rect x="38" y="24" width="10" height="56" fill="#FCD34D"/><rect x="22" y="45" width="44" height="10" fill="#FCD34D"/><g transform="translate(43 29) scale(1.15)" fill="#FCD34D" stroke="#312E81" stroke-width="1.6" stroke-linejoin="round"><path d="M0 0 C-4 -12 -18 -13 -17 -5 C-16 1 -7 1 0 0 Z"/><path d="M0 0 C4 -12 18 -13 17 -5 C16 1 7 1 0 0 Z"/><circle cx="0" cy="-1" r="4"/></g></svg>';
+    Array.prototype.forEach.call(document.querySelectorAll('link[rel~="icon"],link[rel="shortcut icon"]'), function (l) { l.parentNode.removeChild(l); });
+    var l = document.createElement("link"); l.rel = "icon"; l.type = "image/svg+xml"; l.href = "data:image/svg+xml," + encodeURIComponent(svg);
+    document.head.appendChild(l);
+  })();
   var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
   $$("[data-shot]").forEach(function (el) {
     var key = el.getAttribute("data-shot");
