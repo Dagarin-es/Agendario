@@ -45,6 +45,23 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 - Mismo repositorio, otra variante de compilación (otro `applicationId`, p. ej. `es.dagarin.agendario.lite`, para poder tener las dos instaladas); firma con la misma clave por GitHub Actions.
 - Revisar qué permisos quedan (notificaciones, alarmas exactas para los recordatorios) y justificar cada uno en Play.
 
+## iPhone / App Store (idea posible, no probable; apuntado el 03-12-2026)
+
+**Estado**: solo una posibilidad lejana. Daniel lo valoraría únicamente si compensa el coste, porque estar en la App Store sería un **capricho propio, no una necesidad**. No se prepara nada para iOS: la Lite se hace primero para Android (plan de arriba) y, con la app ya estable, se vuelve a valorar.
+
+**¿Entraría en la App Store?** Probablemente sí, pero sin garantía. Conclusiones de la consulta (03-12-2026; no se leyó el texto oficial completo de las normas, solo fuentes que lo citan; **volver a comprobar antes de decidir**):
+- Una agenda de contactos es una categoría normal. La Lite no tiene registro de llamadas (iOS no lo permite), servidor ni cuentas, y los datos quedan en el móvil: la ficha de privacidad sería sencilla.
+- Norma 5.1.2: Apple prohíbe usar los contactos del usuario para montar una base de datos propia o para vender o ceder. No es el caso: todo es del usuario, y la copia cifrada va a su propio almacenamiento por decisión suya.
+- **Riesgo principal: norma 4.2 («funcionalidad mínima»)**. Agendario es web envuelta con Capacitor y Apple rechaza las apps que no ofrecen más que su web; hay apps de Capacitor rechazadas aun con funciones nativas. La Lite se defiende por funcionar sin conexión con base de datos local, recordatorios en el móvil, fotos, importar/exportar `.vcf` y compartir hacia la app; convendría reforzarla con algo claramente de iPhone (importar desde los contactos de iOS, un widget).
+- Revisar la norma 4.8 (inicios de sesión de terceros) por si el acceso a Google solo para copias la activara; Apple también exige política de privacidad y enlace de soporte (sirve la de dagarin.es con retoques).
+
+**Trabajo técnico que habría que hacer** (aparte de la cuenta de desarrollador de Apple):
+- Un Mac con Xcode y el proyecto iOS de Capacitor.
+- Rehacer lo nativo de Android: compartir hacia la app (en iOS, una extensión de compartir en Swift), el tema Material You, las alarmas y los iconos alternativos.
+- **Límite de iOS: 64 notificaciones locales pendientes a la vez**; los recordatorios tendrían que programarse por tandas.
+- La copia en Google Drive es menos natural en iPhone: lo normal sería iCloud o un archivo cifrado que el usuario guarda donde quiera.
+- Ficha de privacidad en App Store Connect, capturas y revisión de Apple (con posibles rechazos y reenvíos).
+
 ## Google Play
 
 - La revisión de Google Play se plantea **con la Lite**. Lo apuntado en `PENDIENTES.md` («Revisión en Google Play») sobre el formulario de permisos de llamadas, el vídeo de llamadas y el usuario de demostración en el servidor **ya no aplica**: se rehará para la Lite (ficha de la tienda, seguridad de los datos, privacidad con Drive, capturas).
