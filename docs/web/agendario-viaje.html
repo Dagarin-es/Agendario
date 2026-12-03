@@ -292,32 +292,74 @@
 #agendario .genio{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.15em}#agendario .genio-img{width:1.15em;height:1.15em;display:inline-block}
 #agendario .foot .credit{flex-basis:100%;margin:6px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:#8f94c9;text-align:center}
 
+
+#agendario .wide{max-width:1180px;margin:0 auto;padding:0 24px}
+#agendario .h2r{padding:48px 0 40px;background:radial-gradient(900px 420px at 90% 0,#e0e4ff 0,transparent 60%),radial-gradient(520px 230px at 0 35%,#fff3c4 0,transparent 100%)}
+#agendario .h2r .in{display:grid;grid-template-columns:1fr auto;gap:48px;align-items:center}
+#agendario .h2r .eyebrow{margin-bottom:10px}
+#agendario .h2r h1{font-size:clamp(40px,6.4vw,78px);margin:0 0 18px;line-height:1.05}
+#agendario .h2r h1 span{background:linear-gradient(90deg,var(--ind),#7c3aed 60%,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent}
+#agendario .h2r .lead{margin:0;max-width:640px}
+#agendario .bigicon{width:270px;height:270px;margin-right:24px;transform:rotate(5deg);filter:drop-shadow(0 30px 36px rgba(67,56,202,.38))}
+#agendario .bigicon svg{width:100%;height:100%;display:block}
+#agendario main h2{font-size:25px;margin:0 0 12px;display:flex;align-items:center;gap:12px}
+#agendario main h2 .e{flex-shrink:0;width:44px;height:44px;border-radius:13px;background:var(--ind-l);display:flex;align-items:center;justify-content:center;font-size:22px}
+#agendario main p{font-size:17px;line-height:1.65;color:#34324f;margin:0 0 12px}
+#agendario main p:last-child{margin-bottom:0}
+#agendario main p a{font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--ind-m)}
+#agendario main p.strong{font-weight:700;color:var(--ink)}
+#agendario main p.thx{background:#fff6dc;border:1px solid #fde68a;border-radius:14px;padding:12px 16px;font-size:16px}
+#agendario main p.punch{font-size:21px;font-weight:800;color:var(--ink);line-height:1.4}
+#agendario .qs{list-style:none;margin:6px 0 16px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#agendario .qs li{background:var(--ind-l);border-radius:14px;padding:13px 16px;font-weight:600;font-size:15px;line-height:1.45}
+#agendario .eqi{display:flex;align-items:center;justify-content:center;gap:22px}
+#agendario .eqi .it{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:15px}
+#agendario .eqi .lg{width:84px;height:84px;display:block;border-radius:21px;box-shadow:0 14px 28px -14px rgba(67,56,202,.65)}
+#agendario .eqi .lg svg{width:100%;height:100%;display:block}
+#agendario .eqi .res .lg{width:104px;height:104px;border-radius:26px}
+#agendario .eqi .op{font-size:34px;font-weight:800;color:var(--ind-m);margin-bottom:24px}
+#agendario .btns{display:flex;gap:12px;flex-wrap:wrap}
+#agendario a.btn-y,#agendario a.btn-y:visited{background:var(--yel);color:var(--ink)}
+#agendario a.btn-w,#agendario a.btn-w:visited{background:#fff;color:var(--ink);border:1px solid var(--line)}
+#agendario section.aviso{padding:38px 0;background:linear-gradient(160deg,#1e1b3a,#312e81)}
+#agendario .aviso .in{display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap}
+#agendario .aviso .eyebrow{background:rgba(255,255,255,.1);color:var(--yel);margin-bottom:10px}
+#agendario .aviso .big{color:#fff;font-size:24px;font-weight:800;line-height:1.35;margin:0;max-width:600px}
+@media(max-width:900px){
+ #agendario .h2r{padding:28px 0 32px}
+ #agendario .h2r .in{grid-template-columns:1fr;gap:14px}
+ #agendario .bigicon{grid-row:1;justify-self:end;width:112px;height:112px;margin:0 6px 0 0}
+ #agendario .qs{grid-template-columns:1fr}
+ #agendario .eqi{gap:8px}#agendario .eqi .lg{width:62px;height:62px;border-radius:16px}#agendario .eqi .res .lg{width:74px;height:74px;border-radius:19px}#agendario .eqi .op{font-size:24px}#agendario .eqi .it{font-size:13px}
+}
 /* ===== Un viaje personal ===== */
-#agendario .vhero{padding:80px 0 56px;text-align:center;background:radial-gradient(900px 420px at 85% -10%,#e0e4ff 0,transparent 60%),radial-gradient(700px 380px at -5% 40%,#fff3c4 0,transparent 60%)}
-#agendario .vhero h1{font-size:clamp(40px,6.5vw,76px);margin:12px 0 22px}
-#agendario .vhero h1 span{background:linear-gradient(90deg,var(--ind),#7c3aed 60%,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent}
-#agendario .vhero .lead{margin:0 auto}
-#agendario .story{max-width:760px;margin:0 auto;padding:0 24px}
-#agendario .story .chap{position:relative;padding:56px 0 8px 76px;scroll-margin-top:60px}
-#agendario .story .chap::before{content:"";position:absolute;left:25px;top:0;bottom:-8px;width:2px;background:linear-gradient(var(--ind-m),#dfe3ff)}
-#agendario .story .chap:last-child::before{bottom:auto;height:80px}
-#agendario .story .stop{position:absolute;left:0;top:48px;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:#fff;border:2px solid var(--ind-m);box-shadow:0 0 0 7px var(--bg)}
-#agendario .story h2{font-size:clamp(26px,3.4vw,34px);margin:4px 0 18px;padding-top:4px}
-#agendario .story p{font-size:18.5px;line-height:1.75;color:#34324f}
-#agendario .story p a{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--ind-m)}
-#agendario .story p a:hover{text-decoration-color:var(--ind)}
-#agendario .qs{list-style:none;margin:24px 0 28px;padding:0;display:grid;gap:12px}
-#agendario .qs li{background:#fff;border:1px solid var(--line);border-left:4px solid var(--ind-m);border-radius:14px;padding:15px 20px;font-weight:600;font-size:17px;box-shadow:0 14px 34px -28px rgba(67,56,202,.45)}
-#agendario .story .punch{font-size:22px;font-weight:800;color:var(--ink);line-height:1.45}
-#agendario .story .thx{background:linear-gradient(160deg,#fffaf0,#fff3d6);border:1px solid #fde68a;border-radius:var(--r);padding:22px 26px;margin-top:22px}
-#agendario .story .thx p{margin:0}
-#agendario .story .formula{display:flex;justify-content:center;font-size:20px;gap:12px;margin:28px 0 8px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px 16px}
-#agendario .end{margin-top:72px;text-align:center}
-#agendario .end .big{font-size:clamp(24px,3.2vw,34px);font-weight:800;color:#fff;line-height:1.35;max-width:720px;margin:0 auto 30px;letter-spacing:-.02em}
-#agendario .end .cta{justify-content:center;margin:0}
-#agendario .end .btn-y,#agendario .end .btn-y:visited{background:var(--yel);color:var(--ink)}
-#agendario .end .btn-g,#agendario .end .btn-g:visited{background:#fff;color:var(--ink)}
-@media(max-width:620px){#agendario .story .chap{padding-left:0;padding-top:44px}#agendario .story .chap::before{display:none}#agendario .story .stop{position:static;box-shadow:none;margin-bottom:12px}#agendario .story p{font-size:17px}#agendario .story .formula{font-size:16px;gap:8px}}
+#agendario .qs li{border:1px solid var(--line);border-left:4px solid var(--ind-m);box-shadow:0 14px 34px -28px rgba(67,56,202,.45)}
+
+#agendario .h2r.noche{background:radial-gradient(700px 380px at 90% 10%,#6d5ae6 0,transparent 65%),linear-gradient(160deg,#1e1b3a,#312e81)}
+#agendario .noche h1{color:#fff}#agendario .h2r.noche h1 span{background:linear-gradient(90deg,#fcd34d,#f9a8d4);-webkit-background-clip:text;background-clip:text}
+#agendario .noche .lead{color:#c7cbf5}#agendario .noche .eyebrow{background:rgba(255,255,255,.12);color:var(--yel)}
+#agendario .noche .bigicon{filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}#agendario .noche .bigicon{border-radius:62px;box-shadow:0 0 0 2px rgba(255,255,255,.22);height:270px;line-height:0}
+@media(max-width:900px){#agendario .noche .bigicon{border-radius:26px;height:112px}}
+#agendario .dos{display:grid;grid-template-columns:1fr 1fr;padding-top:34px;padding-bottom:34px}
+#agendario .dos .izq{padding-right:38px;border-right:2px solid #dfe3ff}#agendario .dos .der{padding-left:38px}
+#agendario .dos .cab{display:block;font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ind);border-bottom:3px solid var(--yel);padding-bottom:8px;margin-bottom:20px}
+#agendario main section{padding:0}
+#agendario .dos .der section+section{margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
+#agendario .dos .qs{grid-template-columns:1fr}
+#agendario section.franja{padding:30px 0;background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#agendario .franja .in{display:grid;grid-template-columns:1fr 1fr;gap:76px;align-items:center}
+#agendario section.comp{display:grid;grid-template-columns:1fr 1fr;gap:76px;align-items:center;padding:30px 0}
+@media(max-width:900px){#agendario .dos{grid-template-columns:1fr;gap:28px}#agendario .dos .izq{padding:0;border:0}#agendario .dos .der{padding:0}#agendario .franja .in,#agendario section.comp{grid-template-columns:1fr;gap:18px}}
+
+@media(max-width:900px){
+ #agendario .h2r.noche{padding:22px 0 26px}
+ #agendario .h2r.noche .in{grid-template-columns:minmax(0,max-content) auto minmax(0,1fr);gap:0 22px;padding:0 20px}
+ #agendario .h2r.noche .in>div:first-child{display:contents}
+ #agendario .h2r.noche .eyebrow{grid-column:1;grid-row:1;justify-self:start;align-self:end}
+ #agendario .h2r.noche h1{grid-column:1;grid-row:2;font-size:clamp(32px,10vw,46px);margin:0}
+ #agendario .h2r.noche .bigicon{grid-column:2;grid-row:1/3;align-self:center;justify-self:end;width:76px;height:76px;margin:0;border-radius:18px;filter:drop-shadow(0 12px 16px rgba(0,0,0,.4))}
+ #agendario .h2r.noche .lead{grid-column:1/-1;width:0;min-width:100%;grid-row:3;margin-top:14px;font-size:16px}
+}
 </style>
 
 <nav class="nav" aria-label="Agendario">
@@ -339,72 +381,55 @@
   </div>
 </nav>
 
-<!-- ======================= PORTADA ======================= -->
-<header class="vhero" id="inicio">
-  <div class="wrap">
-    <span class="eyebrow">Cómo nació Agendario</span>
-    <h1>Un viaje<br><span>personal.</span></h1>
-    <p class="lead">La historia de una búsqueda de muchos años que terminó en una agenda hecha a mano, y que ahora puede ser también la tuya.</p>
-  </div>
-</header>
+<header class="h2r noche" id="inicio"><div class="wide in">
+  <div><span class="eyebrow">Un viaje personal</span><h1>Cómo nació<br><span>Agendario.</span></h1>
+<p class="lead">La historia de una búsqueda de muchos años que terminó en una agenda hecha a mano, y que ahora puede ser también la tuya.</p></div>
+  <div class="bigicon"><svg viewBox="0 0 96 96" role="img" aria-label="Icono de Agendario"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><circle cx="44" cy="36" r="8" fill="#4338CA"/>
+<path d="M30 60 Q44 44 58 60 Z" fill="#4338CA"/>
+<path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z" fill="#FCD34D" stroke="#312E81" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+</div></header>
+<main>
+<div class="wide dos">
+ <div class="izq">
+  <span class="cab">Lo que buscaba</span>
+  
+<section id="busqueda"><h2><span class="e" aria-hidden="true">🔍</span>Una búsqueda personal</h2>
+<p>Llevo muchos, muchos años buscando una buena aplicación de contactos. Está muy bien tenerlos en el móvil, sincronizados con Google, iCloud o lo que sea, pero…</p>
+<ul class="qs">
+<li>¿Y cuando cambias de sistema, o te pasas de Google a Yahoo?</li>
+<li>¿Y esas notas especiales que quieres guardar?</li>
+<li>¿Y esas fechas que van más allá de los cumpleaños?</li>
+<li>¿Y una ficha bonita, que no dependa de lo que mañana quiera Google y que no te obligue a perder todo el trabajo si cambias de teléfono, aunque sea a otro Android?</li></ul>
+<p class="strong">Todo eso, y alguna cosa más, no lo encontraba en ninguna app.</p></section>
+ </div>
+ <div class="der">
+  <span class="cab">Lo que hice</span>
+  
+<section id="medida"><h2><span class="e" aria-hidden="true">🛠️</span>Hecha a mi medida</h2>
+<p>En tiempos de <i>vibe coding</i>, en los que puedes fabricarte tu propia app a medida, con lo que necesitas, ni más ni menos, decidí hacer mi propio gestor de contactos: mi agenda personal.</p></section>
+  
+<section id="regalos"><h2><span class="e" aria-hidden="true">🎁</span>Los regalos</h2>
+<p>En cuanto la lancé y vi que me gustaba, decidí añadirle cosas. La primera la tenía clara: un gestor de regalos. Apuntar en cada persona los regalos que le he hecho, los acontecimientos, cuándo regalar, ideas para cuando llegue el momento…</p>
+<p class="thx">Gracias a <a href="https://emilcar.fm" target="_blank" rel="noopener">Emilcar</a> y a su <a href="https://danaus.app" target="_blank" rel="noopener">Danaus.app</a> por la inspiración.</p></section>
+ </div>
+</div>
 
-<!-- ======================= HISTORIA ======================= -->
-<article class="story">
-  <section class="chap" id="busqueda" style="padding-bottom:8px">
-    <div class="stop" aria-hidden="true">🔍</div>
-    <h2>Una búsqueda personal</h2>
-    <p>Llevo muchos, muchos años buscando una buena aplicación de contactos. Está muy bien tenerlos en el móvil, sincronizados con Google, iCloud o lo que sea, pero…</p>
-    <ul class="qs">
-      <li>¿Y cuando cambias de sistema, o te pasas de Google a Yahoo?</li>
-      <li>¿Y esas notas especiales que quieres guardar?</li>
-      <li>¿Y esas fechas que van más allá de los cumpleaños?</li>
-      <li>¿Y una ficha bonita, que no dependa de lo que mañana quiera Google y que no te obligue a perder todo el trabajo si cambias de teléfono, aunque sea a otro Android?</li>
-    </ul>
-    <p>Todo eso, y alguna cosa más, no lo encontraba en ninguna app.</p>
-  </section>
+<section class="franja" id="diario"><div class="wide in"><div><h2><span class="e" aria-hidden="true">📔</span>El diario</h2>
+<p>También pensé en empezar a tener un diario: guardar las llamadas, hacer anotaciones, apuntar las fechas importantes de cada persona… Una pequeña bitácora.</p></div><div class="eqi "><div class="it "><span class="lg"><svg viewBox="0 0 96 96" role="img" aria-label="Agenda"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><circle cx="44" cy="36" r="8" fill="#4338CA"/>
+<path d="M30 60 Q44 44 58 60 Z" fill="#4338CA"/></svg></span><b>Agenda</b></div><span class="op">+</span><div class="it "><span class="lg"><svg viewBox="0 0 96 96" role="img" aria-label="Diario"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="22" y="16" width="9" height="64" rx="4" fill="#C7D2FE"/><circle cx="26.5" cy="26" r="2" fill="#4338CA"/><circle cx="26.5" cy="40" r="2" fill="#4338CA"/><circle cx="26.5" cy="54" r="2" fill="#4338CA"/><circle cx="26.5" cy="68" r="2" fill="#4338CA"/><rect x="37" y="28" width="22" height="3" rx="1.5" fill="#A5B4FC"/><rect x="37" y="38" width="22" height="3" rx="1.5" fill="#A5B4FC"/><rect x="37" y="48" width="22" height="3" rx="1.5" fill="#A5B4FC"/><rect x="37" y="58" width="14" height="3" rx="1.5" fill="#A5B4FC"/>
+<path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z" fill="#FCD34D" stroke="#312E81" stroke-width="1.8" stroke-linejoin="round"/></svg></span><b>Diario</b></div><span class="op">=</span><div class="it res"><span class="lg"><svg viewBox="0 0 96 96" role="img" aria-label="Agendario"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><circle cx="44" cy="36" r="8" fill="#4338CA"/>
+<path d="M30 60 Q44 44 58 60 Z" fill="#4338CA"/>
+<path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z" fill="#FCD34D" stroke="#312E81" stroke-width="1.8" stroke-linejoin="round"/></svg></span><b>Agendario</b></div></div></div></section>
+<div class="wide">
+<section class="comp" id="compartir"><div><h2><span class="e" aria-hidden="true">🌍</span>Compartirlo con el mundo</h2>
+<p>Solo faltaba compartirlo, porque quizás tú, que has llegado hasta aquí, buscas algo parecido. Aquí tienes <a href="https://dagarin.es/agendario/">Agendario</a>.</p>
+<p>En tu propio servidor o, muy pronto, solo en tu móvil con la versión Lite.</p></div>
+<p class="punch">Por supuesto, gratis y de código abierto. Tus contactos son tuyos.</p></section></div>
+</main>
 
-  <section class="chap" id="medida">
-    <div class="stop" aria-hidden="true">🛠️</div>
-    <h2>Hecha a mi medida</h2>
-    <p>En tiempos de <i>vibe coding</i>, en los que puedes fabricarte tu propia app a medida, con lo que necesitas, ni más ni menos, decidí hacer mi propio gestor de contactos: mi agenda personal.</p>
-  </section>
+<section class="aviso"><div class="wide in"><div><span class="eyebrow">Aviso para navegantes</span>
 
-  <section class="chap" id="regalos">
-    <div class="stop" aria-hidden="true">🎁</div>
-    <h2>Los regalos</h2>
-    <p>En cuanto la lancé y vi que me gustaba, decidí añadirle cosas. La primera la tenía clara: un gestor de regalos. Apuntar en cada persona los regalos que le he hecho, los acontecimientos, cuándo regalar, ideas para cuando llegue el momento…</p>
-    <div class="thx">
-      <p>Gracias a <a href="https://emilcar.fm" target="_blank" rel="noopener">Emilcar</a> y a su <a href="https://danaus.app" target="_blank" rel="noopener">Danaus.app</a> por la inspiración.</p>
-    </div>
-  </section>
-
-  <section class="chap" id="diario">
-    <div class="stop" aria-hidden="true">📔</div>
-    <h2>El diario</h2>
-    <p>También pensé en empezar a tener un diario: guardar las llamadas, hacer anotaciones, apuntar las fechas importantes de cada persona… Una pequeña bitácora.</p>
-    <p class="formula"><b>Agenda</b> + <b>Diario</b> = <b class="res">Agendario</b></p>
-  </section>
-
-  <section class="chap" id="compartir">
-    <div class="stop" aria-hidden="true">🌍</div>
-    <h2>Compartirlo con el mundo</h2>
-    <p>Solo faltaba compartirlo, porque quizás tú, que has llegado hasta aquí, buscas algo parecido. Aquí tienes <a href="https://dagarin.es/agendario/">Agendario</a>.</p>
-    <p class="punch">Por supuesto, gratis y de código abierto.<br>Tus contactos son tuyos.</p>
-    <p>En tu propio servidor o, muy pronto, solo en tu móvil con la versión Lite.</p>
-  </section>
-</article>
-
-<!-- ======================= FINAL ======================= -->
-<section class="dark end">
-  <div class="wrap">
-    <span class="eyebrow">Aviso para navegantes</span>
-    <p class="big">Este viaje acaba de empezar.<br>Bienvenido o bienvenida si decides acompañarme.</p>
-    <div class="cta">
-      <a class="btn btn-y" href="https://dagarin.es/agendario/">Conoce Agendario →</a>
-      <a class="btn btn-g" href="https://github.com/Dagarin-es/agendario" target="_blank" rel="noopener">Ver en GitHub</a>
-    </div>
-  </div>
-</section>
+<p class="big">Este viaje acaba de empezar. Bienvenido o bienvenida si decides acompañarme.</p></div><div class="btns"><a class="btn btn-y" href="https://dagarin.es/agendario/">Conoce Agendario →</a><a class="btn btn-w" href="https://github.com/Dagarin-es/agendario" target="_blank" rel="noopener">Ver en GitHub</a></div></div></section>
 
 <!-- ======================= PIE ======================= -->
 <footer class="foot">
@@ -448,7 +473,7 @@
     var spy = new IntersectionObserver(function (es) {
       es.forEach(function (en) { if (en.isIntersecting) links.forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id); }); });
     }, { rootMargin: "-45% 0px -50% 0px" });
-    root.querySelectorAll(".chap").forEach(function (s) { spy.observe(s); });
+    root.querySelectorAll("#busqueda,#medida,#regalos,#diario,#compartir").forEach(function (s) { spy.observe(s); });
   }
 })();
 </script>
