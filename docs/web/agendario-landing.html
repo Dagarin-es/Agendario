@@ -298,6 +298,22 @@
 @media(max-width:560px){#agendario .feat.bento .big{grid-column:auto;grid-row:auto}#agendario .feat.bento .big ul{grid-template-columns:1fr}}
 #agendario .genio{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.15em}#agendario .genio-img{width:1.15em;height:1.15em;display:inline-block}
 #agendario .foot .credit{flex-basis:100%;margin:6px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:#8f94c9;text-align:center}
+
+/* Franja «Un viaje personal» */
+#agendario .vband{display:block;background:linear-gradient(90deg,#1e1b3a,#4338ca 60%,#7c3aed);padding:13px 0;font-size:15.5px;line-height:1.5}
+#agendario a.vband,#agendario a.vband:visited{color:#fff;text-decoration:none}
+#agendario .vband .wrap{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;text-align:center}
+#agendario .vband i{font-style:normal}
+#agendario .vband .may{display:none}
+#agendario .vband u{text-decoration:none;font-weight:800;color:var(--yel)}
+@media(max-width:600px){
+#agendario .vband{padding:8px 0;font-size:14px;line-height:1.35}
+#agendario .vband .wrap{display:block;padding:0 12px}
+#agendario .vband .tx b{white-space:nowrap}
+#agendario .vband .sep,#agendario .vband .min,#agendario .vband u{display:none}
+#agendario .vband .may{display:inline}
+#agendario .vband .tx i{display:block;opacity:.85;font-size:13px}
+}
 </style>
 
 <!-- ======================= NAVEGACIÓN ======================= -->
@@ -321,6 +337,9 @@
     <button type="button" class="nav-toggle" aria-label="Menú" aria-expanded="false" data-nav-toggle>☰</button>
   </div>
 </nav>
+
+<!-- ======================= FRANJA «UN VIAJE PERSONAL» ======================= -->
+<a class="vband" href="https://dagarin.es/agendario/viaje/"><span class="wrap"><span class="tx">🧭 <b>Un viaje personal</b><span class="sep">:</span> <i><span class="min">p</span><span class="may">P</span>or qué hice Agendario.</i></span><u>Leer la historia →</u></span></a>
 
 <!-- ======================= PORTADA ======================= -->
 <header class="hero" id="inicio">
