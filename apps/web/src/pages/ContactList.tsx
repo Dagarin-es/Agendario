@@ -18,6 +18,9 @@ import { isApp } from "../lib/platform";
 import { haptic } from "../lib/native";
 import { useReminders } from "../components/Reminders";
 import { StarIcon } from "../components/StarIcon";
+import { SwipeRow } from "../components/SwipeRow";
+import { useContactSwipe } from "../components/SwipeActions";
+import { useSwipeMode } from "../lib/swipePrefs";
 
 const PAGE_SIZES = [25, 50, 75, 100, 0] as const; // 0 = todos
 const PAGE_SIZE_KEY = "contactos.pageSize";
@@ -213,6 +216,8 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   const allCount = countData?.total ?? null;
   const dupCount = useDuplicateCount();
   const topRef = useRef<HTMLDivElement>(null);
+  const swipe = useContactSwipe();
+  const swipeMode = useSwipeMode();
   const qc = useQueryClient();
   // Selección: id → ¿es mío? (se mantiene al cambiar de página o de filtro)
   const [selected, setSelected] = useState<Map<string, boolean>>(new Map());
@@ -534,7 +539,18 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               {l === "#" && sort !== "display" ? `# · sin ${sortOptions.find((o) => o.id === sort)!.label.toLowerCase()} o con otros signos` : l}
             </li>
           )}
-          <li className={`flex items-center ${selected.has(c.id) ? "bg-indigo-50/70" : ""}`}>
+          <li>
+            <SwipeRow
+              enabled={isApp && swipeMode !== "off" && selected.size === 0}
+              onStart={() => swipe.prefetch(c.id)}
+              left={swipeMode === "swap"
+                ? { label: "Escribir", icon: "chat", color: "#4338ca", run: () => swipe.write(c) }
+                : { label: "Llamar", icon: "phone", color: "#047857", run: () => swipe.call(c) }}
+              right={swipeMode === "swap"
+                ? { label: "Llamar", icon: "phone", color: "#047857", run: () => swipe.call(c) }
+                : { label: "Escribir", icon: "chat", color: "#4338ca", run: () => swipe.write(c) }}
+            >
+            <div className={`flex items-center ${selected.has(c.id) ? "bg-indigo-50/70" : ""}`}>
             {!isApp && (
               <label className="flex cursor-pointer items-center self-stretch pl-4 pr-1" aria-label={`Seleccionar ${c.displayName}`}>
                 <input type="checkbox" className="h-4 w-4 cursor-pointer" checked={selected.has(c.id)} onChange={() => toggleOne(c)} />
@@ -574,6 +590,8 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               <GeoIcon status={c.geo} />
             </Link>
             <ListFavoriteButton contact={c} />
+            </div>
+            </SwipeRow>
           </li>
           </Fragment>
           );
@@ -585,6 +603,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
       {pageSize > 0 && total > pageSize && <p className="text-center text-xs text-slate-500">{from}–{to} de {total}{activeTag ? ` con «${activeTag.name}»` : ""}</p>}
       <Pager page={current} pages={pages} onPage={goPage} />
 
+      {swipe.node}
       {toast && (
         <div className={`fixed inset-x-0 z-30 flex justify-center px-4 bottom-6`}>
           <div className="rounded-full bg-slate-900/90 px-4 py-2 text-center text-sm text-white shadow-lg" role="status">{toast}</div>

@@ -5,8 +5,8 @@ import type { LinkPreview } from "@agendario/shared";
 import { ContactPicker } from "../components/ContactPicker";
 import { Avatar } from "../components/Avatar";
 import { QuickIdeaForm } from "../components/Gifts";
-import { api } from "../lib/api";
-import { parseListLink } from "../components/Wishes";
+import { api, apiUrl } from "../lib/api";
+import { parseListLink, useWishes } from "../components/Wishes";
 import { useAlert } from "../components/Dialogs";
 
 /** Primer enlace de un texto compartido («Mira esto https://…»). */
@@ -31,14 +31,17 @@ export function ShareGiftPage() {
   useEffect(() => { if (listLink) nav(`/gifts/remote?u=${encodeURIComponent(listLink.url)}`, { replace: true }); }, [listLink?.url]); // eslint-disable-line react-hooks/exhaustive-deps
   const [recent] = useState(loadRecent);
   // Con contactos recientes, se enseñan primero; si no, se abre directamente el buscador
-  const [picking, setPicking] = useState(!listLink && !recent.length);
+  const [picking, setPicking] = useState(false);
   const choose = (c: Recent) => { pushRecent({ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto }); setContact(c); setPicking(false); };
   const showAlert = useAlert();
   const [savingWish, setSavingWish] = useState(false);
+  const [unassigned, setUnassigned] = useState(false);
+  const [listIds, setListIds] = useState<string[]>([]);
+  const myLists = (useWishes().data?.lists ?? []).filter((l) => l.status === "active" && !l.includeAll);
   const toWishes = async () => {
     setSavingWish(true);
     try {
-      await api.post("/wishes", { title: (preview?.title || sharedTitle || url || "Deseo").slice(0, 200), url: url || null, priceCents: preview?.priceCents ?? null });
+      await api.post("/wishes", { title: (preview?.title || sharedTitle || url || "Deseo").slice(0, 200), url: url || null, priceCents: preview?.priceCents ?? null, listIds });
       nav("/gifts?vista=deseos", { replace: true });
     } catch (e) {
       setSavingWish(false);
@@ -51,19 +54,28 @@ export function ShareGiftPage() {
     queryFn: () => api.get<LinkPreview>(`/link-preview?url=${encodeURIComponent(url)}`),
     staleTime: Infinity,
   });
-  const title = preview?.title || sharedTitle;
+  const title = (preview?.title || sharedTitle).slice(0, 200);
+  // La foto se pide a nuestro servidor (la política de seguridad no deja cargarla directamente de la tienda)
+  const [imgFailed, setImgFailed] = useState(false);
+  const imgSrc = preview?.image ? apiUrl(`/link-preview/image?url=${encodeURIComponent(preview.image)}`) : null;
   return (
     <div className="mx-auto max-w-lg space-y-3">
       <h1 className="text-xl font-semibold">🎁 Añadir idea de regalo</h1>
       <div className="card flex items-center gap-3">
-        {preview?.image ? <img src={preview.image} alt="" className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl" aria-hidden="true">🎁</span>}
+        {imgSrc && !imgFailed ? <img src={imgSrc} alt="" onError={() => setImgFailed(true)} className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl" aria-hidden="true">🎁</span>}
         <div className="min-w-0">
           <p className="truncate font-medium">{isLoading ? "Leyendo la página…" : title || "Sin título"}</p>
           <p className="truncate text-xs text-slate-500">{url || "No había ningún enlace en lo compartido"}</p>
           {preview?.priceCents != null && <p className="text-sm font-semibold text-slate-700">{(preview.priceCents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" })}</p>}
         </div>
       </div>
-      {contact ? (
+      {!!url && !isLoading && (!preview?.image || imgFailed) && <p className="text-xs text-amber-700">No se ha podido leer la foto de esa página: puedes elegirla a mano al guardar.</p>}
+      {unassigned && !contact ? (
+        <div className="card space-y-3">
+          <p className="text-sm">Idea <strong>sin asignar</strong> · <button className="text-indigo-700 hover:underline" onClick={() => setUnassigned(false)}>cambiar</button></p>
+          {!isLoading && <QuickIdeaForm share contactId={null} initial={{ title, url, priceCents: preview?.priceCents ?? null }} onCancel={() => nav("/gifts")} onDone={() => nav("/gifts?vista=ideas")} />}
+        </div>
+      ) : contact ? (
         <div className="card space-y-3">
           <p className="text-sm">Para <strong>{contact.displayName}</strong> · <button className="text-indigo-700 hover:underline" onClick={() => setPicking(true)}>cambiar</button></p>
           {!isLoading && (
@@ -85,9 +97,29 @@ export function ShareGiftPage() {
             </div>
           )}
           <button className="btn-primary w-full" onClick={() => setPicking(true)}>{recent.length ? "Buscar a otra persona" : "¿Para quién es?"}</button>
-          <button className="btn-ghost w-full border border-slate-200" disabled={savingWish || isLoading} onClick={toWishes}>🧞 Es para mí: a Mis deseos</button>
+          <button className="btn-ghost w-full border border-slate-200" onClick={() => setUnassigned(true)}>💡 Sin asignar: la apunto como idea</button>
         </div>
       )}
+      <div className="card space-y-2">
+        <p className="text-sm font-semibold text-slate-700">🧞 Es para mí</p>
+        {myLists.length > 0 && (
+          <>
+            <p className="text-xs text-slate-500">Se guarda en Mis deseos. Si quieres, ponlo también en alguna de tus listas:</p>
+            <div className="flex flex-wrap gap-2">
+              {myLists.map((l) => {
+                const on = listIds.includes(l.id);
+                return (
+                  <button key={l.id} type="button" aria-pressed={on} onClick={() => setListIds(on ? listIds.filter((x) => x !== l.id) : [...listIds, l.id])}
+                    className={`rounded-full border px-3 py-1 text-sm font-medium ${on ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200"}`}>{on ? "✓ " : ""}{l.emoji} {l.title}</button>
+                );
+              })}
+            </div>
+          </>
+        )}
+        <button className="btn-ghost w-full border border-slate-200" disabled={savingWish || isLoading} onClick={toWishes}>
+          {listIds.length ? `Guardar en Mis deseos y en ${listIds.length === 1 ? "la lista" : `${listIds.length} listas`}` : "Guardar en Mis deseos"}
+        </button>
+      </div>
       {picking && <ContactPicker title="¿Para quién es la idea? (o ciérralo si es para ti)" onClose={() => setPicking(false)} onPick={(c) => choose(c)} />}
     </div>
   );

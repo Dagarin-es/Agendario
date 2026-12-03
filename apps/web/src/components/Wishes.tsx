@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type {
+  ContactDetail,
   ContactSummary,
+  MessagingApp,
   GiftReceived,
   PublicWishItem,
   PublicWishState,
@@ -18,14 +20,18 @@ import type {
 import { api, apiUrl } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { copyText } from "../lib/clipboard";
+import { useUserPrefs } from "./QuickActions";
+import { useInstalledFilter } from "../lib/installed";
+import { emailShareLink, isMobileLike, messageLink, shareLink } from "../lib/links";
 import { euros, formatDate } from "../lib/format";
 import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon } from "./Icon";
+import { messagingAppLabels, messagingApps } from "@agendario/shared";
 
 type WishesData = { wishes: Wish[]; lists: WishListSummary[]; publicUrl: string };
-const useWishes = () => useQuery({ queryKey: ["wishes"], queryFn: () => api.get<WishesData>("/wishes") });
+export const useWishes = () => useQuery({ queryKey: ["wishes"], queryFn: () => api.get<WishesData>("/wishes") });
 
 const host = (u: string | null) => {
   if (!u) return "";
@@ -434,6 +440,27 @@ function SendLinkDialog({ list, guest, onClose }: { list: WishListDetail; guest:
   }, []);
   const text = link ? `¡Hola, ${guest.name}! Esta es mi lista para ${list.title} ${list.emoji}. Si compras algo, márcalo para que nadie lo repita (yo no veré qué es 😉):\n${link}` : "";
   const copy = async (t: string, what: string) => { if (await copyText(t)) { setCopied(what); setTimeout(() => setCopied(""), 2000); } };
+  const { data: me } = useUserPrefs();
+  const { data: contact } = useQuery({ queryKey: ["contact", guest.contact?.id], enabled: !!guest.contact, queryFn: () => api.get<ContactDetail>(`/contacts/${guest.contact!.id}`) });
+  const cc = me?.countryCode ?? "34";
+  const filterApps = useInstalledFilter();
+  const preferred: MessagingApp = me?.messagingApp ?? "whatsapp";
+  const apps = filterApps(messagingApps, preferred);
+  const ordered = [preferred, ...apps.filter((a) => a !== preferred)] as MessagingApp[];
+  const phones = [...(contact?.phones ?? [])].sort((x, y) => Number(isMobileLike(y)) - Number(isMobileLike(x)));
+  const emails = contact?.emails ?? [];
+  const [phoneIdx, setPhoneIdx] = useState(0);
+  const [emailIdx, setEmailIdx] = useState(0);
+  const phone = phones[phoneIdx]?.value;
+  const email = emails[emailIdx]?.value;
+  const open = (href: string) => { window.location.href = href; };
+  const sendApp = async (app: MessagingApp) => {
+    const href = shareLink(app, text, phone, cc);
+    if (!href) { await copyText(text); setCopied("mensaje"); open(messageLink(app, phone ?? "", cc)); return; }
+    open(href);
+  };
+  const share = async () => { try { await navigator.share({ text }); } catch { /* cancelado */ } };
+  const pickerClass = "input mt-1 w-full";
   return (
     <Modal title={`Enlace para ${guest.name}`} onClose={onClose}>
       <div className="space-y-3 p-4">
@@ -441,8 +468,37 @@ function SendLinkDialog({ list, guest, onClose }: { list: WishListDetail; guest:
         {!link && !err && <p className="text-sm text-slate-500">Preparando el enlace…</p>}
         {link && (
           <>
-            <div className="whitespace-pre-wrap break-words rounded-xl bg-[#e7fdd8] p-3 text-sm text-slate-900">{text}</div>
-            <a className="block rounded-xl bg-[#25d366] p-3 text-center font-semibold text-white" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Enviar por WhatsApp</a>
+            {/* Colores fijos (burbuja clara): sin esto, en modo oscuro el texto queda blanco sobre claro */}
+            <div className="whitespace-pre-wrap break-words rounded-xl p-3 text-sm" style={{ background: "#e7fdd8", color: "#111b21" }}>{text}</div>
+            {phones.length > 1 && (
+              <label className="block text-sm font-medium">Teléfono
+                <select className={pickerClass} value={phoneIdx} onChange={(e) => setPhoneIdx(Number(e.target.value))}>
+                  {phones.map((p, i) => <option key={i} value={i}>{p.label ? `${p.label}: ` : ""}{p.value}</option>)}
+                </select>
+              </label>
+            )}
+            <p className="text-sm font-semibold">Enviar por…</p>
+            <div className="grid grid-cols-2 gap-2">
+              {ordered.map((a) => (
+                <button key={a} className={a === preferred ? "btn-primary" : "btn-ghost border border-slate-200"} onClick={() => sendApp(a)}>
+                  {messagingAppLabels[a]}
+                </button>
+              ))}
+            </div>
+            {ordered.includes("signal") && <p className="text-xs text-slate-500">Signal no admite texto por enlace: se copia el mensaje y se abre la app para que lo pegues.</p>}
+            {emails.length > 0 && (
+              <div className="space-y-1">
+                {emails.length > 1 && (
+                  <label className="block text-sm font-medium">Correo
+                    <select className={pickerClass} value={emailIdx} onChange={(e) => setEmailIdx(Number(e.target.value))}>
+                      {emails.map((p, i) => <option key={i} value={i}>{p.label ? `${p.label}: ` : ""}{p.value}</option>)}
+                    </select>
+                  </label>
+                )}
+                <button className="btn-ghost w-full border border-slate-200" onClick={() => open(emailShareLink(me?.emailApp, email!, `Mi lista para ${list.title}`, text))}>Enviar por correo a {email}</button>
+              </div>
+            )}
+            {typeof navigator.share === "function" && <button className="btn-ghost w-full border border-slate-200" onClick={share}>Compartir…</button>}
             <div className="grid grid-cols-2 gap-2">
               <button className="btn-ghost border border-slate-200" onClick={() => copy(text, "mensaje")}>{copied === "mensaje" ? "✓ Copiado" : "Copiar mensaje"}</button>
               <button className="btn-ghost border border-slate-200" onClick={() => copy(link, "enlace")}>{copied === "enlace" ? "✓ Copiado" : "Copiar enlace"}</button>

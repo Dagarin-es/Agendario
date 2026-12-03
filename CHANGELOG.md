@@ -1,5 +1,20 @@
 # Historial de cambios
 
+## 1.8.0 — ideas sin asignar, menú como pestaña, gestos en la lista y compartir listas por todas las vías
+- **Ideas de regalo sin asignar**: puedes apuntar una idea sin decir para quién es. Nueva pestaña **💡 Ideas** en Regalos con todas tus ideas (con o sin persona), filtro **Todas · Sin asignar · Asignadas**, buscador, «+ Idea» y un botón **«Asignar a…»** en las que no tienen dueño (también al tocar la idea para editarla). Comprado y regalado siguen pidiendo persona.
+- **Pestañas de Regalos con flechas**: con cinco pestañas ya no caben en el móvil; ahora salen flechas ‹ › y una barra fina cuando hay más a los lados.
+- **Compartir desde Amazon (y otras tiendas)**: arreglado el error «[object Object]» (los títulos largos se recortan a 200 caracteres y los errores del servidor se leen bien). La **foto** sale ahora aunque la tienda no la ponga en la página, y se muestra a través de tu servidor (antes la política de seguridad la bloqueaba). Si aun así no se puede leer, avisa de que puedes elegirla a mano.
+- **Compartir → «🧞 Es para mí»**: siempre visible, con tus **listas de deseos** para marcar en cuáles entra (ninguna = solo Mis deseos). También **«Sin asignar»** para apuntarlo como idea sin persona.
+- **Enviar el enlace de una lista**: ya se ve el mensaje en modo oscuro y puedes enviarlo por **WhatsApp, WhatsApp Business, Telegram, SMS, correo, «Compartir…»** o copiarlo (solo las apps instaladas; la que tienes por defecto, la primera y sin confundirse con WhatsApp Business). Si el invitado tiene varios teléfonos o correos, **eliges a cuál**.
+- **Página del invitado**: el aviso de «Lo regalo yo» se ve bien en modo oscuro, y un enlace anulado dice solo «Este enlace ya no vale. Pídele uno nuevo a quien te lo mandó».
+- **El menú de tu cuenta ahora es una pestaña más** (tu foto, abajo a la derecha): una página con Últimas notas, Registro de llamadas, Etiquetas, Papelera, Ajustes, Cambiar de servidor, Acerca de y Salir. La foto queda marcada también dentro de esas páginas. Adiós a la hoja que subía.
+- **Gestos en la lista de contactos (app)**: desliza una fila a la **izquierda para llamar** y a la **derecha para escribir**. Con un solo teléfono actúa al momento (al llamar, «Llamando a…» con «Deshacer» durante 2 segundos); con varios, una hoja grande con cada teléfono y todas las formas de llamar o escribir (apps instaladas, correo). En Ajustes › Apariencia puedes cambiar los lados o desactivarlos.
+- **Últimas notas**: el filtro de etiquetas es ahora un botón con ventana propia, con buscador, árbol de etiquetas con su color y ✓ en la elegida.
+- **Manual desde la app**: el enlace abre ya el PDF (la PWA devolvía la página de inicio).
+- Base de datos: migración 0035 (las ideas admiten no tener contacto); las copias de seguridad anteriores siguen restaurando.
+- **Dependencias**: tar 8.1.1 y lucide-react 1.87. Quedan versiones mayores sin subir (Capacitor 9, Vite 8, React Router 8, TypeScript 7, postgres 4, tsup 9): se probarán aparte; los avisos de `npm audit` restantes son de herramientas de compilación (esbuild, glob, CLI de Capacitor), no del servidor en marcha.
+- La APK anterior sigue funcionando con este servidor; el menú como pestaña y los gestos llegan con la APK nueva (la web ya lo tiene todo lo demás al actualizar el servidor).
+
 ## 1.7.0 — anotar llamadas al momento, compartir desde tiendas y más claridad
 - **Anotar una llamada**: al tocar el aviso de la llamada ya no se abre la ficha entera, sino una **pantalla sencilla** con lo básico del contacto (foto, nombre, empresa y teléfono), la llamada (entrante o saliente, fecha y duración) y los apuntes con adjuntos. Desde ahí, **«Crear recordatorio»** (queda en el contacto **y enlazado a esa llamada**) y **«Ver ficha completa»**. El botón «Recordatorio» del aviso abre esta misma pantalla.
 - **Recordatorios de una llamada**: en la lista de recordatorios se ve «De la llamada del…» con un enlace a ella, y en la ficha las llamadas con recordatorio llevan un despertador.

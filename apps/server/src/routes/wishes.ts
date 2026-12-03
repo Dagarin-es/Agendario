@@ -16,7 +16,7 @@ import {
   wishPublicUrlSchema,
   wishSuggestionInputSchema,
 } from "@agendario/shared";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "../db/index.js";
 import { requireAdmin, requireAuth, type AppEnv } from "../lib/auth.js";
 import { imageForLink, saveImageFromUrl } from "../lib/linkpreview.js";
@@ -120,11 +120,17 @@ export const wishRoutes = new Hono<AppEnv>()
     return c.body(null, 204);
   })
 
-  .post("/wishes", zValidator("json", wishInputSchema), async (c) => {
+  // `listIds` (opcional): añade el deseo a esas listas activas del usuario (las de «todos mis deseos» ya lo llevan)
+  .post("/wishes", zValidator("json", wishInputSchema.extend({ listIds: z.array(z.string().uuid()).max(30).optional() })), async (c) => {
     const user = c.get("user");
-    const body = c.req.valid("json");
+    const { listIds, ...body } = c.req.valid("json");
     const imageKey = body.url ? await imageForLink(body.url) : null;
     const [row] = await db.insert(w).values({ ...body, imageKey, userId: user.id }).returning();
+    if (listIds?.length) {
+      const own = await db.select({ id: schema.wishLists.id }).from(schema.wishLists)
+        .where(and(eq(schema.wishLists.userId, user.id), eq(schema.wishLists.status, "active"), eq(schema.wishLists.includeAll, false), inArray(schema.wishLists.id, listIds)));
+      if (own.length) await db.insert(schema.wishListItems).values(own.map((l) => ({ listId: l.id, wishId: row!.id }))).onConflictDoNothing();
+    }
     return c.json(row, 201);
   })
   .patch("/wishes/:id", idParam, zValidator("json", wishPatchSchema), async (c) => {

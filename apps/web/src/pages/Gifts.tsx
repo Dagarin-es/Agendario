@@ -1,10 +1,11 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGiftSort } from "../lib/giftSort";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { GiftIdea, GiftOverviewItem, GivenGift } from "@agendario/shared";
+import type { GiftIdea, GiftOverviewItem, GivenGift, IdeaListItem } from "@agendario/shared";
 import { Avatar } from "../components/Avatar";
-import { Modal } from "../components/Dialogs";
+import { ContactPicker } from "../components/ContactPicker";
+import { Modal, useAlert } from "../components/Dialogs";
 import { GiftEditDialog, GiftStatusButton, GiftThumb, GivenEditDialog, QuickIdeaForm } from "../components/Gifts";
 import { givenImage, GivenGiftRow } from "../components/GiftExtras";
 import { ReceivedGiftsList } from "../components/GiftsReceived";
@@ -67,9 +68,10 @@ function Card({ it, onAdd, onEdit, onChanged }: { it: GiftOverviewItem; onAdd: (
 export function GiftsPage() {
   const [params, setParams] = useSearchParams();
   const v = params.get("vista");
-  const view = v === "recibidos" || v === "regalados" || v === "deseos" ? v : "regalar";
+  const view = v === "recibidos" || v === "regalados" || v === "deseos" || v === "ideas" ? v : "regalar";
   const tabs = [
     { id: "regalar", emoji: "🎁", label: "Regalar" },
+    { id: "ideas", emoji: "💡", label: "Ideas" },
     { id: "regalados", emoji: "✅", label: "Regalados" },
     { id: "recibidos", emoji: "🎀", label: "Recibidos" },
     { id: "deseos", emoji: "🧞", label: "Deseos" },
@@ -77,12 +79,25 @@ export function GiftsPage() {
   // La pestaña elegida, siempre a la vista en la banda (en el móvil se desplaza de lado)
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => { navRef.current?.querySelector<HTMLElement>(".is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [view]);
+  // Señal de que hay más pestañas a los lados: flechas con degradado que aparecen solo si se puede desplazar
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const check = () => setMore({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => { el.removeEventListener("scroll", check); window.removeEventListener("resize", check); };
+  }, []);
+  const slide = (dir: 1 | -1) => navRef.current?.scrollBy({ left: dir * 160, behavior: "smooth" });
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Regalos</h1>
       {/* Siempre arriba al desplazar */}
       {/* Banda de pestañas pegada a la cabecera: siempre visible */}
-      <nav ref={navRef} className="m3-subtabs" role="tablist" aria-label="Regalos">
+      <div className="m3-subtabs-wrap">
+      <nav ref={navRef} className="m3-subtabs cue" role="tablist" aria-label="Regalos">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -95,7 +110,10 @@ export function GiftsPage() {
           </button>
         ))}
       </nav>
-      {view === "recibidos" ? <ReceivedGiftsList /> : view === "regalados" ? <GivenList /> : view === "deseos" ? <WishesView /> : <ToGive />}
+      {more.left && <button type="button" className="subtabs-more is-left" onClick={() => slide(-1)} aria-label="Ver pestañas anteriores"><span aria-hidden="true">‹</span></button>}
+      {more.right && <button type="button" className="subtabs-more is-right" onClick={() => slide(1)} aria-label="Ver más pestañas"><span aria-hidden="true">›</span></button>}
+      </div>
+      {view === "ideas" ? <IdeasList /> : view === "recibidos" ? <ReceivedGiftsList /> : view === "regalados" ? <GivenList /> : view === "deseos" ? <WishesView /> : <ToGive />}
     </div>
   );
 }
@@ -198,6 +216,93 @@ function GivenList() {
           <div className="p-4"><img src={givenImage(viewing, "full") ?? ""} alt="" className="mx-auto max-h-[70vh] rounded-xl object-contain" /></div>
         </Modal>
       )}
+    </div>
+  );
+}
+
+type IdeaFilter = "all" | "free" | "assigned";
+
+/** «Ideas»: todas las ideas de regalo, tengan o no persona; las sin asignar se pueden asignar desde aquí. */
+function IdeasList() {
+  const qc = useQueryClient();
+  const showAlert = useAlert();
+  const { data, isLoading } = useQuery({ queryKey: ["gifts-ideas"], queryFn: () => api.get<IdeaListItem[]>("/gifts/ideas") });
+  const [filter, setFilter] = useState<IdeaFilter>("all");
+  const [q, setQ] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<IdeaListItem | null>(null);
+  const [assigning, setAssigning] = useState<IdeaListItem | null>(null);
+  const norm = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const refresh = (contactId?: string | null) => {
+    for (const k of [["gifts-ideas"], ["gifts-overview"], ["upcoming"], ["contact", contactId]]) qc.invalidateQueries({ queryKey: k });
+  };
+  const assign = useMutation({
+    mutationFn: ({ id, contactId }: { id: string; contactId: string }) => api.put(`/gift-ideas/${id}/contact`, { contactId }),
+    onSuccess: (_r, v) => { refresh(v.contactId); setAssigning(null); setEditing(null); },
+    onError: (e) => showAlert("No se ha podido asignar", (e as Error).message),
+  });
+  const all = data ?? [];
+  const counts = { all: all.length, free: all.filter((i) => !i.contactId).length, assigned: all.filter((i) => i.contactId).length };
+  const list = all.filter((i) => {
+    if (filter === "free" && i.contactId) return false;
+    if (filter === "assigned" && !i.contactId) return false;
+    if (!q.trim()) return true;
+    const hay = norm([i.title, i.contactName ?? "", i.notes].join(" "));
+    return norm(q).split(/\s+/).every((w) => hay.includes(w));
+  });
+  const filters: [IdeaFilter, string][] = [["all", "Todas"], ["free", "Sin asignar"], ["assigned", "Asignadas"]];
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <input className="input min-w-0 flex-1" type="search" placeholder="Buscar idea o persona…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn-primary shrink-0" onClick={() => setAdding(true)}>+ Idea</button>
+      </div>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Filtrar ideas">
+        {filters.map(([id, label]) => (
+          <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)}
+            className={`rounded-full border px-3 py-1 text-sm font-medium ${filter === id ? "border-indigo-700 bg-indigo-700 text-white" : "border-slate-300"}`}>
+            {label} <span className="opacity-70">{counts[id]}</span>
+          </button>
+        ))}
+      </div>
+      {isLoading && <p className="text-slate-500">Cargando…</p>}
+      {data && !all.length && <div className="card text-sm text-slate-500">Todavía no tienes ideas. Apunta una con «+ Idea» (sin asignarla a nadie, si aún no sabes para quién) o compártela desde el móvil.</div>}
+      {all.length > 0 && !list.length && <p className="text-sm text-slate-500">No hay ideas con ese filtro.</p>}
+      <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+        {list.map((i) => (
+          <li key={i.id} className="card flex items-center gap-3 !p-3">
+            <GiftThumb idea={i} size={48} onChanged={() => refresh(i.contactId)} />
+            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(i)} aria-label={`Editar ${i.title}`}>
+              <span className="block truncate font-medium text-slate-900">{i.title}</span>
+              <span className="block truncate text-xs text-slate-500">{[i.priceCents != null ? (i.priceCents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" }) : "", i.notes].filter(Boolean).join(" · ")}</span>
+            </button>
+            {i.contactId ? (
+              <Link to={`/contacts/${i.contactId}`} className="flex shrink-0 items-center gap-1.5 text-sm text-indigo-700 hover:underline">
+                <Avatar id={i.contactId} name={i.contactName ?? ""} hasPhoto={i.hasPhoto} version={i.photoVersion} size={24} />
+                <span className="max-w-24 truncate">{i.contactName}</span>
+              </Link>
+            ) : (
+              <button className="btn-ghost shrink-0 border border-indigo-300 px-3 py-1.5 text-sm text-indigo-800" onClick={() => setAssigning(i)}>Asignar a…</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {adding && (
+        <Modal title="Nueva idea" onClose={() => setAdding(false)}>
+          <QuickIdeaForm contactId={null} onDone={() => setAdding(false)} onCancel={() => setAdding(false)} />
+        </Modal>
+      )}
+      {editing && (
+        <GiftEditDialog
+          idea={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => refresh(editing.contactId)}
+          extra={!editing.contactId ? (
+            <button type="button" className="btn-ghost w-full border border-indigo-300 text-indigo-800" onClick={() => setAssigning(editing)}>Asignar a una persona…</button>
+          ) : undefined}
+        />
+      )}
+      {assigning && <ContactPicker title={`¿Para quién es «${assigning.title}»?`} onClose={() => setAssigning(null)} onPick={(c) => assign.mutate({ id: assigning.id, contactId: c.id })} />}
     </div>
   );
 }

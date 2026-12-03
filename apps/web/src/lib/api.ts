@@ -46,6 +46,29 @@ async function send(method: string, path: string, body?: unknown) {
   }
 }
 
+
+/** Saca un texto legible del error del servidor (puede ser un texto o un objeto de zod). */
+function errorText(data: unknown, status: number): string {
+  const d = data as { error?: unknown; issues?: { message?: string; path?: unknown[] }[] } | undefined;
+  if (typeof d?.error === "string") return d.error;
+  let issues = d?.issues;
+  if (!issues && d?.error && typeof d.error === "object") {
+    const e = d.error as { issues?: typeof issues; message?: unknown };
+    issues = e.issues;
+    if (!issues && typeof e.message === "string") {
+      try { const parsed = JSON.parse(e.message); if (Array.isArray(parsed)) issues = parsed; } catch { /* no era JSON */ }
+    }
+  }
+  const first = issues?.[0];
+  if (first) {
+    const campo = String(first.path?.[0] ?? "");
+    const nombres: Record<string, string> = { title: "el título", url: "el enlace", notes: "las notas", priceCents: "el precio", name: "el nombre" };
+    const donde = nombres[campo] ? ` (${nombres[campo]})` : "";
+    return `Revisa los datos${donde}: ${first.message ?? "hay un valor no válido"}`;
+  }
+  return `Error ${status}`;
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
@@ -67,8 +90,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = data?.error ?? data?.issues?.[0]?.message ?? `Error ${res.status}`;
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, errorText(data, res.status));
   }
   return data as T;
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Chevron } from "./Chevron";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   occasionLabels,
   occasions,
@@ -278,7 +278,7 @@ export function GivenEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; on
 }
 
 /** Editar una idea de regalo: nombre, enlace, precio y notas (también si ya está comprada). */
-export function GiftEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; onClose: () => void; onSaved: () => void }) {
+export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftIdea; onClose: () => void; onSaved: () => void; extra?: ReactNode }) {
   const [d, setD] = useState({
     title: idea.title,
     url: idea.url ?? "",
@@ -299,7 +299,7 @@ export function GiftEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; onC
     <Modal title="Editar idea de regalo" onClose={onClose}>
       <form className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (d.title.trim() && !badPrice) save.mutate(); }}>
         <label className="sm:col-span-2"><span className="label">Idea</span>
-          <input className="input" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} required autoFocus />
+          <input className="input" maxLength={200} value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} required autoFocus />
         </label>
         <label className="sm:col-span-2"><span className="label">Enlace</span>
           <input className="input" type="url" inputMode="url" placeholder="https://…" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} />
@@ -310,6 +310,7 @@ export function GiftEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; onC
         <label><span className="label">Notas</span>
           <input className="input" placeholder="Talla, color…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />
         </label>
+        {extra && <div className="sm:col-span-2">{extra}</div>}
         {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
         <div className="flex justify-end gap-2 pt-1 sm:col-span-2">
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
@@ -502,7 +503,8 @@ export function GiftStatusButton({ idea, onChanged, className = "" }: { idea: Gi
  * Con `share`, además: Idea · Comprado · Ya regalado (con su ocasión, la próxima de esa persona por defecto) y una nota.
  */
 export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
-  contactId: string; initial?: { title?: string; url?: string; priceCents?: number | null }; onDone: () => void; onCancel: () => void; share?: boolean;
+  /** null = idea sin asignar a nadie (solo «Idea») */
+  contactId: string | null; initial?: { title?: string; url?: string; priceCents?: number | null }; onDone: () => void; onCancel: () => void; share?: boolean;
 }) {
   const qc = useQueryClient();
   const [d, setD] = useState({ title: initial?.title ?? "", url: initial?.url ?? "", price: initial?.priceCents != null ? (initial.priceCents / 100).toFixed(2).replace(".", ",") : "", notes: "" });
@@ -511,15 +513,15 @@ export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
   const [error, setError] = useState("");
   // Segundo paso (comprado/regalado): la ocasión, con el mismo formulario que en la ficha
   const [created, setCreated] = useState<GiftIdea | null>(null);
-  const refresh = () => { for (const k of [["contact", contactId], ["upcoming"], ["gifts-overview"], ["gifts-given"]]) qc.invalidateQueries({ queryKey: k }); };
+  const refresh = () => { for (const k of [["contact", contactId], ["upcoming"], ["gifts-overview"], ["gifts-given"], ["gifts-ideas"]]) qc.invalidateQueries({ queryKey: k }); };
   // El precio de la página llega después de abrir el formulario: se rellena si aún está vacío
   useEffect(() => {
     if (initial?.priceCents != null) setD((x) => (x.price ? x : { ...x, price: (initial.priceCents! / 100).toFixed(2).replace(".", ",") }));
   }, [initial?.priceCents]);
   const add = useMutation({
     mutationFn: async () => {
-      const row = await api.post<GiftIdea>(`/contacts/${contactId}/gift-ideas`, {
-        title: d.title.trim(), url: d.url.trim() || null, notes: d.notes.trim(),
+      const row = await api.post<GiftIdea>(contactId ? `/contacts/${contactId}/gift-ideas` : "/gifts/ideas", {
+        title: d.title.trim().slice(0, 200), url: d.url.trim() || null, notes: d.notes.trim(),
         priceCents: d.price ? Math.round(parseFloat(d.price.replace(/\./g, "").replace(",", ".")) * 100) || null : null,
       });
       if (image) await uploadIdeaImage(row.id, image);
@@ -549,10 +551,10 @@ export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
       </div>
     );
   }
-  const kinds = [["idea", "💡 Idea"], ["bought", "🛍️ Comprado"], ["given", "✅ Ya regalado"]] as const;
+  const kinds = (contactId ? [["idea", "💡 Idea"], ["bought", "🛍️ Comprado"], ["given", "✅ Ya regalado"]] : [["idea", "💡 Idea sin asignar"]]) as readonly (readonly ["idea" | "bought" | "given", string])[];
   return (
     <form className="grid gap-2 p-4" onSubmit={(e) => { e.preventDefault(); if (d.title.trim()) add.mutate(); }}>
-      {share && (
+      {share && contactId && (
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="radiogroup" aria-label="Tipo">
           {kinds.map(([k, label]) => (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
@@ -560,7 +562,7 @@ export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
           ))}
         </div>
       )}
-      <input className="input" placeholder="Idea (p. ej. Bufanda de lana)" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} autoFocus={!share} required aria-label="Qué es" />
+      <input className="input" placeholder="Idea (p. ej. Bufanda de lana)" maxLength={200} value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} autoFocus={!share} required aria-label="Qué es" />
       <input className="input" type="url" placeholder="Enlace (opcional; trae la imagen sola)" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} aria-label="Enlace" />
       <label className="relative block">
         <input className="input pr-8" inputMode="decimal" placeholder="Precio (opcional)" value={d.price} onChange={(e) => setD({ ...d, price: e.target.value })} aria-label="Precio en euros" />

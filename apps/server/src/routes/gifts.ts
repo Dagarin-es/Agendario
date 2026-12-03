@@ -7,8 +7,8 @@ import { giftIdeaInputSchema, giftIdeaPatchSchema, giftReceivedInputSchema, gift
 import { db, schema } from "../db/index.js";
 import { getAccess } from "../lib/access.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
-import { giftOverview, givenGifts, occasionsFor } from "../lib/events.js";
-import { imageForLink, linkPreview, saveImageFromUrl } from "../lib/linkpreview.js";
+import { giftOverview, givenGifts, ideaList, occasionsFor } from "../lib/events.js";
+import { imageForLink, linkPreview, previewImageJpeg, saveImageFromUrl } from "../lib/linkpreview.js";
 import { checkContacts, getReceived, listReceived, setGiftContacts } from "../lib/giftsReceived.js";
 import { deletePhoto, photoType, readPhoto, storeUpload } from "../lib/photos.js";
 
@@ -35,6 +35,7 @@ export const giftRoutes = new Hono<AppEnv>()
   .use("/contacts/*", requireAuth)
   .use("/gifts/*", requireAuth)
   .use("/link-preview", requireAuth)
+  .use("/link-preview/*", requireAuth)
 
   // Título e imagen de una web (para compartir desde el móvil)
   .get("/link-preview", zValidator("query", z.object({ url: z.string().url().max(2000) })), async (c) => {
@@ -45,13 +46,49 @@ export const giftRoutes = new Hono<AppEnv>()
     }
   })
 
+  // La imagen de la vista previa, servida desde aquí (el navegador no puede pedirla a la tienda)
+  .get("/link-preview/image", zValidator("query", z.object({ url: z.string().url().max(2000) })), async (c) => {
+    try {
+      const jpeg = await previewImageJpeg(c.req.valid("query").url);
+      return c.body(new Uint8Array(jpeg), 200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" });
+    } catch {
+      throw new HTTPException(404, { message: "Sin imagen" });
+    }
+  })
+
   // Pestaña Regalos: contactos con fechas de regalo
   .get("/gifts/overview", async (c) => c.json(await giftOverview(c.get("user").id)))
   // Pestaña Regalos → Regalados: todo lo ya regalado, de lo más reciente a lo más antiguo
   .get("/gifts/given", async (c) => c.json(await givenGifts(c.get("user").id)))
+  // Pestaña Regalos → Ideas: todas, con o sin contacto
+  .get("/gifts/ideas", async (c) => c.json(await ideaList(c.get("user").id)))
+  // Idea sin asignar (solo en estado «idea»)
+  .post("/gifts/ideas", zValidator("json", giftIdeaInputSchema), async (c) => {
+    const user = c.get("user");
+    const body = c.req.valid("json");
+    const imageKey = body.url ? await imageForLink(body.url) : null;
+    const [row] = await db
+      .insert(gi)
+      .values({ ...normalizeGift({ ...body, status: "idea" }), imageKey, contactId: null, userId: user.id })
+      .returning();
+    return c.json(row, 201);
+  })
   .use("/gift-ideas/*", requireAuth)
   .use("/gifts-received", requireAuth)
   .use("/gifts-received/*", requireAuth)
+
+  // Asignar una idea a un contacto (o dejarla sin asignar con contactId: null)
+  .put("/gift-ideas/:id/contact", idParam, zValidator("json", z.object({ contactId: z.string().uuid().nullable() })), async (c) => {
+    const user = c.get("user");
+    const { id } = c.req.valid("param");
+    const { contactId } = c.req.valid("json");
+    const [old] = await db.select().from(gi).where(and(eq(gi.id, id), eq(gi.userId, user.id)));
+    if (!old) throw new HTTPException(404, { message: "Idea no encontrada" });
+    if (contactId) await getAccess(contactId, user.id);
+    else if (old.status !== "idea") throw new HTTPException(400, { message: "Solo las ideas pueden quedarse sin asignar" });
+    const [row] = await db.update(gi).set({ contactId, updatedAt: new Date() }).where(eq(gi.id, id)).returning();
+    return c.json(row);
+  })
 
   // ----- Ideas para regalos -----
   .post("/contacts/:id/gift-ideas", idParam, zValidator("json", giftIdeaInputSchema), async (c) => {
@@ -73,6 +110,7 @@ export const giftRoutes = new Hono<AppEnv>()
     const body = normalizeGift(c.req.valid("json"));
     const [old] = await db.select().from(gi).where(and(eq(gi.id, id), eq(gi.userId, user.id)));
     if (!old) throw new HTTPException(404, { message: "Idea no encontrada" });
+    if (!old.contactId && body.status && body.status !== "idea") throw new HTTPException(400, { message: "Asigna la idea a alguien antes de marcarla como comprada o regalada" });
     // Enlace nuevo y sin imagen: se intenta sacar de la web
     const imageKey = body.url && body.url !== old.url && !old.imageKey ? await imageForLink(body.url) : undefined;
     const [row] = await db

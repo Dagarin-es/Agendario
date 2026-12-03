@@ -7,9 +7,12 @@ import { Avatar } from "../components/Avatar";
 import { AttachmentList } from "../components/Attachments";
 import { InteractionForm, localInput } from "../components/Interactions";
 import { ago } from "../components/PersonalEvents";
-import { tagTree, useTags } from "../components/Tags";
+import { tagColorClasses, tagTree, useTags } from "../components/Tags";
+import { Chevron } from "../components/Chevron";
+import { Modal } from "../components/Dialogs";
 import { api } from "../lib/api";
 import { Icon } from "../components/Icon";
+import type { Tag } from "@agendario/shared";
 
 type KindFilter = "" | "calls" | "meeting" | "message" | "note";
 const kindFilters: [KindFilter, string][] = [
@@ -73,10 +76,7 @@ export function NotesPage() {
       <div className="flex flex-wrap gap-2">
         <input className="input min-w-0 flex-1" type="search" placeholder="Buscar en las notas o por contacto…" value={q} onChange={(e) => setQ(e.target.value)} />
         {tags && tags.length > 0 && (
-          <select className="input w-auto max-w-[12rem]" value={tag} onChange={(e) => setTag(e.target.value)} aria-label="Etiqueta del contacto">
-            <option value="">Todas las etiquetas</option>
-            {tagTree(tags).map((n) => <option key={n.tag.id} value={n.tag.id}>{"\u00a0".repeat(n.depth * 3)}{n.tag.name}</option>)}
-          </select>
+          <TagFilter tags={tags} value={tag} onChange={setTag} />
         )}
       </div>
       <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Tipo">
@@ -160,5 +160,51 @@ function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Filtro por etiqueta: botón con la etiqueta elegida que abre una hoja con buscador y el árbol de etiquetas. */
+function TagFilter({ tags, value, onChange }: { tags: Tag[]; value: string; onChange: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const current = tags.find((t) => t.id === value);
+  const norm = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const nodes = tagTree(tags).filter((n) => !q.trim() || norm(n.tag.name).includes(norm(q)));
+  const pick = (id: string) => { onChange(id); setOpen(false); setQ(""); };
+  return (
+    <>
+      <button type="button" className="flex max-w-[13rem] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Filtrar por etiqueta del contacto">
+        {current ? <span className={`h-3 w-3 shrink-0 rounded-full ${tagColorClasses[current.color].dot}`} /> : <span aria-hidden="true">🏷️</span>}
+        <span className="truncate">{current ? current.name : "Etiquetas"}</span>
+        <Chevron />
+      </button>
+      {open && (
+        <Modal title="Filtrar por etiqueta" onClose={() => { setOpen(false); setQ(""); }}>
+          <div className="space-y-2 p-4">
+            <input className="input" type="search" autoFocus placeholder="Buscar etiqueta" value={q} onChange={(e) => setQ(e.target.value)} />
+            <ul className="max-h-[55vh] divide-y divide-slate-100 overflow-y-auto" role="listbox" aria-label="Etiquetas">
+              {!q.trim() && (
+                <li>
+                  <button type="button" role="option" aria-selected={!value} onClick={() => pick("")} className={`flex w-full items-center gap-3 px-2 py-3 text-left ${!value ? "font-semibold text-indigo-800" : ""}`}>
+                    <span className="flex-1">Todas las etiquetas</span>{!value && <span aria-hidden="true">✓</span>}
+                  </button>
+                </li>
+              )}
+              {nodes.map((n) => (
+                <li key={n.tag.id}>
+                  <button type="button" role="option" aria-selected={value === n.tag.id} onClick={() => pick(n.tag.id)}
+                    className={`flex w-full items-center gap-3 py-3 pr-2 text-left ${value === n.tag.id ? "font-semibold text-indigo-800" : ""}`} style={{ paddingLeft: 8 + (q.trim() ? 0 : n.depth * 20) }}>
+                    <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${tagColorClasses[n.tag.color].dot}`} />
+                    <span className="min-w-0 flex-1 truncate">{n.tag.name}</span>
+                    {value === n.tag.id && <span aria-hidden="true">✓</span>}
+                  </button>
+                </li>
+              ))}
+              {!nodes.length && <li className="px-2 py-3 text-sm text-slate-500">Ninguna etiqueta coincide.</li>}
+            </ul>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }

@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "1.7.0";
+export const APP_VERSION = "1.8.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -469,14 +469,23 @@ export const giftIdeaPatchSchema = patchOf(giftIdeaInputSchema);
 
 export interface GiftIdea extends GiftIdeaInput {
   id: string;
-  contactId: string;
+  /** Nulo = idea sin asignar */
+  contactId: string | null;
   createdAt: string;
   /** Versión de la miniatura (null = sin imagen) */
   imageKey?: string | null;
 }
 
+/** Pestaña Regalos → Ideas: una idea con su contacto (si lo tiene). */
+export interface IdeaListItem extends GiftIdea {
+  contactName: string | null;
+  hasPhoto: boolean;
+  photoVersion: string;
+}
+
 /** Pestaña Regalos → Regalados: lo ya regalado, con el contacto. */
 export interface GivenGift extends GiftIdea {
+  contactId: string;
   contactName: string;
   hasPhoto: boolean;
   photoVersion: string;

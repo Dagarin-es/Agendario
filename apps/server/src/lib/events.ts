@@ -9,6 +9,7 @@ import {
   type GiftOccasion,
   type GiftOverviewItem,
   type GivenGift,
+  type IdeaListItem,
   type GiftStatus,
   type Occasion,
   type PendingGift,
@@ -101,6 +102,7 @@ export async function eventsBetween(userId: string, from: Date, to: Date, onlyCo
   const open = new Map<string, number>();
   const linked = new Map<string, { id: string; title: string; status: GiftStatus }[]>();
   for (const i of ideas) {
+    if (!i.contactId) continue;
     if (i.status === "idea") open.set(i.contactId, (open.get(i.contactId) ?? 0) + 1);
     else if (i.eventKey && (i.eventDate ?? i.givenAt)) {
       const k = `${i.contactId}|${i.eventKey}|${i.eventDate ?? i.givenAt}`;
@@ -155,7 +157,7 @@ export async function pendingGifts(userId: string): Promise<PendingGift[]> {
     .from(gi)
     .innerJoin(ct, eq(ct.id, gi.contactId))
     .where(and(eq(gi.userId, userId), eq(gi.status, "bought"), lt(gi.givenAt, today), isNull(ct.deletedAt)));
-  return rows;
+  return rows.map((r) => ({ ...r, contactId: r.contactId! }));
 }
 
 /** Pestaña Regalos: contactos con alguna fecha de regalo, su próxima ocurrencia y sus ideas sin regalar. */
@@ -190,6 +192,25 @@ export async function giftOverview(userId: string): Promise<GiftOverviewItem[]> 
   });
 }
 
+/** Pestaña Regalos → Ideas: todas las ideas (estado «idea») del usuario, asignadas o no, de la más reciente a la más antigua. */
+export async function ideaList(userId: string): Promise<IdeaListItem[]> {
+  const rows = await db
+    .select({ g: gi, contactName: ct.displayName, photoKey: ct.photoKey, updatedAt: ct.updatedAt })
+    .from(gi)
+    .leftJoin(ct, and(eq(ct.id, gi.contactId), isNull(ct.deletedAt)))
+    .where(and(eq(gi.userId, userId), eq(gi.status, "idea")))
+    .orderBy(desc(gi.createdAt));
+  return rows
+    // Idea de un contacto que ya no está (papelera): no se enseña
+    .filter(({ g, contactName }) => !g.contactId || contactName !== null)
+    .map(({ g, contactName, photoKey, updatedAt }) => ({
+      id: g.id, contactId: g.contactId, title: g.title, url: g.url, notes: g.notes, priceCents: g.priceCents, given: g.given, givenAt: g.givenAt,
+      occasion: g.occasion, status: g.status as GiftStatus, eventKey: g.eventKey, eventLabel: g.eventLabel, eventDate: g.eventDate, imageKey: g.imageKey,
+      rating: g.rating, givenNote: g.givenNote, createdAt: g.createdAt.toISOString(),
+      contactName: contactName ?? null, hasPhoto: !!photoKey, photoVersion: updatedAt?.toISOString() ?? "",
+    }));
+}
+
 /** Pestaña Regalos → Regalados: ideas ya regaladas de los contactos que el usuario ve, de la más reciente a la más antigua. */
 export async function givenGifts(userId: string): Promise<GivenGift[]> {
   const rows = await db
@@ -199,7 +220,7 @@ export async function givenGifts(userId: string): Promise<GivenGift[]> {
     .where(and(eq(gi.userId, userId), eq(gi.status, "given"), visibleContacts(userId)))
     .orderBy(sql`${gi.givenAt} DESC NULLS LAST`, desc(gi.updatedAt));
   return rows.map(({ g, contactName, photoKey, updatedAt }) => ({
-    id: g.id, contactId: g.contactId, title: g.title, url: g.url, notes: g.notes, priceCents: g.priceCents, given: g.given, givenAt: g.givenAt,
+    id: g.id, contactId: g.contactId!, title: g.title, url: g.url, notes: g.notes, priceCents: g.priceCents, given: g.given, givenAt: g.givenAt,
     occasion: g.occasion, status: g.status as GiftStatus, eventKey: g.eventKey, eventLabel: g.eventLabel, eventDate: g.eventDate, imageKey: g.imageKey,
     rating: g.rating, givenNote: g.givenNote, createdAt: g.createdAt.toISOString(),
     contactName, hasPhoto: !!photoKey, photoVersion: updatedAt.toISOString(),

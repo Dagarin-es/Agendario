@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router";
-import { AppShell } from "./components/AppShell";
+import { AppShell, MenuPage } from "./components/AppShell";
 import { RemindersPage } from "./pages/Reminders";
 import { NotesPage } from "./pages/Notes";
 import { ServerSetup } from "./pages/ServerSetup";
@@ -78,6 +78,7 @@ export function App() {
         <Route path="duplicates/merge" element={<MergePage />} />
         <Route path="contacts/:id/history" element={<HistoryPage />} />
         <Route path="trash" element={<TrashPage />} />
+        <Route path="menu" element={<MenuPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

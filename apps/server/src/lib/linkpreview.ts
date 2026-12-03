@@ -3,6 +3,7 @@
  * JSON-LD de producto o <link rel="image_src">. Algunas tiendas bloquean estas lecturas;
  * entonces no hay imagen y el usuario puede subirla a mano.
  */
+import sharp from "sharp";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import type { LinkPreview } from "@agendario/shared";
@@ -145,14 +146,46 @@ function pagePrice(html: string): number | null {
   return amz ? parsePrice(decode(amz).replace(/&nbsp;/g, " ")) : null;
 }
 
+/** Imagen de una ficha de Amazon: atributos de la foto principal o, si la página no los trae, la imagen pública por ASIN. */
+function amazonImage(html: string, url: URL): string | null {
+  if (!/(^|\.)(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co)$/i.test(url.hostname)) return null;
+  const tag = html.match(/<img[^>]+id=["'](?:landingImage|imgBlkFront|ebooksImgBlkFront)["'][^>]*>/i)?.[0];
+  const hires = tag?.match(/data-old-hires=["']([^"']+)["']/i)?.[1];
+  if (hires) return hires;
+  const dyn = tag?.match(/data-a-dynamic-image=["']([^"']+)["']/i)?.[1];
+  if (dyn) {
+    try {
+      const o = JSON.parse(decode(dyn)) as Record<string, [number, number]>;
+      const best = Object.entries(o).sort((a, b) => (b[1]?.[0] ?? 0) - (a[1]?.[0] ?? 0))[0]?.[0];
+      if (best) return best;
+    } catch { /* se prueba lo siguiente */ }
+  }
+  const j = html.match(/"hiRes"\s*:\s*"(https:[^"]+)"/)?.[1] ?? html.match(/"large"\s*:\s*"(https:[^"]+)"/)?.[1];
+  if (j) return j.replace(/\\\//g, "/");
+  const src = tag?.match(/\ssrc=["'](https:[^"']+)["']/i)?.[1];
+  if (src) return src;
+  const asin = url.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d|d)\/([A-Z0-9]{10})/i)?.[1];
+  return asin ? `https://m.media-amazon.com/images/P/${asin.toUpperCase()}.01._SCLZZZZZZZ_.jpg` : null;
+}
+
 export async function linkPreview(raw: string): Promise<LinkPreview> {
   const out: LinkPreview = { url: raw, title: null, image: null };
-  const { url, body } = await fetchLimited(raw, MAX_HTML, "text/html,application/xhtml+xml");
+  let fetched: Awaited<ReturnType<typeof fetchLimited>>;
+  try {
+    fetched = await fetchLimited(raw, MAX_HTML, "text/html,application/xhtml+xml");
+  } catch (e) {
+    // Amazon suele bloquear la lectura: la foto se saca igualmente del código del producto
+    const img = amazonImage("", new URL(raw));
+    if (img) return { ...out, image: img };
+    throw e;
+  }
+  const { url, body } = fetched;
   const html = body.toString("utf8");
   out.title = meta(html, ["og:title", "twitter:title"]) ?? (html.match(/<title[^>]*>([^<]{1,300})<\/title>/i)?.[1] ? decode(html.match(/<title[^>]*>([^<]{1,300})<\/title>/i)![1]!) : null);
   const img =
     meta(html, ["og:image:secure_url", "og:image", "twitter:image", "twitter:image:src"]) ??
     jsonLdImage(html) ??
+    amazonImage(html, url) ??
     html.match(/<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']/i)?.[1] ??
     null;
   if (img) out.image = new URL(decode(img), url).toString();
@@ -175,4 +208,14 @@ export async function imageForLink(url: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Imagen de una página, reducida y convertida a JPEG, para enseñarla en la app sin que el navegador la pida
+ * a la tienda (la política de seguridad solo deja cargar imágenes del propio servidor). Al convertirla,
+ * nunca se devuelve nada que no sea una imagen de verdad.
+ */
+export async function previewImageJpeg(raw: string): Promise<Buffer> {
+  const { body } = await fetchLimited(raw, MAX_IMG, "image/avif,image/webp,image/png,image/jpeg,image/*");
+  return sharp(body).rotate().resize({ width: 480, height: 480, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 80 }).toBuffer();
 }

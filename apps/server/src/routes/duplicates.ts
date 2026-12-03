@@ -36,7 +36,7 @@ async function computeGroups(userId: string, userName: string): Promise<Duplicat
 
   // Datos personales que se perderían si se borra uno sin combinar
   const extras = new Map<string, number>();
-  const addExtras = (list: { id: string; n: number }[]) => list.forEach((x) => extras.set(x.id, (extras.get(x.id) ?? 0) + x.n));
+  const addExtras = (list: { id: string | null; n: number }[]) => list.forEach((x) => x.id && extras.set(x.id, (extras.get(x.id) ?? 0) + x.n));
   addExtras(
     await db.select({ id: schema.giftIdeas.contactId, n: count() }).from(schema.giftIdeas)
       .where(and(eq(schema.giftIdeas.userId, userId), inArray(schema.giftIdeas.contactId, ids))).groupBy(schema.giftIdeas.contactId),

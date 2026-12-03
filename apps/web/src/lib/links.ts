@@ -54,3 +54,37 @@ export function emailLink(app: EmailApp | undefined, to: string) {
       return `mailto:${to}`;
   }
 }
+
+/**
+ * Enlace para mandar un texto ya escrito por una app de mensajería.
+ * `destino` es un teléfono (opcional): sin él, la app deja elegir el contacto.
+ * Signal no admite texto por enlace: devuelve null (se copia el mensaje y se abre la app).
+ */
+export function shareLink(app: MessagingApp, text: string, destino: string | undefined, countryCode: string): string | null {
+  const t = encodeURIComponent(text);
+  const d = destino ? intlDigits(destino, countryCode) : "";
+  switch (app) {
+    case "whatsapp":
+      return isAndroid() ? `intent://send/?${d ? `phone=${d}&` : ""}text=${t}#Intent;scheme=whatsapp;package=com.whatsapp;end` : `https://wa.me/${d}?text=${t}`;
+    case "whatsapp_business":
+      return isAndroid() ? `intent://send/?${d ? `phone=${d}&` : ""}text=${t}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end` : `https://wa.me/${d}?text=${t}`;
+    case "telegram":
+      return `https://t.me/share/url?url=${encodeURIComponent(" ")}&text=${t}`;
+    case "sms":
+      return `sms:${d ? "+" + d : ""}?body=${t}`;
+    case "signal":
+      return null;
+  }
+}
+
+/** Correo con asunto y cuerpo (sistema o la app elegida). */
+export function emailShareLink(app: EmailApp | undefined, to: string, subject: string, body: string) {
+  const e = encodeURIComponent(to), s = encodeURIComponent(subject), b = encodeURIComponent(body);
+  switch (app) {
+    case "gmail": return `https://mail.google.com/mail/?view=cm&fs=1&to=${e}&su=${s}&body=${b}`;
+    case "outlook": return `https://outlook.live.com/mail/0/deeplink/compose?to=${e}&subject=${s}&body=${b}`;
+    case "fastmail": return `https://app.fastmail.com/mail/compose?to=${e}&subject=${s}&body=${b}`;
+    case "proton": return `https://mail.proton.me/u/0/inbox#compose?to=${e}&subject=${s}&body=${b}`;
+    default: return `mailto:${to}?subject=${s}&body=${b}`;
+  }
+}

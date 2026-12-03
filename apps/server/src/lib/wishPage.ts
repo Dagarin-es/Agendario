@@ -84,6 +84,7 @@ textarea{min-height:80px;resize:vertical}
  .card,.item,.sheet,.opt,.b-g,input[type=text],textarea{background:#1e1c3a}
  .alert{background:#3b2d0c;border-color:#6b5414}
  .st.gray{background:#2a2846}
+ .toast{background:#eceefe;color:#1e1b3a}
  .brand,.m a,.b-link{color:#a5b4fc}
  .st.mine,.chip,.chip button{color:#c7d2fe}
 }
@@ -111,7 +112,7 @@ function act(method, path, body, ok){
   return api(method, path, body).then(function(s){ if (s && s.items) state = s; closeSheet(); render(); if (ok) toast(ok); }).catch(function(e){ toast(e.message); });
 }
 function load(){ return api("GET", "/state").then(function(s){ state = s; render(); }).catch(function(e){ fail(e.message); }); }
-function fail(msg){ root.textContent = ""; var g = el("div", "gate"); g.appendChild(el("div", "big", "🔗")); g.appendChild(el("h1", null, "Este enlace no funciona")); g.appendChild(el("p", "sub", msg)); root.appendChild(g); }
+function fail(msg){ if (/ya no (vale|funciona)|no es v[aá]lido|no existe|caduc/i.test(msg)) msg = "Este enlace ya no vale. Pídele uno nuevo a quien te lo mandó."; root.textContent = ""; var g = el("div", "gate"); g.appendChild(el("div", "big", "🔗")); g.appendChild(el("h1", null, "Este enlace no funciona")); g.appendChild(el("p", "sub", msg)); root.appendChild(g); }
 
 function image(item, box){
   if (!item.hasImage) { box.textContent = "🎁"; return; }

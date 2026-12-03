@@ -190,9 +190,8 @@ export const giftIdeas = pgTable(
   "gift_ideas",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    contactId: uuid("contact_id")
-      .notNull()
-      .references(() => contacts.id, { onDelete: "cascade" }),
+    /** Nulo = idea sin asignar a nadie (solo en estado «idea») */
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "cascade" }),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
