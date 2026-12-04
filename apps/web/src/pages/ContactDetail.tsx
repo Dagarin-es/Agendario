@@ -1,3 +1,4 @@
+import { useLeaveTo } from "../lib/nav";
 import { capLabel } from "../lib/text";
 import { Chevron } from "../components/Chevron";
 import { ReminderMark } from "../components/ReminderMark";
@@ -10,6 +11,10 @@ import {
   reminderKindIcons,
   reminderKindLabels,
   isGeolocated,
+  longDate,
+  oneLineAddress,
+  emptyTastes,
+  type Address,
   dateTypes,
   relationshipLabels,
   relationshipTypes,
@@ -24,12 +29,16 @@ import { GiftsBox } from "../components/GiftsBox";
 import { ContactTags } from "../components/Tags";
 import { ItemTag } from "../components/ItemTag";
 import { addressLine, MapLinks, MiniMap } from "../components/MapLinks";
-import { MapPickerButton } from "../components/AddressSearch";
+import { AddressDialog, blankAddress } from "../components/AddressSearch";
+import { UseCompanyAddress } from "../components/CompanyAddress";
+import { Copyable } from "../components/Copyable";
+import { ShareContact } from "../components/ShareContact";
+import { openExternal, webHref } from "../lib/open";
 import { ContactPicker } from "../components/ContactPicker";
 import { byNextAnniversary, usePersonalEvents } from "../components/PersonalEvents";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { PhotoViewer, viewerBtn } from "../components/PhotoViewer";
-import { apiUrl } from "../lib/platform";
+import { apiUrl, isApp } from "../lib/platform";
 import { EmojiPicker } from "../components/EmojiPicker";
 import { QuickActions, useEmailHref, useUserPrefs } from "../components/QuickActions";
 import { Interactions, type InteractionPrefill } from "../components/Interactions";
@@ -52,8 +61,6 @@ function PencilIcon({ className }: { className?: string }) {
     </svg>
   );
 }
-
-const smallBtn = "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100";
 
 function TrashIcon({ className }: { className?: string }) {
   return (
@@ -112,10 +119,107 @@ function Block({ icon, title, children }: { icon: string; title: string; childre
   );
 }
 
+/** Una web o red social, con botón para abrirla si se sabe adónde lleva. */
+function WebRow({ label, value }: { label: string; value: string }) {
+  const href = webHref(value, label);
+  const open = (e: React.MouseEvent) => {
+    if (!isApp || !href) return;
+    e.preventDefault();
+    openExternal(href);
+  };
+  return (
+    <Row label={label}>
+      <span className="flex items-start gap-2">
+        <span className="min-w-0 flex-1">
+          <Copyable value={value}>
+            {href ? <a className="break-all text-indigo-700" href={href} target="_blank" rel="noopener noreferrer" onClick={open}>{value}</a> : <span className="break-all">{value}</span>}
+          </Copyable>
+        </span>
+        {href && (
+          <a className="chip-btn !flex-none !min-h-8 !px-2.5 !py-1" href={href} target="_blank" rel="noopener noreferrer" onClick={open} title={`Abrir ${value}`}>
+            Abrir <Icon name="external" size={14} />
+          </a>
+        )}
+      </span>
+    </Row>
+  );
+}
+
+/** Direcciones de la ficha: ver, copiar, añadir, cambiar y enlazar con la de la empresa. */
+function Addresses({ c, tag, onChange }: { c: ContactDetail; tag: (itemId?: string) => ReactNode; onChange: () => void }) {
+  const alert = useAlert();
+  const confirm = useConfirm();
+  const [open, setOpen] = useState<number | "new" | null>(null);
+  const save = useMutation({
+    mutationFn: (addresses: Address[]) => api.patch(`/contacts/${c.id}`, { addresses }),
+    onSuccess: () => { setOpen(null); onChange(); },
+    onError: (e) => alert("No se ha podido guardar la dirección", (e as Error).message),
+  });
+  const replace = (i: number, a: Address) => c.addresses.map((x, j) => (j === i ? a : x));
+  const current = open === "new" ? blankAddress() : open !== null ? c.addresses[open] : undefined;
+
+  return (
+    <Block icon="🏠" title="Direcciones">
+      <div className="grid gap-3 pt-1 md:grid-cols-2">
+        {c.addresses.map((a, i) => (
+          <div key={a.id ?? `a${i}`} className="flex flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 sm:flex-row">
+            <div className="min-w-0 flex-1 text-sm">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+                {capLabel(a.label ?? "") || "Dirección"}
+                {isGeolocated(a) && <span title="Dirección geolocalizada">📍</span>}
+              </div>
+              <Copyable value={oneLineAddress(a)} block><span>{addressLine(a)}</span></Copyable>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {a.from && (
+                  <Link to={`/contacts/${a.from.contactId}`} className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-800 ring-1 ring-indigo-200">
+                    🔗 De {a.from.name || "la empresa"}
+                  </Link>
+                )}
+                {tag(a.id)}
+              </div>
+              <div className="relative z-10 mt-2 flex flex-wrap items-center gap-2">
+                <MapLinks address={a} />
+                {c.canEdit && (a.from ? (
+                  <button
+                    type="button"
+                    className="btn-ghost px-2 py-1 text-xs"
+                    onClick={async () => (await confirm({ title: "¿Desenlazar la dirección?", message: `Se queda como está, pero ya no cambiará cuando cambie en ${a.from!.name || "la empresa"}.`, confirmText: "Desenlazar" })) && save.mutate(replace(i, { ...a, from: null }))}
+                  >
+                    Desenlazar
+                  </button>
+                ) : (
+                  <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => setOpen(i)}><Icon name="edit" size={14} /> {isGeolocated(a) ? "Cambiar" : "Cambiar o situar"}</button>
+                ))}
+              </div>
+            </div>
+            {isGeolocated(a) && <MiniMap address={a} className="h-36 w-full shrink-0 sm:h-32 sm:w-40" />}
+          </div>
+        ))}
+      </div>
+      {c.canEdit && (
+        <div className="flex flex-wrap gap-2 pt-2">
+          <button type="button" className="btn-ghost border border-slate-200 text-sm" disabled={c.addresses.length >= 10} onClick={() => setOpen("new")}>+ Añadir dirección</button>
+          {c.organizationContact && <UseCompanyAddress className="text-sm" companyId={c.organizationContact.id} addresses={c.addresses} onApply={(next) => save.mutate(next)} />}
+        </div>
+      )}
+      {open !== null && current && (
+        <AddressDialog
+          address={current}
+          saving={save.isPending}
+          onClose={() => setOpen(null)}
+          onSave={(a) => save.mutate(open === "new" ? [...c.addresses, a] : replace(open, a))}
+          onRemove={open === "new" ? undefined : () => save.mutate(c.addresses.filter((_, j) => j !== open))}
+        />
+      )}
+    </Block>
+  );
+}
+
 export function ContactDetailPage() {
   const mail = useEmailHref();
   const { id } = useParams() as { id: string };
   const nav = useNavigate();
+  const leaveTo = useLeaveTo();
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const confirm = useConfirm();
@@ -131,6 +235,7 @@ export function ContactDetailPage() {
   // Antes de llamar desde aquí: tus últimas notas y recordatorios con este contacto
   const [preCall, setPreCall] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(!!openCall || false);
+  const [sharing, setSharing] = useState(false);
   const [ctab, setCtab] = useState<"tel" | "mail" | "otros">("tel");
   useEffect(() => {
     if (!lastCall) return;
@@ -175,7 +280,7 @@ export function ContactDetailPage() {
   const removeCover = useMutation({ mutationFn: () => api.del(`/contacts/${id}/cover`), onSuccess: () => { setViewer(null); refresh(); } });
   const remove = useMutation({
     mutationFn: () => api.del(`/contacts/${id}`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["contacts"] }); qc.invalidateQueries({ queryKey: ["trash"] }); qc.invalidateQueries({ queryKey: ["duplicates"] }); nav("/", { replace: true }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["contacts"] }); qc.invalidateQueries({ queryKey: ["trash"] }); qc.invalidateQueries({ queryKey: ["duplicates"] }); leaveTo("/"); },
   });
 
   if (isLoading) return <p className="text-slate-500">Cargando…</p>;
@@ -271,14 +376,21 @@ export function ContactDetailPage() {
             </h1>
             {(c.jobTitle || (c.organization && c.organization !== c.displayName)) && (
               <p className="mt-0.5 text-slate-500">
-                {c.jobTitle}
+                {c.jobTitle && <Copyable value={c.jobTitle}>{c.jobTitle}</Copyable>}
                 {c.jobTitle && c.organization && " · "}
-                {c.organizationContact ? (
-                  <Link to={`/contacts/${c.organizationContact.id}`} className="text-indigo-700 hover:underline" title="Ver la ficha de la empresa">
-                    🔗 {c.organization || c.organizationContact.displayName}
-                  </Link>
-                ) : (
-                  c.organization
+                {c.organization && (
+                  <Copyable value={c.organization}>
+                    {c.organizationContact ? (
+                      <Link to={`/contacts/${c.organizationContact.id}`} className="text-indigo-700 hover:underline" title="Ver la ficha de la empresa">
+                        🔗 {c.organization}
+                      </Link>
+                    ) : (
+                      c.organization
+                    )}
+                  </Copyable>
+                )}
+                {!c.organization && c.organizationContact && (
+                  <Link to={`/contacts/${c.organizationContact.id}`} className="text-indigo-700 hover:underline" title="Ver la ficha de la empresa">🔗 {c.organizationContact.displayName}</Link>
                 )}
               </p>
             )}
@@ -340,29 +452,34 @@ export function ContactDetailPage() {
               </div>
             </Modal>
           )}
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-2">
             {c.canEdit && (
-              <Link to={`/contacts/${c.id}/edit`} className={smallBtn} title="Editar contacto">
+              <Link to={`/contacts/${c.id}/edit`} className="chip-btn" title="Editar contacto">
                 <PencilIcon className="h-4 w-4" /> Editar
               </Link>
             )}
-            <Link to={`/contacts/${c.id}/history`} className={smallBtn} title="Historial de cambios">
-              <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="text-slate-400">({c.historyCount})</span>}
+            <button type="button" className="chip-btn" onClick={() => setSharing(true)}>
+              <Icon name="share" size={16} /> Compartir
+            </button>
+            <Link to={`/contacts/${c.id}/history`} className="chip-btn" title="Historial de cambios">
+              <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
             </Link>
             {c.canEdit && !c.hasCover && (
-              <button className={smallBtn} onClick={() => coverRef.current?.click()} title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
-                <span aria-hidden="true">🖼️</span> {uploadCover.isPending ? "Subiendo…" : "Portada"}
+              <button type="button" className="chip-btn" onClick={() => coverRef.current?.click()} title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
+                <Icon name="image" size={16} /> {uploadCover.isPending ? "Subiendo…" : "Portada"}
               </button>
             )}
             {c.isMine && (
               <button
-                className={`${smallBtn} text-red-700 hover:bg-red-50`}
+                type="button"
+                className="chip-btn is-danger"
                 onClick={async () => (await confirm({ title: `¿Borrar a «${c.displayName}»?`, message: "Irá a la papelera: podrás restaurarlo durante 60 días, con su foto, fechas e ideas de regalo.", confirmText: "Borrar", danger: true })) && remove.mutate()}
               >
                 <TrashIcon className="h-4 w-4" /> Borrar
               </button>
             )}
           </div>
+          {sharing && <ShareContact c={c} onClose={() => setSharing(false)} />}
         </div>
       </section>
 
@@ -383,7 +500,7 @@ export function ContactDetailPage() {
               {c.phones.map((p, i) => (
                 <Row key={`p${i}`} label={p.label}>
                   <span className="inline-flex flex-wrap items-center gap-1.5">
-                    <a className="text-indigo-700" href={telLink(p.value)} onClick={(e) => startCall(p.value, e)}>{p.value}</a>
+                    <Copyable value={p.value}><a className="text-indigo-700" href={telLink(p.value)} onClick={(e) => startCall(p.value, e)}>{p.value}</a></Copyable>
                     {tag(p.id)}
                   </span>
                 </Row>
@@ -396,7 +513,7 @@ export function ContactDetailPage() {
               {c.emails.map((e, i) => (
                 <Row key={`e${i}`} label={e.label}>
                   <span className="inline-flex flex-wrap items-center gap-1.5">
-                    <a className="break-all text-indigo-700" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer">{e.value}</a>
+                    <Copyable value={e.value}><a className="break-all text-indigo-700" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer">{e.value}</a></Copyable>
                     {tag(e.id)}
                   </span>
                 </Row>
@@ -406,8 +523,8 @@ export function ContactDetailPage() {
           {ctab === "otros" && (
             <>
               {!hasOther && <p className="py-1.5 text-sm text-slate-400">Sin otros datos.</p>}
-              {c.nickname && <Row label="Apodo">{c.nickname}</Row>}
-              {mobileAlias && <Row label="En el móvil">{mobileAlias} <span className="text-xs text-slate-400">(nombre que ven la agenda del móvil y WhatsApp)</span></Row>}
+              {c.nickname && <Row label="Apodo"><Copyable value={c.nickname}>{c.nickname}</Copyable></Row>}
+              {mobileAlias && <Row label="En el móvil"><Copyable value={mobileAlias}>{mobileAlias}</Copyable> <span className="text-xs text-slate-400">(nombre que ven la agenda del móvil y WhatsApp)</span></Row>}
             </>
           )}
         </div>
@@ -425,51 +542,18 @@ export function ContactDetailPage() {
       </section>
 
       {/* Resto de datos */}
-      {(c.addresses.length > 0 || c.urls.length > 0 || c.notes) && (
+      {(c.addresses.length > 0 || c.urls.length > 0 || c.notes || c.canEdit) && (
         <section className="card">
           <div className="space-y-2.5">
-            {c.addresses.length > 0 && (
-              <Block icon="🏠" title="Direcciones">
-                <div className="grid gap-3 pt-1 md:grid-cols-2">
-                  {c.addresses.map((a, i) => (
-                    <div key={`a${i}`} className="flex flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 sm:flex-row">
-                      <div className="min-w-0 flex-1 text-sm">
-                        <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">{capLabel(a.label ?? "") || "Dirección"}</div>
-                        <span className="inline-flex flex-wrap items-center gap-1.5">
-                          <span>{addressLine(a)}</span>
-                          {isGeolocated(a) && <span title="Dirección geolocalizada">📍</span>}
-                          {tag(a.id)}
-                        </span>
-                        <div className="relative z-10 mt-2"><MapLinks address={a} /></div>
-                      </div>
-                      {isGeolocated(a) ? (
-                        <MiniMap address={a} className="h-36 w-full shrink-0 sm:h-32 sm:w-40" />
-                      ) : (
-                        c.canEdit && (
-                          <div className="flex shrink-0 items-center">
-                            <MapPickerButton
-                              address={a}
-                              onChange={async (patch) => {
-                                await api.patch(`/contacts/${c.id}`, { addresses: c.addresses.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
-                                refresh();
-                              }}
-                            />
-                          </div>
-                        )
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </Block>
-            )}
+            {(c.addresses.length > 0 || c.canEdit) && <Addresses c={c} tag={tag} onChange={refresh} />}
             {c.urls.length > 0 && (
-              <Block icon="🌐" title="Webs">
-                {c.urls.map((u, i) => <Row key={`u${i}`} label={u.label}><a className="break-all text-indigo-700" href={u.value} target="_blank" rel="noreferrer">{u.value}</a></Row>)}
+              <Block icon="🌐" title="Webs y redes">
+                {c.urls.map((u, i) => <WebRow key={`u${i}`} label={u.label} value={u.value} />)}
               </Block>
             )}
             {c.notes && (
               <Block icon="📝" title="Notas">
-                <p className="whitespace-pre-wrap py-1.5 text-sm">{c.notes}</p>
+                <Copyable value={c.notes} block><p className="whitespace-pre-wrap py-1.5 text-sm">{c.notes}</p></Copyable>
               </Block>
             )}
           </div>
@@ -483,7 +567,7 @@ export function ContactDetailPage() {
         {/* Mosaico: dos columnas independientes, cada recuadro pegado al de encima (en el móvil, uno tras otro) */}
         <div className="grid items-start gap-4 md:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-4">
-            <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} />
+            <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />
             <Relationships c={c} onChange={refresh} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
@@ -595,7 +679,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
         <DateEditForm label="Cumpleaños" fixedLabel date={c.birthday} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: "birthday", label, date })} />
       ) : (
         <div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
-          <span className="flex-1">{c.prefs.events?.birthday?.emoji ?? "🎂"} Cumpleaños <span className="text-slate-500">· {formatPartialDate(c.birthday)}</span></span>
+          <span className="flex-1">{c.prefs.events?.birthday?.emoji ?? "🎂"} Cumpleaños <span className="text-slate-500">· <Copyable value={longDate(c.birthday)}>{formatPartialDate(c.birthday)}</Copyable></span></span>
           <EventControls c={c} eventKey="birthday" defaultGift onChange={onChange} />
           {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing("birthday")}><Icon name="edit" /></button>}
         </div>
@@ -615,7 +699,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           <li key={d.id}><DateEditForm label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></li>
         ) : (
           <li key={d.id} className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
-            <span className="flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· {formatPartialDate(d.date)}</span></span>
+            <span className="flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
             <EventControls c={c} eventKey={`date:${d.id}`} defaultGift={["anniversary", "saint_day"].includes(d.type)} onChange={onChange} />
             {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(d.id)}><Icon name="edit" /></button>}
             {c.canEdit && <button className="btn-danger text-xs" onClick={() => remove.mutate(d.id)}>✕</button>}

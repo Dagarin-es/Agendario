@@ -1,3 +1,4 @@
+import { useLeaveTo } from "../lib/nav";
 import { Icon } from "../components/Icon";
 import { LabelInput, useItemLabels, type LabelKind } from "../components/LabelInput";
 import { PhotoCropper } from "../components/PhotoCropper";
@@ -7,7 +8,9 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { mobileNameLabels, type Address, type Contact, type ContactDetail, type ContactInput, type LabeledValue, type TagLite } from "@agendario/shared";
 import { api } from "../lib/api";
 import { ContactPicker } from "../components/ContactPicker";
-import { AddressSearch, MapPickerButton, useGeocoder } from "../components/AddressSearch";
+import { AddressDialog, AddressTypeChips, blankAddress } from "../components/AddressSearch";
+import { UseCompanyAddress } from "../components/CompanyAddress";
+import { addressLine } from "../components/MapLinks";
 import { TagEditor } from "../components/Tags";
 import { Avatar } from "../components/Avatar";
 
@@ -32,10 +35,10 @@ function joinBirthday(day: string, month: string, year: string): string | null {
 
 
 function ListEditor({
-  title, kind, items, onChange, placeholder, type = "text",
+  title, kind, items, onChange, placeholder, type = "text", inputMode,
 }: {
   title: string; kind: LabelKind; items: LabeledValue[]; onChange: (v: LabeledValue[]) => void;
-  placeholder: string; type?: string;
+  placeholder: string; type?: string; inputMode?: "url";
 }) {
   const { labels } = useItemLabels(kind);
   const setAt = (i: number, patch: Partial<LabeledValue>) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -63,6 +66,7 @@ function ListEditor({
             <input
               className="input"
               type={type}
+              inputMode={inputMode}
               placeholder={placeholder}
               value={it.value}
               onChange={(e) => setAt(i, { value: e.target.value })}
@@ -79,12 +83,12 @@ function ListEditor({
 }
 
 /** Tipos de dirección habituales (se puede escribir otro) */
-const addressTypes = ["casa", "trabajo", "particular", "facturación", "envío"];
 
 export function ContactFormPage() {
   const { id } = useParams();
   const editing = !!id;
   const nav = useNavigate();
+  const leaveTo = useLeaveTo();
   const qc = useQueryClient();
   // ?back=/duplicates → al guardar o cancelar se vuelve a esa pantalla (solo rutas internas)
   const [search] = useSearchParams();
@@ -101,7 +105,8 @@ export function ContactFormPage() {
   const [bday, setBday] = useState({ day: "", month: "", year: "" });
   const [error, setError] = useState("");
   const [picking, setPicking] = useState(false);
-  const geocoder = useGeocoder();
+  // Ventana de poner o cambiar una dirección: índice, o «new»
+  const [addrOpen, setAddrOpen] = useState<number | "new" | null>(null);
   const [orgName, setOrgName] = useState(search.get("orgName") ?? ""); // nombre del contacto enlazado como empresa
   const [tags, setTags] = useState<TagLite[]>([]);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -151,7 +156,8 @@ export function ContactFormPage() {
       qc.invalidateQueries({ queryKey: ["upcoming"] });
       qc.invalidateQueries({ queryKey: ["duplicates"] });
       qc.invalidateQueries({ queryKey: ["unknown-calls"] });
-      nav(back ?? `/contacts/${c.id}`, { replace: true });
+      // Si la pantalla de destino es la de antes, se vuelve de verdad (sin dejar dos copias en el historial)
+      leaveTo(back ?? `/contacts/${c.id}`);
     },
     onError: (e) => setError((e as Error).message),
   });
@@ -255,58 +261,55 @@ export function ContactFormPage() {
       <div className="card space-y-4">
         <ListEditor title="Teléfonos" kind="phones" items={form.phones} onChange={(v) => set("phones", v)} placeholder="+34 600 000 000" type="tel" />
         <ListEditor title="Emails" kind="emails" items={form.emails} onChange={(v) => set("emails", v)} placeholder="nombre@ejemplo.com" type="email" />
-        <ListEditor title="Webs y redes" kind="urls" items={form.urls} onChange={(v) => set("urls", v)} placeholder="https://…" type="url" />
+        <ListEditor title="Webs y redes" kind="urls" items={form.urls} onChange={(v) => set("urls", v)} placeholder="https://…" inputMode="url" />
       </div>
 
       <div className="card space-y-3">
         <label className="label">Direcciones</label>
         {form.addresses.map((a, i) => (
-          <div key={i} className="overflow-hidden rounded-xl border border-slate-200">
-            {/* Tipo de dirección, separado y bien visible */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-indigo-100 bg-indigo-50/70 px-3 py-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-indigo-900">🏠 Tipo de dirección</span>
-              <div className="flex flex-wrap gap-1">
-                {addressTypes.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${a.label.toLowerCase() === t ? "bg-indigo-700 text-white ring-indigo-700" : "bg-white text-slate-600 ring-slate-200 hover:ring-indigo-400"}`}
-                    onClick={() => setAddr(i, { label: t })}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-              <input
-                className="input ml-auto w-36 py-1 text-sm"
-                placeholder="Otro tipo…"
-                value={addressTypes.includes(a.label.toLowerCase()) ? "" : a.label}
-                onChange={(e) => setAddr(i, { label: e.target.value })}
-                aria-label="Otro tipo de dirección"
-              />
-            </div>
-            <div className="grid gap-2 p-3 sm:grid-cols-2">
-              {geocoder ? (
-                <AddressSearch address={a} onChange={(patch) => setAddr(i, patch)} />
-              ) : (
-                <div className="flex items-center gap-2 text-xs sm:col-span-2">
-                  <MapPickerButton address={a} onChange={(patch) => setAddr(i, patch)} />
-                  <span className="text-slate-500">{a.lat != null ? `📍 ${a.lat.toFixed(5)}, ${a.lon!.toFixed(5)}` : "Sin geolocalizar"}</span>
+          <div key={a.id ?? i} className="overflow-hidden rounded-xl border border-slate-200">
+            {a.from ? (
+              <div className="space-y-1.5 p-3 text-sm">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{a.label || "Dirección"}</div>
+                <p>{addressLine(a)}</p>
+                <p className="text-xs text-indigo-800">🔗 De <strong>{a.from.name || "la empresa"}</strong> · se cambia en la ficha de la empresa</p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button type="button" className="btn-ghost border border-slate-200" onClick={() => setAddr(i, { from: null })}>Desenlazar</button>
+                  <button type="button" className="btn-danger" onClick={() => set("addresses", form.addresses.filter((_, j) => j !== i))}>Quitar</button>
                 </div>
-              )}
-              <label className="block sm:col-span-2"><span className="label">Calle y número</span><input className="input" value={a.street} onChange={(e) => setAddr(i, { street: e.target.value })} /></label>
-              <label className="block"><span className="label">Código postal</span><input className="input" value={a.postalCode} onChange={(e) => setAddr(i, { postalCode: e.target.value })} /></label>
-              <label className="block"><span className="label">Ciudad</span><input className="input" value={a.city} onChange={(e) => setAddr(i, { city: e.target.value })} /></label>
-              <label className="block"><span className="label">Provincia</span><input className="input" value={a.region} onChange={(e) => setAddr(i, { region: e.target.value })} /></label>
-              <label className="block"><span className="label">País</span><input className="input" value={a.country} onChange={(e) => setAddr(i, { country: e.target.value })} /></label>
-              <button type="button" className="btn-danger sm:col-span-2" onClick={() => set("addresses", form.addresses.filter((_, j) => j !== i))}>Quitar dirección</button>
-            </div>
+              </div>
+            ) : (
+              <>
+                {/* Tipo de dirección, separado y bien visible */}
+                <div className="border-b border-indigo-100 bg-indigo-50/70 px-3 py-2">
+                  <AddressTypeChips value={a.label} onChange={(label) => setAddr(i, { label })} />
+                </div>
+                <div className="space-y-2 p-3 text-sm">
+                  <p>{addressLine(a) || <span className="text-slate-400">Sin rellenar</span>}</p>
+                  <p className="text-xs text-slate-500">{a.lat != null ? "📍 Con punto en el mapa" : "Sin punto en el mapa"}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="btn-ghost border border-indigo-300 text-indigo-800" onClick={() => setAddrOpen(i)}><Icon name="edit" /> Cambiar o buscar</button>
+                    <button type="button" className="btn-danger" onClick={() => set("addresses", form.addresses.filter((_, j) => j !== i))}>Quitar</button>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         ))}
-        <button type="button" className="btn-ghost"
-          onClick={() => set("addresses", [...form.addresses, { label: "casa", street: "", city: "", region: "", postalCode: "", country: "España" }])}>
-          + Añadir dirección
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-ghost border border-slate-200" disabled={form.addresses.length >= 10} onClick={() => setAddrOpen("new")}>+ Añadir dirección</button>
+          {form.organizationContactId && <UseCompanyAddress companyId={form.organizationContactId} addresses={form.addresses} onApply={(v) => set("addresses", v)} />}
+        </div>
+        {addrOpen !== null && (
+          <AddressDialog
+            address={addrOpen === "new" ? blankAddress() : form.addresses[addrOpen]!}
+            onClose={() => setAddrOpen(null)}
+            onSave={(a) => {
+              set("addresses", addrOpen === "new" ? [...form.addresses, a] : form.addresses.map((x, j) => (j === addrOpen ? a : x)));
+              setAddrOpen(null);
+            }}
+          />
+        )}
       </div>
 
       <div className="card space-y-3">

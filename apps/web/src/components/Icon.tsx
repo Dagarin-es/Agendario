@@ -1,6 +1,6 @@
 import {
-  AlarmClock, AtSign, Camera, ExternalLink, Globe, Link2, Lock, Mail, Send, MapPin, MessageCircle, Paperclip, Pencil, Phone,
-  PhoneCall, Plus, Share2, Smartphone, Trash2, User, X, type LucideIcon,
+  AlarmClock, AtSign, Camera, ExternalLink, Globe, Image as ImageIcon, Link2, Lock, Mail, Send, MapPin, MessageCircle, Paperclip, Pencil, Phone,
+  PhoneCall, Plus, Share2, Smartphone, Trash2, User, UserMinus, UserPlus, X, Check, Clock, ListPlus, RotateCcw, NotebookPen, type LucideIcon,
 } from "lucide-react";
 
 /**
@@ -31,6 +31,14 @@ const ICONS = {
   share: Share2,
   plus: Plus,
   close: X,
+  image: ImageIcon,
+  assign: UserPlus,
+  unassign: UserMinus,
+  check: Check,
+  clock: Clock,
+  listAdd: ListPlus,
+  restore: RotateCcw,
+  note: NotebookPen,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

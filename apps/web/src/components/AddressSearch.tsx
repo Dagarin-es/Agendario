@@ -1,10 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { isGeolocated, type Address, type GeoSuggestion } from "@agendario/shared";
-import { api } from "../lib/api";
-import { addressLine } from "./MapLinks";
+import { api, OfflineError } from "../lib/api";
+import { lazyRetry } from "../lib/lazyRetry";
+import { Modal } from "./Dialogs";
+import { Icon } from "./Icon";
+import { addressLine, MiniMap } from "./MapLinks";
 
-const MapPicker = lazy(() => import("./MapPicker"));
+const MapPicker = lazyRetry(() => import("./MapPicker"));
+
+function MapWindow({ address, center, onClose, onPick }: { address: Address; center?: { lat: number; lon: number }; onClose: () => void; onPick: (p: Partial<Address>) => void }) {
+  return (
+    <Suspense fallback={createPortal(<div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 text-white">Abriendo el mapa…</div>, document.body)}>
+      <MapPicker address={address} center={center} onClose={onClose} onPick={onPick} />
+    </Suspense>
+  );
+}
 
 /** Botón «Ubicar en el mapa» con su ventana (se carga el mapa solo al abrirla). */
 export function MapPickerButton({ address, onChange, className = "" }: { address: Address; onChange: (patch: Partial<Address>) => void; className?: string }) {
@@ -12,13 +24,9 @@ export function MapPickerButton({ address, onChange, className = "" }: { address
   return (
     <>
       <button type="button" className={`btn shrink-0 rounded-lg border border-indigo-300 bg-white px-3 text-indigo-800 hover:bg-indigo-50 ${className}`} onClick={() => setOpen(true)} title="Abrir un mapa para colocar la chincheta en el sitio exacto">
-        🗺️ <span className="hidden sm:inline">Ubicar en el mapa</span><span className="sm:hidden">Mapa</span>
+        <Icon name="map" /> <span className="hidden sm:inline">Ubicar en el mapa</span><span className="sm:hidden">Mapa</span>
       </button>
-      {open && (
-        <Suspense fallback={<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 text-white">Abriendo el mapa…</div>}>
-          <MapPicker address={address} onClose={() => setOpen(false)} onPick={(p) => { onChange(p); setOpen(false); }} />
-        </Suspense>
-      )}
+      {open && <MapWindow address={address} onClose={() => setOpen(false)} onPick={(p) => { onChange(p); setOpen(false); }} />}
     </>
   );
 }
@@ -33,142 +41,250 @@ export function useGeocoder() {
   return data?.enabled ?? false;
 }
 
+export const addressTypes = ["casa", "trabajo", "particular", "facturación", "envío"];
+
+/** Tipo de dirección: píldoras y «otro». */
+export function AddressTypeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const known = addressTypes.includes(value.toLowerCase());
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {addressTypes.map((t) => (
+        <button key={t} type="button" aria-pressed={value.toLowerCase() === t} className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${value.toLowerCase() === t ? "bg-indigo-700 text-white ring-indigo-700" : "bg-white text-slate-600 ring-slate-200 hover:ring-indigo-400"}`} onClick={() => onChange(t)}>
+          {t}
+        </button>
+      ))}
+      <input className="input ml-auto w-32 py-1 text-sm" placeholder="Otro tipo…" value={known ? "" : value} onChange={(e) => onChange(e.target.value.slice(0, 40))} aria-label="Otro tipo de dirección" />
+    </div>
+  );
+}
+
+export const blankAddress = (label = "casa"): Address => ({ label, street: "", city: "", region: "", postalCode: "", country: "España" });
+export const hasAddressText = (a: Address) => [a.street, a.city, a.region, a.postalCode].some((v) => v.trim());
+
+const FLAT = /(\d{1,2}\s*[º°ª]\s*(?:[-/]?\s*(?:izq\w*|dcha?\w*|derecha|[a-z](?![\p{L}])))?|(?<![\p{L}])(?:piso|planta|puerta|pta|portal|escalera|esc|bloque|bajo|ático|atico)(?![\p{L}])\.?(?:\s*(?:\d+\w?|[a-z](?![\p{L}])|izq\w*|dcha?\w*|derecha))?)/giu;
+
+/** Del texto buscado: el piso/puerta y el número de portal, que el buscador a menudo no devuelve. */
+function typedDetails(q: string) {
+  const flat = (q.match(FLAT) ?? []).map((x) => x.trim()).join(" ");
+  const rest = q.replace(FLAT, " ").split(",").slice(0, 2).join(" , ");
+  const number = /(?<![\p{L}\d])(\d{1,4})(?![\p{L}\d])/u.exec(rest)?.[1] ?? "";
+  return { flat, number };
+}
+
+type Status = "idle" | "loading" | "done" | "error" | "offline";
+
 /**
- * Buscador de direcciones de una dirección del formulario.
- * - Buscar: al elegir un resultado se rellenan los campos y se guardan las coordenadas.
- * - Geolocalizar (dirección ya escrita): busca con lo escrito y, al elegir, solo guarda las
- *   coordenadas y rellena los campos vacíos (no se pierden detalles como el piso o la puerta).
+ * Poner o cambiar una dirección, igual en la ficha y en el formulario:
+ * buscar → tocar el resultado → confirmar los campos (y la chincheta) → guardar.
+ * Si el buscador no da con ella: ponerla en el mapa o escribirla a mano.
  */
-export function AddressSearch({ address, onChange }: { address: Address; onChange: (patch: Partial<Address>) => void }) {
-  const [q, setQ] = useState("");
-  const [mode, setMode] = useState<"fill" | "locate">("fill");
-  const [open, setOpen] = useState(false);
-  const [results, setResults] = useState<GeoSuggestion[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+export function AddressDialog({
+  address, onClose, onSave, onRemove, saving,
+}: {
+  address: Address;
+  onClose: () => void;
+  onSave: (a: Address) => void;
+  onRemove?: () => void;
+  saving?: boolean;
+}) {
+  const geocoder = useGeocoder();
+  const filled = hasAddressText(address) || isGeolocated(address);
+  const [step, setStep] = useState<"search" | "confirm">(filled ? "confirm" : "search");
+  const [draft, setDraft] = useState<Address>(address);
+  const [flat, setFlat] = useState("");
+  const [q, setQ] = useState(filled ? addressLine({ ...address, label: "", country: "" }) : "");
+  const [results, setResults] = useState<GeoSuggestion[]>([]);
+  const [status, setStatus] = useState<Status>("idle");
+  const [map, setMap] = useState<{ center?: { lat: number; lon: number }; base: Address } | null>(null);
   const seq = useRef(0);
-  const box = useRef<HTMLDivElement>(null);
-  const geo = isGeolocated(address);
-  const hasText = !!(address.street.trim() || address.city.trim() || address.postalCode.trim());
+  const lastRun = useRef("");
 
-  async function run(text: string) {
+  const run = useCallback(async (text: string) => {
+    const t = text.trim();
+    if (t.length < 3) return;
+    lastRun.current = t;
     const id = ++seq.current;
-    setLoading(true);
-    setError("");
+    setStatus("loading");
     try {
-      const r = await api.get<GeoSuggestion[]>(`/geo/search?q=${encodeURIComponent(text)}`);
-      if (id === seq.current) setResults(r);
+      const r = await api.get<GeoSuggestion[]>(`/geo/search?q=${encodeURIComponent(t.slice(0, 200))}`);
+      if (id !== seq.current) return;
+      setResults(r);
+      setStatus("done");
     } catch (e) {
-      if (id === seq.current) setError((e as Error).message);
-    } finally {
-      if (id === seq.current) setLoading(false);
+      if (id === seq.current) setStatus(e instanceof OfflineError ? "offline" : "error");
     }
-  }
+  }, []);
 
-  // Busca mientras escribes (con una pequeña espera para no lanzar una consulta por tecla)
+  // Además del botón, busca solo al dejar de escribir
   useEffect(() => {
-    if (!open) return;
-    const text = q.trim();
-    if (text.length < 3) {
-      setResults(null);
-      return;
-    }
-    const t = window.setTimeout(() => void run(text), 450);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, open]);
+    if (step !== "search" || !geocoder) return;
+    const t = q.trim();
+    if (t.length < 5 || t === lastRun.current) return;
+    const h = window.setTimeout(() => void run(t), 900);
+    return () => window.clearTimeout(h);
+  }, [q, step, geocoder, run]);
 
-  // Cerrar al pulsar fuera
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, [open]);
-
-  function locate() {
-    setMode("locate");
-    setQ(addressLine({ ...address, label: "" }));
-    setOpen(true);
-  }
+  const manual = () => {
+    if (!hasAddressText(draft) && q.trim()) setDraft({ ...draft, street: q.trim() });
+    setStep("confirm");
+  };
+  const openMap = (center?: { lat: number; lon: number }) => {
+    const base = step === "search" && q.trim() ? { ...blankAddress(draft.label), id: draft.id, country: "", street: q.trim() } : draft;
+    setMap({ center, base });
+  };
 
   function pick(s: GeoSuggestion) {
-    const fields = ["street", "city", "region", "postalCode", "country"] as const;
-    const patch: Partial<Address> = { lat: s.lat, lon: s.lon };
-    for (const f of fields) {
-      if (!s[f]) continue;
-      if (mode === "fill" || !address[f].trim()) patch[f] = s[f];
+    if (s.approx === "locality") {
+      openMap({ lat: s.lat, lon: s.lon });
+      return;
     }
-    onChange(patch);
-    setOpen(false);
-    setQ("");
-    setResults(null);
-    setMode("fill");
+    const d = typedDetails(q);
+    let street = s.street;
+    // El número escrito, si el resultado es solo la calle
+    if (street && d.number && !/\d/.test(street)) street = `${street}, ${d.number}`;
+    setDraft({ label: draft.label, id: draft.id, street, city: s.city, region: s.region, postalCode: s.postalCode, country: s.country, lat: s.lat, lon: s.lon });
+    setFlat(d.flat);
+    setStep("confirm");
   }
 
-  return (
-    <div ref={box} className="relative sm:col-span-2">
-      <div className="flex gap-2">
-        <input
-          className="input"
-          type="search"
-          placeholder={mode === "locate" ? "Ajusta la búsqueda si no aparece…" : "🔍 Buscar dirección para rellenarla y geolocalizarla…"}
-          value={q}
-          onFocus={() => setOpen(true)}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setOpen(true);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setOpen(false);
-            if (e.key === "Enter") {
-              e.preventDefault(); // no enviar el formulario: elige el primer resultado
-              if (results?.[0]) pick(results[0]);
-            }
-          }}
-          aria-label="Buscar dirección"
-        />
-        {hasText && (
-          <button type="button" className="btn shrink-0 rounded-lg border border-indigo-300 bg-white px-3 text-indigo-800 hover:bg-indigo-50" onClick={locate}
-            title="Buscar las coordenadas de la dirección escrita">
-            📍 <span className="hidden sm:inline">{geo ? "Volver a geolocalizar" : "Geolocalizar"}</span>
-          </button>
-        )}
-        <MapPickerButton address={address} onChange={onChange} />
-      </div>
+  function save() {
+    const street = [draft.street.trim(), flat.trim()].filter(Boolean).join(", ").slice(0, 200);
+    onSave({ ...draft, street, from: null });
+  }
 
-      <div className="mt-1.5 flex items-center gap-2 text-xs">
-        {geo ? (
-          <>
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800 ring-1 ring-emerald-200">📍 Geolocalizada</span>
-            <span className="text-slate-400">{address.lat!.toFixed(5)}, {address.lon!.toFixed(5)}</span>
-            <button type="button" className="text-slate-500 hover:underline" onClick={() => onChange({ lat: null, lon: null })}>Quitar coordenadas</button>
-          </>
+  const f = (k: "street" | "city" | "region" | "postalCode" | "country", label: string, extra = "") => (
+    <label className={`block ${extra}`}>
+      <span className="label">{label}</span>
+      <input className="input" value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
+    </label>
+  );
+  const canSave = hasAddressText({ ...draft, street: draft.street || flat }) || isGeolocated(draft);
+  const approx = results[0]?.approx;
+
+  return createPortal(
+    <>
+      <Modal
+        title={step === "search" ? "Buscar dirección" : "Confirma la dirección"}
+        onClose={() => !map && onClose()}
+        size="md"
+        full
+        footer={
+          step === "confirm" ? (
+            <>
+              {onRemove && <button type="button" className="btn-danger mr-auto" onClick={onRemove}>Quitar</button>}
+              {geocoder && <button type="button" className="btn-ghost" onClick={() => { setStep("search"); setStatus("idle"); lastRun.current = ""; }}>{filled ? "Buscar otra" : "Cambiar"}</button>}
+              <button type="button" className="btn-primary" disabled={!canSave || saving} onClick={save}>{saving ? "Guardando…" : "Guardar dirección"}</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn-ghost border border-slate-200" onClick={manual}>Escribirla a mano</button>
+              <button type="button" className="btn-ghost border border-indigo-300 text-indigo-800" onClick={() => openMap()}><Icon name="map" /> Ponerla en el mapa</button>
+            </>
+          )
+        }
+      >
+        {step === "search" ? (
+          <div className="space-y-3 p-4">
+            {geocoder ? (
+              <>
+                <div className="flex gap-2">
+                  <input
+                    className="input"
+                    type="search"
+                    enterKeyHint="search"
+                    autoFocus
+                    placeholder="Calle, número y localidad"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLInputElement).blur(); void run(q); } }}
+                    aria-label="Buscar dirección"
+                  />
+                  <button type="button" className="btn-primary shrink-0" disabled={q.trim().length < 3 || status === "loading"} onClick={() => void run(q)}>Buscar</button>
+                </div>
+                {status === "idle" && <p className="text-sm text-slate-500">Escribe lo que sepas, por ejemplo «calle Larios, Málaga», y pulsa Buscar.</p>}
+                {status === "loading" && <p className="rounded-xl bg-indigo-50 px-3 py-3 text-sm font-medium text-indigo-900" role="status">Buscando…</p>}
+                {status === "done" && results.length > 0 && (
+                  <>
+                    <p className={`text-sm font-medium ${approx ? "rounded-xl bg-amber-50 px-3 py-2 text-amber-900 ring-1 ring-amber-200" : "text-slate-600"}`}>
+                      {approx === "locality"
+                        ? "No he encontrado la calle. Toca la zona y pon la chincheta en el mapa."
+                        : approx === "similar"
+                          ? "No he encontrado exactamente eso. ¿Es alguna de estas?"
+                          : `${results.length} ${results.length === 1 ? "resultado" : "resultados"} · toca el correcto`}
+                    </p>
+                    <ul className="space-y-2">
+                      {results.map((s, i) => (
+                        <li key={i}>
+                          <button type="button" className="flex w-full items-start gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 text-left text-sm hover:border-indigo-400 hover:bg-indigo-50" onClick={() => pick(s)}>
+                            <Icon name="map" className="mt-0.5 text-indigo-700" />
+                            <span className="min-w-0 flex-1">{s.label}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-right text-[10px] text-slate-400">Datos © OpenStreetMap</p>
+                  </>
+                )}
+                {status === "done" && results.length === 0 && (
+                  <p className="rounded-xl bg-amber-50 px-3 py-3 text-sm text-amber-900 ring-1 ring-amber-200" role="status">
+                    No he encontrado esa dirección. He probado también sin el piso ni la puerta. Puedes ponerla en el mapa o escribirla a mano.
+                  </p>
+                )}
+                {(status === "error" || status === "offline") && (
+                  <div className="space-y-2 rounded-xl bg-red-50 px-3 py-3 text-sm text-red-800 ring-1 ring-red-200" role="alert">
+                    <p>{status === "offline" ? "Sin conexión con tu servidor. Tu texto sigue ahí." : "El buscador no responde. Tu texto sigue ahí."}</p>
+                    <button type="button" className="btn-ghost border border-red-200" onClick={() => void run(q)}>Reintentar</button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-slate-500">El buscador de direcciones está desactivado en el servidor: puedes ponerla en el mapa o escribirla a mano.</p>
+            )}
+          </div>
         ) : (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-500">Sin geolocalizar</span>
+          <div className="space-y-3 p-4">
+            <AddressTypeChips value={draft.label} onChange={(label) => setDraft({ ...draft, label })} />
+            {isGeolocated(draft) ? (
+              <div>
+                <MiniMap address={draft} className="h-40 w-full" />
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button type="button" className="btn-ghost border border-indigo-300 text-indigo-800" onClick={() => openMap()}><Icon name="map" /> Mover la chincheta</button>
+                  <button type="button" className="btn-ghost text-slate-500" onClick={() => setDraft({ ...draft, lat: null, lon: null })}>Quitar la chincheta</button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+                <span className="flex-1">Sin punto en el mapa.</span>
+                <button type="button" className="btn-ghost border border-indigo-300 text-indigo-800" onClick={() => openMap()}><Icon name="map" /> Ponerla en el mapa</button>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              {f("street", "Calle y número", "col-span-2")}
+              <label className="col-span-2 block">
+                <span className="label">Piso, puerta <span className="font-normal text-slate-400">(opcional)</span></span>
+                <input className="input" value={flat} onChange={(e) => setFlat(e.target.value)} />
+              </label>
+              {f("postalCode", "C. postal")}
+              {f("city", "Ciudad")}
+              {f("region", "Provincia")}
+              {f("country", "País")}
+            </div>
+          </div>
         )}
-      </div>
-
-      {open && q.trim().length >= 3 && (
-        <div className="absolute inset-x-0 top-11 z-20 overflow-hidden rounded-xl border border-slate-200 bg-white text-sm shadow-lg">
-          {mode === "locate" && (
-            <p className="border-b border-slate-100 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
-              Elige el resultado correcto: se guardan sus coordenadas y solo se rellenan los campos vacíos.
-            </p>
-          )}
-          {loading && !results && <p className="px-3 py-2.5 text-slate-500">Buscando…</p>}
-          {error && <p className="px-3 py-2.5 text-red-600">{error}</p>}
-          {results && results.length === 0 && !loading && (
-            <p className="px-3 py-2.5 text-slate-500">Sin resultados. Prueba con menos datos (calle, número y ciudad).</p>
-          )}
-          {results?.map((s, i) => (
-            <button key={i} type="button" className="block w-full border-t border-slate-100 px-3 py-2 text-left first:border-t-0 hover:bg-indigo-50" onClick={() => pick(s)}>
-              📍 {s.label}
-            </button>
-          ))}
-          <p className="border-t border-slate-100 px-3 py-1 text-right text-[10px] text-slate-400">Datos © OpenStreetMap</p>
-        </div>
+      </Modal>
+      {map && (
+        <MapWindow
+          address={map.base}
+          center={map.center}
+          onClose={() => setMap(null)}
+          onPick={(p) => {
+            setDraft({ ...map.base, ...p });
+            setMap(null);
+            setStep("confirm");
+          }}
+        />
       )}
-    </div>
+    </>,
+    document.body,
   );
 }

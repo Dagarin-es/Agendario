@@ -14,6 +14,10 @@ import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { euros, formatDate } from "../lib/format";
 import { syncNativeReminders } from "../lib/native";
 import { givenImage, GivenGiftRow, ImagePicker, StarRating } from "./GiftExtras";
+import { useIdeaImage } from "./LinkImageField";
+import { StoreLink } from "./StoreLink";
+import { SwipeRow } from "./SwipeRow";
+import { useIdeaActions } from "./IdeaActions";
 import { Icon } from "./Icon";
 
 /** Sube la imagen elegida al crear o regalar (multipart «photo»). */
@@ -94,10 +98,9 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
   const refresh = useGiftRefresh(contactId);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ title: "", url: "", price: "", notes: "" });
-  const [image, setImage] = useState<File | null>(null);
+  const picture = useIdeaImage(adding ? draft.url : "", (cents) => setDraft((x) => (x.price ? x : { ...x, price: (cents / 100).toFixed(2).replace(".", ",") })));
   const [editing, setEditing] = useState<GiftIdea | null>(null);
   const [error, setError] = useState("");
-  const confirm = useConfirm();
 
   const add = useMutation({
     mutationFn: async () => {
@@ -107,17 +110,17 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
         notes: draft.notes,
         priceCents: parsePrice(draft.price),
       });
-      if (image) await uploadIdeaImage(row.id, image);
+      await picture.apply(row, "gift-ideas", api);
     },
     onSuccess: () => {
       setDraft({ title: "", url: "", price: "", notes: "" });
-      setImage(null);
+      picture.reset();
       setAdding(false);
       refresh();
     },
     onError: (e) => setError((e as Error).message),
   });
-  const remove = useMutation({ mutationFn: (id: string) => api.del(`/gift-ideas/${id}`), onSuccess: refresh });
+  const actions = useIdeaActions(refresh);
 
   const pending = ideas.filter((i) => i.status === "idea");
   const bought = ideas.filter((i) => i.status === "bought");
@@ -128,8 +131,6 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
     setError("");
     if (draft.title.trim()) add.mutate();
   }
-
-  const title = (g: GiftIdea) => (g.url ? <a href={g.url} target="_blank" rel="noreferrer" className="text-indigo-700 hover:underline">{g.title} ↗</a> : g.title);
 
   return (
     <div>
@@ -144,10 +145,10 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
           <input className="input" type="url" placeholder="Enlace (opcional)" value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} />
           <input className="input" inputMode="decimal" placeholder="Precio € (opcional)" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
           <input className="input sm:col-span-2" placeholder="Notas (talla, color…)" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
-          <div className="sm:col-span-2"><ImagePicker file={image} onChange={setImage} hint="Si pones enlace y no eliges imagen, se intenta sacar de la web." /></div>
+          <div className="sm:col-span-2">{picture.field}</div>
           {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
           <div className="flex justify-end gap-2 sm:col-span-2">
-            <button type="button" className="btn-ghost" onClick={() => { setAdding(false); setImage(null); }}>Cancelar</button>
+            <button type="button" className="btn-ghost" onClick={() => { setAdding(false); picture.reset(); setDraft({ title: "", url: "", price: "", notes: "" }); }}>Cancelar</button>
             <button className="btn-primary" disabled={add.isPending}>Guardar</button>
           </div>
         </form>
@@ -159,21 +160,27 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
           {bought.map((g) => {
             const late = !!g.givenAt && g.givenAt < todayIso;
             return (
-              <li key={g.id} className={`rounded-lg border p-3 ${late ? "border-amber-300 bg-amber-50" : "border-emerald-200 bg-emerald-50/60"}`}>
-                <div className="flex flex-wrap items-start gap-2">
-                  <GiftThumb idea={g} />
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium">{title(g)}</div>
-                    <div className="text-sm text-slate-600">
-                      Para <strong>{g.eventLabel || (g.occasion ? occasionLabels[g.occasion] : "una fecha")}</strong> · {formatDate(g.givenAt)}
-                      {late && <span className="font-medium text-amber-800"> · ¿ya lo has regalado?</span>}
+              <li key={g.id}>
+                <SwipeRow {...actions.swipe(g)} className="rounded-lg">
+                  <div className={`rounded-lg border p-3 ${late ? "border-amber-300 bg-amber-50" : "border-emerald-200 bg-emerald-50/60"}`}>
+                    <div className="flex flex-wrap items-start gap-2">
+                      <GiftThumb idea={g} />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium">{g.title}</div>
+                        <div className="text-sm text-slate-600">
+                          Para <strong>{g.eventLabel || (g.occasion ? occasionLabels[g.occasion] : "una fecha")}</strong> · {formatDate(g.givenAt)}
+                          {late && <span className="font-medium text-amber-800"> · ¿ya lo has regalado?</span>}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+                      <StoreLink url={g.url} className="mr-auto" />
+                      <GiftStatusButton idea={g} onChanged={refresh} />
+                      <button className="btn-ghost px-2 py-1.5" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
+                      <button className="btn-danger px-2.5" onClick={() => void actions.remove(g)} aria-label={`Borrar ${g.title}`} title="Borrar"><Icon name="trash" /></button>
                     </div>
                   </div>
-                  <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
-                    <button className="btn-ghost px-2 py-1.5" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
-                    <GiftStatusButton idea={g} onChanged={refresh} />
-                  </div>
-                </div>
+                </SwipeRow>
               </li>
             );
           })}
@@ -183,20 +190,28 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
       {pending.length === 0 && bought.length === 0 && !adding && <p className="text-sm text-slate-500">Sin ideas pendientes.</p>}
       <ul className="space-y-2">
         {pending.map((g) => (
-          <li key={g.id} className="rounded-lg border border-slate-200 p-3">
-            <div className="flex items-start gap-2">
-              <GiftThumb idea={g} />
-              <div className="min-w-0 flex-1">
-                <div className="font-medium">{title(g)}</div>
-                <div className="text-sm text-slate-500">{[euros(g.priceCents), g.notes].filter(Boolean).join(" · ")}</div>
+          <li key={g.id}>
+            <SwipeRow {...actions.swipe(g)} className="rounded-lg">
+              <div className="rounded-lg border border-slate-200 p-3">
+                <div className="flex items-start gap-2">
+                  <GiftThumb idea={g} />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium">{g.title}</div>
+                    <div className="text-sm text-slate-500">{[euros(g.priceCents), g.notes].filter(Boolean).join(" · ")}</div>
+                  </div>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+                  <StoreLink url={g.url} className="mr-auto" />
+                  <GiftStatusButton idea={g} onChanged={refresh} />
+                  <button className="btn-ghost px-2 py-1.5" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
+                  <button className="btn-danger px-2.5" onClick={() => void actions.remove(g)} aria-label={`Borrar ${g.title}`} title="Borrar"><Icon name="trash" /></button>
+                </div>
               </div>
-              <GiftStatusButton idea={g} onChanged={refresh} className="mt-0.5" />
-              <button className="btn-ghost px-2" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
-              <button className="btn-danger" onClick={async () => (await confirm({ title: "¿Borrar esta idea de regalo?", message: g.title, confirmText: "Borrar", danger: true })) && remove.mutate(g.id)}>✕</button>
-            </div>
+            </SwipeRow>
           </li>
         ))}
       </ul>
+      {actions.node}
 
       {editing && <GiftEditDialog idea={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
     </div>
@@ -287,6 +302,12 @@ export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftId
     notes: idea.notes ?? "",
   });
   const [error, setError] = useState("");
+  const confirm = useConfirm();
+  const del = useMutation({
+    mutationFn: () => api.del(`/gift-ideas/${idea.id}`),
+    onSuccess: () => { onSaved(); onClose(); },
+    onError: (e) => setError((e as Error).message),
+  });
   // «24,90», «24.90» o «1.250,50»
   const price = parsePrice(d.price);
   const badPrice = d.price.trim() !== "" && price == null && !/^[0\s.,€]+$/.test(d.price);
@@ -310,9 +331,11 @@ export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftId
         <label><span className="label">Notas</span>
           <input className="input" placeholder="Talla, color…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />
         </label>
+        <StoreLink url={d.url.trim()} className="justify-center sm:col-span-2" />
         {extra && <div className="sm:col-span-2">{extra}</div>}
         {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
         <div className="flex justify-end gap-2 pt-1 sm:col-span-2">
+          <button type="button" className="btn-danger mr-auto" disabled={del.isPending} onClick={async () => (await confirm({ title: "¿Borrar esta idea de regalo?", message: idea.title, confirmText: "Borrar", danger: true })) && del.mutate()}><Icon name="trash" /> Borrar</button>
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn-primary" disabled={save.isPending || !d.title.trim() || badPrice}>{save.isPending ? "Guardando…" : "Guardar"}</button>
         </div>
@@ -504,12 +527,12 @@ export function GiftStatusButton({ idea, onChanged, className = "" }: { idea: Gi
  */
 export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
   /** null = idea sin asignar a nadie (solo «Idea») */
-  contactId: string | null; initial?: { title?: string; url?: string; priceCents?: number | null; imageUrl?: string | null }; onDone: () => void; onCancel: () => void; share?: boolean;
+  contactId: string | null; initial?: { title?: string; url?: string; priceCents?: number | null }; onDone: () => void; onCancel: () => void; share?: boolean;
 }) {
   const qc = useQueryClient();
   const [d, setD] = useState({ title: initial?.title ?? "", url: initial?.url ?? "", price: initial?.priceCents != null ? (initial.priceCents / 100).toFixed(2).replace(".", ",") : "", notes: "" });
   const [kind, setKind] = useState<"idea" | "bought" | "given">("idea");
-  const [image, setImage] = useState<File | null>(null);
+  const picture = useIdeaImage(d.url, (cents) => setD((x) => (x.price ? x : { ...x, price: (cents / 100).toFixed(2).replace(".", ",") })));
   const [error, setError] = useState("");
   // Segundo paso (comprado/regalado): la ocasión, con el mismo formulario que en la ficha
   const [created, setCreated] = useState<GiftIdea | null>(null);
@@ -524,9 +547,7 @@ export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
         title: d.title.trim().slice(0, 200), url: d.url.trim() || null, notes: d.notes.trim(),
         priceCents: parsePrice(d.price),
       });
-      if (image) await uploadIdeaImage(row.id, image);
-      // Foto leída de la tienda desde el móvil: mejor que la que consiga el servidor por su cuenta
-      else if (initial?.imageUrl && d.url.trim() === initial.url) await api.put(`/gift-ideas/${row.id}/image`, { url: initial.imageUrl }).catch(() => undefined);
+      await picture.apply(row, "gift-ideas", api);
       return row;
     },
     onSuccess: (row) => {
@@ -571,7 +592,7 @@ export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500">€</span>
       </label>
       {share && <textarea className="input min-h-16" placeholder="Nota (opcional): talla, color, dónde lo viste…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} aria-label="Nota" />}
-      <ImagePicker file={image} onChange={setImage} hint="Si pones enlace y no eliges imagen, se intenta sacar de la web." />
+      {picture.field}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>

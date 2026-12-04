@@ -99,3 +99,28 @@ select.select {
 .m3-switch:disabled { opacity: .5; cursor: default; }
 .app.has-dup-band .tags-fab { bottom: calc(138px + var(--sab)); }
 .app.has-dup-band { --fab-gap: 206px; }
+
+/* Aviso breve abajo (colores fijos: se lee igual en claro y oscuro) */
+.toast { position: fixed; left: 50%; bottom: calc(24px + var(--sab, 0px)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); width: max-content; padding: 11px 18px; border-radius: 999px; background: #1e1b4b; color: #fff; font-size: 14px; font-weight: 500; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .55), 0 0 0 1px rgb(255 255 255 / .12); animation: dialogIn .15s ease-out; }
+.toast-undo { color: #fde047; font-weight: 700; flex-shrink: 0; }
+.app .toast { bottom: calc(104px + var(--sab, 0px)); }
+
+/* Mantener pulsado para copiar: sin menú ni selección del sistema */
+.copyable-touch { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: pan-y; border-radius: 6px; transition: background-color .35s; }
+.copyable-touch a { -webkit-user-drag: none; -webkit-touch-callout: none; }
+.copyable-touch.is-holding { background-color: color-mix(in oklab, var(--color-indigo-200) 60%, transparent); }
+.copyable-touch.inline-block { vertical-align: bottom; }
+
+/* «Ver en la tienda ↗» */
+.store-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; line-height: 1.5; color: var(--color-indigo-800); background: var(--color-indigo-50); border: 1px solid var(--color-indigo-200); }
+.store-link:hover { background: var(--color-indigo-100); }
+.store-link.is-icon { flex: none; padding: 7px 9px; }
+.store-link.is-icon > span { display: none; }
+
+/* Botones pequeños de la ficha (Editar, Compartir, Historial…): que se note que son botones */
+.chip-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 auto; min-height: 36px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--color-slate-700); background: var(--color-slate-50); border: 1px solid var(--color-slate-300); box-shadow: 0 1px 2px rgb(15 23 42 / .08); }
+.chip-btn:hover { background: var(--color-indigo-50); border-color: var(--color-indigo-300); color: var(--color-indigo-800); }
+.chip-btn:active { transform: translateY(1px); box-shadow: none; }
+.chip-btn.is-danger { color: var(--color-red-700); border-color: var(--color-red-200); background: var(--color-red-50); }
+.chip-btn.is-danger:hover { background: var(--color-red-100); }
+@media (min-width: 640px) { .chip-btn { flex: 0 0 auto; } }

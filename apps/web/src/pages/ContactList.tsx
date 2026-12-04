@@ -5,7 +5,7 @@ import { sortOptions, useSortPref, type SortId } from "../lib/sort";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAlert } from "../components/Dialogs";
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams, useLocation } from "react-router";
 import { geoStatusLabels, geoStatuses, type ContactSummary } from "@agendario/shared";
 import { GeoIcon } from "../components/MapLinks";
 import { HistoryIcon } from "../components/HistoryIcon";
@@ -20,7 +20,7 @@ import { useReminders } from "../components/Reminders";
 import { StarIcon } from "../components/StarIcon";
 import { SwipeRow } from "../components/SwipeRow";
 import { useContactSwipe } from "../components/SwipeActions";
-import { useSwipeMode } from "../lib/swipePrefs";
+import { useListSwipe } from "../lib/swipePrefs";
 
 const PAGE_SIZES = [25, 50, 75, 100, 0] as const; // 0 = todos
 const PAGE_SIZE_KEY = "contactos.pageSize";
@@ -194,6 +194,8 @@ function ListFavoriteButton({ contact }: { contact: ContactSummary }) {
 export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
+  // En dos paneles, pasar de una ficha a otra no añade «atrás»: uno solo vuelve a la lista
+  const swapDetail = useLocation().pathname.startsWith("/contacts/") && pane;
   const tag = params.get("tag") ?? "";
   // ★ junto al buscador: solo favoritos (se combina con la búsqueda y la etiqueta)
   const favOnly = params.get("fav") === "1";
@@ -217,7 +219,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   const dupCount = useDuplicateCount();
   const topRef = useRef<HTMLDivElement>(null);
   const swipe = useContactSwipe();
-  const swipeMode = useSwipeMode();
+  const swipeProps = useListSwipe("contactos");
   const qc = useQueryClient();
   // Selección: id → ¿es mío? (se mantiene al cambiar de página o de filtro)
   const [selected, setSelected] = useState<Map<string, boolean>>(new Map());
@@ -541,14 +543,14 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
           )}
           <li>
             <SwipeRow
-              enabled={isApp && swipeMode !== "off" && selected.size === 0}
+              {...(() => {
+                const p = swipeProps(
+                  { label: "Escribir", icon: "chat", color: "#4338ca", run: () => swipe.write(c) },
+                  { label: "Llamar", icon: "phone", color: "#047857", run: () => swipe.call(c) },
+                );
+                return { ...p, enabled: p.enabled && selected.size === 0 };
+              })()}
               onStart={() => swipe.prefetch(c.id)}
-              left={swipeMode === "swap"
-                ? { label: "Escribir", icon: "chat", color: "#4338ca", run: () => swipe.write(c) }
-                : { label: "Llamar", icon: "phone", color: "#047857", run: () => swipe.call(c) }}
-              right={swipeMode === "swap"
-                ? { label: "Llamar", icon: "phone", color: "#047857", run: () => swipe.call(c) }
-                : { label: "Escribir", icon: "chat", color: "#4338ca", run: () => swipe.write(c) }}
             >
             <div className={`flex items-center ${selected.has(c.id) ? "bg-indigo-50/70" : ""}`}>
             {!isApp && (
@@ -556,7 +558,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
                 <input type="checkbox" className="h-4 w-4 cursor-pointer" checked={selected.has(c.id)} onChange={() => toggleOne(c)} />
               </label>
             )}
-            <Link to={`/contacts/${c.id}`} className={`flex min-w-0 flex-1 items-center gap-3 py-3 pr-1 hover:bg-slate-50/60 ${isApp ? "pl-4" : "pl-2"}`}>
+            <Link to={`/contacts/${c.id}`} replace={swapDetail} className={`flex min-w-0 flex-1 items-center gap-3 py-3 pr-1 hover:bg-slate-50/60 ${isApp ? "pl-4" : "pl-2"}`}>
               {isApp ? (
                 <SelectableAvatar
                   selecting={selected.size > 0}

@@ -1,11 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGiftSort } from "../lib/giftSort";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { GiftIdea, GiftOverviewItem, GivenGift, IdeaListItem } from "@agendario/shared";
 import { Avatar } from "../components/Avatar";
-import { ContactPicker } from "../components/ContactPicker";
-import { Modal, useAlert } from "../components/Dialogs";
+import { Modal } from "../components/Dialogs";
 import { GiftEditDialog, GiftStatusButton, GiftThumb, GivenEditDialog, QuickIdeaForm } from "../components/Gifts";
 import { givenImage, GivenGiftRow } from "../components/GiftExtras";
 import { ReceivedGiftsList } from "../components/GiftsReceived";
@@ -15,6 +14,9 @@ import { syncNativeReminders } from "../lib/native";
 import { formatDate } from "../lib/format";
 import { GiftIcon } from "./Upcoming";
 import { Icon } from "../components/Icon";
+import { StoreLink } from "../components/StoreLink";
+import { SwipeRow } from "../components/SwipeRow";
+import { useIdeaActions } from "../components/IdeaActions";
 
 type Sort = "next" | "name";
 
@@ -50,8 +52,9 @@ function Card({ it, onAdd, onEdit, onChanged }: { it: GiftOverviewItem; onAdd: (
             <li key={g.id} className="flex items-center gap-2.5">
               <GiftThumb idea={g} size={40} />
               <span className="min-w-0 flex-1 truncate text-sm">
-                {g.url ? <a href={g.url} target="_blank" rel="noreferrer" className="text-slate-800 hover:text-indigo-700">{g.title} ↗</a> : g.title}
+                {g.title}
               </span>
+              <StoreLink url={g.url} className="is-icon" />
               <GiftStatusButton idea={g} onChanged={() => onChanged(g)} />
               <button className="btn-ghost shrink-0 px-1.5 py-1 text-sm" onClick={() => onEdit(g)} aria-label={`Editar ${g.title}`} title="Editar"><Icon name="edit" /></button>
             </li>
@@ -225,22 +228,17 @@ type IdeaFilter = "all" | "free" | "assigned";
 /** «Ideas»: todas las ideas de regalo, tengan o no persona; las sin asignar se pueden asignar desde aquí. */
 function IdeasList() {
   const qc = useQueryClient();
-  const showAlert = useAlert();
   const { data, isLoading } = useQuery({ queryKey: ["gifts-ideas"], queryFn: () => api.get<IdeaListItem[]>("/gifts/ideas") });
   const [filter, setFilter] = useState<IdeaFilter>("all");
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<IdeaListItem | null>(null);
-  const [assigning, setAssigning] = useState<IdeaListItem | null>(null);
-  const norm = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const refresh = (contactId?: string | null) => {
-    for (const k of [["gifts-ideas"], ["gifts-overview"], ["upcoming"], ["contact", contactId]]) qc.invalidateQueries({ queryKey: k });
+    for (const k of [["gifts-ideas"], ["gifts-overview"], ["upcoming"], ["pending-gifts"], ["contact", contactId]]) qc.invalidateQueries({ queryKey: k });
+    void syncNativeReminders();
   };
-  const assign = useMutation({
-    mutationFn: ({ id, contactId }: { id: string; contactId: string }) => api.put(`/gift-ideas/${id}/contact`, { contactId }),
-    onSuccess: (_r, v) => { refresh(v.contactId); setAssigning(null); setEditing(null); },
-    onError: (e) => showAlert("No se ha podido asignar", (e as Error).message),
-  });
+  const actions = useIdeaActions(refresh, () => setEditing(null));
+  const norm = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const all = data ?? [];
   const counts = { all: all.length, free: all.filter((i) => !i.contactId).length, assigned: all.filter((i) => i.contactId).length };
   const list = all.filter((i) => {
@@ -270,20 +268,30 @@ function IdeasList() {
       {all.length > 0 && !list.length && <p className="text-sm text-slate-500">No hay ideas con ese filtro.</p>}
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {list.map((i) => (
-          <li key={i.id} className="card flex items-center gap-3 !p-3">
-            <GiftThumb idea={i} size={48} onChanged={() => refresh(i.contactId)} />
-            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(i)} aria-label={`Editar ${i.title}`}>
-              <span className="block truncate font-medium text-slate-900">{i.title}</span>
-              <span className="block truncate text-xs text-slate-500">{[i.priceCents != null ? (i.priceCents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" }) : "", i.notes].filter(Boolean).join(" · ")}</span>
-            </button>
-            {i.contactId ? (
-              <Link to={`/contacts/${i.contactId}`} className="flex shrink-0 items-center gap-1.5 text-sm text-indigo-700 hover:underline">
-                <Avatar id={i.contactId} name={i.contactName ?? ""} hasPhoto={i.hasPhoto} version={i.photoVersion} size={24} />
-                <span className="max-w-24 truncate">{i.contactName}</span>
-              </Link>
-            ) : (
-              <button className="btn-ghost shrink-0 border border-indigo-300 px-3 py-1.5 text-sm text-indigo-800" onClick={() => setAssigning(i)}>Asignar a…</button>
-            )}
+          <li key={i.id} className="min-w-0">
+            <SwipeRow {...actions.swipe(i)} className="h-full rounded-2xl">
+              <div className="card flex h-full flex-col gap-2.5 !p-3">
+                <div className="flex items-center gap-3">
+                  <GiftThumb idea={i} size={52} onChanged={() => refresh(i.contactId)} />
+                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(i)} aria-label={`Editar ${i.title}`}>
+                    <span className="block truncate font-medium text-slate-900">{i.title}</span>
+                    <span className="block truncate text-xs text-slate-500">{[i.priceCents != null ? (i.priceCents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" }) : "", i.notes].filter(Boolean).join(" · ")}</span>
+                  </button>
+                  {i.contactId && (
+                    <Link to={`/contacts/${i.contactId}`} className="flex shrink-0 items-center gap-1.5 text-sm text-indigo-700 hover:underline">
+                      <Avatar id={i.contactId} name={i.contactName ?? ""} hasPhoto={i.hasPhoto} version={i.photoVersion} size={24} />
+                      <span className="max-w-24 truncate">{i.contactName}</span>
+                    </Link>
+                  )}
+                </div>
+                <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5">
+                  <StoreLink url={i.url} className="mr-auto" />
+                  {!i.contactId && <button className="btn-ghost border border-indigo-300 px-3 py-1.5 text-sm text-indigo-800" onClick={() => actions.assign(i)}>Asignar a…</button>}
+                  <button className="btn-ghost px-2 py-1.5" onClick={() => setEditing(i)} aria-label={`Editar ${i.title}`} title="Editar"><Icon name="edit" /></button>
+                  <button className="btn-danger px-2.5" onClick={() => void actions.remove(i)} aria-label={`Borrar ${i.title}`} title="Borrar"><Icon name="trash" /></button>
+                </div>
+              </div>
+            </SwipeRow>
           </li>
         ))}
       </ul>
@@ -298,11 +306,11 @@ function IdeasList() {
           onClose={() => setEditing(null)}
           onSaved={() => refresh(editing.contactId)}
           extra={!editing.contactId ? (
-            <button type="button" className="btn-ghost w-full border border-indigo-300 text-indigo-800" onClick={() => setAssigning(editing)}>Asignar a una persona…</button>
+            <button type="button" className="btn-ghost w-full border border-indigo-300 text-indigo-800" onClick={() => actions.assign(editing)}>Asignar a una persona…</button>
           ) : undefined}
         />
       )}
-      {assigning && <ContactPicker title={`¿Para quién es «${assigning.title}»?`} onClose={() => setAssigning(null)} onPick={(c) => assign.mutate({ id: assigning.id, contactId: c.id })} />}
+      {actions.node}
     </div>
   );
 }

@@ -132,7 +132,7 @@ export function UpcomingPage() {
     const n = new URLSearchParams();
     if (v !== "eventos") n.set("vista", v);
     if (e) n.set("e", e);
-    setSp(n, { replace: v === view });
+    setSp(n, { replace: true }); // cambiar de pestaña no añade «atrás»
   };
   return (
     <div className="space-y-4">

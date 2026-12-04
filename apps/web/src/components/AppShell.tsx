@@ -1,3 +1,5 @@
+import { ErrorBoundary } from "./ErrorBoundary";
+import { useGoTab, useTrackHistory } from "../lib/nav";
 import { useOverdueCount } from "./Reminders";
 import { ForcedPasswordChange } from "./UsersSettings";
 import { keepInView } from "../lib/keepInView";
@@ -125,6 +127,9 @@ function useKeyboardOpen() {
 export function AppShell() {
   const location = useLocation();
   const nav = useNavigate();
+  useTrackHistory();
+  const goTab = useGoTab();
+  const tab = (to: string) => (e: { preventDefault: () => void }) => { e.preventDefault(); void haptic(); goTab(to); };
   const { data: me } = useMe();
   const dupCount = useDuplicateCount();
   const gifts = useGiftsToBuy();
@@ -193,7 +198,7 @@ export function AppShell() {
   const navItems = (
     <>
       {visibleTabs.map((t) => (
-        <NavLink key={t.to} to={t.to} end={"end" in t} onClick={() => void haptic()} className="m3-nav-item">
+        <NavLink key={t.to} to={t.to} end={"end" in t} onClick={tab(t.to)} className="m3-nav-item">
           {({ isActive }) => (
             <>
               <span className={`m3-nav-indicator ${isActive || (t.to === "/" && twoPane && location.pathname.startsWith("/contacts/")) ? "is-active" : ""}`}>
@@ -206,7 +211,7 @@ export function AppShell() {
         </NavLink>
       ))}
       {/* Tu foto: una pestaña más (Menú), activa también en las páginas que cuelgan de él */}
-      <NavLink to="/menu" onClick={() => void haptic()} className="m3-nav-item" aria-label="Tu cuenta y más opciones">
+      <NavLink to="/menu" onClick={tab("/menu")} className="m3-nav-item" aria-label="Tu cuenta y más opciones">
         {() => {
           const active = onMenuTab || menuPage !== undefined;
           return (
@@ -268,13 +273,13 @@ export function AppShell() {
                 <p>Elige un contacto para ver su ficha</p>
               </div>
             ) : (
-              <Outlet />
+              <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
             )}
           </div>
         </main>
       ) : (
         <main className={`flex-1 px-4 pt-1 ${wide ? "pb-8" : showDupBand ? "pb-[calc(150px+var(--sab))]" : "pb-[calc(104px+var(--sab))]"}`}>
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
         </main>
       )}
 

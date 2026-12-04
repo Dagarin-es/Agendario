@@ -201,6 +201,149 @@ public class MaterialYouPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /** Copia un texto al portapapeles (la pulsación larga no siempre deja hacerlo desde el WebView). */
+    @PluginMethod
+    public void copyText(PluginCall call) {
+        String text = call.getString("text", "");
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) { call.reject("Sin portapapeles"); return; }
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Agendario", text));
+        call.resolve();
+    }
+
+    /** Abre un enlace web fuera de Agendario (la tienda, una red social… con su app si la tiene). */
+    @PluginMethod
+    public void openExternal(PluginCall call) {
+        Uri u = Uri.parse(call.getString("url", ""));
+        if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) { call.reject("Enlace no válido"); return; }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, u);
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No hay ninguna app para abrir el enlace");
+        }
+    }
+
+    private java.io.File shareFileFor(String name) throws java.io.IOException {
+        java.io.File dir = new java.io.File(getContext().getCacheDir(), "share");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("No se puede guardar el fichero");
+        String clean = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        if (clean.isEmpty() || clean.startsWith(".")) clean = "agendario";
+        return new java.io.File(dir, clean);
+    }
+
+    private Uri contentUri(java.io.File f) {
+        return androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+    }
+
+    /** Descarga un documento del servidor (el manual) y lo abre con el visor de PDF del móvil. */
+    @PluginMethod
+    public void openFile(PluginCall call) {
+        String url = call.getString("url", "");
+        String name = call.getString("name", "documento.pdf");
+        String mime = call.getString("mime", "application/pdf");
+        if (!url.startsWith("https://") && !url.startsWith("http://")) { call.reject("Enlace no válido"); return; }
+        new Thread(() -> {
+            try {
+                java.io.File f = shareFileFor(name);
+                java.io.File part = new java.io.File(f.getPath() + ".part");
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(60000);
+                try {
+                    int status = c.getResponseCode();
+                    if (status != 200) throw new java.io.IOException("el servidor responde " + status);
+                    String type = String.valueOf(c.getContentType());
+                    if (type.startsWith("text/html")) throw new java.io.IOException("el servidor devuelve una página web en lugar del documento");
+                    try (java.io.InputStream in = c.getInputStream(); java.io.OutputStream out = new java.io.FileOutputStream(part)) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    }
+                } finally {
+                    c.disconnect();
+                }
+                if (!part.renameTo(f)) throw new java.io.IOException("no se puede guardar");
+                Intent view = new Intent(Intent.ACTION_VIEW);
+                view.setDataAndType(contentUri(f), mime);
+                view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    getContext().startActivity(view);
+                } catch (android.content.ActivityNotFoundException e) {
+                    // Sin visor de PDF: se ofrece mandarlo a otra app (Drive, Archivos…)
+                    startChooser(new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, contentUri(f)), contentUri(f));
+                }
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("No se ha podido abrir: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    private void startChooser(Intent send, Uri uri) {
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (uri != null) send.setClipData(android.content.ClipData.newRawUri("", uri));
+        Intent chooser = Intent.createChooser(send, "Compartir con…");
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        getContext().startActivity(chooser);
+    }
+
+    /**
+     * Compartir un texto o un fichero (la ficha en PDF o la tarjeta .vcf): con el selector de Android o,
+     * con «mail», solo en apps de correo y ya redactado con el fichero adjunto.
+     */
+    @PluginMethod
+    public void shareContent(PluginCall call) {
+        try {
+            String text = call.getString("text", "");
+            String subject = call.getString("subject", "");
+            String data = call.getString("data", "");
+            String mime = call.getString("mime", "text/plain");
+            boolean mail = Boolean.TRUE.equals(call.getBoolean("mail", false));
+            Intent i = new Intent(Intent.ACTION_SEND);
+            Uri uri = null;
+            if (!data.isEmpty()) {
+                java.io.File f = shareFileFor(call.getString("name", "contacto"));
+                try (java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+                    out.write(android.util.Base64.decode(data, android.util.Base64.DEFAULT));
+                }
+                uri = contentUri(f);
+                i.putExtra(Intent.EXTRA_STREAM, uri);
+            }
+            i.setType(mime);
+            if (!text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+            if (!subject.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, subject);
+            if (mail) {
+                // Solo apps de correo (las que atienden mailto:)
+                i.setSelector(new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")));
+                String pkg = call.getString("package");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (uri != null) i.setClipData(android.content.ClipData.newRawUri("", uri));
+                if (pkg != null && !pkg.isEmpty()) {
+                    try {
+                        Intent direct = new Intent(i);
+                        direct.setSelector(null);
+                        direct.setPackage(pkg);
+                        getContext().startActivity(direct);
+                        call.resolve();
+                        return;
+                    } catch (Exception ignored) {
+                        // la app preferida no admite adjuntos o ya no está: se elige otra
+                    }
+                }
+                getContext().startActivity(i);
+            } else {
+                startChooser(i, uri);
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No se ha podido compartir: " + e.getMessage());
+        }
+    }
+
     // ----- «Compartir» desde otra app (Añadir idea de regalo) -----
     static JSObject pendingShare = null;
     static MaterialYouPlugin instance = null;

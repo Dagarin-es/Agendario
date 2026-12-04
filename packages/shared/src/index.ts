@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "1.8.1";
+export const APP_VERSION = "1.9.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -202,6 +202,11 @@ const address = z.object({
   /** Coordenadas (si la dirección está geolocalizada). */
   lat: z.number().min(-90).max(90).nullable().optional(),
   lon: z.number().min(-180).max(180).nullable().optional(),
+  /**
+   * Dirección enlazada a la de la empresa (1.9.0): el contacto de la empresa, la dirección de origen
+   * y su nombre. El servidor copia en ella los datos de la empresa y los mantiene al día.
+   */
+  from: z.object({ contactId: z.string().uuid(), addressId: z.string().max(64), name: z.string().max(200).default("") }).nullable().optional(),
 });
 export type Address = z.infer<typeof address>;
 
@@ -236,6 +241,8 @@ export interface GeoSuggestion {
   country: string;
   lat: number;
   lon: number;
+  /** No es lo que se ha escrito: calles parecidas («similar») o solo la zona o localidad («locality») */
+  approx?: "similar" | "locality";
 }
 
 /** Fecha "YYYY-MM-DD" o "--MM-DD" (sin año, como en vCard). */
@@ -760,6 +767,8 @@ export interface ContactDetail extends Contact {
   relationships: Relationship[];
   giftIdeas: GiftIdea[];
   giftsReceived: GiftReceived[];
+  /** Tus notas para acertar con los regalos (personales; no vienen de servidores anteriores a la 1.9) */
+  tastes?: Tastes;
   /** Tus etiquetas en cada dato (teléfono, email, dirección): id del dato → etiqueta. */
   itemTags: Record<string, TagLite>;
   /** Tus llamadas y apuntes con este contacto (privados). */
@@ -1458,3 +1467,128 @@ export const remoteWishListSchema = z.object({
   title: z.string().max(120).default(""),
 });
 export type RemoteWishList = z.infer<typeof remoteWishListSchema>;
+
+// ---------- Gustos (para acertar con los regalos; personales de cada usuario) ----------
+
+export const tastesSchema = z.object({
+  likes: z.string().max(5000).default(""),
+  dislikes: z.string().max(5000).default(""),
+  notes: z.string().max(5000).default(""),
+});
+export type Tastes = z.infer<typeof tastesSchema>;
+export const emptyTastes: Tastes = { likes: "", dislikes: "", notes: "" };
+
+// ---------- Compartir un contacto eligiendo los datos ----------
+
+export const shareRequestSchema = z.object({ keys: z.array(z.string().max(80)).min(1).max(300) });
+
+export interface ShareOption {
+  /** Clave del dato: «name», «phone:<id>»… */
+  key: string;
+  label: string;
+  value: string;
+}
+export interface ShareGroup {
+  id: "basic" | "reach" | "other" | "private";
+  title: string;
+  options: ShareOption[];
+}
+
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+/** «1980-03-12» → «12 de marzo de 1980» · «--03-12» → «12 de marzo» */
+export function longDate(d: string) {
+  const m = /^(?:(\d{4})-|--)(\d{2})-(\d{2})/.exec(d);
+  if (!m) return d;
+  return `${Number(m[3])} de ${MONTHS[Number(m[2]) - 1] ?? m[2]}${m[1] ? ` de ${m[1]}` : ""}`;
+}
+
+export const oneLineAddress = (a: Address) =>
+  [a.street, [a.postalCode, a.city].filter(Boolean).join(" "), a.region !== a.city ? a.region : "", a.country].filter(Boolean).join(", ");
+
+function giftsText(c: ContactDetail) {
+  const lines: string[] = [];
+  const price = (n: number | null | undefined) => (typeof n === "number" ? ` (${(n / 100).toFixed(2).replace(".", ",")} €)` : "");
+  const states: [GiftStatus, string][] = [["idea", "Ideas"], ["bought", "Comprados"], ["given", "Regalados"]];
+  for (const [st, title] of states) {
+    const list = c.giftIdeas.filter((g) => (g.status ?? (g.given ? "given" : "idea")) === st);
+    if (list.length) lines.push(`${title}:`, ...list.map((g) => `· ${g.title}${price(g.priceCents)}${g.url ? ` ${g.url}` : ""}`));
+  }
+  if (c.giftsReceived.length)
+    lines.push("Recibidos:", ...c.giftsReceived.map((g) => `· ${g.description}${g.receivedAt ? ` (${longDate(g.receivedAt)})` : ""}`));
+  return lines.join("\n");
+}
+
+function tastesText(t: Tastes | undefined) {
+  if (!t) return "";
+  return [t.likes.trim() && `Le gusta: ${t.likes.trim()}`, t.dislikes.trim() && `No le gusta: ${t.dislikes.trim()}`, t.notes.trim() && t.notes.trim()]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Todo lo que se puede compartir de una ficha, por bloques. */
+export function shareGroups(c: ContactDetail): ShareGroup[] {
+  const opt = (key: string, label: string, value: string | null | undefined): ShareOption[] => (value?.trim() ? [{ key, label, value: value.trim() }] : []);
+  const items = <T extends { id?: string; label: string }>(prefix: string, list: T[], fallback: string, text: (x: T) => string) =>
+    list.flatMap((x, i) => opt(`${prefix}:${x.id ?? i}`, x.label || fallback, text(x)));
+  const interactions = c.interactions
+    .filter((i) => i.notes.trim())
+    .map((i) => `· ${longDate(i.occurredAt.slice(0, 10))} — ${interactionKindLabels[i.kind]}: ${i.notes.trim()}`)
+    .join("\n");
+  const groups: ShareGroup[] = [
+    {
+      id: "basic",
+      title: "Datos básicos",
+      options: [
+        ...opt("name", "Nombre", c.displayName),
+        ...(c.hasPhoto ? [{ key: "photo", label: "Foto", value: "En el PDF y en la tarjeta" }] : []),
+        ...opt("nickname", "Apodo", c.nickname),
+        ...opt("organization", "Empresa", c.organization),
+        ...opt("jobTitle", "Cargo", c.jobTitle),
+      ],
+    },
+    {
+      id: "reach",
+      title: "Teléfonos y correos",
+      options: [...items("phone", c.phones, "Teléfono", (x) => x.value), ...items("email", c.emails, "Correo", (x) => x.value)],
+    },
+    {
+      id: "other",
+      title: "Otros",
+      options: [
+        ...items("address", c.addresses, "Dirección", oneLineAddress),
+        ...items("url", c.urls, "Web", (x) => x.value),
+        ...opt("birthday", "Cumpleaños", c.birthday ? longDate(c.birthday) : ""),
+        ...c.importantDates.flatMap((d) => opt(`date:${d.id}`, d.label || dateTypeLabels[d.type], longDate(d.date))),
+      ],
+    },
+    {
+      id: "private",
+      title: "Privado · solo si lo marcas",
+      options: [
+        ...opt("notes", "Notas", c.notes),
+        ...opt("interactions", "Llamadas y apuntes", interactions),
+        ...opt("gifts", "Regalos", giftsText(c)),
+        ...opt("tastes", "Gustos", tastesText(c.tastes)),
+      ],
+    },
+  ];
+  return groups.filter((g) => g.options.length);
+}
+
+/** Lo marcado de entrada: nombre, teléfonos y correos. */
+export const defaultShareKeys = (c: ContactDetail) =>
+  shareGroups(c).flatMap((g) => g.options.map((o) => o.key)).filter((k) => k === "name" || k.startsWith("phone:") || k.startsWith("email:"));
+
+/** El contacto como texto (para WhatsApp, copiar o el cuerpo de un correo). */
+export function shareText(c: ContactDetail, keys: Iterable<string>) {
+  const set = new Set(keys);
+  const out: string[] = [];
+  if (set.has("name")) out.push(c.displayName);
+  for (const g of shareGroups(c)) {
+    const lines = g.options
+      .filter((o) => set.has(o.key) && o.key !== "name" && o.key !== "photo")
+      .map((o) => (o.value.includes("\n") ? `${o.label}:\n${o.value}` : `${o.label}: ${o.value}`));
+    if (lines.length) out.push(...(out.length ? [""] : []), ...lines);
+  }
+  return out.join("\n").trim();
+}

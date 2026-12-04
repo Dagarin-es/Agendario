@@ -73,6 +73,7 @@ textarea{min-height:80px;resize:vertical}
 .chip{background:var(--ind-l);color:var(--ind);border-radius:999px;padding:4px 10px;font-size:13.5px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
 .chip button{background:none;padding:0;color:var(--ind);font-size:15px;line-height:1}
 .full{width:100%;margin-top:14px;padding:13px;font-size:15.5px}
+.store{display:flex;align-items:center;justify-content:center;min-height:42px;margin-top:8px;padding:6px 12px;border:2px solid var(--ind);border-radius:12px;color:var(--ind);font-weight:700;font-size:14.5px;text-decoration:none;text-align:center}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
 .gate{text-align:center;padding:40px 10px}
 .gate .big{font-size:46px}
@@ -86,6 +87,7 @@ textarea{min-height:80px;resize:vertical}
  .st.gray{background:#2a2846}
  .toast{background:#eceefe;color:#1e1b3a}
  .brand,.m a,.b-link{color:#a5b4fc}
+ .store{color:#c7d2fe;border-color:#818cf8}
  .st.mine,.chip,.chip button{color:#c7d2fe}
 }
 `;
@@ -102,6 +104,7 @@ function btn(text, cls, fn){ var b = el("button", cls, text); b.type = "button";
 function toast(t){ var d = el("div", "toast", t); document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 3500); }
 function euros(c){ return (c / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }); }
 function host(u){ try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+function store(u){ var h = host(u).replace(/^(m|es)\./, ""); if (/^(amzn\.(eu|to|asia)|a\.co)$/.test(h) || /^amazon\./.test(h)) return "Amazon"; return h || "la tienda"; }
 function fdate(d){ if (!d) return ""; var p = d.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("es-ES", { day: "numeric", month: "long" }); }
 function names(list){ if (list.length < 2) return list.join(""); return list.slice(0, -1).join(", ") + " y " + list[list.length - 1]; }
 function api(method, path, body){
@@ -305,9 +308,9 @@ function render(){
     var m = el("div", "m"); var parts = [];
     if (it.priceCents != null) parts.push(euros(it.priceCents));
     m.textContent = parts.join(" · ");
-    if (it.url && /^https?:/i.test(it.url)) { if (parts.length) m.appendChild(document.createTextNode(" · ")); var a2 = el("a", null, "Ver en " + (host(it.url) || "la tienda") + " ↗"); a2.href = it.url; a2.target = "_blank"; a2.rel = "noopener noreferrer nofollow"; m.appendChild(a2); }
     g2.appendChild(m);
     if (it.notes) g2.appendChild(el("div", "note", "«" + it.notes + "»"));
+    if (it.url && /^https?:/i.test(it.url)) { var a2 = el("a", "store", "Ver en " + store(it.url) + " ↗"); a2.href = it.url; a2.target = "_blank"; a2.rel = "noopener noreferrer nofollow"; g2.appendChild(a2); }
     status(it, g2); card.appendChild(g2); root.appendChild(card);
   });
   var f = el("div", "foot"); f.appendChild(btn("🙋 ¿Falta alguien? Díselo a " + L.ownerName, "b-g", suggestSheet)); root.appendChild(f);

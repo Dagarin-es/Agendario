@@ -1,5 +1,7 @@
+import { lazyRetry } from "../lib/lazyRetry";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { keepInView } from "../lib/keepInView";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { copyText } from "../lib/clipboard";
 import { geoStatusLabels, isGeolocated, type Address, type GeoStatus } from "@agendario/shared";
 
@@ -90,14 +92,17 @@ export function MapLinks({ address }: { address: Address }) {
 }
 
 /** Mapa pequeño de OpenStreetMap con la chincheta de la dirección. */
-const MiniMapView = lazy(() => import("./MapPicker").then((m) => ({ default: m.MiniMapView })));
+const MiniMapView = lazyRetry(() => import("./MapPicker").then((m) => ({ default: m.MiniMapView })));
 
 export function MiniMap({ address, className }: { address: Address; className?: string }) {
   if (!isGeolocated(address)) return null;
   return (
-    <Suspense fallback={<div className={`rounded-lg border border-slate-200 bg-slate-100 ${className ?? "mt-2 h-44 w-full"}`} />}>
-      <MiniMapView lat={address.lat!} lon={address.lon!} title={`Mapa de ${addressLine(address)}`} className={className} />
-    </Suspense>
+    // Si el mapa falla, que no se lleve por delante la ficha
+    <ErrorBoundary resetKey={`${address.lat},${address.lon}`} fallback={<div className={`flex items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-xs text-slate-500 ${className ?? "mt-2 h-44 w-full"}`}>No se ha podido cargar el mapa</div>}>
+      <Suspense fallback={<div className={`rounded-lg border border-slate-200 bg-slate-100 ${className ?? "mt-2 h-44 w-full"}`} />}>
+        <MiniMapView lat={address.lat!} lon={address.lon!} title={`Mapa de ${addressLine(address)}`} className={className} />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 

@@ -14,9 +14,14 @@ import "./dark.css";
 import "./app.css";
 import { initTheme } from "./lib/theme";
 import { initNative } from "./lib/native";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Toasts } from "./components/Toasts";
+import { reloadOnce } from "./lib/lazyRetry";
 
 initTheme();
 void initNative();
+// Un trozo de la web que ya no existe (recién actualizada): se recarga una vez
+window.addEventListener("vite:preloadError", (e) => { if (reloadOnce()) e.preventDefault(); });
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,9 +55,12 @@ createRoot(document.getElementById("root")!).render(
       }}
     >
       <BrowserRouter>
-        <ConfirmProvider>
-          <App />
-        </ConfirmProvider>
+        <ErrorBoundary>
+          <ConfirmProvider>
+            <App />
+            <Toasts />
+          </ConfirmProvider>
+        </ErrorBoundary>
       </BrowserRouter>
     </PersistQueryClientProvider>
   </StrictMode>,

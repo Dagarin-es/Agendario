@@ -16,6 +16,7 @@ import { config } from "./config.js";
 import { closeDb, runMigrations } from "./db/index.js";
 import { adminRoutes, authRoutes, userRoutes } from "./routes/auth.js";
 import { contactRoutes } from "./routes/contacts.js";
+import { refreshLinkedAddresses } from "./lib/linkedAddresses.js";
 import { duplicateRoutes } from "./routes/duplicates.js";
 import { giftRoutes } from "./routes/gifts.js";
 import { importRoutes } from "./routes/import.js";
@@ -73,7 +74,7 @@ const strictHeaders = secureHeaders({
     defaultSrc: ["'self'"],
     scriptSrc: ["'self'"],
     styleSrc: ["'self'", "'unsafe-inline'"],
-    imgSrc: ["'self'", "data:", "blob:", "https://tile.openstreetmap.org", "https://server.arcgisonline.com"],
+    imgSrc: ["'self'", "data:", "blob:", "https://tile.openstreetmap.org", "https://server.arcgisonline.com", "https://www.ign.es"],
     connectSrc: ["'self'"],
     fontSrc: ["'self'", "data:"],
     workerSrc: ["'self'"],
@@ -118,6 +119,12 @@ const api = new Hono()
     await next();
     if (c.req.method !== "GET" && c.res.status < 400 && /^\/api\/(contacts|tags|import|duplicates|trash)/.test(c.req.path)) void kickGmail();
   })
+  // Direcciones enlazadas a la empresa: al día después de cualquier cambio en los contactos
+  .use(async (c, next) => {
+    await next();
+    if (c.req.method !== "GET" && c.res.status < 400 && /^\/api\/(contacts|import|duplicates|trash)/.test(c.req.path))
+      await refreshLinkedAddresses().catch((e) => console.warn("Direcciones enlazadas:", (e as Error).message));
+  })
   // Listas de deseos: la página del invitado (sin sesión)
   .route("/l", wishPublicRoutes)
   .get("/health", (c) => c.json({ ok: true, version: process.env.APP_VERSION ?? APP_VERSION }))
@@ -152,6 +159,10 @@ app.route("/api", api);
 
 // ---------- Servidor CardDAV (móvil) ----------
 app.all("/.well-known/carddav", (c) => c.redirect("/dav/", 301));
+app.use("/dav/*", async (c, next) => {
+  await next();
+  if ((c.req.method === "PUT" || c.req.method === "DELETE") && c.res.status < 400) await refreshLinkedAddresses().catch(() => undefined);
+});
 app.route("/dav", davRoutes);
 app.all("/api/*", (c) => c.json({ error: "Ruta no encontrada" }, 404));
 

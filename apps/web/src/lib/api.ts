@@ -108,25 +108,40 @@ export const photoUrl = (id: string, size: "thumb" | "full" = "thumb", v?: strin
 
 export { apiUrl };
 
-/** Descarga un fichero generado por una petición POST (p. ej. exportar una selección). */
-export async function downloadPost(path: string, body: unknown, fallbackName: string) {
+/** Pide con POST un fichero generado por el servidor. */
+export async function postFile(path: string, body: unknown, fallbackName: string): Promise<{ blob: Blob; name: string }> {
   const res = await fetch(`${apiBase()}${path}`, {
     method: "POST",
     credentials: isApp ? "omit" : "same-origin",
     headers: headers(true),
     body: JSON.stringify(body),
+  }).catch(() => {
+    throw new OfflineError("Sin conexión: esto necesita conexión con el servidor");
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data?.error ?? `Error ${res.status}`);
+    throw new ApiError(res.status, errorText(data, res.status));
   }
-  const name = res.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? fallbackName;
-  const url = URL.createObjectURL(await res.blob());
+  const cd = res.headers.get("Content-Disposition") ?? "";
+  const utf = cd.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const name = (utf && decodeURIComponent(utf)) || cd.match(/filename="([^"]+)"/)?.[1] || fallbackName;
+  return { blob: await res.blob(), name };
+}
+
+/** Guarda un fichero en las descargas del navegador. */
+export function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Descarga un fichero generado por una petición POST (p. ej. exportar una selección). */
+export async function downloadPost(path: string, body: unknown, fallbackName: string) {
+  const f = await postFile(path, body, fallbackName);
+  saveBlob(f.blob, f.name);
 }
 
 // ---------- Modo sin conexión ----------

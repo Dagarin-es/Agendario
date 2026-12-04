@@ -12,6 +12,8 @@ import { Chevron } from "../components/Chevron";
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { api } from "../lib/api";
 import { Icon } from "../components/Icon";
+import { SwipeRow } from "../components/SwipeRow";
+import { useListSwipe } from "../lib/swipePrefs";
 import type { Tag } from "@agendario/shared";
 
 type KindFilter = "" | "calls" | "meeting" | "message" | "note";
@@ -121,6 +123,7 @@ function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const confirm = useConfirm();
   const showAlert = useAlert();
+  const swipeProps = useListSwipe("notas");
   const remove = async () => {
     if (!(await confirm({ title: "¿Borrar esta anotación?", message: `De ${n.contactName}, ${day(n.occurredAt)}. No se puede deshacer.`, confirmText: "Borrar", danger: true }))) return;
     try {
@@ -145,6 +148,10 @@ function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
   }
   const long = n.notes.length > 220 || n.notes.split("\n").length > 3;
   return (
+    <SwipeRow className="rounded-2xl" {...swipeProps(
+      { label: "Editar", icon: "edit", color: "#4338ca", run: () => setEditing(true) },
+      { label: "Borrar", icon: "trash", color: "#b91c1c", run: () => void remove() },
+    )}>
     <div className="card p-3">
       <div className="flex items-start gap-3">
         <Link to={`/contacts/${n.contactId}`} className="shrink-0" aria-label={`Abrir ${n.contactName}`}>
@@ -174,6 +181,7 @@ function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
         </div>
       </div>
     </div>
+    </SwipeRow>
   );
 }
 

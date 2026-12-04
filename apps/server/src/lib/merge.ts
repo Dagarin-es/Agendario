@@ -6,6 +6,7 @@ import { normalizeEmail, normalizePhone } from "./duplicates.js";
 import { deletePhoto } from "./photos.js";
 import { rawContact, recordHistory } from "./history.js";
 import { ensureItemIds, itemIdsOf } from "./items.js";
+import { refreshLinkedAddresses } from "./linkedAddresses.js";
 
 const c = schema.contacts;
 const dd = schema.duplicateDismissals;
@@ -141,6 +142,20 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
     await tx.execute(sql`INSERT INTO contact_favorites (user_id, contact_id)
       SELECT user_id, ${keepId}::uuid FROM contact_favorites WHERE contact_id = ${removeId}::uuid ON CONFLICT DO NOTHING`);
     await tx.delete(schema.contactFavorites).where(eq(schema.contactFavorites.contactId, removeId));
+    // Gustos: no se pierde ningún texto; si los dos tenían, se juntan
+    const joined = (col: string) => sql.raw(`${col} = CASE
+      WHEN btrim(contact_tastes.${col}) = '' THEN excluded.${col}
+      WHEN btrim(excluded.${col}) = '' OR btrim(excluded.${col}) = btrim(contact_tastes.${col}) THEN contact_tastes.${col}
+      ELSE contact_tastes.${col} || E'\n' || excluded.${col} END`);
+    await tx.execute(sql`INSERT INTO contact_tastes (user_id, contact_id, likes, dislikes, notes)
+      SELECT user_id, ${keepId}::uuid, likes, dislikes, notes FROM contact_tastes WHERE contact_id = ${removeId}::uuid
+      ON CONFLICT (user_id, contact_id) DO UPDATE SET ${joined("likes")}, ${joined("dislikes")}, ${joined("notes")}, updated_at = now()`);
+    await tx.delete(schema.contactTastes).where(eq(schema.contactTastes.contactId, removeId));
+    // Las direcciones enlazadas a la empresa duplicada pasan a la que se conserva
+    await tx.execute(sql`UPDATE contacts SET addresses = (
+        SELECT jsonb_agg(CASE WHEN x->'from'->>'contactId' = ${removeId} THEN jsonb_set(x, '{from,contactId}', to_jsonb(${keepId}::text)) ELSE x END ORDER BY n)
+        FROM jsonb_array_elements(addresses) WITH ORDINALITY AS t(x, n))
+      WHERE addresses @> ${JSON.stringify([{ from: { contactId: removeId } }])}::jsonb`);
 
     await tx.execute(sql`
       INSERT INTO contact_tags (contact_id, tag_id)
@@ -199,6 +214,7 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
     meta: { mergedInto: { id: keepId, displayName: keptNow.displayName } },
   });
   await syncOrgName(keepId);
+  await refreshLinkedAddresses();
 }
 
 /**

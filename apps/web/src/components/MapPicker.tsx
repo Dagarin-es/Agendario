@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Address, GeoSuggestion } from "@agendario/shared";
@@ -124,8 +125,14 @@ const SPAIN: L.LatLngTuple = [40.2, -3.7];
  * portal exacto y acepta. Las coordenadas las marcas tú, así que son tuyas sin limitaciones.
  */
 export function MapPicker({
-  address, onClose, onPick,
-}: { address: Address; onClose: () => void; onPick: (patch: Partial<Address>) => void }) {
+  address, center, onClose, onPick,
+}: {
+  address: Address;
+  /** Zona en la que abrir el mapa sin poner la chincheta (p. ej. la localidad escrita) */
+  center?: { lat: number; lon: number };
+  onClose: () => void;
+  onPick: (patch: Partial<Address>) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const marker = useRef<L.Marker | null>(null);
@@ -159,7 +166,7 @@ export function MapPicker({
   // Crear el mapa
   useEffect(() => {
     if (!box.current) return;
-    const m = L.map(box.current, { zoomControl: true, attributionControl: true }).setView(pos ? [pos.lat, pos.lon] : SPAIN, pos ? 18 : 6);
+    const m = L.map(box.current, { zoomControl: true, attributionControl: true }).setView(pos ? [pos.lat, pos.lon] : center ? [center.lat, center.lon] : SPAIN, pos ? 18 : center ? 15 : 6);
     map.current = m;
     layer.current = applyLayer(m, layerId, null, () => setLayerId("osm"));
     m.on("click", (e: L.LeafletMouseEvent) => {
@@ -167,8 +174,8 @@ export function MapPicker({
       setFill(null);
     });
     if (pos) place(pos.lat, pos.lon);
-    // Si no tiene coordenadas, se busca lo escrito para acercarse a la zona
-    else if (q.trim().length >= 3) void search(q, true);
+    // Si no tiene coordenadas, se busca lo escrito para acercarse a la zona (solo «España» no dice nada)
+    else if (!center && [address.street, address.city, address.postalCode].some((v) => v.trim())) void search(q, true);
     const t = window.setTimeout(() => m.invalidateSize(), 120);
     return () => {
       window.clearTimeout(t);
@@ -204,10 +211,17 @@ export function MapPicker({
     try {
       const r = await api.get<GeoSuggestion[]>(`/geo/search?q=${encodeURIComponent(text.trim())}`);
       setResults(r);
-      // Al abrir sin coordenadas, se va directo al primer resultado (con la chincheta ahí)
+      // Al abrir sin coordenadas, se va directo al primer resultado (con la chincheta ahí);
+      // si solo se ha encontrado la zona, se centra el mapa sin chincheta
       if (auto && r[0]) {
-        place(r[0].lat, r[0].lon, 18);
-        setResults(r.length > 1 ? r : null);
+        if (r[0].approx === "locality") {
+          map.current?.setView([r[0].lat, r[0].lon], 15);
+          setResults(null);
+          setError("No he encontrado la calle: toca en el mapa el sitio exacto.");
+        } else {
+          place(r[0].lat, r[0].lon, r[0].approx ? 16 : 18);
+          setResults(r.length > 1 ? r : null);
+        }
       }
       if (!auto && r.length === 0) setError("Sin resultados. Prueba con menos datos, o mueve el mapa y toca el sitio.");
     } catch (e) {
@@ -218,8 +232,12 @@ export function MapPicker({
   }
 
   function choose(s: GeoSuggestion) {
-    place(s.lat, s.lon, 18);
     setResults(null);
+    if (s.approx === "locality") {
+      map.current?.setView([s.lat, s.lon], 15);
+      return;
+    }
+    place(s.lat, s.lon, 18);
     setFill(s);
   }
 
@@ -241,8 +259,9 @@ export function MapPicker({
     onPick(patch);
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Ubicar en el mapa" onSubmit={(e) => e.stopPropagation()}>
+  // Fuera del árbol de la página: así nunca queda dentro del formulario de editar el contacto
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-stretch justify-center bg-black/50 pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Ubicar en el mapa" onSubmit={(e) => e.stopPropagation()}>
       <div className="flex h-full w-full max-w-3xl flex-col overflow-hidden bg-white shadow-xl sm:h-[85vh] sm:rounded-2xl">
         <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2.5">
           <h2 className="flex-1 font-semibold text-indigo-950">🗺️ Ubicar en el mapa</h2>
@@ -250,10 +269,20 @@ export function MapPicker({
         </div>
 
         <div className="relative border-b border-slate-200 px-3 py-2">
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); void search(q); }}>
-            <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar dirección o lugar…" aria-label="Buscar en el mapa" />
-            <button className="btn-primary shrink-0" disabled={searching}>{searching ? "…" : "Buscar"}</button>
-          </form>
+          {/* Sin <form>: dentro del formulario del contacto lo enviaba y recargaba la página */}
+          <div className="flex gap-2">
+            <input
+              className="input"
+              type="search"
+              enterKeyHint="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void search(q); } }}
+              placeholder="Buscar dirección o lugar…"
+              aria-label="Buscar en el mapa"
+            />
+            <button type="button" className="btn-primary shrink-0" disabled={searching} onClick={() => void search(q)}>{searching ? "…" : "Buscar"}</button>
+          </div>
           {results && results.length > 0 && (
             <div className="absolute inset-x-3 top-full z-[1000] mt-1 max-h-60 overflow-auto rounded-xl border border-slate-200 bg-white text-sm shadow-lg">
               {results.map((s, i) => (
@@ -300,7 +329,8 @@ export function MapPicker({
           <button type="button" className="btn-primary" disabled={!pos} onClick={accept}>Guardar ubicación</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

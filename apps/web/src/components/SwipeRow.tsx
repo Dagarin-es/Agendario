@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { haptic } from "../lib/native";
 import { Icon } from "./Icon";
+import type { SwipeAction } from "../lib/swipePrefs";
 
 const EDGE = 24; // zona de los bordes de la pantalla (gestos del sistema, índice de letras)
 const LOCK = 10; // px antes de decidir si es horizontal o vertical
@@ -13,9 +14,9 @@ const LOCK = 10; // px antes de decidir si es horizontal o vertical
 export function SwipeRow({ enabled, left, right, onStart, children, className = "" }: {
   enabled: boolean;
   /** Acción al deslizar hacia la izquierda (fondo a la derecha) */
-  left?: { label: string; icon: "phone" | "chat"; color: string; run: () => void };
+  left?: SwipeAction;
   /** Acción al deslizar hacia la derecha (fondo a la izquierda) */
-  right?: { label: string; icon: "phone" | "chat"; color: string; run: () => void };
+  right?: SwipeAction;
   /** Al empezar a deslizar (para ir leyendo el contacto) */
   onStart?: () => void;
   children: ReactNode;
@@ -35,7 +36,8 @@ export function SwipeRow({ enabled, left, right, onStart, children, className = 
       {dx !== 0 && act && (
         <div
           className="absolute inset-y-0 flex items-center justify-end gap-2 px-5 text-sm font-semibold text-white"
-          style={{ background: act.color, left: 0, right: 0, opacity: 0.35 + 0.65 * progress, flexDirection: dx < 0 ? "row" : "row-reverse" }}
+          // Solo ocupa el hueco que deja la fila: así la fila conserva el fondo del recuadro donde está
+          style={{ background: act.color, left: dx < 0 ? undefined : 0, right: dx < 0 ? 0 : undefined, width: Math.abs(dx), overflow: "hidden", whiteSpace: "nowrap", opacity: 0.35 + 0.65 * progress, flexDirection: dx < 0 ? "row" : "row-reverse" }}
           aria-hidden="true"
         >
           <span>{act.label}</span>
@@ -43,7 +45,7 @@ export function SwipeRow({ enabled, left, right, onStart, children, className = 
         </div>
       )}
       <div
-        className="relative bg-white"
+        className="relative"
         style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: anim ? "transform .2s ease-out" : "none", touchAction: "pan-y" }}
         onTransitionEnd={() => setAnim(false)}
         onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } }}

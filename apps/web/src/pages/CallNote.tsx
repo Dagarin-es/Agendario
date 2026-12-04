@@ -1,3 +1,4 @@
+import { useLeaveTo } from "../lib/nav";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -18,6 +19,7 @@ export function CallNotePage() {
   const { id, callId } = useParams() as { id: string; callId: string };
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
+  const leaveTo = useLeaveTo();
   const qc = useQueryClient();
   const { data: c, isLoading, error } = useQuery({ queryKey: ["contact", id], queryFn: () => api.get<ContactDetail>(`/contacts/${id}`) });
   const [reminder, setReminder] = useState(params.get("remind") === "1");
@@ -64,7 +66,7 @@ export function CallNotePage() {
           attachments={call!.attachments}
           onAttachmentsChanged={refresh}
           onCancel={() => nav(-1)}
-          onDone={() => { refresh(); nav(`/contacts/${c.id}`, { replace: true }); }}
+          onDone={() => { refresh(); leaveTo(`/contacts/${c.id}`); }}
         />
       ) : (
         <p className="card text-sm text-slate-500">Esta llamada ya no está registrada.</p>

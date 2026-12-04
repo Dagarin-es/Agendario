@@ -1,5 +1,21 @@
 # Historial de cambios
 
+## 1.9.0 — compartir contactos, gustos para regalar, buscador de direcciones nuevo y gestos en todas las listas
+- **Compartir un contacto** (botón nuevo en la ficha): eliges qué datos van (de entrada nombre, teléfonos y emails; lo privado desmarcado y avisado) y cómo: **texto**, **PDF**, **correo** o **tarjeta .vcf** para que la guarden en su agenda.
+- **Gustos para regalar**: cuarta pestaña **❤️ Gustos** en el recuadro de Regalos de cada ficha, con «Le gusta», «No le gusta» y «Notas», en texto libre y solo para ti.
+- **Buscador de direcciones rehecho**: un solo recorrido (escribir → **Buscar** → elegir → confirmar en el mapa), igual en la ficha y al editar. Aguanta erratas y nombres incompletos y, si no encuentra la calle, te deja en la zona para poner la chincheta. Arreglado el fallo del botón «Buscar» del mapa, que recargaba la página al editar un contacto. Las capas de mapa del IGN ya cargan.
+- **Dirección de la empresa**: «Usar la dirección de …» la copia como «trabajo» y la deja **enlazada**: si cambia en la empresa, cambia en sus contactos. Se puede desenlazar.
+- **Copiar datos**: en el móvil, **mantén pulsado** un teléfono, correo, dirección, web, nota o fecha; en la web de ordenador hay un icono de copiar.
+- **Ideas de regalo**: se pueden **borrar** (con confirmación) y desasignar; al pegar un enlace, **la foto de la web aparece ya puesta** y puedes cambiarla o quitarla.
+- **«Ver en la tienda»**: botón claro para ir al enlace de cada regalo, idea o deseo, también en la página que reciben los invitados.
+- **Enviar el enlace de una lista**: ventana nueva, con un desplegable para escoger teléfono o correo, otro para la app y un solo botón de enviar.
+- **Gestos en la app**: además de la lista de contactos, en ideas de regalo, recordatorios, últimas notas, llamadas de la ficha, Mis deseos y papelera. Todo lo que borra pide confirmación. Nueva sección **Ajustes → 👆 Gestos** para activar, invertir o desactivar cada lista.
+- **Ficha**: Editar, Compartir, Historial, Portada y Borrar son ahora botones, y las webs tienen un botón **«Abrir»**.
+- **Atrás**: después de editar, combinar o anotar una llamada, basta un «atrás» para volver; las pestañas ya no se acumulan.
+- **Arreglos**: una web escrita sin «https://» ya no bloquea el botón Guardar del contacto; el **Manual** se abre desde la app; si algo falla al pintar una pantalla ya no se queda en blanco (sale un aviso con «Reintentar»).
+- **Por debajo**: cambio en la base de datos (se aplica solo al arrancar; las copias antiguas se siguen restaurando). Nuevas librerías en el servidor para el PDF (pdfkit y las fuentes DejaVu).
+- **Hay que instalar la APK nueva** para copiar, compartir, abrir el manual y las tiendas desde la app.
+
 ## 1.8.1 — envío de listas, compartir desde Amazon y detalles pulidos
 - **Enviar el enlace de una lista** (app): **al pulsar una vía, se envía**. WhatsApp y WhatsApp Business no hacían nada y ahora abren cada uno su app; **Telegram** abre el chat de ese número con el mensaje escrito (antes pasaba por la web y salía como «Reenviar»); el **correo** abre tu app de correo con destinatario, asunto y texto. Los teléfonos se eligen de una lista a la vista (fuera el desplegable que no se recogía) y cada correo tiene su botón.
 - **WhatsApp es WhatsApp**: si tienes también WhatsApp Business, al deslizar, desde la ficha o al enviar una lista se abre **la app que has elegido**, no la que decida Android. Telegram se abre directamente, sin pasar por la web.

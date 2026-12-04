@@ -80,6 +80,7 @@ const TABLES = [
   "user_prefs",
   "contact_prefs",
   "contact_favorites",
+  "contact_tastes",
   "sync_accounts",
   "sync_links",
   "sync_log",

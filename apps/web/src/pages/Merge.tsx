@@ -1,9 +1,11 @@
+import { showToast } from "../lib/toast";
+import { useLeaveTo } from "../lib/nav";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Address, ContactDetail, LabeledValue } from "@agendario/shared";
 import { Avatar } from "../components/Avatar";
-import { AddressSearch, useGeocoder } from "../components/AddressSearch";
+import { AddressDialog, blankAddress } from "../components/AddressSearch";
 import { LabelInput, useItemLabels } from "../components/LabelInput";
 import { api } from "../lib/api";
 import { formatPartialDate } from "../lib/format";
@@ -56,43 +58,28 @@ function AddField({ options, onAdd }: { options: { key: string; label: string }[
 /** Mini formulario para añadir un dato nuevo (teléfono, email, web o dirección) al contacto combinado. */
 function NewItem({ kind, onAdd }: { kind: ListKey; onAdd: (it: LabeledValue | Address) => void }) {
   const [open, setOpen] = useState(false);
-  const blankAddr: Address = { label: "casa", street: "", city: "", region: "", postalCode: "", country: "España" };
   const [lv, setLv] = useState<LabeledValue>({ label: "", value: "" });
-  const [ad, setAd] = useState<Address>(blankAddr);
-  const geocoder = useGeocoder();
-  if (!open)
+  const done = () => { setOpen(false); setLv({ label: "", value: "" }); };
+  const button = (
+    <button type="button" className="mt-1.5 text-xs font-medium text-indigo-800 hover:underline" onClick={() => setOpen(true)}>
+      ＋ Añadir {kind === "phones" ? "teléfono" : kind === "emails" ? "email" : kind === "urls" ? "web" : "dirección"}
+    </button>
+  );
+  if (!open) return button;
+  if (kind === "addresses")
     return (
-      <button type="button" className="mt-1.5 text-xs font-medium text-indigo-800 hover:underline" onClick={() => setOpen(true)}>
-        ＋ Añadir {kind === "phones" ? "teléfono" : kind === "emails" ? "email" : kind === "urls" ? "web" : "dirección"}
-      </button>
+      <>
+        {button}
+        <AddressDialog address={blankAddress()} onClose={done} onSave={(a) => { onAdd(a); done(); }} />
+      </>
     );
-  const done = () => { setOpen(false); setLv({ label: "", value: "" }); setAd(blankAddr); };
   return (
     <div className="mt-2 space-y-1.5 rounded-lg border border-indigo-200 bg-white p-2">
-      {kind === "addresses" ? (
-        <>
-          {geocoder && <AddressSearch address={ad} onChange={(p) => setAd((a) => ({ ...a, ...p }))} />}
-          <input className="input py-1.5 text-sm" placeholder="Tipo (casa, trabajo…)" value={ad.label} onChange={(e) => setAd({ ...ad, label: e.target.value })} />
-          <input className="input py-1.5 text-sm" placeholder="Calle y número" value={ad.street} onChange={(e) => setAd({ ...ad, street: e.target.value })} />
-          <div className="grid grid-cols-2 gap-1.5">
-            <input className="input py-1.5 text-sm" placeholder="C. postal" value={ad.postalCode} onChange={(e) => setAd({ ...ad, postalCode: e.target.value })} />
-            <input className="input py-1.5 text-sm" placeholder="Ciudad" value={ad.city} onChange={(e) => setAd({ ...ad, city: e.target.value })} />
-          </div>
-        </>
-      ) : (
-        <>
-          <input className="input py-1.5 text-sm" placeholder={kind === "phones" ? "+34 600 000 000" : kind === "emails" ? "nombre@ejemplo.com" : "https://…"} value={lv.value} onChange={(e) => setLv({ ...lv, value: e.target.value })} />
-          <input className="input py-1.5 text-sm" placeholder="Etiqueta (móvil, trabajo…)" value={lv.label} onChange={(e) => setLv({ ...lv, label: e.target.value })} />
-        </>
-      )}
+      <input className="input py-1.5 text-sm" placeholder={kind === "phones" ? "+34 600 000 000" : kind === "emails" ? "nombre@ejemplo.com" : "https://…"} value={lv.value} onChange={(e) => setLv({ ...lv, value: e.target.value })} />
+      <input className="input py-1.5 text-sm" placeholder="Etiqueta (móvil, trabajo…)" value={lv.label} onChange={(e) => setLv({ ...lv, label: e.target.value })} />
       <div className="flex justify-end gap-1">
         <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={done}>Cancelar</button>
-        <button
-          type="button"
-          className="btn-primary px-2.5 py-1 text-xs"
-          disabled={kind === "addresses" ? !(ad.street.trim() || ad.city.trim()) : !lv.value.trim()}
-          onClick={() => { onAdd(kind === "addresses" ? ad : { ...lv, value: lv.value.trim() }); done(); }}
-        >
+        <button type="button" className="btn-primary px-2.5 py-1 text-xs" disabled={!lv.value.trim()} onClick={() => { onAdd({ ...lv, value: lv.value.trim() }); done(); }}>
           Añadir
         </button>
       </div>
@@ -168,6 +155,7 @@ function FieldBox({ label, hint, a, b, result, shade }: { label: string; hint?: 
 export function MergePage() {
   const [params] = useSearchParams();
   const nav = useNavigate();
+  const leaveTo = useLeaveTo();
   const qc = useQueryClient();
   const ids = { a: params.get("a") ?? "", b: params.get("b") ?? "" };
 
@@ -301,7 +289,10 @@ export function MergePage() {
       qc.invalidateQueries({ queryKey: ["contacts"] });
       qc.invalidateQueries({ queryKey: ["tags"] });
       if (params.get("from") === "list") nav(`/contacts/${C[principal]!.id}`, { replace: true });
-      else nav("/duplicates", { replace: true, state: { flash: `Combinados en «${C[principal]!.displayName}».` } });
+      else {
+        const flash = `Combinados en «${C[principal]!.displayName}».`;
+        if (leaveTo("/duplicates", { flash })) showToast(flash, { ms: 3000 });
+      }
     },
     onError: (e) => setError((e as Error).message),
   });

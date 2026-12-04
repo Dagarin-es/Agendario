@@ -1,3 +1,4 @@
+import { refreshLinkedAddresses } from "./linkedAddresses.js";
 /**
  * Sincronización bidireccional con un servicio CardDAV (Fastmail u otro), por etiquetas.
  *
@@ -200,7 +201,7 @@ export function mergeFromRemote(row: ContactRow, exported: Items, parsed: Parsed
       const [old] = pool.splice(i, 1);
       if (k === "addresses") {
         const o = old as Address;
-        return { ...(r as Address), id: o.id, lat: o.lat ?? null, lon: o.lon ?? null };
+        return { ...(r as Address), id: o.id, lat: o.lat ?? null, lon: o.lon ?? null, ...(o.from ? { from: o.from } : {}) };
       }
       return { ...r, id: old!.id };
     });
@@ -353,6 +354,8 @@ export async function runSync(accountId: string, opts: { force?: boolean } = {})
     await db.update(sa).set({ lastStatus: e instanceof SyncBlocked ? `blocked:${e.code}` : "error", lastError: msg, lastSyncAt: new Date() }).where(eq(sa.id, accountId));
     throw e;
   } finally {
+    // Direcciones enlazadas a la empresa: por si ha llegado un cambio de fuera
+    await refreshLinkedAddresses().catch(() => undefined);
     running.delete(accountId);
   }
 }
@@ -757,6 +760,7 @@ export async function keepConflictVersion(userId: string, logId: string, side: "
   const [after] = await db.update(c).set({ ...patch, ...items, updatedAt: new Date(), revision: sql`${c.revision} + 1` }).where(eq(c.id, row.id)).returning();
   await recordHistory(db, { contactId: row.id, userId, action: "update", before: row, after: after!, meta: { source: `Conflicto revisado: versión de ${side === "local" ? "Agendario" : entry.versions.service}` } });
   await cleanupItemTags(row.id, itemIdsOf(after!));
+  await refreshLinkedAddresses();
   await db.update(sl_log).set({ versions: { ...entry.versions, kept: side, keptAt: new Date().toISOString() } }).where(eq(sl_log.id, logId));
   return after!;
 }

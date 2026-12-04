@@ -1,5 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
-import { contactPrefsSchema, userPrefsSchema, type ContactPrefs, type Interaction, type InteractionAttachment, type UserPrefs } from "@agendario/shared";
+import { contactPrefsSchema, emptyTastes, type Tastes, userPrefsSchema, type ContactPrefs, type Interaction, type InteractionAttachment, type UserPrefs } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { attachmentsFor } from "./attachments.js";
 
@@ -43,4 +43,19 @@ export async function userPrefsOf(userId: string): Promise<UserPrefs> {
   const [r] = await db.select({ prefs: schema.userPrefs.prefs }).from(schema.userPrefs).where(eq(schema.userPrefs.userId, userId));
   const parsed = userPrefsSchema.safeParse(r?.prefs ?? {});
   return parsed.success ? parsed.data : userPrefsSchema.parse({});
+}
+
+export async function tastesOf(userId: string, contactId: string): Promise<Tastes> {
+  const t = schema.contactTastes;
+  const [r] = await db.select({ likes: t.likes, dislikes: t.dislikes, notes: t.notes }).from(t).where(and(eq(t.userId, userId), eq(t.contactId, contactId)));
+  return r ?? emptyTastes;
+}
+
+export async function saveTastes(userId: string, contactId: string, v: Tastes) {
+  const t = schema.contactTastes;
+  if (!v.likes.trim() && !v.dislikes.trim() && !v.notes.trim()) {
+    await db.delete(t).where(and(eq(t.userId, userId), eq(t.contactId, contactId)));
+    return;
+  }
+  await db.insert(t).values({ userId, contactId, ...v }).onConflictDoUpdate({ target: [t.userId, t.contactId], set: { ...v, updatedAt: new Date() } });
 }

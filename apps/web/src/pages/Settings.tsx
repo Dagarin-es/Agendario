@@ -32,7 +32,7 @@ import { SyncSettings } from "../components/SyncSettings";
 import { CardDavSettings } from "../components/CardDavSettings";
 import { AccountSettings, UsersSettings } from "../components/UsersSettings";
 import { ColorThemePicker, ModeSelector } from "../components/Personalize";
-import { setSwipeMode, useSwipeMode, type SwipeMode } from "../lib/swipePrefs";
+import { GestureSettings } from "../components/GestureSettings";
 import { isApp } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
@@ -634,24 +634,6 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
   );
 }
 
-/** Gestos de la lista de contactos (solo en la app, en este dispositivo). */
-function SwipeSettings() {
-  const mode = useSwipeMode();
-  const opts: [SwipeMode, string][] = [["on", "← Llamar · Escribir →"], ["swap", "← Escribir · Llamar →"], ["off", "Sin gestos"]];
-  return (
-    <div className="space-y-1.5">
-      <span className="label">Deslizar en la lista de contactos</span>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gestos de la lista">
-        {opts.map(([id, label]) => (
-          <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setSwipeMode(id)}
-            className={`rounded-full border px-3 py-1.5 text-sm font-medium ${mode === id ? "border-indigo-700 bg-indigo-700 text-white" : "border-slate-300"}`}>{label}</button>
-        ))}
-      </div>
-      <p className="text-xs text-slate-500">Desliza una fila hacia un lado para llamar y hacia el otro para escribir. Con un solo teléfono actúa al momento; con varios, te enseña las opciones. Se guarda en este dispositivo.</p>
-    </div>
-  );
-}
-
 function Appearance() {
   return (
     <Section icon="🎨" title="Apariencia" desc="El tema de color se guarda en tu cuenta y te sigue en todos tus dispositivos; el modo claro u oscuro, en cada dispositivo.">
@@ -664,7 +646,6 @@ function Appearance() {
         <ColorThemePicker />
         {isApp && <p className="text-xs text-slate-500">El icono de Agendario en el móvil cambia al tono del tema (el lanzador puede tardar unos segundos en actualizarlo).</p>}
       </div>
-      {isApp && <SwipeSettings />}
     </Section>
   );
 }
@@ -674,6 +655,7 @@ const TABS = [
   { id: "apps", label: "Aplicaciones externas", icon: "💬" },
   { id: "sync", label: "Sincronización", icon: "🔄" },
   { id: "apariencia", label: "Apariencia", icon: "🎨" },
+  { id: "gestos", label: "Gestos", icon: "👆", app: true },
   { id: "copias", label: "Copias", icon: "🛟", admin: true },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -681,7 +663,7 @@ type TabId = (typeof TABS)[number]["id"];
 export function SettingsPage() {
   const { data: me } = useMe();
   const [params, setParams] = useSearchParams();
-  const tabs = TABS.filter((t) => !("admin" in t) || me?.isAdmin);
+  const tabs = TABS.filter((t) => (!("admin" in t) || me?.isAdmin) && (!("app" in t) || isApp));
   const tab: TabId = (tabs.find((t) => t.id === params.get("tab"))?.id ?? "cuentas") as TabId;
   return (
     <div className="space-y-4">
@@ -733,6 +715,7 @@ export function SettingsPage() {
           <DatesSettings />
         </>
       )}
+      {tab === "gestos" && isApp && <GestureSettings />}
       {tab === "copias" && me?.isAdmin && <BackupJobs />}
     </div>
   );

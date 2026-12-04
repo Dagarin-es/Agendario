@@ -1,3 +1,11 @@
+import { useLeaveTo } from "../lib/nav";
+import { Dropdown, type DropdownOption } from "./Dropdown";
+import { StoreLink } from "./StoreLink";
+import { SwipeRow } from "./SwipeRow";
+import { useIdeaImage } from "./LinkImageField";
+import { useListSwipe } from "../lib/swipePrefs";
+import { showToast } from "../lib/toast";
+import { nativeApi } from "../lib/native";
 import { PhotoViewer } from "./PhotoViewer";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -90,6 +98,20 @@ export function WishesView() {
   const [paste, setPaste] = useState(false);
   const nav = useNavigate();
   const open = data?.lists.find((l) => l.kind === "open");
+  const [listing, setListing] = useState<Wish | null>(null);
+  const swipeProps = useListSwipe("deseos");
+  const confirm = useConfirm();
+  const alert = useAlert();
+  const qc = useQueryClient();
+  async function removeWish(w: Wish) {
+    if (!(await confirm({ title: `¿Borrar «${w.title}»?`, message: "Sale de tu lista y de las ocasiones en las que esté.", confirmText: "Borrar", danger: true }))) return;
+    try {
+      await api.del(`/wishes/${w.id}`);
+      qc.invalidateQueries({ queryKey: ["wishes"] });
+    } catch (e) {
+      void alert("No se ha podido borrar", (e as Error).message);
+    }
+  }
   return (
     <div className="space-y-3">
       {data && <PublicUrlNotice url={data.publicUrl} />}
@@ -112,19 +134,27 @@ export function WishesView() {
         )}
         <ul className="divide-y divide-slate-100">
           {data?.wishes.map((w) => (
-            <li key={w.id} className="flex items-center gap-3">
-              <WishThumb w={w} zoom />
-              <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left" onClick={() => setEditing(w)}>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-slate-900">{w.title}</span>
-                  <span className="block truncate text-sm text-slate-500">{[host(w.url), w.priceCents != null ? euros(w.priceCents) : "", w.notes ? `«${w.notes}»` : ""].filter(Boolean).join(" · ")}</span>
-                  {w.privateNotes && <span className="block truncate text-sm text-amber-800">🔒 {w.privateNotes}</span>}
-                  <span className="mt-1 flex flex-wrap gap-1">
-                    {w.lists.length ? w.lists.map((l) => <span key={l.id} className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{l.emoji} {l.title}</span>)
-                      : <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">Sin ocasión</span>}
-                  </span>
-                </span>
-              </button>
+            <li key={w.id}>
+              <SwipeRow {...swipeProps(
+                { label: "A una lista", icon: "listAdd", color: "#4338ca", run: () => setListing(w) },
+                { label: "Borrar", icon: "trash", color: "#b91c1c", run: () => void removeWish(w) },
+              )}>
+                <div className="flex items-center gap-3">
+                  <WishThumb w={w} zoom />
+                  <div className="min-w-0 flex-1 py-2.5">
+                    <button type="button" className="block w-full text-left" onClick={() => setEditing(w)}>
+                      <span className="block font-semibold text-slate-900">{w.title}</span>
+                      <span className="block truncate text-sm text-slate-500">{[w.priceCents != null ? euros(w.priceCents) : "", w.notes ? `«${w.notes}»` : ""].filter(Boolean).join(" · ")}</span>
+                      {w.privateNotes && <span className="block truncate text-sm text-amber-800">🔒 {w.privateNotes}</span>}
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {w.lists.length ? w.lists.map((l) => <span key={l.id} className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{l.emoji} {l.title}</span>)
+                          : <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">Sin ocasión</span>}
+                      </span>
+                    </button>
+                    <StoreLink url={w.url} className="mt-1.5" />
+                  </div>
+                </div>
+              </SwipeRow>
             </li>
           ))}
         </ul>
@@ -133,7 +163,41 @@ export function WishesView() {
       <RemoteLists onPaste={() => setPaste(true)} />
       {editing && <WishDialog wish={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
       {paste && <PasteLinkDialog onClose={() => setPaste(false)} />}
+      {listing && <AddToListDialog wish={listing} lists={(data?.lists ?? []).filter((l) => l.status === "active" && !l.includeAll)} onClose={() => setListing(null)} />}
     </div>
+  );
+}
+
+/** Poner un deseo en una o varias listas (las que ya lo llevan salen marcadas). */
+function AddToListDialog({ wish, lists, onClose }: { wish: Wish; lists: WishListSummary[]; onClose: () => void }) {
+  const qc = useQueryClient();
+  const alert = useAlert();
+  const nav = useNavigate();
+  const inList = (id: string) => wish.lists.some((l) => l.id === id);
+  const [sel, setSel] = useState<string[]>([]);
+  const save = useMutation({
+    mutationFn: () => api.post(`/wishes/${wish.id}/lists`, { listIds: sel }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["wishes"] }); qc.invalidateQueries({ queryKey: ["wish-list"] }); showToast("Añadido"); onClose(); },
+    onError: (e) => alert("No se ha podido añadir", (e as Error).message),
+  });
+  return (
+    <Modal title={`«${wish.title}» a una lista`} onClose={onClose} size="sm"
+      footer={<>
+        <button className="btn-ghost mr-auto" onClick={onClose}>Cancelar</button>
+        {lists.length ? <button className="btn-primary" disabled={!sel.length || save.isPending} onClick={() => save.mutate()}>Añadir</button>
+          : <button className="btn-primary" onClick={() => { onClose(); nav("/gifts/lists/new"); }}>Crear una ocasión</button>}
+      </>}>
+      <div className="space-y-2 p-4">
+        {!lists.length && <p className="text-sm text-slate-500">No tienes listas en las que elegir.</p>}
+        {lists.map((l) => (
+          <label key={l.id} className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${inList(l.id) || sel.includes(l.id) ? "border-indigo-400 bg-indigo-50" : "border-slate-200"}`}>
+            <input type="checkbox" className="h-5 w-5 accent-indigo-700" disabled={inList(l.id)} checked={inList(l.id) || sel.includes(l.id)} onChange={() => setSel((s) => (s.includes(l.id) ? s.filter((x) => x !== l.id) : [...s, l.id]))} />
+            <span className="min-w-0 flex-1 truncate font-medium">{l.emoji} {l.title}</span>
+            {inList(l.id) && <span className="text-xs text-slate-500">ya está</span>}
+          </label>
+        ))}
+      </div>
+    </Modal>
   );
 }
 
@@ -162,10 +226,17 @@ function WishDialog({ wish, onClose }: { wish: Wish | null; onClose: () => void 
   const [price, setPrice] = useState(priceText(wish?.priceCents ?? null));
   const [notes, setNotes] = useState(wish?.notes ?? "");
   const [privateNotes, setPrivateNotes] = useState(wish?.privateNotes ?? "");
+  const picture = useIdeaImage(wish ? "" : url, (cents) => setPrice((p) => p || priceText(cents)));
   const done = () => { qc.invalidateQueries({ queryKey: ["wishes"] }); onClose(); };
   const fail = (e: unknown) => showAlert("No se ha podido guardar", (e as Error).message);
   const body = () => ({ title: title.trim(), url: url.trim() || null, notes: notes.trim(), privateNotes: privateNotes.trim(), priceCents: parsePrice(price) });
-  const save = useMutation({ mutationFn: () => (wish ? api.patch(`/wishes/${wish.id}`, body()) : api.post("/wishes", body())), onSuccess: done, onError: fail });
+  const save = useMutation({
+    mutationFn: async () => {
+      if (wish) return api.patch(`/wishes/${wish.id}`, body());
+      await picture.apply(await api.post<Wish>("/wishes", body()), "wishes", api);
+    },
+    onSuccess: done, onError: fail,
+  });
   const del = useMutation({ mutationFn: () => api.del(`/wishes/${wish!.id}`), onSuccess: done, onError: fail });
   const img = useMutation({
     mutationFn: (f: File | "web" | "remove") => {
@@ -201,7 +272,8 @@ function WishDialog({ wish, onClose }: { wish: Wish | null; onClose: () => void 
             {current.imageKey && <button type="button" className="btn-ghost text-sm text-red-700" onClick={() => img.mutate("remove")}>Quitar</button>}
           </div>
         )}
-        {!wish && <p className="text-xs text-slate-500">Si pones un enlace, Agendario intentará sacar la foto de la web.</p>}
+        {!wish && picture.field}
+        <StoreLink url={url.trim()} className="w-full justify-center" />
         <div className="flex flex-wrap justify-between gap-2 pt-1">
           {wish ? (
             <button type="button" className="btn-ghost text-red-700" onClick={async () => (await confirm({ title: `¿Borrar «${wish.title}»?`, message: "Sale de tu lista y de las ocasiones en las que esté.", confirmText: "Borrar", danger: true })) && del.mutate()}>Borrar</button>
@@ -222,6 +294,7 @@ export function WishListFormPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const nav = useNavigate();
+  const leaveTo = useLeaveTo();
   const qc = useQueryClient();
   const showAlert = useAlert();
   const { data: wishes } = useWishes();
@@ -246,7 +319,7 @@ export function WishListFormPage() {
       const body = { title: title.trim(), emoji: emoji.trim() || "🎁", eventDate: kind === "open" ? null : date || null, reveal, includeAll: all, wishIds: all ? [] : [...sel] };
       return id ? api.patch<WishListDetail>(`/wish-lists/${id}`, body) : api.post<WishListDetail>("/wish-lists", { kind, ...body });
     },
-    onSuccess: (d) => { qc.invalidateQueries({ queryKey: ["wishes"] }); qc.setQueryData(["wish-list", d.id], d); nav(`/gifts/lists/${d.id}`, { replace: true }); },
+    onSuccess: (d) => { qc.invalidateQueries({ queryKey: ["wishes"] }); qc.setQueryData(["wish-list", d.id], d); leaveTo(`/gifts/lists/${d.id}`); },
     onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
   });
   if (id && !existing) return <p className="text-slate-500">Cargando…</p>;
@@ -305,6 +378,7 @@ function Toggle({ on, onChange, title, desc }: { on: boolean; onChange: (v: bool
 export function WishListPage() {
   const { id } = useParams();
   const nav = useNavigate();
+  const leaveTo = useLeaveTo();
   const qc = useQueryClient();
   const confirm = useConfirm();
   const showAlert = useAlert();
@@ -328,8 +402,8 @@ export function WishListPage() {
   const rename = useMutation({ mutationFn: ({ gid, name }: { gid: string; name: string }) => api.patch<WishListDetail>(`/wish-lists/${id}/guests/${gid}`, { name }), onSuccess: set, onError: fail });
   const dismiss = useMutation({ mutationFn: (sid: string) => api.post(`/wish-suggestions/${sid}/dismiss`), onSuccess: () => qc.invalidateQueries({ queryKey: ["wish-list", id] }), onError: fail });
   const reveal = useMutation({ mutationFn: () => api.post<WishListDetail>(`/wish-lists/${id}/reveal`), onSuccess: (d) => { set(d); qc.invalidateQueries({ queryKey: ["gifts-received"] }); }, onError: fail });
-  const archive = useMutation({ mutationFn: () => api.post(`/wish-lists/${id}/archive`), onSuccess: () => { qc.invalidateQueries({ queryKey: ["wishes"] }); nav("/gifts?vista=deseos", { replace: true }); }, onError: fail });
-  const del = useMutation({ mutationFn: () => api.del(`/wish-lists/${id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: ["wishes"] }); nav("/gifts?vista=deseos", { replace: true }); }, onError: fail });
+  const archive = useMutation({ mutationFn: () => api.post(`/wish-lists/${id}/archive`), onSuccess: () => { qc.invalidateQueries({ queryKey: ["wishes"] }); leaveTo("/gifts?vista=deseos"); }, onError: fail });
+  const del = useMutation({ mutationFn: () => api.del(`/wish-lists/${id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: ["wishes"] }); leaveTo("/gifts?vista=deseos"); }, onError: fail });
   if (isLoading) return <p className="text-slate-500">Cargando…</p>;
   if (!l) return <p className="text-slate-500">{(error as Error)?.message ?? "No encontrada"}</p>;
   const active = l.status === "active";
@@ -438,7 +512,7 @@ function SendLinkDialog({ list, guest, onClose }: { list: WishListDetail; guest:
   const text = link ? `¡Hola, ${guest.name}! Esta es mi lista para ${list.title} ${list.emoji}. Si compras algo, márcalo para que nadie lo repita (yo no veré qué es 😉):\n${link}` : "";
   const copy = async (t: string, what: string) => { if (await copyText(t)) { setCopied(what); setTimeout(() => setCopied(""), 2000); } };
   const { data: me } = useUserPrefs();
-  const { data: contact } = useQuery({ queryKey: ["contact", guest.contact?.id], enabled: !!guest.contact, queryFn: () => api.get<ContactDetail>(`/contacts/${guest.contact!.id}`) });
+  const { data: contact, isLoading: loadingContact } = useQuery({ queryKey: ["contact", guest.contact?.id], enabled: !!guest.contact, queryFn: () => api.get<ContactDetail>(`/contacts/${guest.contact!.id}`) });
   const cc = me?.countryCode ?? "34";
   const filterApps = useInstalledFilter();
   const preferred: MessagingApp = me?.messagingApp ?? "whatsapp";
@@ -446,8 +520,18 @@ function SendLinkDialog({ list, guest, onClose }: { list: WishListDetail; guest:
   const ordered = [preferred, ...apps.filter((a) => a !== preferred)] as MessagingApp[];
   const phones = [...(contact?.phones ?? [])].sort((x, y) => Number(isMobileLike(y)) - Number(isMobileLike(x)));
   const emails = contact?.emails ?? [];
-  const [phoneIdx, setPhoneIdx] = useState(0);
-  const phone = phones[phoneIdx]?.value;
+  // «p0» = primer teléfono, «e0» = primer correo, «none» = se elige el chat en la app
+  const targets: DropdownOption<string>[] = [
+    ...phones.map((p, i) => ({ value: `p${i}`, label: p.value, sub: p.label || "Teléfono", icon: <Icon name="phone" /> })),
+    ...emails.map((e, i) => ({ value: `e${i}`, label: e.value, sub: e.label || "Correo", icon: <Icon name="mail" /> })),
+    { value: "none", label: "Otro contacto", sub: "Se elige dentro de la app", icon: <Icon name="chat" /> },
+  ];
+  const [chosen, setChosen] = useState<string | null>(null);
+  const target = chosen ?? targets[0]!.value;
+  const [chosenApp, setChosenApp] = useState<MessagingApp | null>(null);
+  const app = chosenApp ?? preferred;
+  const email = target.startsWith("e") ? emails[Number(target.slice(1))]?.value : undefined;
+  const phone = target.startsWith("p") ? phones[Number(target.slice(1))]?.value : undefined;
   const open = (href: string) => { window.location.href = href; };
   const sendMail = (to: string) => {
     const subject = `Mi lista para ${list.title}`;
@@ -455,51 +539,37 @@ function SendLinkDialog({ list, guest, onClose }: { list: WishListDetail; guest:
     if (isApp) return void openMailNative(to, me?.emailApp, { subject, body: text });
     open(emailShareLink(me?.emailApp, to, subject, text));
   };
-  const sendApp = async (app: MessagingApp) => {
+  const sendApp = async () => {
     const href = shareLink(app, text, phone, cc);
     if (!href) { await copyText(text); setCopied("mensaje"); open(messageLink(app, phone ?? "", cc)); return; }
     open(href);
   };
-  const share = async () => { try { await navigator.share({ text }); } catch { /* cancelado */ } };
+  const share = async () => {
+    if (isApp && nativeApi.shareContent) return void nativeApi.shareContent({ text }).catch(() => undefined);
+    try { await navigator.share({ text }); } catch { /* cancelado */ }
+  };
+  const quiet = "text-sm font-medium text-indigo-700 hover:underline";
   return (
     <Modal title={`Enlace para ${guest.name}`} onClose={onClose}>
       <div className="space-y-3 p-4">
         {err && <p className="text-sm text-red-700">{err}</p>}
-        {!link && !err && <p className="text-sm text-slate-500">Preparando el enlace…</p>}
-        {link && (
+        {(!link || loadingContact) && !err && <p className="text-sm text-slate-500">Preparando el enlace…</p>}
+        {link && !loadingContact && (
           <>
             {/* Colores fijos (burbuja clara): sin esto, en modo oscuro el texto queda blanco sobre claro */}
-            <div className="whitespace-pre-wrap break-words rounded-xl p-3 text-sm" style={{ background: "#e7fdd8", color: "#111b21" }}>{text}</div>
-            {phones.length > 1 && (
-              <fieldset className="space-y-1">
-                <legend className="mb-1 text-sm font-semibold">¿A qué teléfono?</legend>
-                {phones.map((p, i) => (
-                  <label key={i} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${i === phoneIdx ? "border-indigo-400 bg-indigo-50" : "border-slate-200"}`}>
-                    <input type="radio" name="telefono" checked={i === phoneIdx} onChange={() => setPhoneIdx(i)} />
-                    <span className="min-w-0 flex-1 truncate tabular-nums">{p.value}</span>
-                    {p.label && <span className="text-sm text-slate-500">{p.label}</span>}
-                  </label>
-                ))}
-              </fieldset>
+            <div className="max-h-36 overflow-y-auto whitespace-pre-wrap break-words rounded-xl p-3 text-sm" style={{ background: "#e7fdd8", color: "#111b21" }}>{text}</div>
+            <Dropdown label="Enviar a" options={targets} value={target} onChange={setChosen} />
+            {!email && (
+              <Dropdown<MessagingApp> label="Con" options={ordered.map((a) => ({ value: a, label: messagingAppLabels[a] }))} value={app} onChange={setChosenApp} />
             )}
-            <p className="text-sm font-semibold">Pulsa para enviarlo</p>
-            <div className="grid grid-cols-2 gap-2">
-              {ordered.map((a) => (
-                <button key={a} type="button" className={`${a === preferred ? "btn-primary" : "btn-ghost border border-slate-200"} min-h-[48px] justify-center gap-2`} onClick={() => sendApp(a)}>
-                  <Icon name="send" size={17} /> {messagingAppLabels[a]}
-                </button>
-              ))}
-            </div>
-            {ordered.includes("signal") && <p className="text-xs text-slate-500">Signal no admite texto por enlace: se copia el mensaje y se abre la app para que lo pegues.</p>}
-            {emails.map((e, i) => (
-              <button key={i} type="button" className="btn-ghost min-h-[48px] w-full justify-center gap-2 border border-slate-200" onClick={() => sendMail(e.value)}>
-                <Icon name="mail" size={17} /> <span className="min-w-0 truncate">Correo a {e.value}</span>
-              </button>
-            ))}
-            {typeof navigator.share === "function" && <button className="btn-ghost w-full border border-slate-200" onClick={share}>Compartir…</button>}
-            <div className="grid grid-cols-2 gap-2">
-              <button className="btn-ghost border border-slate-200" onClick={() => copy(text, "mensaje")}>{copied === "mensaje" ? "✓ Copiado" : "Copiar mensaje"}</button>
-              <button className="btn-ghost border border-slate-200" onClick={() => copy(link, "enlace")}>{copied === "enlace" ? "✓ Copiado" : "Copiar enlace"}</button>
+            <button type="button" className="btn-primary min-h-[52px] w-full justify-center gap-2 text-[15px]" onClick={() => (email ? sendMail(email) : void sendApp())}>
+              <Icon name={email ? "mail" : "send"} size={18} /> {email ? "Enviar correo" : `Enviar por ${messagingAppLabels[app]}`}
+            </button>
+            {!email && app === "signal" && <p className="text-xs text-slate-500">Signal no admite texto por enlace: se copia el mensaje y se abre la app para que lo pegues.</p>}
+            <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 pt-1">
+              <button type="button" className={quiet} onClick={() => copy(text, "mensaje")}>{copied === "mensaje" ? "✓ Copiado" : "Copiar mensaje"}</button>
+              <button type="button" className={quiet} onClick={() => copy(link, "enlace")}>{copied === "enlace" ? "✓ Copiado" : "Copiar enlace"}</button>
+              {(isApp || typeof navigator.share === "function") && <button type="button" className={quiet} onClick={() => void share()}>Compartir…</button>}
             </div>
             <p className="text-xs text-slate-500">El enlace es personal: al abrirlo, la lista ya sabe que es {guest.name}. No lo abras tú, o verás lo que te van a regalar.</p>
           </>
@@ -522,8 +592,9 @@ function GuestPreview({ list, onClose }: { list: WishListDetail; onClose: () => 
             <WishThumb w={w} size={56} zoom />
             <div className="min-w-0">
               <p className="font-semibold">{w.title}</p>
-              <p className="text-sm text-slate-500">{[w.priceCents != null ? euros(w.priceCents) : "", w.url ? `Ver en ${host(w.url)} ↗` : ""].filter(Boolean).join(" · ")}</p>
+              <p className="text-sm text-slate-500">{w.priceCents != null ? euros(w.priceCents) : ""}</p>
               {w.notes && <p className="text-sm italic text-slate-500">«{w.notes}»</p>}
+              <StoreLink url={w.url} className="mr-2 mt-1.5" />
               <span className="mt-1.5 inline-block rounded-lg bg-indigo-700 px-2.5 py-1 text-sm font-semibold text-white">🎁 Lo regalo yo</span>
             </div>
           </div>
@@ -735,11 +806,9 @@ export function RemoteListPage() {
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-100 to-pink-100 text-2xl">🎁</span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{it.title}</p>
-              <p className="text-sm text-slate-500">
-                {it.priceCents != null ? euros(it.priceCents) : ""}
-                {it.url && <> {it.priceCents != null ? "· " : ""}<a href={it.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-700">Ver en {host(it.url)} ↗</a></>}
-              </p>
+              <p className="text-sm text-slate-500">{it.priceCents != null ? euros(it.priceCents) : ""}</p>
               {it.notes && <p className="text-sm italic text-slate-500">«{it.notes}»</p>}
+              <StoreLink url={it.url} className="mt-1.5" />
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
                 {it.takenElsewhere ? <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-500">✓ Ya está elegido</span>
                   : !it.claim ? <button className="btn-primary px-3 py-1.5 text-sm" disabled={give.isPending} onClick={() => give.mutate(it)}>🎁 Lo regalo yo</button>

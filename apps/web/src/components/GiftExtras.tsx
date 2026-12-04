@@ -3,6 +3,7 @@ import { occasionLabels, type GiftIdea, type GiftReceived } from "@agendario/sha
 import { apiUrl } from "../lib/api";
 import { euros, formatDate } from "../lib/format";
 import { Icon } from "./Icon";
+import { StoreLink } from "./StoreLink";
 
 /**
  * Valoración de 0 a 5 estrellas con medias (se guarda como 0–10 medias estrellas).
@@ -68,7 +69,7 @@ export function ImagePicker({ current, file, onChange, onRemove, hint, label = "
   return (
     <div className="flex items-center gap-3">
       <span className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl ${shown ? "border border-slate-200 bg-white" : "border-2 border-dashed border-slate-300 bg-slate-50 text-2xl text-slate-300"}`}>
-        {shown ? <img src={shown} alt="" className="h-full w-full object-cover" /> : <span aria-hidden="true">🖼️</span>}
+        {shown ? <img src={shown} alt="" className="h-full w-full object-cover" onError={(e) => (e.currentTarget.style.visibility = "hidden")} onLoad={(e) => (e.currentTarget.style.visibility = "")} /> : <span aria-hidden="true">🖼️</span>}
       </span>
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap gap-2">
@@ -116,7 +117,7 @@ export function GivenGiftRow({ g, extra, actions, onPhoto }: { g: GiftIdea; extr
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <p className="min-w-0 flex-1 font-semibold leading-snug text-slate-900">
-            {g.url ? <a href={g.url} target="_blank" rel="noreferrer" className="hover:text-indigo-700">{g.title} ↗</a> : g.title}
+            {g.title}
           </p>
           {actions}
         </div>
@@ -127,6 +128,7 @@ export function GivenGiftRow({ g, extra, actions, onPhoto }: { g: GiftIdea; extr
         </p>
         {g.rating != null && <div className="mt-1"><StarRating value={g.rating} size={17} /></div>}
         {g.givenNote && <p className="mt-1.5 whitespace-pre-line rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm text-slate-700">{g.givenNote}</p>}
+        <StoreLink url={g.url} className="mt-2" />
       </div>
     </div>
   );

@@ -1,10 +1,11 @@
 import { APP_NAME, APP_VERSION, IS_BETA } from "@agendario/shared";
-import { Modal } from "./Dialogs";
+import { Modal, useAlert } from "./Dialogs";
 import { useThemeIcon } from "./Personalize";
-import { manualUrl } from "../lib/platform";
+import { openManual } from "../lib/open";
 
 /** «Acerca de Agendario» (en el menú de usuario), con el manual y el changelog. */
 export function AboutModal({ onClose, onNews }: { onClose: () => void; onNews: () => void }) {
+  const alert = useAlert();
   const icon = useThemeIcon();
   return (
     <Modal title={`Acerca de ${APP_NAME}`} onClose={onClose}>
@@ -16,7 +17,7 @@ export function AboutModal({ onClose, onNews }: { onClose: () => void; onNews: (
           <p className="text-xs text-slate-400">Autoalojado: tus contactos viven en tu servidor.</p>
           <p className="text-xs text-slate-500">🎁 Gracias a <a href="https://emilcar.fm" target="_blank" rel="noopener" className="text-indigo-700 hover:underline">Emilcar.fm</a> y a <a href="https://danaus.app" target="_blank" rel="noopener" className="text-indigo-700 hover:underline">Danaus</a>, su app de regalos, de donde salió la idea de la gestión de regalos.</p>
           <div className="flex flex-wrap gap-2 pt-2">
-            <a className="btn-ghost border border-slate-200" href={manualUrl()} target="_blank" rel="noopener">📘 Manual (PDF)</a>
+            <button type="button" className="btn-ghost border border-slate-200" onClick={() => void openManual((m) => void alert("No se ha podido abrir el manual", m))}>📘 Manual (PDF)</button>
             <button type="button" className="btn-ghost border border-slate-200" onClick={onNews}>📋 Changelog {APP_VERSION}</button>
           </div>
         </div>

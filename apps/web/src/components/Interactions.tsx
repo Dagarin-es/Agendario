@@ -14,6 +14,10 @@ import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from ".
 import { useAlert, useConfirm } from "./Dialogs";
 import { fmtDuration } from "../lib/duration";
 import { Icon } from "./Icon";
+import { useNavigate } from "react-router";
+import { telLink } from "../lib/links";
+import { useListSwipe } from "../lib/swipePrefs";
+import { SwipeRow } from "./SwipeRow";
 
 /** «2026-11-15T16:30» en hora local, para <input type="datetime-local"> */
 export const localInput = (d: Date) => {
@@ -115,6 +119,17 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
   // Desde el aviso «¿Quieres apuntar algo?» se abre directamente esa llamada para escribir la nota
   const [editing, setEditing] = useState<string | null>(openId ?? null);
   const [showAll, setShowAll] = useState(false);
+  const swipeProps = useListSwipe("llamadas");
+  const nav = useNavigate();
+  // Deslizar una llamada: devolverla, o anotarla y crear un recordatorio
+  const callSwipe = (it: Interaction) => {
+    const number = it.channel.replace(/[^\d+*#]/g, "").length >= 3 ? it.channel : c.phones[0]?.value;
+    const p = swipeProps(
+      number ? { label: "Llamar", icon: "phone", color: "#047857", run: () => { window.location.href = telLink(number); } } : undefined,
+      { label: "Anotar", icon: "note", color: "#4338ca", run: () => nav(`/contacts/${c.id}/llamada/${it.id}`) },
+    );
+    return { ...p, enabled: p.enabled && it.kind.startsWith("call") };
+  };
   const refresh = () => qc.invalidateQueries({ queryKey: ["contact", c.id] });
 
   useEffect(() => {
@@ -162,6 +177,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
           ) : (
             <li key={it.id} className="relative">
               <span className="absolute -left-[1.6rem] top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-sm ring-2 ring-indigo-100">{interactionKindIcons[it.kind].slice(0, 2)}</span>
+              <SwipeRow {...callSwipe(it)}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <span className="text-sm font-medium text-slate-800">
                   {interactionKindLabels[it.kind]}
@@ -183,6 +199,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
                   Borrar
                 </button>
               </div>
+              </SwipeRow>
             </li>
           ),
         )}

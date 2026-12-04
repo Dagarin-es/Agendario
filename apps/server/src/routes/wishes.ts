@@ -62,6 +62,13 @@ const guestParam = zValidator("param", z.object({ id: z.string().uuid(), gid: z.
 
 // ---------- Rutas del dueño (con sesión) ----------
 
+/** Añade un deseo a listas activas del usuario (las de «todos mis deseos» ya lo llevan). */
+async function addToLists(userId: string, wishId: string, listIds: string[]) {
+  const own = await db.select({ id: schema.wishLists.id }).from(schema.wishLists)
+    .where(and(eq(schema.wishLists.userId, userId), eq(schema.wishLists.status, "active"), eq(schema.wishLists.includeAll, false), inArray(schema.wishLists.id, listIds)));
+  if (own.length) await db.insert(schema.wishListItems).values(own.map((l) => ({ listId: l.id, wishId }))).onConflictDoNothing();
+}
+
 export const wishRoutes = new Hono<AppEnv>()
   .use("/wishes", requireAuth)
   .use("/wishes/*", requireAuth)
@@ -126,12 +133,15 @@ export const wishRoutes = new Hono<AppEnv>()
     const { listIds, ...body } = c.req.valid("json");
     const imageKey = body.url ? await imageForLink(body.url) : null;
     const [row] = await db.insert(w).values({ ...body, imageKey, userId: user.id }).returning();
-    if (listIds?.length) {
-      const own = await db.select({ id: schema.wishLists.id }).from(schema.wishLists)
-        .where(and(eq(schema.wishLists.userId, user.id), eq(schema.wishLists.status, "active"), eq(schema.wishLists.includeAll, false), inArray(schema.wishLists.id, listIds)));
-      if (own.length) await db.insert(schema.wishListItems).values(own.map((l) => ({ listId: l.id, wishId: row!.id }))).onConflictDoNothing();
-    }
+    if (listIds?.length) await addToLists(user.id, row!.id, listIds);
     return c.json(row, 201);
+  })
+  // Poner un deseo que ya existe en una o varias listas activas
+  .post("/wishes/:id/lists", idParam, zValidator("json", z.object({ listIds: z.array(z.string().uuid()).min(1).max(30) })), async (c) => {
+    const user = c.get("user");
+    const wish = await ownWish(user.id, c.req.valid("param").id);
+    await addToLists(user.id, wish.id, c.req.valid("json").listIds);
+    return c.body(null, 204);
   })
   .patch("/wishes/:id", idParam, zValidator("json", wishPatchSchema), async (c) => {
     const user = c.get("user");

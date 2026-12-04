@@ -63,6 +63,10 @@ export async function initNative() {
     openMail(o: { to: string; package?: string; subject?: string; body?: string }): Promise<void>;
     leaveApp(o: { message?: string }): Promise<void>;
     readProduct(o: { url: string }): Promise<ProductPage>;
+    copyText(o: { text: string }): Promise<void>;
+    openExternal(o: { url: string }): Promise<void>;
+    openFile(o: { url: string; name: string; mime?: string }): Promise<void>;
+    shareContent(o: ShareContentOptions): Promise<void>;
     consumeShare(): Promise<{ text?: string; title?: string; image?: string }>;
     consumeOpen(): Promise<{ path?: string }>;
     addListener(e: "open", fn: (d: { path?: string }) => void): Promise<unknown>;
@@ -73,6 +77,10 @@ export async function initNative() {
   nativeApi.openMail = (to, pkg, extra) => MaterialYou.openMail({ to, ...(pkg ? { package: pkg } : {}), ...extra });
   nativeApi.leaveApp = (message) => MaterialYou.leaveApp(message ? { message } : {});
   nativeApi.readProduct = (url) => MaterialYou.readProduct({ url });
+  nativeApi.copyText = (text) => MaterialYou.copyText({ text });
+  nativeApi.openExternal = (url) => MaterialYou.openExternal({ url });
+  nativeApi.openFile = (url, name, mime) => MaterialYou.openFile({ url, name, ...(mime ? { mime } : {}) });
+  nativeApi.shareContent = (o) => MaterialYou.shareContent(o);
   // «Compartir» desde otra app → Añadir idea de regalo
   // «Compartir» una imagen desde la galería → foto o portada de un contacto
   const share = (d: { text?: string; title?: string; image?: string }) => {
@@ -115,6 +123,8 @@ export async function initNative() {
   await SplashScreen.hide().catch(() => undefined);
 }
 
+/** Compartir texto o un fichero (en base64) con otra app. */
+export interface ShareContentOptions { text?: string; subject?: string; name?: string; mime?: string; data?: string; mail?: boolean; package?: string }
 /** Funciones nativas que usan otras pantallas (solo en la app). */
 export interface MailApp { package: string; label: string }
 /** Lo leído de una ficha de Amazon desde el móvil (textos vacíos si no se ha encontrado). */
@@ -125,6 +135,10 @@ export const nativeApi: {
   openMail?: (to: string, pkg?: string, extra?: { subject?: string; body?: string }) => Promise<void>;
   leaveApp?: (message?: string) => Promise<void>;
   readProduct?: (url: string) => Promise<ProductPage>;
+  copyText?: (text: string) => Promise<void>;
+  openExternal?: (url: string) => Promise<void>;
+  openFile?: (url: string, name: string, mime?: string) => Promise<void>;
+  shareContent?: (o: ShareContentOptions) => Promise<void>;
 } = {};
 
 // ---------- Registro de llamadas ----------

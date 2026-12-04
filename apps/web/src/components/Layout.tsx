@@ -1,3 +1,5 @@
+import { ErrorBoundary } from "./ErrorBoundary";
+import { useTrackHistory } from "../lib/nav";
 import { useOverdueCount } from "./Reminders";
 import { ForcedPasswordChange } from "./UsersSettings";
 import { keepInView } from "../lib/keepInView";
@@ -98,6 +100,7 @@ export function Layout() {
   const dupCount = useDuplicateCount();
   useColorThemeFromPrefs();
   const icon = useThemeIcon();
+  useTrackHistory();
   const location = useLocation();
   // Altura real de la cabecera: las barras fijas de cada página se pegan justo debajo
   const headerRef = useRef<HTMLElement>(null);
@@ -153,7 +156,7 @@ export function Layout() {
       </header>
       <OfflineBanner />
       <main className="flex-1 p-4 pb-10">
-        {me?.mustChangePassword ? <ForcedPasswordChange me={me} /> : <Outlet />}
+        {me?.mustChangePassword ? <ForcedPasswordChange me={me} /> : <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>}
       </main>
       {/* Versión: siempre visible, abajo a la derecha */}
       <div className="pointer-events-none fixed bottom-2 right-2.5 z-0 select-none rounded-md bg-white/85 px-2 py-0.5 text-xs font-medium text-slate-500 ring-1 ring-slate-200">

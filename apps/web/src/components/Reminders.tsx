@@ -16,6 +16,8 @@ import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon } from "./Icon";
+import { SwipeRow } from "./SwipeRow";
+import { useListSwipe } from "../lib/swipePrefs";
 
 export const useReminders = () => useQuery({ queryKey: ["reminders"], queryFn: () => api.get<Reminder[]>("/reminders") });
 export const useUnknownCalls = () => useQuery({ queryKey: ["unknown-calls"], queryFn: () => api.get<UnknownCall[]>("/unknown-calls") });
@@ -144,6 +146,8 @@ export function ReminderRow({ r, showContact = true }: { r: Reminder; showContac
   const qc = useQueryClient();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
+  const [snoozing, setSnoozing] = useState(false);
+  const swipeProps = useListSwipe("recordatorios");
   const overdue = new Date(r.dueAt).getTime() <= Date.now();
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["reminders"] });
@@ -152,8 +156,15 @@ export function ReminderRow({ r, showContact = true }: { r: Reminder; showContac
   };
   const done = useMutation({ mutationFn: () => api.patch(`/reminders/${r.id}`, { done: true }), onSuccess: refresh });
   const del = useMutation({ mutationFn: () => api.del(`/reminders/${r.id}`), onSuccess: refresh });
+  const snooze = useMutation({ mutationFn: (d: Date) => api.patch(`/reminders/${r.id}`, { dueAt: d.toISOString() }), onSuccess: () => { setSnoozing(false); refresh(); } });
+  const later = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(9, 0, 0, 0); return d; };
   return (
-    <li className="flex items-start gap-3 py-2.5">
+    <li>
+      <SwipeRow {...swipeProps(
+        { label: "Hecho", icon: "check", color: "#047857", run: () => done.mutate() },
+        { label: "Posponer", icon: "clock", color: "#92400e", run: () => setSnoozing(true) },
+      )}>
+      <div className="flex items-start gap-3 py-2.5">
       <button type="button" onClick={() => done.mutate()} disabled={done.isPending} title="Marcar como hecho" aria-label="Marcar como hecho"
         className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 text-transparent transition hover:border-emerald-500 hover:text-emerald-600">✓</button>
       <div className="min-w-0 flex-1">
@@ -178,7 +189,20 @@ export function ReminderRow({ r, showContact = true }: { r: Reminder; showContac
         <button type="button" className="btn-ghost px-2" aria-label="Borrar" title="Borrar"
           onClick={async () => { if (await confirm({ title: "¿Borrar el recordatorio?", confirmText: "Borrar", danger: true })) del.mutate(); }}><Icon name="trash" /></button>
       </div>
+      </div>
+      </SwipeRow>
       {editing && <ReminderDialog initial={r} onClose={() => setEditing(false)} />}
+      {snoozing && (
+        <Modal title="Posponer el recordatorio" onClose={() => setSnoozing(false)}>
+          <div className="grid gap-2 p-4">
+            {([["Mañana", 1], ["La semana que viene", 7]] as const).map(([label, days]) => (
+              <button key={label} type="button" className="btn-ghost justify-between border border-slate-200 py-3" disabled={snooze.isPending} onClick={() => snooze.mutate(later(days))}>
+                <span className="font-medium">{label}</span><span className="text-sm text-slate-500">{dueText(later(days).toISOString())}</span>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
     </li>
   );
 }

@@ -514,6 +514,24 @@ export const contactFavorites = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.contactId] }), index("contact_favorites_contact_idx").on(t.contactId)],
 );
 
+/** Gustos (1.9.0): lo que le gusta, lo que no y notas para regalar. Personal de cada usuario. */
+export const contactTastes = pgTable(
+  "contact_tastes",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    likes: text("likes").notNull().default(""),
+    dislikes: text("dislikes").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.contactId] }), index("contact_tastes_contact_idx").on(t.contactId)],
+);
+
 // ---------- Ajustes del servidor y copias de seguridad ----------
 
 export const settings = pgTable("settings", {

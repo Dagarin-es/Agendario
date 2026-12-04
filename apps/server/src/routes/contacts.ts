@@ -19,7 +19,10 @@ import {
   type ContactSummary,
   type GiftStatus,
   relationshipInverse,
-  type TagLite, patchOf } from "@agendario/shared";
+  type TagLite, patchOf,
+  shareRequestSchema,
+  tastesSchema,
+} from "@agendario/shared";
 import { listReceived } from "../lib/giftsReceived.js";
 import { db, schema } from "../db/index.js";
 import {
@@ -35,10 +38,12 @@ import { cleanupItemTags, ensureItemIds, itemIdsOf, itemTagsFor, pickForTag } fr
 import { addTags, assertOwnTags, expandTagIds, tagsForContacts } from "../lib/tags.js";
 import { deleteContacts, syncOrgName } from "../lib/merge.js";
 import { idsWithHistory, rawContact, recordHistory } from "../lib/history.js";
-import { contactPrefsOf, interactionsOf } from "../lib/personal.js";
+import { contactPrefsOf, interactionsOf, saveTastes, tastesOf } from "../lib/personal.js";
 import { favoritesOf, setFavorite } from "../lib/favorites.js";
 import { adoptUnknownCalls, remindersOf } from "../lib/reminders.js";
 import { deletePhoto, photoType, readPhoto, saveCover, storeUpload } from "../lib/photos.js";
+
+import { shareFileName, sharePdf, shareVcf } from "../lib/share.js";
 
 const c = schema.contacts;
 
@@ -162,7 +167,7 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
       tagsForContacts([id], userId),
     ]);
     const itemTags = (await itemTagsFor([id], userId)).get(id) ?? {};
-    const [interactions, prefs, [{ n: historyCount }], staff, reminders] = await Promise.all([
+    const [interactions, prefs, [{ n: historyCount }], staff, reminders, tastes] = await Promise.all([
       interactionsOf(userId, id),
       contactPrefsOf(userId, id),
       db.select({ n: sql<number>`count(*)::int` }).from(schema.contactHistory).where(eq(schema.contactHistory.contactId, id)),
@@ -173,6 +178,7 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
         .where(and(eq(c.organizationContactId, id), visibleContacts(userId)))
         .orderBy(asc(sql`lower(${c.displayName})`)),
       remindersOf(userId, { contactId: id, pendingOnly: true }),
+      tastesOf(userId, id),
     ]);
 
     const detail: ContactDetail = {
@@ -210,6 +216,7 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
       })),
       giftsReceived: received,
       itemTags,
+      tastes,
     };
     return detail;
 }
@@ -370,6 +377,32 @@ export const contactRoutes = new Hono<AppEnv>()
     await requireOwner(id, user.id);
     await deleteContacts(user.id, [id]);
     return ctx.body(null, 204);
+  })
+
+  // ---------- Gustos (para los regalos) ----------
+  .put("/:id/tastes", idParam, zValidator("json", tastesSchema), async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    await loadContact(id, user.id);
+    await saveTastes(user.id, id, ctx.req.valid("json"));
+    return ctx.json(await tastesOf(user.id, id));
+  })
+
+  // ---------- Compartir eligiendo datos (PDF o tarjeta .vcf; el texto lo compone la web) ----------
+  .post("/:id/share/:format", zValidator("param", z.object({ id: z.string().uuid(), format: z.enum(["pdf", "vcf"]) })), zValidator("json", shareRequestSchema), async (ctx) => {
+    const user = ctx.get("user");
+    const { id, format } = ctx.req.valid("param");
+    const detail = await buildDetail(id, user.id);
+    const keys = new Set(ctx.req.valid("json").keys);
+    const row = await loadContact(id, user.id);
+    const photo = keys.has("photo") && row.contact.photoKey ? await readPhoto(row.contact.photoKey, "full").catch(() => null) : null;
+    const base = shareFileName(detail, keys);
+    const data = format === "pdf" ? await sharePdf(detail, keys, photo) : Buffer.from(shareVcf(detail, keys, photo), "utf8");
+    return ctx.body(new Uint8Array(data), 200, {
+      "Content-Type": format === "pdf" ? "application/pdf" : "text/vcard; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${base.replace(/[^\x20-\x7e]|["\\]/g, "_")}.${format}"; filename*=UTF-8''${encodeURIComponent(`${base}.${format}`)}`,
+      "Cache-Control": "no-store",
+    });
   })
 
   // ---------- Foto ----------

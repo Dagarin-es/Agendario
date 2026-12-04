@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { isAmazonUrl, parsePrice, type LinkPreview } from "@agendario/shared";
 import { ContactPicker } from "../components/ContactPicker";
 import { Avatar } from "../components/Avatar";
 import { QuickIdeaForm } from "../components/Gifts";
@@ -9,21 +8,7 @@ import { api, apiUrl } from "../lib/api";
 import { parseListLink, useWishes } from "../components/Wishes";
 import { useAlert } from "../components/Dialogs";
 import { leaveShare } from "../lib/leaveShare";
-import { nativeApi } from "../lib/native";
-import { isApp } from "../lib/platform";
-
-type Preview = LinkPreview & { fromPhone?: boolean };
-
-/** Vista previa del enlace. En la app, Amazon se lee además desde el móvil (al servidor suele bloquearlo). */
-async function readLink(url: string): Promise<Preview> {
-  const phone = isApp && isAmazonUrl(url) ? nativeApi.readProduct?.(url).catch(() => null) : null;
-  const server = api.get<LinkPreview>(`/link-preview?url=${encodeURIComponent(url)}`).catch((e) => { if (!phone) throw e; return null; });
-  const [s, p] = await Promise.all([server, phone]);
-  const out: Preview = s ?? { url, title: null, image: null };
-  if (!p) return out;
-  const price = parsePrice(p.price);
-  return { ...out, title: p.title || out.title, image: p.image || out.image, priceCents: price ?? out.priceCents, fromPhone: !!p.image };
-}
+import { readLink } from "../lib/linkRead";
 
 /** Primer enlace de un texto compartido («Mira esto https://…»). */
 export function firstUrl(s: string | null | undefined) {
@@ -90,13 +75,13 @@ export function ShareGiftPage() {
       {unassigned && !contact ? (
         <div className="card space-y-3">
           <p className="text-sm">Idea <strong>sin asignar</strong> · <button className="text-indigo-700 hover:underline" onClick={() => setUnassigned(false)}>cambiar</button></p>
-          {!isLoading && <QuickIdeaForm share contactId={null} initial={{ title, url, priceCents: preview?.priceCents ?? null, imageUrl: preview?.fromPhone ? preview.image : null }} onCancel={() => leaveShare(nav, "/gifts")} onDone={() => leaveShare(nav, "/gifts?vista=ideas", "Idea guardada")} />}
+          {!isLoading && <QuickIdeaForm share contactId={null} initial={{ title, url, priceCents: preview?.priceCents ?? null }} onCancel={() => leaveShare(nav, "/gifts")} onDone={() => leaveShare(nav, "/gifts?vista=ideas", "Idea guardada")} />}
         </div>
       ) : contact ? (
         <div className="card space-y-3">
           <p className="text-sm">Para <strong>{contact.displayName}</strong> · <button className="text-indigo-700 hover:underline" onClick={() => setPicking(true)}>cambiar</button></p>
           {!isLoading && (
-            <QuickIdeaForm key={contact.id} share contactId={contact.id} initial={{ title, url, priceCents: preview?.priceCents ?? null, imageUrl: preview?.fromPhone ? preview.image : null }} onCancel={() => leaveShare(nav, "/gifts")} onDone={() => leaveShare(nav, `/contacts/${contact.id}`, "Guardado")} />
+            <QuickIdeaForm key={contact.id} share contactId={contact.id} initial={{ title, url, priceCents: preview?.priceCents ?? null }} onCancel={() => leaveShare(nav, "/gifts")} onDone={() => leaveShare(nav, `/contacts/${contact.id}`, "Guardado")} />
           )}
         </div>
       ) : (

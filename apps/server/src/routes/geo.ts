@@ -51,50 +51,103 @@ export function toSuggestion(f: PhotonFeature): GeoSuggestion | null {
   return s;
 }
 
+/** Quita lo que un buscador de calles no entiende: piso, puerta, escalera, bloque… */
+export function withoutFlat(q: string) {
+  return q
+    .replace(/\b\d{1,2}\s*[º°ª]\s*[-/]?\s*(?:[a-z]\b|izq\w*|dcha?\w*|derecha)?/gi, " ")
+    .replace(/(?<![\p{L}])(?:piso|planta|puerta|pta|portal|escalera|esc|bloque|bl|bajo|ático|atico|entresuelo|local)(?![\p{L}])\.?(?:\s*(?:\d+\w?|[a-z](?![\p{L}])|izq\w*|dcha?\w*|derecha))?/giu, " ")
+    .replace(/(?<![\p{L}])(?:izquierda|izqda|izq|derecha|dcha)(?![\p{L}])\.?/giu, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\s*(?:,\s*)+/g, ", ")
+    .replace(/^[,\s]+|[,\s]+$/g, "");
+}
+/** Sin números sueltos de portal (se conservan los códigos postales). */
+const withoutNumber = (q: string) =>
+  q.replace(/(?<![\p{L}\d])(?:n[º°o]\.?\s*)?\d{1,4}(?:\s*(?:-|bis)\s*\d{0,4})?(?![\p{L}\d])/giu, " ").replace(/\s+/g, " ").replace(/\s*(?:,\s*)+/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "");
+
+/** La localidad escrita: lo último separado por comas (sin «España») o el código postal. */
+function localityOf(q: string) {
+  const parts = q.split(",").map((x) => x.trim()).filter((x) => x && !/^(españa|spain)$/i.test(x));
+  if (parts.length > 1) return parts[parts.length - 1]!;
+  const cp = /\b\d{5}\b/.exec(q)?.[0];
+  if (cp) return cp;
+  const words = (parts[0] ?? "").split(/\s+/);
+  return words.length > 2 ? words[words.length - 1]! : "";
+}
+
+async function photon(q: string): Promise<GeoSuggestion[]> {
+  const key = q.toLowerCase();
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+
+  // Como mucho una consulta por segundo al servicio externo
+  const wait = Math.max(0, lastCall + 1000 - Date.now());
+  lastCall = Date.now() + wait;
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+
+  const url = new URL(`${config.geocoderUrl}/api`);
+  url.searchParams.set("q", q);
+  url.searchParams.set("limit", "8");
+  const [lat, lon] = config.geocoderBias.split(",").map((x) => Number(x.trim()));
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    url.searchParams.set("lat", String(lat));
+    url.searchParams.set("lon", String(lon));
+    url.searchParams.set("zoom", "6");
+    url.searchParams.set("location_bias_scale", "0.3");
+  }
+  let features: PhotonFeature[];
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": `Agendario/${APP_VERSION} (autoalojado)`, Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    features = ((await res.json()) as { features?: PhotonFeature[] }).features ?? [];
+  } catch (e) {
+    console.warn("Buscador de direcciones:", (e as Error).message);
+    // No es un 502-504: la web y la app lo tomarían por «el servidor no responde»
+    throw new HTTPException(424, { message: "El buscador de direcciones no responde. Inténtalo de nuevo en un momento." });
+  }
+  const seen = new Set<string>();
+  const data = features
+    .map(toSuggestion)
+    .filter((s): s is GeoSuggestion => !!s && !!(s.street || s.city))
+    .filter((s) => (seen.has(s.label) ? false : (seen.add(s.label), true)))
+    .slice(0, 6);
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
+  cache.set(key, { at: Date.now(), data });
+  return data;
+}
+
+/**
+ * Busca lo escrito y, si no sale nada, va quitando detalle: sin piso ni puerta, sin número de portal
+ * y, al final, solo la localidad (para poder poner la chincheta a mano en la zona).
+ */
+export async function searchAddress(q: string): Promise<GeoSuggestion[]> {
+  let data = await photon(q);
+  if (data.length) return data;
+  const clean = withoutFlat(q);
+  if (clean.length >= 3 && clean !== q) {
+    data = await photon(clean);
+    if (data.length) return data;
+  }
+  const noNumber = withoutNumber(clean);
+  if (noNumber.length >= 3 && noNumber !== clean) {
+    data = await photon(noNumber);
+    if (data.length) return data.map((s) => ({ ...s, approx: "similar" as const }));
+  }
+  const locality = localityOf(noNumber);
+  if (locality.length >= 3 && locality !== noNumber) {
+    data = await photon(locality);
+    if (data.length) return data.slice(0, 3).map((s) => ({ ...s, approx: "locality" as const }));
+  }
+  return [];
+}
+
 export const geoRoutes = new Hono<AppEnv>()
   .use(requireAuth)
   .get("/config", (ctx) => ctx.json({ enabled: config.geocoderEnabled }))
   .get("/search", zValidator("query", z.object({ q: z.string().trim().min(3).max(200) })), async (ctx) => {
     if (!config.geocoderEnabled) throw new HTTPException(404, { message: "El buscador de direcciones está desactivado" });
-    const q = ctx.req.valid("query").q;
-    const key = q.toLowerCase();
-    const hit = cache.get(key);
-    if (hit && Date.now() - hit.at < CACHE_MS) return ctx.json(hit.data);
-
-    // Como mucho una consulta por segundo al servicio externo
-    const wait = lastCall + 1000 - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    lastCall = Date.now();
-
-    const url = new URL(`${config.geocoderUrl}/api`);
-    url.searchParams.set("q", q);
-    url.searchParams.set("limit", "8");
-    const [lat, lon] = config.geocoderBias.split(",").map((x) => Number(x.trim()));
-    if (Number.isFinite(lat) && Number.isFinite(lon)) {
-      url.searchParams.set("lat", String(lat));
-      url.searchParams.set("lon", String(lon));
-      url.searchParams.set("zoom", "6");
-      url.searchParams.set("location_bias_scale", "0.3");
-    }
-    let features: PhotonFeature[];
-    try {
-      const res = await fetch(url, {
-        headers: { "User-Agent": `Contactos/${APP_VERSION} (autoalojado)`, Accept: "application/json" },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      features = ((await res.json()) as { features?: PhotonFeature[] }).features ?? [];
-    } catch (e) {
-      console.warn("Buscador de direcciones:", (e as Error).message);
-      throw new HTTPException(502, { message: "No se ha podido consultar el buscador de direcciones. Inténtalo de nuevo en un momento." });
-    }
-    const seen = new Set<string>();
-    const data = features
-      .map(toSuggestion)
-      .filter((s): s is GeoSuggestion => !!s && !!(s.street || s.city))
-      .filter((s) => (seen.has(s.label) ? false : (seen.add(s.label), true)))
-      .slice(0, 6);
-    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
-    cache.set(key, { at: Date.now(), data });
-    return ctx.json(data);
+    return ctx.json(await searchAddress(ctx.req.valid("query").q));
   });

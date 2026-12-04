@@ -96,6 +96,8 @@ async function applyLocally(c: QueuedChange) {
   const d = await loadDetails();
   const m = c.path.match(/^\/contacts\/([0-9a-f-]{36})$/);
   if (m && c.method === "PATCH" && d.has(m[1]!)) d.set(m[1]!, { ...d.get(m[1]!)!, ...(c.body as object) });
+  const t = c.path.match(/^\/contacts\/([0-9a-f-]{36})\/tastes$/);
+  if (t && d.has(t[1]!)) d.set(t[1]!, { ...d.get(t[1]!)!, tastes: c.body as ContactDetail["tastes"] });
 }
 
 // ---------- Cola de cambios ----------
@@ -105,6 +107,7 @@ const QUEUEABLE: [string, RegExp, string][] = [
   ["PATCH", /^\/contacts\/[0-9a-f-]{36}$/, "Cambios en un contacto"],
   ["PUT", /^\/contacts\/[0-9a-f-]{36}\/prefs$/, "Preferencias de un contacto"],
   ["PUT", /^\/contacts\/[0-9a-f-]{36}\/favorite$/, "Favorito"],
+  ["PUT", /^\/contacts\/[0-9a-f-]{36}\/tastes$/, "Gustos"],
   ["POST", /^\/contacts\/[0-9a-f-]{36}\/interactions$/, "Llamada o apunte"],
   ["PATCH", /^\/interactions\/[0-9a-f-]{36}$/, "Llamada o apunte"],
   ["DELETE", /^\/interactions\/[0-9a-f-]{36}$/, "Borrar una llamada o apunte"],

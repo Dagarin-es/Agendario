@@ -1,3 +1,4 @@
+import { useLeaveTo } from "../lib/nav";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -12,6 +13,7 @@ import { Icon } from "../components/Icon";
 export function UnknownCallPage() {
   const { id } = useParams();
   const nav = useNavigate();
+  const leaveTo = useLeaveTo();
   const qc = useQueryClient();
   const showAlert = useAlert();
   const { data: call, isLoading, error } = useQuery({ queryKey: ["unknown-call", id], queryFn: () => api.get<UnknownCall>(`/unknown-calls/${id}`) });
@@ -50,7 +52,7 @@ export function UnknownCallPage() {
   });
   const discard = useMutation({
     mutationFn: () => api.del(`/unknown-calls/${id}`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["unknown-calls"] }); nav("/reminders", { replace: true }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["unknown-calls"] }); leaveTo("/reminders"); },
   });
 
   if (isLoading) return <p className="p-4 text-slate-500">Cargando…</p>;
