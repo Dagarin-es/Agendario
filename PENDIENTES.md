@@ -12,6 +12,27 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Servidor: un fichero de la web que no existe debe responder 404** (Daniel, 04-12-2026). Hoy cualquier ruta desconocida devuelve `index.html` (`apps/server/src/index.ts`), también `/assets/…`: tras actualizar, una versión vieja de la web pedía `MapPicker-<hash>.js`, recibía HTML («Failed to load module script… MIME type text/html») y la ficha se quedaba en blanco. La 1.9.0 ya se recupera sola (`lib/lazyRetry.ts`, comprobado simulando el fallo); falta que `/assets/*` inexistente dé 404 (sin tocar el resto de rutas de la PWA). Daniel instaló la 1.9.0 el 04-12-2026: si el blanco vuelve a pasar, pedirle el error y la versión.
 - **Aviso del manifiesto en la consola (Edge)** (Daniel, 04-12-2026): «Manifest: Enctype should be set to either application/x-www-form-urlencoded or multipart/form-data». Añadir `enctype: "application/x-www-form-urlencoded"` al `share_target` de `apps/web/vite.config.ts` y comprobar que «Compartir» en la web instalada sigue funcionando.
 
+## Para el próximo PDF de comprobaciones
+
+Resultado del PDF de la 1.9.0 (Daniel, 04-12-2026). Todo marcado como correcto salvo la **tarjeta .vcf** (apuntada arriba). Lo de abajo queda sin probar: Daniel lo probará con otro móvil el 05-12-2026; lo que no confirme va en la próxima lista, con casillas ☐.
+
+- **Errores a repasar tras arreglarlos**: tarjeta .vcf (quien la recibe puede guardar el contacto; WhatsApp y WhatsApp Business, con y sin foto) y **Compartir por Correo desde la app** con el PDF adjunto (en el PDF salía marcado como correcto, pero el mismo día dio el error «No Activity found…»: se mantiene como error).
+- **De la 1.7.0 (llamadas)**:
+  - Al colgar, tocar el aviso abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
+  - «Crear recordatorio» desde la llamada: queda en el contacto y enlazado a la llamada.
+  - En Recordatorios se ve «De la llamada del…» con enlace, y en la ficha el despertador.
+  - El botón «Recordatorio» del aviso abre la misma pantalla, y funciona «Ver ficha completa».
+  - Foto o iniciales en el aviso al colgar, en la llamada en curso y en Android Auto.
+  - Llamadas de desconocidos: «Descartar» con Deshacer 5 s, descartar deslizando y pregunta si hay varias del mismo número.
+- **De la 1.6.0 (listas de deseos)**:
+  - «Entre varios»: un mismo deseo solo se puede elegir una vez.
+  - «La sorpresa»: tú no ves quién ha elegido qué antes de la fecha.
+  - Pasada la fecha, la revelación pasa los regalos a Recibidos.
+  - «¿Falta alguien?»: sugerir invitados (máximo 5 pendientes).
+  - «Añadir a mi Agendario» desde la página del invitado.
+  - Pegar el enlace de la lista de otra persona y apuntar un regalo como comprado.
+  - Regalos recibidos de personas que no están en tus contactos.
+
 ## Versión 2.0.0: rediseño (después de la de errores)
 
 - **Rediseño «Liquid Glass» con menú inferior en píldora** (Daniel, 04-12-2026). Volver de la banda fija (`.m3-band`) a la píldora flotante (como antes de la 1.4.0, `.m3-pill`), lo más parecida posible al Liquid Glass de Apple pensando en un posible iOS, y repasar menú, opciones y pantallas. **Elegida la opción B** (04-12-2026) sobre las maquetas (lienzo «Agendario Liquid Glass»: https://claude.ai/artifact/3c2mLurj3cd75yocYmyesr). Opción B: píldora Contactos · Regalos · Fechas · Avisos + Buscar en círculo aparte; foto arriba a la izquierda abre el menú como hoja; «Nuevo» y «Ordenar» en botones de cristal arriba; aviso de duplicados como accesorio sobre la píldora; al desplazar la píldora se encoge; pestañas internas como control segmentado. Las maquetas son bocetos: la versión final debe ser **más Liquid Glass** (más transparencias, bordes con brillo, reflejos). El cristal solo en controles, no en listas ni tarjetas; prever «reducir transparencia» y modo oscuro. **App Android y web**.
