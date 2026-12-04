@@ -4,7 +4,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-(Nada apuntado: la 1.9.0 incluye todo lo que había.)
+- **Servidor: un fichero de la web que no existe debe responder 404** (Daniel, 04-12-2026). Hoy cualquier ruta desconocida devuelve `index.html` (`apps/server/src/index.ts`), también `/assets/…`: tras actualizar, una versión vieja de la web pedía `MapPicker-<hash>.js`, recibía HTML («Failed to load module script… MIME type text/html») y la ficha se quedaba en blanco. La 1.9.0 ya se recupera sola (`lib/lazyRetry.ts`, comprobado simulando el fallo); falta que `/assets/*` inexistente dé 404 (sin tocar el resto de rutas de la PWA). Daniel instaló la 1.9.0 el 04-12-2026: si el blanco vuelve a pasar, pedirle el error y la versión.
+- **Aviso del manifiesto en la consola (Edge)** (Daniel, 04-12-2026): «Manifest: Enctype should be set to either application/x-www-form-urlencoded or multipart/form-data». Añadir `enctype: "application/x-www-form-urlencoded"` al `share_target` de `apps/web/vite.config.ts` y comprobar que «Compartir» en la web instalada sigue funcionando.
 
 ## Revisión en Google Play (cuando Daniel diga)
 
