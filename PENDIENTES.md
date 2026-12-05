@@ -6,6 +6,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 - **Editar contacto → «Webs y redes»: el desplegable del tipo queda descuadrado respecto al campo de texto** (Daniel, 05-12-2026, con captura). El selector («Instagram») es más bajo que el campo de la dirección y queda alineado arriba. Deben tener la misma altura y quedar alineados, con el botón ✕ centrado respecto a ambos. Revisar si pasa lo mismo en otras filas con tipo + texto (teléfonos, correos, direcciones, fechas) y comprobarlo en web y app Android.
 - **Lista de contactos en la web: iconos de redes sociales y web** (Daniel, 05-12-2026, con captura). Aprovechando el ancho, mostrar en cada fila un icono por cada red social y web que tenga el contacto (Instagram, web, etc.); al pulsarlo se abre directamente en pestaña nueva, sin abrir la ficha ni marcar la fila. Solo los que tenga rellenos. Propuesta de sitio: a la izquierda de los iconos actuales (historial, ubicación, favorito). En pantallas estrechas se ocultan para no apretar la fila.
+- **Direcciones en la web: los botones del tipo (Casa, Trabajo…) son enormes** (Daniel, 05-12-2026). Hacerlos más pequeños en la web, con tamaño ajustado al texto en vez de ocupar todo el ancho (componente `AddressTypeChips`, rejilla 3×2 desde la 1.10.0). En la app Android y pantallas estrechas se quedan como están.
 
 ## Para el próximo PDF de comprobaciones
 
