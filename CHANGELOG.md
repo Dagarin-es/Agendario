@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 1.10.1 — correcciones en la web (última de la línea 1.x)
+- **Lista de contactos en la web**: iconos de las webs y redes de cada contacto; al pulsarlos se abren en una pestaña nueva.
+- **Editar contacto**: el tipo y el dato (teléfono, correo, web) quedan a la misma altura.
+- **Direcciones**: en la web, los botones del tipo son más pequeños, y al editar se ve el **mapa** de cada dirección, también la de la empresa.
+- Sin cambios en la base de datos.
+
 ## 1.10.0 — correcciones al compartir, iconos en webs y redes y detalles de uso
 - **Compartir la tarjeta .vcf** por WhatsApp ya no dice «formato no compatible»: la tarjeta se genera en el formato clásico (vCard 3.0). La exportación y las sincronizaciones no cambian.
 - **Compartir por correo** desde la app: arreglado el error «No se ha podido compartir»; se abre tu app de correo (la elegida en Ajustes) con el adjunto.

@@ -1,3 +1,4 @@
+import { ListWebLinks } from "../components/SiteIcon";
 import { keepInView } from "../lib/keepInView";
 import { ReminderMark } from "../components/ReminderMark";
 import { LetterIndex } from "../components/LetterIndex";
@@ -588,6 +589,9 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
                   </div>
                 )}
               </div>
+            </Link>
+            {!isApp && !pane && <ListWebLinks webs={c.webs} />}
+            <Link to={`/contacts/${c.id}`} replace={swapDetail} tabIndex={-1} aria-hidden="true" className="flex items-center gap-3 self-stretch pl-2 pr-1">
               {c.hasHistory && <span className="shrink-0 text-indigo-500"><HistoryIcon className="h-5 w-5" title="Tiene cambios en el historial" /></span>}
               <GeoIcon status={c.geo} />
             </Link>

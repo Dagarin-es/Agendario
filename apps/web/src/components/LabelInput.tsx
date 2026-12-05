@@ -103,9 +103,9 @@ export function LabelInput({ kind, value, onChange, className = "" }: { kind: La
     else onChange(before.current);
   }
   return (
-    <span ref={root} className={`relative inline-block ${className}`}>
+    <span ref={root} className={`relative inline-flex ${className}`}>
       <input
-        className="input w-full py-1 pr-9 text-sm"
+        className="input h-full w-full py-1 pr-9 text-sm"
         placeholder="Etiqueta"
         // Mientras no se escribe, se muestra con la escritura de la lista («móvil» → «Móvil»)
         value={typed ? value : (labels.find((l) => same(l, value)) ?? capLabel(value))}

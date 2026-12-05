@@ -1,3 +1,4 @@
+import { isGeolocated } from "@agendario/shared";
 import { useLeaveTo } from "../lib/nav";
 import { Icon } from "../components/Icon";
 import { LabelInput, useItemLabels, type LabelKind } from "../components/LabelInput";
@@ -10,7 +11,7 @@ import { api } from "../lib/api";
 import { ContactPicker } from "../components/ContactPicker";
 import { AddressDialog, AddressTypeChips, blankAddress } from "../components/AddressSearch";
 import { UseCompanyAddress } from "../components/CompanyAddress";
-import { addressLine } from "../components/MapLinks";
+import { addressLine, MiniMap } from "../components/MapLinks";
 import { TagEditor } from "../components/Tags";
 import { Avatar } from "../components/Avatar";
 
@@ -273,6 +274,7 @@ export function ContactFormPage() {
                 <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{a.label || "Dirección"}</div>
                 <p>{addressLine(a)}</p>
                 <p className="text-xs text-indigo-800">🔗 De <strong>{a.from.name || "la empresa"}</strong> · se cambia en la ficha de la empresa</p>
+                {isGeolocated(a) ? <MiniMap address={a} className="h-40 w-full" /> : <p className="text-xs text-slate-500">Sin punto en el mapa: ponlo en la ficha de la empresa.</p>}
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button type="button" className="btn-ghost border border-slate-200" onClick={() => setAddr(i, { from: null })}>Desenlazar</button>
                   <button type="button" className="btn-danger" onClick={() => set("addresses", form.addresses.filter((_, j) => j !== i))}>Quitar</button>
@@ -287,6 +289,7 @@ export function ContactFormPage() {
                 <div className="space-y-2 p-3 text-sm">
                   <p>{addressLine(a) || <span className="text-slate-400">Sin rellenar</span>}</p>
                   <p className="text-xs text-slate-500">{a.lat != null ? "📍 Con punto en el mapa" : "Sin punto en el mapa"}</p>
+                  <MiniMap address={a} className="h-40 w-full" />
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="btn-ghost border border-indigo-300 text-indigo-800" onClick={() => setAddrOpen(i)}><Icon name="edit" /> Cambiar o buscar</button>
                     <button type="button" className="btn-danger" onClick={() => set("addresses", form.addresses.filter((_, j) => j !== i))}>Quitar</button>

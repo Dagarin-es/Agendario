@@ -28,6 +28,7 @@ import { Avatar } from "../components/Avatar";
 import { GiftsBox } from "../components/GiftsBox";
 import { ContactTags } from "../components/Tags";
 import { ItemTag } from "../components/ItemTag";
+import { SiteIcon } from "../components/SiteIcon";
 import { addressLine, MapLinks, MiniMap } from "../components/MapLinks";
 import { AddressDialog, blankAddress } from "../components/AddressSearch";
 import { UseCompanyAddress } from "../components/CompanyAddress";
@@ -116,18 +117,6 @@ function Block({ icon, title, children }: { icon: string; title: string; childre
       </h3>
       {children}
     </div>
-  );
-}
-
-/** Icono de la web o foto del perfil (los trae el servidor); si no hay, un globo. */
-function SiteIcon({ href }: { href: string | null }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  return (
-    <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg text-slate-400" aria-hidden="true">
-      {href && failed !== href
-        ? <img src={apiUrl(`/link-preview/icon?url=${encodeURIComponent(href)}`)} alt="" loading="lazy" className="h-full w-full object-contain" onError={() => setFailed(href)} />
-        : <Icon name="web" size={18} />}
-    </span>
   );
 }
 

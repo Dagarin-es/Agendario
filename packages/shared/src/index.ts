@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "1.10.0";
+export const APP_VERSION = "1.10.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -296,6 +296,8 @@ export interface ContactSummary {
   /** Teléfono y email a mostrar en la lista (si se filtra por etiqueta, los de esa etiqueta). */
   phone?: string;
   email?: string;
+  /** Webs y redes, para los iconos de la lista en la web. */
+  webs?: { label: string; value: string }[];
   /** Estado de geolocalización de sus direcciones. */
   geo: GeoStatus;
   /** ¿Tiene cambios en el historial después de su creación? */

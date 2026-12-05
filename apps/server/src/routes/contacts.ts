@@ -83,6 +83,7 @@ function toSummary(r: Row, userId: string, tags: TagLite[] = [], shown?: { phone
     tags,
     phone: shown ? shown.phone : r.contact.phones[0]?.value,
     email: shown ? shown.email : r.contact.emails[0]?.value,
+    webs: r.contact.urls.map((u) => ({ label: u.label, value: u.value })),
     geo: geoStatusOf(r.contact.addresses),
     favorite,
   };

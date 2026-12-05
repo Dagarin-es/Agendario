@@ -78,7 +78,7 @@ export async function offlineGet(path: string): Promise<unknown> {
     const params = new URLSearchParams(qs ?? "");
     const q = norm(params.get("q") ?? "");
     const tag = params.get("tag");
-    return [...d.values()].filter((c) => {
+    return [...d.values()].map((c) => ({ ...c, webs: c.urls })).filter((c) => {
       if (tag && !c.tags.some((t) => t.id === tag)) return false;
       if (!q) return true;
       const hay = norm([c.displayName, c.organization, c.nickname, ...c.phones.map((x) => x.value), ...c.emails.map((x) => x.value)].filter(Boolean).join(" "));

@@ -1,3 +1,4 @@
+import { isApp } from "../lib/platform";
 import { capLabel } from "../lib/text";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -48,18 +49,19 @@ export const addressTypes = ["casa", "trabajo", "particular", "facturación", "e
 export function AddressTypeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const known = addressTypes.includes(value.toLowerCase());
   const custom = !known && !!value;
-  const cell = "min-h-11 w-full min-w-0 rounded-xl px-1 text-sm font-medium ring-1 sm:text-[15px]";
+  // En el móvil, rejilla de botones grandes; en la web con sitio, del tamaño de su texto
+  const cell = `min-h-11 w-full min-w-0 rounded-xl px-1 text-sm font-medium ring-1 ${isApp ? "sm:text-[15px]" : "sm:min-h-8 sm:w-auto sm:rounded-lg sm:px-3"}`;
   const on = "bg-indigo-700 text-white ring-indigo-700";
   const off = "bg-white text-slate-700 ring-slate-200 hover:ring-indigo-400";
   // Tres columnas y dos filas: los cinco tipos y «Otro tipo…» en el sexto hueco
   return (
-    <div className="grid grid-cols-3 gap-1.5">
+    <div className={`grid grid-cols-3 gap-1.5 ${isApp ? "" : "sm:flex sm:flex-wrap"}`}>
       {addressTypes.map((t) => (
         <button key={t} type="button" aria-pressed={value.toLowerCase() === t} className={`${cell} ${value.toLowerCase() === t ? on : off}`} onClick={() => onChange(t)}>
           {capLabel(t)}
         </button>
       ))}
-      <input className={`${cell} text-center outline-none focus:ring-2 focus:ring-indigo-500 ${custom ? "bg-indigo-50 text-indigo-900 ring-2 ring-indigo-700" : "bg-white text-slate-700 ring-slate-200"}`} placeholder="Otro tipo…" value={known ? "" : value} onChange={(e) => onChange(e.target.value.slice(0, 40))} aria-label="Otro tipo de dirección" />
+      <input className={`${cell} ${isApp ? "" : "sm:!w-32"} text-center outline-none focus:ring-2 focus:ring-indigo-500 ${custom ? "bg-indigo-50 text-indigo-900 ring-2 ring-indigo-700" : "bg-white text-slate-700 ring-slate-200"}`} placeholder="Otro tipo…" value={known ? "" : value} onChange={(e) => onChange(e.target.value.slice(0, 40))} aria-label="Otro tipo de dirección" />
     </div>
   );
 }
