@@ -283,6 +283,48 @@ public class MaterialYouPlugin extends Plugin {
         }).start();
     }
 
+    /**
+     * Envía un «SEND» (con adjunto) solo a apps de correo: la preferida si está y lo admite; si no, un
+     * selector limitado a las que atienden mailto:. Sin «setSelector», que no encuentra actividad.
+     */
+    private void sendByMail(Intent send, Uri uri, String preferred) {
+        Context ctx = getContext();
+        PackageManager pm = ctx.getPackageManager();
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (uri != null) send.setClipData(android.content.ClipData.newRawUri("", uri));
+        Intent mailto = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+        List<ResolveInfo> list = Build.VERSION.SDK_INT >= 33
+            ? pm.queryIntentActivities(mailto, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL))
+            : pm.queryIntentActivities(mailto, PackageManager.MATCH_ALL);
+        java.util.LinkedHashSet<String> mails = new java.util.LinkedHashSet<>();
+        for (ResolveInfo r : list) mails.add(r.activityInfo.packageName);
+        if (preferred != null && mails.contains(preferred)) {
+            mails.clear();
+            mails.add(preferred);
+        }
+        java.util.ArrayList<Intent> targets = new java.util.ArrayList<>();
+        for (String pkg : mails) {
+            Intent t = new Intent(send).setPackage(pkg);
+            if (t.resolveActivity(pm) == null) continue;
+            if (uri != null) ctx.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            targets.add(t);
+        }
+        if (targets.size() == 1) {
+            ctx.startActivity(targets.get(0).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
+        if (targets.isEmpty()) {
+            // La app preferida no admite el adjunto o no se ha encontrado ninguna de correo: selector general
+            if (preferred != null && !preferred.isEmpty()) sendByMail(send, uri, null);
+            else startChooser(send, uri);
+            return;
+        }
+        Intent chooser = Intent.createChooser(targets.remove(0), "Enviar correo con…");
+        chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, targets.toArray(new Intent[0]));
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        ctx.startActivity(chooser);
+    }
+
     private void startChooser(Intent send, Uri uri) {
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         if (uri != null) send.setClipData(android.content.ClipData.newRawUri("", uri));
@@ -317,24 +359,7 @@ public class MaterialYouPlugin extends Plugin {
             if (!text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
             if (!subject.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, subject);
             if (mail) {
-                // Solo apps de correo (las que atienden mailto:)
-                i.setSelector(new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")));
-                String pkg = call.getString("package");
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                if (uri != null) i.setClipData(android.content.ClipData.newRawUri("", uri));
-                if (pkg != null && !pkg.isEmpty()) {
-                    try {
-                        Intent direct = new Intent(i);
-                        direct.setSelector(null);
-                        direct.setPackage(pkg);
-                        getContext().startActivity(direct);
-                        call.resolve();
-                        return;
-                    } catch (Exception ignored) {
-                        // la app preferida no admite adjuntos o ya no está: se elige otra
-                    }
-                }
-                getContext().startActivity(i);
+                sendByMail(i, uri, call.getString("package"));
             } else {
                 startChooser(i, uri);
             }
@@ -356,6 +381,14 @@ public class MaterialYouPlugin extends Plugin {
     static void deliverShare(JSObject data) {
         if (instance != null && instance.hasListeners("share")) instance.notifyListeners("share", data, true);
         else pendingShare = data;
+    }
+
+    /** El sistema ha cambiado entre claro y oscuro con la app abierta. */
+    static void deliverNight(boolean dark) {
+        if (instance == null) return;
+        JSObject data = new JSObject();
+        data.put("dark", dark);
+        instance.notifyListeners("night", data);
     }
 
     static JSObject pendingOpen = null;

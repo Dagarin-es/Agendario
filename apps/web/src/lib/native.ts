@@ -5,7 +5,7 @@ import { registerPlugin } from "@capacitor/core";
  */
 import type { ColorTheme, ThemeScale } from "@agendario/shared";
 import { isApp } from "./platform";
-import { commitNativeIcon, setDynamicScale, setNativeIconHook } from "./theme";
+import { commitNativeIcon, setDynamicScale, setNativeIconHook, setSystemDark } from "./theme";
 import { getServer, getToken } from "./platform";
 import { setSharedImage } from "./shareImage";
 import type { Reminder } from "@agendario/shared";
@@ -13,6 +13,7 @@ import type { Reminder } from "@agendario/shared";
 type Tones = Record<string, string>; // "0" … "1000" → "#rrggbb"
 interface Palette {
   available: boolean;
+  dark?: boolean;
   accent1?: Tones;
   accent2?: Tones;
   accent3?: Tones;
@@ -70,6 +71,7 @@ export async function initNative() {
     consumeShare(): Promise<{ text?: string; title?: string; image?: string }>;
     consumeOpen(): Promise<{ path?: string }>;
     addListener(e: "open", fn: (d: { path?: string }) => void): Promise<unknown>;
+    addListener(e: "night", fn: (d: { dark: boolean }) => void): Promise<unknown>;
     addListener(e: "share", fn: (d: { text?: string; title?: string; image?: string }) => void): Promise<unknown>;
   }>("MaterialYou");
   nativeApi.installedApps = (packages) => MaterialYou.installedApps({ packages });
@@ -93,12 +95,18 @@ export async function initNative() {
   const open = (d: { path?: string }) => d?.path && window.dispatchEvent(new CustomEvent("agendario-open", { detail: d.path }));
   void MaterialYou.addListener("open", open).catch(() => undefined);
   setTimeout(() => void MaterialYou.consumeOpen().then(open).catch(() => undefined), 900);
-  try {
-    palette = await MaterialYou.getPalette();
-    setDynamicScale(dynamicScale());
-  } catch {
-    /* Android anterior a 12: sin colores del fondo de pantalla */
-  }
+  // Claro u oscuro del sistema y colores del fondo de pantalla (en Android anterior a 12 no hay colores)
+  const readSystem = async () => {
+    try {
+      palette = await MaterialYou.getPalette();
+      if (typeof palette.dark === "boolean") setSystemDark(palette.dark);
+      setDynamicScale(dynamicScale());
+    } catch {
+      /* sin plugin: manda la vista web */
+    }
+  };
+  void MaterialYou.addListener("night", (d) => { setSystemDark(d.dark); void readSystem(); }).catch(() => undefined);
+  await readSystem();
   // Icono del lanzador con el tono del tema
   setNativeIconHook((t: ColorTheme) => void MaterialYou.setIcon({ theme: t === "dynamic" ? "indigo" : t }).catch(() => undefined));
   await syncSystemBars();
@@ -108,7 +116,7 @@ export async function initNative() {
   const { App } = await import("@capacitor/app");
   // El icono del lanzador se cambia al salir de la app (Android la reinicia al cambiarlo)
   // Al volver a la app: recordatorios y próximas fechas al día (bola del icono y aviso de las 9:00)
-  App.addListener("appStateChange", ({ isActive }) => { if (!isActive) commitNativeIcon(); else void syncNativeReminders(); });
+  App.addListener("appStateChange", ({ isActive }) => { if (!isActive) commitNativeIcon(); else { void readSystem(); void syncNativeReminders(); } });
   // Registro de llamadas: que el envío en segundo plano tenga el servidor y la sesión actuales
   void configureCallLog();
   App.addListener("backButton", ({ canGoBack }) => {

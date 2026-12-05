@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { defaultShareKeys, shareGroups, shareText, type ContactDetail } from "@agendario/shared";
 import { postFile, saveBlob } from "../lib/api";
+import { mailPackage } from "../lib/installed";
 import { emailShareLink, isWebLink } from "../lib/links";
 import { haptic, nativeApi } from "../lib/native";
 import { isApp } from "../lib/platform";
@@ -47,7 +48,8 @@ export function ShareContact({ c, onClose }: { c: ContactDetail; onClose: () => 
   /** Comparte (o, si no se puede, descarga) la ficha en PDF o la tarjeta. */
   async function sendFile(format: "pdf" | "vcf", download = false) {
     const f = await file(format);
-    const mime = format === "pdf" ? "application/pdf" : "text/vcard";
+    // En Android, WhatsApp y la agenda solo reconocen la tarjeta como «text/x-vcard»
+    const mime = format === "pdf" ? "application/pdf" : isApp ? "text/x-vcard" : "text/vcard";
     if (isApp && nativeApi.shareContent) {
       await nativeApi.shareContent({ data: await toBase64(f.blob), name: f.name, mime });
       return;
@@ -81,7 +83,7 @@ export function ShareContact({ c, onClose }: { c: ContactDetail; onClose: () => 
   async function sendMail() {
     if (isApp && nativeApi.shareContent) {
       const f = await file("pdf");
-      return nativeApi.shareContent({ mail: true, subject, text, data: await toBase64(f.blob), name: f.name, mime: "application/pdf" });
+      return nativeApi.shareContent({ mail: true, package: mailPackage(prefs?.emailApp), subject, text, data: await toBase64(f.blob), name: f.name, mime: "application/pdf" });
     }
     const href = emailShareLink(prefs?.emailApp, "", subject, text);
     if (isWebLink(href)) window.open(href, "_blank", "noopener");

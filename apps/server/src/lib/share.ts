@@ -105,5 +105,5 @@ export function shareVcf(c: ContactDetail, keys: Set<string>, photo: Buffer | nu
     notes,
     photoJpeg: photo,
     updatedAt: new Date(c.updatedAt),
-  });
+  }, "3.0");
 }

@@ -39,7 +39,7 @@ async function safeUrl(raw: string): Promise<URL> {
   return u;
 }
 
-async function fetchLimited(raw: string, max: number, accept: string) {
+export async function fetchLimited(raw: string, max: number, accept: string) {
   let url = await safeUrl(raw);
   for (let i = 0; i < 4; i++) {
     const res = await fetch(url, {

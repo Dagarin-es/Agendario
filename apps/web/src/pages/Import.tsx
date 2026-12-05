@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import type { DuplicateMode, ImportResult, Tag } from "@agendario/shared";
-import { useTags } from "../components/Tags";
+import { useTags, tagTree } from "../components/Tags";
 import { api } from "../lib/api";
 
 type Loaded = { files: string[]; cards: string[]; bytes: number };
@@ -53,6 +53,7 @@ export function ImportPage() {
   const [tagMode, setTagMode] = useState<"new" | "existing" | "none">("new");
   const [newTagName, setNewTagName] = useState(`Importado ${today()}`);
   const [existingTag, setExistingTag] = useState("");
+  const [newParent, setNewParent] = useState("");
   const [categoriesAsTags, setCategoriesAsTags] = useState(true);
   const [onDuplicate, setOnDuplicate] = useState<DuplicateMode>("skip");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -88,7 +89,7 @@ export function ImportPage() {
       let tagId: string | null = null;
       if (tagMode === "new" && newTagName.trim()) {
         const existing = tags?.find((t) => t.name.toLowerCase() === newTagName.trim().toLowerCase());
-        tagId = existing?.id ?? (await api.post<Tag>("/tags", { name: newTagName.trim(), color: "amber" })).id;
+        tagId = existing?.id ?? (await api.post<Tag>("/tags", { name: newTagName.trim(), color: "amber", parentId: newParent || null })).id;
       } else if (tagMode === "existing" && existingTag) tagId = existingTag;
 
       const total: ImportResult & { tagId: string | null } = { created: 0, updated: 0, skipped: 0, failed: [], tagId };
@@ -166,6 +167,15 @@ export function ImportPage() {
               Nueva:
               <input className="input" value={newTagName} onChange={(e) => { setNewTagName(e.target.value); setTagMode("new"); }} />
             </label>
+            {tagMode === "new" && tags && tags.length > 0 && (
+              <label className="flex items-center gap-2 pl-6 text-sm">
+                Cuelga de:
+                <select className="input" value={newParent} onChange={(e) => setNewParent(e.target.value)}>
+                  <option value="">Ninguna</option>
+                  {tagTree(tags).map((n) => <option key={n.tag.id} value={n.tag.id}>{n.path}</option>)}
+                </select>
+              </label>
+            )}
             {tags && tags.length > 0 && (
               <label className="flex items-center gap-2 text-sm">
                 <input type="radio" checked={tagMode === "existing"} onChange={() => setTagMode("existing")} />

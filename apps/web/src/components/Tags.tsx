@@ -1,3 +1,4 @@
+import { Dropdown } from "./Dropdown";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { tagColors, tagColorNames, type Tag, type TagColor, type TagLite } from "@agendario/shared";
@@ -141,12 +142,14 @@ export function TagEditor({ tags, onChange, align = "center" }: { tags: TagLite[
   const { data: all } = useTags();
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [parentId, setParentId] = useState("");
   const showAlert = useAlert();
 
   const create = useMutation({
-    mutationFn: (name: string) => api.post<Tag>("/tags", { name }),
+    mutationFn: (name: string) => api.post<Tag>("/tags", { name, parentId: parentId || null }),
     onSuccess: (t) => {
       setNewName("");
+      setParentId("");
       qc.invalidateQueries({ queryKey: ["tags"] });
       onChange([...tags, t]);
     },
@@ -187,6 +190,14 @@ export function TagEditor({ tags, onChange, align = "center" }: { tags: TagLite[
             <button type="button" className="btn-primary shrink-0" disabled={!newName.trim()} onClick={() => create.mutate(newName.trim())}>Crear</button>
             <button type="button" className="btn-ghost shrink-0" onClick={() => setAdding(false)}>Listo</button>
           </div>
+          {tree.length > 0 && (
+            <Dropdown
+              label="La nueva cuelga de"
+              value={parentId}
+              onChange={setParentId}
+              options={[{ value: "", label: "Ninguna" }, ...tree.map((n) => ({ value: n.tag.id, label: n.path }))]}
+            />
+          )}
           <p className="text-[11px] text-slate-400">Tus etiquetas son personales: nadie más las ve.</p>
         </div>
       )}

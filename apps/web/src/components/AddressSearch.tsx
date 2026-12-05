@@ -1,3 +1,4 @@
+import { capLabel } from "../lib/text";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -46,14 +47,19 @@ export const addressTypes = ["casa", "trabajo", "particular", "facturación", "e
 /** Tipo de dirección: píldoras y «otro». */
 export function AddressTypeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const known = addressTypes.includes(value.toLowerCase());
+  const custom = !known && !!value;
+  const cell = "min-h-11 w-full min-w-0 rounded-xl px-1 text-sm font-medium ring-1 sm:text-[15px]";
+  const on = "bg-indigo-700 text-white ring-indigo-700";
+  const off = "bg-white text-slate-700 ring-slate-200 hover:ring-indigo-400";
+  // Tres columnas y dos filas: los cinco tipos y «Otro tipo…» en el sexto hueco
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="grid grid-cols-3 gap-1.5">
       {addressTypes.map((t) => (
-        <button key={t} type="button" aria-pressed={value.toLowerCase() === t} className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${value.toLowerCase() === t ? "bg-indigo-700 text-white ring-indigo-700" : "bg-white text-slate-600 ring-slate-200 hover:ring-indigo-400"}`} onClick={() => onChange(t)}>
-          {t}
+        <button key={t} type="button" aria-pressed={value.toLowerCase() === t} className={`${cell} ${value.toLowerCase() === t ? on : off}`} onClick={() => onChange(t)}>
+          {capLabel(t)}
         </button>
       ))}
-      <input className="input ml-auto w-32 py-1 text-sm" placeholder="Otro tipo…" value={known ? "" : value} onChange={(e) => onChange(e.target.value.slice(0, 40))} aria-label="Otro tipo de dirección" />
+      <input className={`${cell} text-center outline-none focus:ring-2 focus:ring-indigo-500 ${custom ? "bg-indigo-50 text-indigo-900 ring-2 ring-indigo-700" : "bg-white text-slate-700 ring-slate-200"}`} placeholder="Otro tipo…" value={known ? "" : value} onChange={(e) => onChange(e.target.value.slice(0, 40))} aria-label="Otro tipo de dirección" />
     </div>
   );
 }

@@ -28,9 +28,12 @@ export function useMailApps() {
   return apps ?? [];
 }
 
+/** Paquete de Android de la app de correo elegida (sin definir con «la del sistema»). */
+export const mailPackage = (app?: EmailApp | string): string | undefined => (app && app.includes(".") ? app : app ? packages[app as EmailApp] : undefined);
+
 /** En la app, escribe el correo con la app nativa: la elegida en Ajustes si está instalada; si no, la predeterminada. */
 export function openMailNative(to: string, app?: EmailApp | string, extra?: { subject: string; body: string }) {
-  const pkg = app && app.includes(".") ? app : app ? packages[app as EmailApp] : undefined;
+  const pkg = mailPackage(app);
   const query = extra ? `?subject=${encodeURIComponent(extra.subject)}&body=${encodeURIComponent(extra.body)}` : "";
   return nativeApi.openMail?.(to, pkg, extra).catch(() => { window.location.href = `mailto:${to}${query}`; });
 }

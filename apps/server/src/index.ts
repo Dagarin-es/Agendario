@@ -179,7 +179,8 @@ if (existsSync(config.webDir)) {
   app.use("/*", serveStatic({ root }));
   // Cualquier otra ruta devuelve index.html (la PWA gestiona sus propias rutas).
   const indexHtml = await readFile(join(config.webDir, "index.html"), "utf8");
-  app.get("*", (c) => c.html(indexHtml));
+  // Un fichero compilado que ya no existe (web de una versión anterior) es un 404, no la página
+  app.get("*", (c) => (c.req.path.startsWith("/assets/") ? c.text("No encontrado", 404) : c.html(indexHtml)));
 } else {
   app.get("/", (c) => c.text("API de Agendario funcionando. La web no está compilada en este entorno."));
 }

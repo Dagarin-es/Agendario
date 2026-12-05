@@ -1,3 +1,4 @@
+import { siteIcon } from "../lib/siteicon.js";
 import { zValidator } from "@hono/zod-validator";
 import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -54,6 +55,14 @@ export const giftRoutes = new Hono<AppEnv>()
     } catch {
       throw new HTTPException(404, { message: "Sin imagen" });
     }
+  })
+
+  // Icono de una web o red social de la ficha (o la foto del perfil)
+  .get("/link-preview/icon", zValidator("query", z.object({ url: z.string().url().max(2000) })), async (c) => {
+    const icon = await siteIcon(c.req.valid("query").url).catch(() => null);
+    // Sin icono: respuesta vacía (la web pone el globo) para no llenar la consola de errores
+    if (!icon) return c.body(null, 204, { "Cache-Control": "private, max-age=3600" });
+    return c.body(new Uint8Array(icon.data), 200, { "Content-Type": icon.type, "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" });
   })
 
   // Pestaña Regalos: contactos con fechas de regalo

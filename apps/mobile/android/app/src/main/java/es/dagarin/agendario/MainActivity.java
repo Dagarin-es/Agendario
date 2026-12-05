@@ -1,6 +1,7 @@
 package es.dagarin.agendario;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSObject;
@@ -12,6 +13,13 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(CallLogPlugin.class);
         super.onCreate(savedInstanceState);
         handleShare(getIntent());
+    }
+
+    /** La actividad no se recrea al cambiar entre claro y oscuro (uiMode): se avisa a la web. */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        MaterialYouPlugin.deliverNight((newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
     }
 
     @Override

@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## 1.10.0 — correcciones al compartir, iconos en webs y redes y detalles de uso
+- **Compartir la tarjeta .vcf** por WhatsApp ya no dice «formato no compatible»: la tarjeta se genera en el formato clásico (vCard 3.0). La exportación y las sincronizaciones no cambian.
+- **Compartir por correo** desde la app: arreglado el error «No se ha podido compartir»; se abre tu app de correo (la elegida en Ajustes) con el adjunto.
+- **Iconos en webs y redes**: junto a cada enlace de la ficha, el icono de la web o, si la red lo permite, la foto del perfil. Los descarga tu servidor y los guarda; no se usa ningún servicio de terceros. Si no se puede, sale un globo.
+- **Etiquetas**: al crear una desde un contacto (o al importar) puedes elegir **de cuál cuelga**.
+- **Foto de perfil**: ahora se puede **alejar** hasta que la imagen quepa entera, así los logotipos apaisados no salen cortados. Las fotos ya subidas hay que volver a subirlas.
+- **Cambiar foto o portada**: la ventana de recorte ya no se queda escondida detrás.
+- **Elegir el tipo** de un teléfono, correo o web deja el cursor en su dato, sin saltar al nombre.
+- **Modo «Auto»** en la app: sigue el claro u oscuro del móvil también cuando cambia con la app abierta.
+- **Tipos de dirección** más grandes y ordenados en dos filas.
+- **Arreglos menores**: tras actualizar, un fichero antiguo de la web ya no deja pantallas en blanco, y se quita un aviso de la consola en Edge.
+- **Dependencias** al día (tar 8.1.3, TanStack Query, lucide). Sin cambios en la base de datos. **Para compartir y para el modo «Auto» hay que instalar la APK nueva.**
+
 ## 1.9.0 — compartir contactos, gustos para regalar, buscador de direcciones nuevo y gestos en todas las listas
 - **Compartir un contacto** (botón nuevo en la ficha): eliges qué datos van (de entrada nombre, teléfonos y emails; lo privado desmarcado y avisado) y cómo: **texto**, **PDF**, **correo** o **tarjeta .vcf** para que la guarden en su agenda.
 - **Gustos para regalar**: cuarta pestaña **❤️ Gustos** en el recuadro de Regalos de cada ficha, con «Le gusta», «No le gusta» y «Notas», en texto libre y solo para ti.

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { capLabel } from "../lib/text";
 export { capLabel };
@@ -52,6 +52,14 @@ export function LabelInput({ kind, value, onChange, className = "" }: { kind: La
   const [hi, setHi] = useState(0);
   const before = useRef(value);
   const picking = useRef(false);
+  const root = useRef<HTMLSpanElement>(null);
+  // Abierta con la flecha el campo no tiene el foco: se cierra al pulsar fuera
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [open]);
   const save = useMutation({
     mutationFn: (next: string[]) => api.put("/prefs", { ...prefs!, itemLabels: { ...prefs!.itemLabels, [kind]: next } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["prefs"] }),
@@ -73,6 +81,12 @@ export function LabelInput({ kind, value, onChange, className = "" }: { kind: La
     } else onChange(o);
     setOpen(false);
     setTyped(false);
+    // Elegido el tipo, el cursor va al dato de esa fila (teléfono, email o web) si está por escribir
+    picking.current = true;
+    setTimeout(() => { picking.current = false; }, 300);
+    const next = root.current?.nextElementSibling;
+    if (next instanceof HTMLInputElement && !next.value) next.focus();
+    else (document.activeElement as HTMLElement | null)?.blur();
   }
   async function leave() {
     if (picking.current) return;
@@ -89,7 +103,7 @@ export function LabelInput({ kind, value, onChange, className = "" }: { kind: La
     else onChange(before.current);
   }
   return (
-    <span className={`relative inline-block ${className}`}>
+    <span ref={root} className={`relative inline-block ${className}`}>
       <input
         className="input w-full py-1 pr-9 text-sm"
         placeholder="Etiqueta"
@@ -115,7 +129,13 @@ export function LabelInput({ kind, value, onChange, className = "" }: { kind: La
         tabIndex={-1}
         aria-label="Mostrar etiquetas"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => { if (!open) before.current = value; setOpen(!open); setTyped(false); setHi(0); }}
+        onClick={() => {
+          // La flecha no toma el foco: se quita del campo anterior (p. ej. «Nombre») para que la pantalla no salte a él
+          const active = document.activeElement as HTMLElement | null;
+          if (active && !root.current?.contains(active)) active.blur();
+          if (!open) before.current = value;
+          setOpen(!open); setTyped(false); setHi(0);
+        }}
         className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-800"
       >
         <svg viewBox="0 0 20 20" className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z" /></svg>

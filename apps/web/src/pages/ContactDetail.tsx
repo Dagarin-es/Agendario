@@ -119,6 +119,18 @@ function Block({ icon, title, children }: { icon: string; title: string; childre
   );
 }
 
+/** Icono de la web o foto del perfil (los trae el servidor); si no hay, un globo. */
+function SiteIcon({ href }: { href: string | null }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  return (
+    <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg text-slate-400" aria-hidden="true">
+      {href && failed !== href
+        ? <img src={apiUrl(`/link-preview/icon?url=${encodeURIComponent(href)}`)} alt="" loading="lazy" className="h-full w-full object-contain" onError={() => setFailed(href)} />
+        : <Icon name="web" size={18} />}
+    </span>
+  );
+}
+
 /** Una web o red social, con botón para abrirla si se sabe adónde lleva. */
 function WebRow({ label, value }: { label: string; value: string }) {
   const href = webHref(value, label);
@@ -128,20 +140,21 @@ function WebRow({ label, value }: { label: string; value: string }) {
     openExternal(href);
   };
   return (
-    <Row label={label}>
-      <span className="flex items-start gap-2">
-        <span className="min-w-0 flex-1">
-          <Copyable value={value}>
-            {href ? <a className="break-all text-indigo-700" href={href} target="_blank" rel="noopener noreferrer" onClick={open}>{value}</a> : <span className="break-all">{value}</span>}
-          </Copyable>
-        </span>
-        {href && (
-          <a className="chip-btn !flex-none !min-h-8 !px-2.5 !py-1" href={href} target="_blank" rel="noopener noreferrer" onClick={open} title={`Abrir ${value}`}>
-            Abrir <Icon name="external" size={14} />
-          </a>
-        )}
-      </span>
-    </Row>
+    // Icono, etiqueta encima del enlace (así cabe en móviles estrechos) y botón para abrir
+    <div className="flex items-center gap-3 py-1.5 text-sm">
+      <SiteIcon href={href} />
+      <div className="min-w-0 flex-1">
+        <div className="text-xs text-slate-500">{capLabel(label) || "Web"}</div>
+        <Copyable value={value}>
+          {href ? <a className="break-all text-indigo-700" href={href} target="_blank" rel="noopener noreferrer" onClick={open}>{value}</a> : <span className="break-all">{value}</span>}
+        </Copyable>
+      </div>
+      {href && (
+        <a className="chip-btn !flex-none !min-h-8 !px-2.5 !py-1" href={href} target="_blank" rel="noopener noreferrer" onClick={open} title={`Abrir ${value}`}>
+          Abrir <Icon name="external" size={14} />
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -332,9 +345,9 @@ export function ContactDetailPage() {
             </span>
           )}
         </button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setCropFile(f); e.target.value = ""; }} />
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setViewer(null); setCropFile(f); } e.target.value = ""; }} />
         {cropFile && <PhotoCropper file={cropFile} onCancel={() => setCropFile(null)} onDone={(f) => { setCropFile(null); setViewer(null); uploadPhoto.mutate(f); }} />}
-        <input ref={coverRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setCoverFile(f); e.target.value = ""; }} />
+        <input ref={coverRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setViewer(null); setCoverFile(f); } e.target.value = ""; }} />
         {coverFile && <PhotoCropper file={coverFile} aspect={3} title="Encuadrar la portada" onCancel={() => setCoverFile(null)} onDone={(f) => { setCoverFile(null); setViewer(null); uploadCover.mutate(f); }} />}
         {viewer === "photo" && c.hasPhoto && (
           <PhotoViewer
