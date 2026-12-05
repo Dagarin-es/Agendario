@@ -4,7 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- (nada apuntado)
+- **Rehacer el manual completo, con fuentes propias** (Daniel, 06-12-2026). Todas las fuentes en `docs/manual/` (HTML por temas, no por versiones: instalar, contactos, ficha, llamadas y avisos, fechas, regalos y deseos, sincronización, copias, ajustes…), sin depender del PDF de la 1.1. Todas las capturas del diseño 2.0 con datos inventados, y guardar en el repositorio el guion que crea esos datos y el que hace las capturas, para repetirlas sin trabajo manual. Revisar el PDF página a página. En cada versión solo se retoca lo que cambie (anotarlo en `CLAUDE.md`, y quitar de allí lo del PDF base y los capítulos por versión). Corregir también en `CLAUDE.md` que la reserva de la línea 1.x es la etiqueta `v1.10.1` (no hay `v1.10.0` ni rama `rama-1.x`).
 
 ## Para el próximo PDF de comprobaciones
 
@@ -40,7 +40,6 @@ El PDF de la 2.0.0 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se 
 
 ## Más adelante / tareas de Daniel
 
-- **Manual**: rehacerlo entero desde fuentes HTML (hoy los capítulos 1–8 salen de un PDF de la 1.1, con capturas y nombres antiguos).
 - **Capacitor 9, react-router 8, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
 
 - **Agendario en PikaPods (02-12-2026, pendiente: Daniel lo revisa antes de decidir)**: para que cualquiera pueda tener Agendario sin homelab. PikaPods (pikapods.com, de Peakford Ltd, los de BorgBase) aloja apps de software libre ya preparadas, desde ~1,80 $/mes por horas, servidores en la UE y EE. UU., 5 $ de crédito de bienvenida, y comparte el 20 % de lo que cobra con los desarrolladores. Pasos a valorar: (1) escribirles para proponer Agendario (Docker con Postgres, imagen `dagarines/agendario` amd64/arm64, puerto 3002, volumen `/data`); (2) revisar qué piden (variables de entorno, sin pasos manuales, HTTPS, ¿subdominio para las listas de deseos?); (3) si entra, añadir en la landing «Sin servidor: en PikaPods» junto a Instalar. Alternativas gratuitas vistas: Oracle Cloud Always Free (2 OCPU/12 GB ARM, tarjeta, disponibilidad irregular) y Google Cloud e2-micro (1 GB, solo EE. UU.), que necesitarían un instalador en un comando y una guía. Descartados: Render (se duerme y la base de datos caduca) y Fly.io (sin plan gratuito).
