@@ -4,16 +4,17 @@
 
 *Antes se llamaba «Contactos». Si tienes esa instalación, mira **Pasar de Contactos a Agendario**.*
 
-> **Tus contactos, tu servidor.** Versión estable 1.10.1 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`). Manual completo en PDF en `docs/` y en el menú de la propia app.
+> **Tus contactos, tu servidor.** Versión estable 2.0.0 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`). Manual completo en PDF en `docs/` y en el menú de la propia app.
 
 Agenda de contactos autoalojada con **historial de cambios**, **llamadas y apuntes**, **copias de seguridad cifradas**, **ideas para regalos**, **efemérides**, **listas de deseos** para que te regalen, **fotos y portadas**, servidor **CardDAV** (con grupos) para el móvil y calendario **.ics** suscribible.
 
-Esta es la **versión 1.10.1**: servidor + web app instalable (PWA) en un contenedor Docker, y la primera **app Android** (APK).
+Esta es la **versión 2.0.0**: servidor + web app instalable (PWA) en un contenedor Docker, y la primera **app Android** (APK).
 
 ---
 
 ## Qué hace ya
 
+- **Diseño de cristal** (2.0): menú flotante en píldora con las secciones y la lupa, menú desde tu foto, ficha con la portada difuminada que se recoge al desplazar, y opción de **reducir la transparencia**. En la app y en la web.
 - **Usuarios**: el primero que se registra es el administrador. El registro se controla con `REGISTRATION`.
 - **Contactos** con nombre, apodo, empresa (que puede enlazarse con otro contacto de la agenda), cargo, cumpleaños (con o sin año), varios teléfonos, emails, webs y direcciones, y notas.
 - **Direcciones geolocalizadas**: buscador de direcciones que rellena los campos y guarda las coordenadas, botón **Abrir en mapa** (o en Waze) y mapa en la ficha. Ver *Direcciones y mapas*.
@@ -24,7 +25,7 @@ Esta es la **versión 1.10.1**: servidor + web app instalable (PWA) en un conten
 - **Foto de contacto**: se guarda normalizada (JPEG de hasta 1024 px más una miniatura de 256 px) y va incluida en la exportación vCard.
 - **Gestor personal**: puede haber varios usuarios, pero cada uno con **su agenda totalmente separada** (desde la 1.6 no se comparten contactos entre usuarios).
 - **Ideas sin asignar y pestaña Ideas** (1.8), **menú de usuario como pestaña**, **gestos de deslizar en la lista** (llamar ← · escribir →) y envío de listas por todas las vías.
-- **Anotar llamadas al colgar** (1.7): pantalla sencilla con lo básico del contacto, los apuntes, «Crear recordatorio» (enlazado a la llamada) y «Ver ficha completa»; foto del contacto en los avisos de llamada.
+- **Anotar llamadas al colgar** (1.7): pantalla sencilla con lo básico del contacto, los apuntes, «Crear aviso» (enlazado a la llamada) y «Ver ficha completa»; foto del contacto en los avisos de llamada.
 - **Compartir desde una tienda** (1.7): «Compartir → Agendario» rellena el regalo con nombre, foto y precio; Idea, Comprado o Ya regalado, con su ocasión.
 - **Compartir un contacto** (1.9) eligiendo los datos, como texto, PDF, correo o tarjeta .vcf.
 - **Iconos en webs y redes** de cada ficha (1.10), descargados por tu propio servidor.
@@ -35,10 +36,10 @@ Esta es la **versión 1.10.1**: servidor + web app instalable (PWA) en un conten
 - **Etiquetas en cada dato**: un teléfono, email o dirección se puede asociar a una etiqueta. Al filtrar o exportar por esa etiqueta se usan sus datos. Ver *Etiquetas en teléfonos, emails y direcciones*.
 - **Importación de .vcf**: uno o varios ficheros, o **una carpeta entera** (con subcarpetas). Ver el apartado *Importar contactos*.
 - **Selección múltiple** con acciones en bloque: exportar, añadir o quitar etiquetas y borrar (en la app, manteniendo pulsada la foto).
-- **Recordatorios** con avisos en el móvil, pestaña propia cuando hay pendientes, ⏰ en la lista y **sincronización con Todoist** en los dos sentidos.
+- **Avisos** con notificaciones en el móvil, pestaña propia cuando hay pendientes, ⏰ en la lista y **sincronización con Todoist** en los dos sentidos.
 - **Contactos a Gmail** (para el nuevo Outlook): a una o varias cuentas de Google, los de las etiquetas que elijas para cada una, en un solo sentido, con foto y etiquetas como grupos de Google Contactos. Y al revés solo para las fotos: a los contactos sin foto se les pone la que tengan en Google.
 - **Changelog** en el menú (con el número de versión): el historial de cambios de cada versión, dentro de la app.
-- **Android Auto**: los avisos de la app (nota al colgar, recordatorios) se leen en el coche y se contestan con la voz.
+- **Android Auto**: las notificaciones de la app (nota al colgar, avisos) se leen en el coche y se contestan con la voz.
 - **Duplicados** al estilo de Google Contacts: borrar uno, combinar automáticamente o combinar manualmente eligiendo qué conservar. Ver *Buscar y combinar duplicados*.
 - **Ideas para regalos**: idea, enlace, precio y notas, con su estado (⏳ pendiente → 🛒 comprado para un evento → 🎁 regalado, con el día en que lo regalaste). **Siempre son privadas**.
 - **Regalos recibidos**: qué te regalaron, cuándo, por qué y quién (uno o varios contactos), en la ficha de cada uno y en **Regalos → Recibidos**, con buscador y filtro por persona. También son privados.
@@ -65,7 +66,7 @@ Funciona igual que el `actualizar.sh` de PVEMon.
 **Primera vez.** Desde tu Mac, sube el zip:
 
 ```bash
-scp agendario-1.10.1.zip root@IP_DEL_SERVIDOR:/opt/
+scp agendario-2.0.0.zip root@IP_DEL_SERVIDOR:/opt/
 ```
 
 En el servidor, saca el script del zip y lánzalo:
@@ -99,7 +100,7 @@ Si prefieres hacerlo a mano, estos son los pasos:
 Desde tu Mac:
 
 ```bash
-scp agendario-1.10.1.zip root@IP_DEL_SERVIDOR:/opt/
+scp agendario-2.0.0.zip root@IP_DEL_SERVIDOR:/opt/
 ```
 
 En el servidor:
@@ -107,7 +108,7 @@ En el servidor:
 ```bash
 cd /opt
 apt install -y unzip        # si no lo tienes
-unzip agendario-1.10.1.zip
+unzip agendario-2.0.0.zip
 cd agendario
 ```
 
@@ -151,7 +152,7 @@ Desde la 0.8.0 todo se llama Agendario: carpeta `/opt/agendario`, script `actual
 
 1. Sube el zip y saca el script nuevo:
    ```bash
-   scp agendario-1.10.1.zip root@IP_DEL_SERVIDOR:/opt/
+   scp agendario-2.0.0.zip root@IP_DEL_SERVIDOR:/opt/
    # en el servidor:
    unzip -j -o /opt/agendario-*.zip agendario/scripts/actualizar-agendario.sh -d /opt
    bash /opt/actualizar-agendario.sh
@@ -224,7 +225,7 @@ Sin esta dirección puedes preparar tus deseos y ocasiones, pero no mandar enlac
 
 ### App Android (APK)
 
-1. Pasa `agendario-1.0.0.apk` al móvil (Drive, Telegram, cable…) y ábrelo.
+1. Descarga `agendario-X.Y.Z.apk` de la *Release* de GitHub, pásalo al móvil (Drive, Telegram, cable…) y ábrelo.
 2. Android pedirá permiso para **instalar apps de origen desconocido** desde esa aplicación (Archivos, Chrome…): actívalo solo para ella.
 3. Abre **Agendario**, escribe la dirección de tu servidor (la **https** de Nginx Proxy Manager; en casa vale `http://IP:3002`) y entra con tu usuario.
 
@@ -319,7 +320,7 @@ GEOCODER_BIAS=36.72,-4.42
 
 - **Compartir** (botón de la ficha): marca los datos (nombre, teléfonos y emails de entrada; lo privado, desmarcado) y elige **Texto**, **PDF**, **Correo** o **Tarjeta .vcf**.
 - **Copiar un dato**: en el móvil, mantenlo pulsado; en la web de ordenador, usa el icono de copiar.
-- **Gestos** (app): deslizar filas en contactos, ideas, recordatorios, últimas notas, llamadas de la ficha, Mis deseos y papelera. Se configuran en **Ajustes → 👆 Gestos**.
+- **Gestos** (app): deslizar filas en contactos, ideas, avisos, últimas notas, llamadas de la ficha, Mis deseos y papelera. Se configuran en **Ajustes → 👆 Gestos**.
 
 ---
 
@@ -456,6 +457,7 @@ En **⚙️ Ajustes → Apariencia**:
 
 - **Modo**: Claro, Oscuro o Auto (el del sistema). También está en el menú de usuario. Se guarda en cada dispositivo.
 - **Tema de color**: Índigo, Océano, Laguna, Lavanda, Arcilla o Grafito. Se guarda en tu cuenta (te sigue en todos tus dispositivos) y cambia también el icono: en la web, el de la pestaña; en Android, el del lanzador. En la app de Android hay además «Tu fondo de pantalla» (Material You).
+- **Reducir transparencia** (2.0): quita el efecto de cristal de barras y menús. Se guarda en cada dispositivo.
 - **Foto de perfil** (⚙️ Ajustes → Cuentas): sube una o marca tu propia ficha de contacto y se usa su foto.
 
 ---
@@ -646,23 +648,24 @@ Desde la 1.0 `IS_BETA = false` (sin etiqueta «Beta»). La versión está en `AP
 3. ✅ **Fase 3** (0.12): servidor **CardDAV** para la agenda nativa del móvil y del Mac, y subetiquetas ↔ grupos de Fastmail.
 4. Google: traer las fotos de perfil (`scripts/fotos-google.py`) y, desde la 1.3, **enviar contactos a cuentas de Gmail** por etiquetas (varias desde la 1.3.1, que también trae de Google las fotos que falten) (solo Agendario → Google) para verlos en el nuevo Outlook.
 5. **Fase 5**: ✅ app Android con Capacitor (0.12). Pendiente: iOS y Tauri (Mac/Windows).
-   - ✅ 1.1: recordatorios y notas durante las llamadas.
+   - ✅ 1.1: avisos y notas durante las llamadas.
    - ✅ 1.3: contactos a Gmail (para Outlook), «Novedades» en el menú y corrección del recorte de fotos en la web.
    - ✅ 1.3.1: varias cuentas de Google, fotos desde Google, «Changelog X.Y.Z» en el menú y efemérides por la próxima que llega.
    - ✅ 1.3.2: estado de cada idea de regalo (pendiente, comprado, regalado con su día), regalos recibidos de varias personas con su lista, Ajustes y menú reordenados, «Cambiar de servidor» con Cancelar y aviso de «autoalojado» en la app.
    - ✅ 1.4: favoritos (también en Gmail, Fastmail y el móvil), pantalla de Etiquetas nueva con arrastrar y soltar y 20 colores, y app con banda de navegación fija, títulos grandes y aviso de duplicados.
    - ✅ 1.4.1: marcar favoritos con la estrella de cada fila de la lista y capturas nuevas en la web.
    - ✅ 1.5: regalos en la ficha con tres pestañas (ideas, regalados y recibidos), valoración con estrellas, anotación y foto de cada regalo hecho y recibido, pestaña «Regalados» y selectores fijos en Fechas y Regalos.
-   - ✅ 1.5.1: título de cada sección siempre en la cabecera de la app, pestañas en una banda fija con bordes visibles, buscador siempre a la vista, ficha con la sección «Contacto» en pestañas, títulos y flechas más grandes y señal de recordatorio en la lista y la ficha.
+   - ✅ 1.5.1: título de cada sección siempre en la cabecera de la app, pestañas en una banda fija con bordes visibles, buscador siempre a la vista, ficha con la sección «Contacto» en pestañas, títulos y flechas más grandes y señal de aviso en la lista y la ficha.
+   - ✅ 2.0: diseño de cristal en la web y la app, ficha nueva y los recordatorios pasan a llamarse «Avisos».
    - ✅ 1.9: compartir contactos, gustos para regalar, buscador de direcciones rehecho, dirección de la empresa enlazada, copiar datos y gestos configurables en todas las listas.
    - ✅ 1.10: correcciones al compartir, iconos en webs y redes, etiqueta «cuelga de» al crearla y modo «Auto» fiel al móvil.
    - ✅ 1.8: ideas sin asignar con pestaña Ideas, menú de usuario como pestaña, gestos de deslizar para llamar y escribir, foto de Amazon al compartir y envío de listas por WhatsApp, Telegram, SMS y correo.
-   - ✅ 1.7: pantalla para anotar llamadas con recordatorio enlazado, foto del contacto en los avisos, compartir desde tiendas con precio y ocasión, nota privada en los deseos, conflictos de sincronización guardados para revisarlos, iconos de línea, descartar llamadas de desconocidos y dependencias de seguridad al día.
+   - ✅ 1.7: pantalla para anotar llamadas con aviso enlazado, foto del contacto en los avisos, compartir desde tiendas con precio y ocasión, nota privada en los deseos, conflictos de sincronización guardados para revisarlos, iconos de línea, descartar llamadas de desconocidos y dependencias de seguridad al día.
    - ✅ 1.6: Mis deseos, ocasiones y lista siempre abierta con enlaces personales para los invitados (subdominio propio), revelación a Recibidos, «¿Falta alguien?» y «Añadir a mi Agendario»; fuera compartir contactos y grupos.
    - En marcha: **Agendario Lite** (sin servidor, solo app Android, para Google Play).
    - ✅ 1.2.1: editar ideas de regalo, avisos con bola en el icono (vencidos y cumpleaños sin regalo) y correcciones de la app.
-   - ✅ 1.2: adjuntos en las llamadas, «Últimas notas», recordatorios con pestaña propia y Todoist, selección por pulsación larga y avisos en Android Auto.
-   - Más adelante: recordatorios con apps de tareas autoalojadas por CalDAV (Vikunja, Nextcloud Tasks).
+   - ✅ 1.2: adjuntos en las llamadas, «Últimas notas», avisos con pestaña propia y Todoist, selección por pulsación larga y avisos en Android Auto.
+   - Más adelante: avisos con apps de tareas autoalojadas por CalDAV (Vikunja, Nextcloud Tasks).
 6. Más adelante: historial de interacciones, "mantener el contacto" y préstamos.
 
 

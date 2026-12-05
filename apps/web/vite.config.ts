@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: "Agendario",
         short_name: "Agendario",
-        description: "Agenda de contactos vitaminada, sincronizada, con recordatorios de regalos, copias automáticas y búsqueda de duplicados",
+        description: "Agenda de contactos vitaminada, sincronizada, con avisos de regalos, copias automáticas y búsqueda de duplicados",
         lang: "es",
         theme_color: "#4338ca",
         background_color: "#f8fafc",

@@ -117,7 +117,7 @@ async function contactName(contactId: string | null) {
 
 /** Título de la tarea: el texto del recordatorio o, si no hay, «Llamar · Nombre». */
 function contentFor(x: ReminderRow, name: string | null) {
-  const label = reminderKindLabels[x.kind as Reminder["kind"]] ?? "Recordatorio";
+  const label = reminderKindLabels[x.kind as Reminder["kind"]] ?? "Aviso";
   return x.text.trim() || [label, name].filter(Boolean).join(" · ");
 }
 
@@ -161,7 +161,7 @@ export async function pushReminder(userId: string, reminderId: string) {
     const name = await contactName(x.contactId);
     let id = x.todoistId;
     if (!id) {
-      if (x.doneAt) return; // un recordatorio ya hecho no se manda
+      if (x.doneAt) return; // un aviso ya hecho no se manda
       const t = await call<Task>(cfg.token, "POST", "/tasks", taskBody(x, name, cfg, true));
       id = t.id;
     } else {

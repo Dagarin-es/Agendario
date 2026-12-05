@@ -1,6 +1,5 @@
 import { ErrorBoundary } from "./ErrorBoundary";
-import { useGoTab, useTrackHistory } from "../lib/nav";
-import { useOverdueCount } from "./Reminders";
+import { useTrackHistory } from "../lib/nav";
 import { ForcedPasswordChange } from "./UsersSettings";
 import { keepInView } from "../lib/keepInView";
 /**
@@ -10,11 +9,12 @@ import { keepInView } from "../lib/keepInView";
  * La web (PWA) sigue usando Layout; las páginas son las mismas.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
 import { APP_NAME } from "@agendario/shared";
 import { useDuplicateCount } from "./Layout";
 import { useLogout, useMe } from "../lib/auth";
-import { useGiftsToBuy, usePendingGifts } from "../lib/gifts";
+import { Dock, DupAccessory } from "./Dock";
+import { useShrinkOnScroll } from "../lib/glass";
 import { getServer, isApp } from "../lib/platform";
 import { haptic } from "../lib/native";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
@@ -57,7 +57,7 @@ const tabs = [
   { to: "/", end: true, label: "Contactos", icon: icons.contacts },
   { to: "/gifts", label: "Regalos", icon: icons.gift },
   { to: "/upcoming", label: "Fechas", icon: icons.event },
-  { to: "/reminders", label: "Recordatorios", icon: icons.alarm },
+  { to: "/reminders", label: "Avisos", icon: icons.alarm },
 ] as const;
 
 const titles: [RegExp, string][] = [
@@ -68,7 +68,7 @@ const titles: [RegExp, string][] = [
   [/^\/gifts/, "Regalos"],
   [/^\/share-gift/, "Añadir idea de regalo"],
   [/^\/upcoming/, "Fechas"],
-  [/^\/reminders/, "Recordatorios"],
+  [/^\/reminders/, "Avisos"],
   [/^\/menu/, "Menú"],
   [/^\/notes/, "Últimas notas"],
   [/^\/duplicates\/merge/, "Combinar"],
@@ -128,21 +128,18 @@ export function AppShell() {
   const location = useLocation();
   const nav = useNavigate();
   useTrackHistory();
-  const goTab = useGoTab();
-  const tab = (to: string) => (e: { preventDefault: () => void }) => { e.preventDefault(); void haptic(); goTab(to); };
   const { data: me } = useMe();
   const dupCount = useDuplicateCount();
-  const gifts = useGiftsToBuy();
-  const pending = usePendingGifts().data?.length ?? 0;
-  const overdue = useOverdueCount();
   const [about, setAbout] = useState(false);
   const [news, setNews] = useState(false);
   useColorThemeFromPrefs();
   const icon = useThemeIcon();
   const headerRef = useRef<HTMLElement>(null);
-  const onMenuTab = location.pathname === "/menu";
-  const isTab = tabs.some((t) => location.pathname === t.to) || onMenuTab;
-  const tabTitle = onMenuTab ? "Menú" : tabs.find((t) => location.pathname === t.to)?.label;
+  const [params, setParams] = useSearchParams();
+  const menuOpen = params.get("menu") === "1";
+  const openMenu = () => { void haptic(); const n = new URLSearchParams(params); n.set("menu", "1"); setParams(n); };
+  const isTab = tabs.some((t) => location.pathname === t.to);
+  const tabTitle = tabs.find((t) => location.pathname === t.to)?.label;
   const title = titles.find(([re]) => re.test(location.pathname))?.[1] ?? APP_NAME;
   const menuPage = menuPages.find(([re]) => re.test(location.pathname));
   // Pantalla ancha (Galaxy Fold abierto, tablet): barra lateral y lista + ficha en dos paneles
@@ -188,70 +185,43 @@ export function AppShell() {
     return () => { window.removeEventListener("agendario-share", on); window.removeEventListener("agendario-open", open); window.removeEventListener("agendario-share-image", img); };
   }, [nav]);
 
-  // «Duplicados» ya no es una pestaña: si los hay, sale un aviso encima de la banda inferior (en cualquier pestaña)
-  const visibleTabs = tabs;
+  const small = useShrinkOnScroll(location.pathname);
+  // «Duplicados» no es una sección: si los hay, sale un accesorio sobre la píldora
   const showDupBand = dupCount > 0 && !kb && !location.pathname.startsWith("/duplicates") && !me?.mustChangePassword;
-  const badge = (to: string) => (to === "/upcoming" ? gifts.count + pending || null : to === "/reminders" ? overdue || null : null);
-  const iconSize = wide ? "h-6 w-6" : "h-7 w-7";
-  // Con el aviso de duplicados, lo que flota abajo (botón «Nuevo», índice de letras) sube un poco
   useEffect(() => { document.documentElement.classList.toggle("has-dup-band", showDupBand && !wide); }, [showDupBand, wide]);
-  const navItems = (
-    <>
-      {visibleTabs.map((t) => (
-        <NavLink key={t.to} to={t.to} end={"end" in t} onClick={tab(t.to)} className="m3-nav-item">
-          {({ isActive }) => (
-            <>
-              <span className={`m3-nav-indicator ${isActive || (t.to === "/" && twoPane && location.pathname.startsWith("/contacts/")) ? "is-active" : ""}`}>
-                <span className={`flex ${iconSize} [&>svg]:h-full [&>svg]:w-full`}>{t.icon(isActive)}</span>
-                {badge(t.to) && <span className={`m3-badge ${t.to === "/upcoming" && !gifts.red ? "bg-amber-600" : "bg-red-600"}`}>{badge(t.to)}</span>}
-              </span>
-              <span className={`m3-nav-label max-w-full truncate px-0.5 leading-none ${t.label.length > 11 ? "is-long" : ""} ${isActive ? "font-bold" : "font-medium"}`}>{t.label}</span>
-            </>
-          )}
-        </NavLink>
-      ))}
-      {/* Tu foto: una pestaña más (Menú), activa también en las páginas que cuelgan de él */}
-      <NavLink to="/menu" onClick={tab("/menu")} className="m3-nav-item" aria-label="Tu cuenta y más opciones">
-        {() => {
-          const active = onMenuTab || menuPage !== undefined;
-          return (
-            <>
-              <span className={`m3-nav-indicator ${active ? "is-active" : ""}`}>
-                <UserAvatar me={me} size={wide ? 26 : 30} className="ring-2 ring-white/70" />
-              </span>
-              <span className={`m3-nav-label max-w-full truncate px-1 leading-none ${active ? "font-bold" : "font-medium"}`}>{me?.name?.split(" ")[0] ?? "Tú"}</span>
-            </>
-          );
-        }}
-      </NavLink>
-    </>
-  );
+  const onContacts = location.pathname === "/";
 
   return (
     <div className={`m3 flex min-h-dvh flex-col ${wide ? "pl-[calc(88px+var(--sal,0px))]" : ""}`}>
-      {/* Barra superior: baja y siempre «Agendario» (la sección ya se ve en la navegación) */}
-      <header ref={headerRef} className={`sticky top-0 z-20 flex h-[calc(3.25rem+var(--sat))] items-center gap-1 px-1 pt-[var(--sat)] transition-colors ${scrolled ? "m3-surface-2" : "m3-surface"}`}>
+      {/* Cabecera sin barra: tu foto (menú) o «atrás» y, a la derecha, los botones de cristal de cada sección */}
+      <header ref={headerRef} className="lg-header sticky top-0 z-20 flex h-[calc(4rem+var(--sat))] items-center gap-2 px-3.5 pt-[var(--sat)]">
         {isTab || twoPane ? (
-          <img src={icon} alt="" className="mx-2.5 h-7 w-7" />
+          <button type="button" className="glass glass-btn" onClick={openMenu} aria-label="Tu cuenta y más opciones" aria-haspopup="dialog">
+            <UserAvatar me={me} size={32} />
+          </button>
         ) : (
-          <button className="m3-icon-btn" onClick={() => nav(-1)} aria-label="Atrás">{icons.back()}</button>
+          <button type="button" className="glass glass-btn" onClick={() => nav(-1)} aria-label="Atrás">{icons.back()}</button>
         )}
         {menuPage ? (
-          <span className="flex min-w-0 flex-1 items-center gap-2 text-[20px] font-medium tracking-tight text-indigo-950">
-            <button className="shrink-0 rounded-full px-1 -mx-1 active:bg-indigo-100" onClick={() => { void haptic(); nav("/menu"); }} aria-label="Volver al menú">{APP_NAME}</button>
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-[19px] font-semibold tracking-tight text-slate-900">
+            <button className="-mx-1 shrink-0 rounded-full px-1 active:bg-indigo-100" onClick={openMenu} aria-label="Volver al menú">{APP_NAME}</button>
             <span className="crumb-arrow" aria-hidden="true">
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
             </span>
             <span className="min-w-0 truncate"><span aria-hidden="true">{menuPage[1]}</span> {menuPage[2]}</span>
           </span>
-        ) : isTab && !wide && tabTitle ? (
-          /* Pestañas: el nombre de la sección, siempre en la cabecera junto al icono */
-          <span className="min-w-0 flex-1 truncate text-[20px] font-medium tracking-tight text-indigo-950">{tabTitle}</span>
+        ) : isTab && !twoPane ? (
+          /* Pestañas: el título grande va en la página; al desplazar aparece aquí en pequeño */
+          <span className="lg-header-title min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900">{tabTitle}</span>
         ) : (
-          <span className="min-w-0 flex-1 truncate text-[20px] font-medium tracking-tight text-indigo-950">{APP_NAME}</span>
+          <span className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900">{twoPane ? APP_NAME : /^\/contacts\/(?!new$)[^/]+$/.test(location.pathname) ? "" : title}</span>
         )}
-        {!wide && location.pathname === "/" && <SortMenu />}
-        {!wide && location.pathname === "/gifts" && !new URLSearchParams(location.search).get("vista") && <GiftSortMenu />}
+        {(onContacts || (twoPane && location.pathname.startsWith("/contacts/"))) && !wide && <SortMenu />}
+        {location.pathname === "/gifts" && !params.get("vista") && !wide && <GiftSortMenu />}
+        {(onContacts || twoPane) && (
+          <Link to="/contacts/new" onClick={() => void haptic()} className="glass glass-btn" aria-label="Nuevo contacto">{icons.add()}</Link>
+        )}
+        {isTab && !wide && !onContacts && location.pathname !== "/gifts" && <span className="w-11 shrink-0" aria-hidden="true" />}
         <h1 className="sr-only">{title}</h1>
       </header>
 
@@ -278,43 +248,15 @@ export function AppShell() {
           </div>
         </main>
       ) : (
-        <main className={`flex-1 px-4 pt-1 ${wide ? "pb-8" : showDupBand ? "pb-[calc(150px+var(--sab))]" : "pb-[calc(104px+var(--sab))]"}`}>
+        <main className={`flex-1 px-4 pt-1 ${wide ? "pb-8" : showDupBand ? "pb-[calc(156px+var(--sab))]" : "pb-[calc(100px+var(--sab))]"}`}>
+          {isTab && !wide && <p className="lg-large-title" aria-hidden="true">{tabTitle}</p>}
           <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
         </main>
       )}
 
-      {/* Botón flotante: nuevo contacto (en pantalla ancha va arriba en la barra lateral) */}
-      {!wide && !kb && location.pathname === "/" && (
-        <Link to="/contacts/new" onClick={() => void haptic()} className={`m3-fab fixed right-4 z-20 transition-[bottom] duration-200 ${showDupBand ? "bottom-[calc(138px+var(--sab))]" : "bottom-[calc(90px+var(--sab))]"}`} aria-label="Nuevo contacto">
-          {icons.add()} <span className="pr-1 text-sm font-medium">Nuevo</span>
-        </Link>
-      )}
-
-      {wide ? (
-        /* Barra lateral (navigation rail) para pantallas anchas */
-        <nav className="m3-rail fixed bottom-0 left-0 top-0 z-30 flex w-[calc(88px+var(--sal,0px))] flex-col items-center gap-3 pb-[calc(16px+var(--sab))] pl-[var(--sal,0px)] pt-[calc(12px+var(--sat))]" aria-label="Navegación principal">
-          <Link to="/contacts/new" onClick={() => void haptic()} className="m3-fab mb-3 !h-14 !w-14 !justify-center !px-0" aria-label="Nuevo contacto">{icons.add()}</Link>
-          <div className="flex flex-1 flex-col gap-3">{navItems}</div>
-        </nav>
-      ) : (
-        /* Banda de navegación fija y translúcida, de lado a lado; se esconde con el teclado abierto */
-        <nav className={`m3-band fixed inset-x-0 bottom-0 z-20 grid transition-[opacity,transform] duration-200 ${kb ? "pointer-events-none translate-y-24 opacity-0" : ""}`} aria-label="Navegación principal" style={{ gridTemplateColumns: `repeat(${visibleTabs.length + 1}, minmax(0, 1fr))` }}>
-          {navItems}
-        </nav>
-      )}
-
-      {/* Aviso de duplicados: banda translúcida encima del menú, en cualquier pestaña, mientras los haya */}
-      {showDupBand && (
-        <Link
-          to="/duplicates"
-          onClick={() => void haptic()}
-          className={`m3-dup-band fixed right-0 z-20 flex items-center gap-2.5 px-4 ${wide ? "bottom-0 left-[calc(88px+var(--sal,0px))] pb-[var(--sab)]" : "bottom-[calc(72px+var(--sab))] left-0"}`}
-        >
-          <span className="flex h-6 w-6 shrink-0">{icons.merge(true)}</span>
-          <span className="min-w-0 flex-1 truncate">Detectados <strong>{dupCount} {dupCount === 1 ? "duplicado" : "duplicados"}</strong></span>
-          <span className="shrink-0 font-semibold">Revisar ›</span>
-        </Link>
-      )}
+      <Dock rail={wide} small={small} hidden={kb} contactsActive={twoPane && location.pathname.startsWith("/contacts/")} />
+      {showDupBand && <DupAccessory count={dupCount} onClick={() => { void haptic(); nav("/duplicates"); }} className={wide ? "!bottom-3 !left-[calc(100px+var(--sal,0px))]" : ""} />}
+      {menuOpen && <MenuSheet onClose={() => nav(-1)} />}
 
       {about && <AboutModal onClose={() => setAbout(false)} onNews={() => { setAbout(false); setNews(true); }} />}
       {news && <ChangelogModal onClose={() => setNews(false)} />}
@@ -338,14 +280,13 @@ function HeaderSortMenu<T extends string>({ options, value: sort, onChange: setS
   const [open, setOpen] = useState(false);
   const label = options.find((o) => o.id === sort)?.label ?? "";
   return (
-    <div className="relative mr-1 translate-y-[2px]">
-      <button className="flex max-w-[16.5rem] items-center gap-1 rounded-full px-3 py-1.5 text-sm text-slate-600 active:bg-indigo-100" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
-        <span className="truncate"><span className="text-slate-400">Ordenar por</span> <span className="font-medium text-slate-800">{label}</span></span>
-        <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z" /></svg>
+    <div className="relative">
+      <button type="button" className="glass glass-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={`Ordenar por ${label}`} title={`Ordenar por ${label}`}>
+        <svg viewBox="0 0 24 24" className="h-5.5 w-5.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
       </button>
       {open && <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />}
       {open && (
-        <div ref={keepInView} role="menu" className="m3-sheet absolute right-0 top-full z-40 mt-1 w-56 overflow-hidden rounded-2xl py-1 shadow-lg ring-1 ring-black/5">
+        <div ref={keepInView} role="menu" className="glass is-dense absolute right-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-3xl py-1">
           {options.map((o) => (
             <button key={o.id} role="menuitemradio" aria-checked={sort === o.id} className={`flex w-full items-center justify-between px-4 py-3 text-left text-sm ${sort === o.id ? "font-semibold text-indigo-800" : "text-slate-700"} active:bg-indigo-100`} onClick={() => { setSort(o.id); setOpen(false); }}>
               {o.label} {sort === o.id && <span aria-hidden="true">✓</span>}
@@ -357,14 +298,21 @@ function HeaderSortMenu<T extends string>({ options, value: sort, onChange: setS
   );
 }
 
-/** Pestaña «Menú» (tu foto): tu cuenta y el resto de opciones. */
-export function MenuPage() {
+/** Hoja de cristal del menú (se abre desde tu foto; «atrás» la cierra). */
+function MenuSheet({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
   const logout = useLogout();
   const { data: me } = useMe();
   const item = "flex min-h-[52px] w-full items-center gap-4 rounded-full px-4 text-left text-base active:bg-indigo-100";
   return (
-    <div className="mx-auto max-w-lg space-y-1">
-      <Link to="/settings" className="mb-3 flex items-center gap-3 rounded-3xl px-3 py-2 active:bg-indigo-100">
+    <>
+      <div className="lg-scrim" onClick={onClose} />
+      <div className="lg-sheet glass is-dense space-y-1" role="dialog" aria-modal="true" aria-label="Menú">
+      <Link replace to="/settings" className="mb-3 flex items-center gap-3 rounded-3xl px-3 py-2 active:bg-indigo-100">
         <UserAvatar me={me} size={56} />
         <span className="min-w-0">
           <span className="block text-lg font-medium">{me?.name}</span>
@@ -372,15 +320,16 @@ export function MenuPage() {
         </span>
       </Link>
       <div className="mb-2 px-2"><ModeSelector /></div>
-      <Link to="/notes" className={item}>📝 Últimas notas</Link>
-      {isApp && <Link to="/call-log" className={item}>📞 Registro de llamadas</Link>}
-      <Link to="/tags" className={item}>🏷️ Etiquetas</Link>
-      <Link to="/trash" className={item}>🗑️ Papelera</Link>
-      <Link to="/settings" className={item}>⚙️ Ajustes</Link>
+      <Link replace to="/notes" className={item}>📝 Últimas notas</Link>
+      {isApp && <Link replace to="/call-log" className={item}>📞 Registro de llamadas</Link>}
+      <Link replace to="/tags" className={item}>🏷️ Etiquetas</Link>
+      <Link replace to="/trash" className={item}>🗑️ Papelera</Link>
+      <Link replace to="/settings" className={item}>⚙️ Ajustes</Link>
       <div className="my-1 h-px bg-slate-200" />
       {isApp && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}>🔁 Cambiar de servidor</button>}
-      <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-about"))}>📒 Acerca de {APP_NAME}</button>
+      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}>📒 Acerca de {APP_NAME}</button>
       <button className={`${item} text-red-700`} onClick={() => void logout()}>🚪 Salir</button>
-    </div>
+      </div>
+    </>
   );
 }

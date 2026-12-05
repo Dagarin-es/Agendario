@@ -183,7 +183,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
                   {interactionKindLabels[it.kind]}
                   {it.durationMin != null && <span className="font-normal text-slate-500"> · {fmtDuration(it.durationMin)}</span>}
                   {it.channel && <span className="font-normal text-slate-500"> · {it.channel}</span>}
-                  {c.reminders?.some((r) => r.interactionId === it.id) && <span className="font-normal text-indigo-700" title="Tiene un recordatorio"> · <Icon name="alarm" size={13} /></span>}
+                  {c.reminders?.some((r) => r.interactionId === it.id) && <span className="font-normal text-indigo-700" title="Tiene un aviso"> · <Icon name="alarm" size={13} /></span>}
                   {it.attachments?.length > 0 && <span className="font-normal text-slate-500" title={`${it.attachments.length} adjunto(s)`}> · <Icon name="attach" size={13} />{it.attachments.length > 1 ? it.attachments.length : ""}</span>}
                 </span>
                 <span className="text-xs text-slate-500">{fmt(it.occurredAt)}</span>

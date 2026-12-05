@@ -57,9 +57,9 @@ export function TodoistSettings({ Section }: { Section: SectionT }) {
     onSuccess: async (s) => {
       setToken("");
       qc.setQueryData(["todoist"], s);
-      if (await confirm({ title: "Todoist conectado", message: "¿Mando también a Todoist los recordatorios pendientes que ya tienes?", confirmText: "Sí, mandarlos", cancelText: "No, solo los nuevos" })) {
+      if (await confirm({ title: "Todoist conectado", message: "¿Mando también a Todoist los avisos pendientes que ya tienes?", confirmText: "Sí, mandarlos", cancelText: "No, solo los nuevos" })) {
         const r = await api.post<{ sent: number }>("/todoist/push-existing").catch((e) => { showAlert("No se han podido mandar", (e as Error).message); return null; });
-        if (r) showAlert("Listo", r.sent ? `${r.sent} ${r.sent === 1 ? "recordatorio enviado" : "recordatorios enviados"} a Todoist.` : "No había recordatorios pendientes.");
+        if (r) showAlert("Listo", r.sent ? `${r.sent} ${r.sent === 1 ? "aviso enviado" : "avisos enviados"} a Todoist.` : "No había avisos pendientes.");
       }
       refresh();
     },
@@ -80,7 +80,7 @@ export function TodoistSettings({ Section }: { Section: SectionT }) {
   });
 
   return (
-    <Section icon={<TodoistLogo />} title="Todoist" desc="Cada recordatorio crea una tarea en Todoist con el contacto y un enlace a su ficha. Lo que completes, cambies o borres en un lado se refleja en el otro (Todoist se revisa cada 5 minutos).">
+    <Section icon={<TodoistLogo />} title="Todoist" desc="Cada aviso crea una tarea en Todoist con el contacto y un enlace a su ficha. Lo que completes, cambies o borres en un lado se refleja en el otro (Todoist se revisa cada 5 minutos).">
       {!st ? (
         <p className="text-sm text-slate-500">Cargando…</p>
       ) : !st.connected ? (
@@ -119,7 +119,7 @@ export function TodoistSettings({ Section }: { Section: SectionT }) {
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5" checked={st.phoneAlerts} onChange={(e) => save.mutate({ phoneAlerts: e.target.checked })} />
             <span>
-              Avisos de Agendario en el móvil también para los recordatorios enviados a Todoist
+              Notificaciones de Agendario en el móvil también para los avisos enviados a Todoist
               <span className="block text-xs text-slate-500">Desmárcalo si prefieres que te avise solo Todoist.</span>
             </span>
           </label>
@@ -130,7 +130,7 @@ export function TodoistSettings({ Section }: { Section: SectionT }) {
               if (r) { showAlert("Listo", r.sent ? `${r.sent} enviados a Todoist.` : "Todos los pendientes ya estaban en Todoist."); refresh(); }
             }}>📤 Mandar los pendientes</button>
             <button type="button" className="btn-danger" onClick={async () => {
-              if (await confirm({ title: "¿Desconectar Todoist?", message: "Las tareas se quedan en Todoist y los recordatorios en Agendario, pero dejan de estar enlazados.", confirmText: "Desconectar", danger: true })) disconnect.mutate();
+              if (await confirm({ title: "¿Desconectar Todoist?", message: "Las tareas se quedan en Todoist y los avisos en Agendario, pero dejan de estar enlazados.", confirmText: "Desconectar", danger: true })) disconnect.mutate();
             }}>Desconectar</button>
           </div>
         </div>

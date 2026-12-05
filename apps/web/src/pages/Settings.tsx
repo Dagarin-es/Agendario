@@ -32,6 +32,7 @@ import { SyncSettings } from "../components/SyncSettings";
 import { CardDavSettings } from "../components/CardDavSettings";
 import { AccountSettings, UsersSettings } from "../components/UsersSettings";
 import { ColorThemePicker, ModeSelector } from "../components/Personalize";
+import { reducedTransparency, setReducedTransparency } from "../lib/glass";
 import { GestureSettings } from "../components/GestureSettings";
 import { isApp } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
@@ -635,12 +636,20 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
 }
 
 function Appearance() {
+  const [solid, setSolid] = useState(reducedTransparency);
   return (
     <Section icon="🎨" title="Apariencia" desc="El tema de color se guarda en tu cuenta y te sigue en todos tus dispositivos; el modo claro u oscuro, en cada dispositivo.">
       <div className="space-y-1.5">
         <span className="label">Modo</span>
         <div className="max-w-sm"><ModeSelector /></div>
       </div>
+      <label className="flex max-w-sm cursor-pointer items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium text-slate-800">Reducir transparencia</span>
+          <span className="block text-xs text-slate-500">Quita el efecto de cristal de las barras y los menús. Solo en este dispositivo.</span>
+        </span>
+        <input type="checkbox" className="m3-switch" checked={solid} onChange={(e) => { setSolid(e.target.checked); setReducedTransparency(e.target.checked); }} />
+      </label>
       <div className="space-y-1.5">
         <span className="label">Tema de color</span>
         <ColorThemePicker />

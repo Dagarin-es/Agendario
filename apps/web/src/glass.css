@@ -1,0 +1,168 @@
+/*
+ * «Liquid Glass» (2.0). El cristal es solo para los controles (barra inferior, botones de la cabecera,
+ * menús, pestañas internas); las listas y las tarjetas siguen siendo opacas para que se lean bien.
+ * Los blancos van en rgb() a propósito: en oscuro las escalas de color se invierten.
+ */
+:root {
+  --glass-tint: rgb(255 255 255 / .40);
+  --glass-rim: rgb(255 255 255 / .88);
+  --glass-shine: rgb(255 255 255 / .95);
+  --glass-sheen: rgb(255 255 255 / .55);
+  --glass-line: rgb(30 27 75 / .14);
+  --glass-drop: rgb(20 18 60 / .20);
+  --glass-solid: rgb(255 255 255);
+  --glass-on: rgb(255 255 255 / .82);
+  --glass-blur: blur(18px) saturate(2) brightness(1.04);
+}
+.dark {
+  --glass-tint: rgb(38 42 66 / .38);
+  --glass-rim: rgb(255 255 255 / .14);
+  --glass-shine: rgb(255 255 255 / .30);
+  --glass-sheen: rgb(255 255 255 / .10);
+  --glass-line: rgb(0 0 0 / .45);
+  --glass-drop: rgb(0 0 0 / .55);
+  --glass-solid: rgb(32 36 56);
+  --glass-on: rgb(255 255 255 / .14);
+  --glass-blur: blur(18px) saturate(1.9) brightness(1.08);
+}
+/* Un ambiente de color muy suave detrás de todo, para que el cristal tenga algo que reflejar */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 38% at 0% 0%, color-mix(in oklab, var(--color-indigo-400) 20%, transparent), transparent 70%),
+    radial-gradient(55% 36% at 100% 100%, color-mix(in oklab, var(--color-pink-400) 15%, transparent), transparent 70%),
+    radial-gradient(45% 30% at 0% 88%, color-mix(in oklab, var(--color-amber-300) 13%, transparent), transparent 70%);
+}
+.solid body::before { display: none; }
+.glass {
+  background-color: var(--glass-tint);
+  /* reflejo: una luz que cruza desde arriba a la izquierda y un rebote tenue abajo */
+  background-image:
+    linear-gradient(155deg, var(--glass-sheen) 0%, transparent 38%, transparent 70%, color-mix(in oklab, var(--glass-sheen) 45%, transparent) 100%);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-rim);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine), inset 0 -1px 1px color-mix(in oklab, var(--glass-shine) 45%, transparent),
+    inset 0 0 14px color-mix(in oklab, var(--glass-sheen) 40%, transparent),
+    0 0 0 .5px var(--glass-line), 0 10px 30px var(--glass-drop);
+}
+/* Menús y hojas: algo más densos, que el texto se lea siempre */
+.glass.is-dense { background-color: color-mix(in oklab, var(--glass-solid) 80%, transparent); }
+/* Destello en el canto: más vivo arriba a la izquierda y abajo a la derecha, como un cristal grueso */
+.lg-pill::after, .lg-search::after, .lg-accessory::after, .glass-btn.glass::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; padding: 1.5px;
+  background: linear-gradient(135deg, var(--glass-shine) 0%, transparent 30%, transparent 68%, var(--glass-shine) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.glass-btn { position: relative; }
+.solid .glass::after { display: none; }
+
+/* Botones redondos o en píldora de la cabecera */
+.glass-btn {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 6px;
+  min-width: 44px; height: 44px; border-radius: 999px; color: var(--color-slate-900);
+  font-size: 15px; font-weight: 600; transition: transform .15s;
+}
+.glass-btn:active { transform: scale(.93); }
+
+/* Barra inferior: píldora con las cuatro secciones y «Buscar» en un círculo aparte */
+.lg-dock {
+  position: fixed; z-index: 20; display: flex; align-items: flex-end; gap: 10px; pointer-events: none;
+  left: calc(12px + var(--sal, 0px)); right: calc(12px + var(--sar, 0px)); bottom: calc(12px + var(--sab, env(safe-area-inset-bottom, 0px)));
+  transition: opacity .2s, transform .2s;
+}
+.lg-dock > * { pointer-events: auto; }
+.lg-dock.is-hidden { opacity: 0; transform: translateY(96px); }
+.lg-dock.is-hidden > * { pointer-events: none; }
+.lg-pill { position: relative; display: grid; flex: 1; min-width: 0; max-width: 520px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 64px; padding: 4px; border-radius: 999px; transition: height .25s, max-width .3s; }
+.lg-search { position: relative; width: 64px; height: 64px; margin-left: auto; transition: width .25s, height .25s; }
+.lg-item { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; color: var(--color-slate-900); transition: background-color .25s; }
+.lg-item svg { height: 25px; width: 25px; }
+.lg-item[aria-current="page"], .lg-item.is-on {
+  color: var(--color-indigo-800);
+  background: color-mix(in oklab, var(--color-indigo-500) 18%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 .5px color-mix(in oklab, var(--color-indigo-500) 30%, transparent);
+}
+.lg-label { max-width: 100%; overflow: hidden; white-space: nowrap; font-size: 11px; font-weight: 600; line-height: 14px; transition: height .25s, opacity .2s; height: 14px; }
+.lg-item[aria-current="page"] .lg-label { font-weight: 700; }
+.lg-badge { position: absolute; top: 2px; left: calc(50% + 7px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
+/* Al bajar por la lista la píldora se encoge */
+.lg-dock.is-small .lg-pill { height: 50px; max-width: 300px; }
+.lg-dock.is-small .lg-search { width: 50px; height: 50px; }
+.lg-dock.is-small .lg-label { height: 0; opacity: 0; }
+.lg-dock.is-small .lg-badge { top: -1px; }
+
+/* Aviso de duplicados: accesorio sobre la píldora */
+.lg-accessory {
+  position: fixed; z-index: 19; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 999px; font-size: 14px; color: var(--color-slate-900);
+  left: calc(12px + var(--sal, 0px)); right: calc(12px + var(--sar, 0px)); max-width: 594px; bottom: calc(86px + var(--sab, env(safe-area-inset-bottom, 0px))); transition: bottom .25s;
+}
+.dock-small .lg-accessory { bottom: calc(72px + var(--sab, env(safe-area-inset-bottom, 0px))); }
+
+/* Barra lateral (pantallas anchas de la app): la misma píldora en vertical */
+.lg-rail { position: fixed; z-index: 30; left: calc(10px + var(--sal, 0px)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
+.lg-rail .lg-pill { grid-auto-flow: row; grid-auto-rows: 60px; width: 72px; height: auto; border-radius: 36px; }
+.lg-rail .lg-search { width: 56px; height: 56px; margin: 0 auto; }
+
+/* Cabecera de la app: sin barra, solo un velo que difumina lo que pasa por debajo */
+/* Arriba del todo no tapa nada; solo al desplazar */
+.hdr-scrolled .lg-header { background: linear-gradient(to bottom, var(--app-surface) 66%, color-mix(in oklab, var(--app-surface) 0%, transparent)); }
+.lg-header-title { opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; }
+.hdr-scrolled .lg-header-title, .lg-header-title.is-fixed { opacity: 1; transform: none; }
+.lg-large-title { margin: 0 4px 10px; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--color-slate-900); }
+
+/* Hoja del menú */
+.lg-scrim { position: fixed; inset: 0; z-index: 40; background: rgb(12 10 40 / .28); animation: lg-fade .2s; }
+.lg-sheet { position: fixed; z-index: 41; top: calc(10px + var(--sat, 0px)); bottom: calc(10px + var(--sab, 0px)); left: calc(10px + var(--sal, 0px)); width: min(360px, calc(100vw - 20px)); overflow-y: auto; border-radius: 34px; padding: 14px 10px; animation: lg-in .26s cubic-bezier(.2, .9, .3, 1.1); }
+@keyframes lg-fade { from { opacity: 0 } }
+@keyframes lg-in { from { opacity: 0; transform: translateX(-24px) scale(.96) } }
+
+/* Pestañas internas: control segmentado de cristal */
+.m3-subtabs, .hdr-scrolled .m3-subtabs { background: transparent; border: 0; }
+.m3-subtabs {
+  gap: 2px; margin: -2px -6px 12px; padding: 3px; border-radius: 999px;
+  background-color: var(--glass-tint); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 1px var(--glass-rim), 0 0 0 .5px var(--glass-line), 0 8px 22px color-mix(in oklab, var(--glass-drop) 70%, transparent);
+}
+.m3-subtabs-wrap > .m3-subtabs { margin: 0; }
+.m3-subtabs-wrap { margin: -2px -6px 12px; }
+.m3-subtab, .dark .m3-subtab { border: 0; background: transparent; color: var(--color-slate-900); min-height: 38px; }
+.m3-subtab.is-on, .dark .m3-subtab.is-on { background: var(--glass-on); color: var(--color-indigo-800); font-weight: 700; box-shadow: inset 0 1px 0 var(--glass-shine), 0 2px 9px color-mix(in oklab, var(--glass-drop) 85%, transparent); }
+.m3-subtab.is-compact:not(.is-on) { background: color-mix(in oklab, var(--color-indigo-500) 7%, transparent); }
+@media (min-width: 600px) { .m3-subtabs { width: fit-content; max-width: 100%; } }
+.subtabs-more.is-right, .hdr-scrolled .subtabs-more.is-right { background: linear-gradient(to right, transparent, var(--app-surface, var(--color-slate-50)) 75%); border-radius: 0 999px 999px 0; }
+.subtabs-more.is-left, .hdr-scrolled .subtabs-more.is-left { background: linear-gradient(to left, transparent, var(--app-surface, var(--color-slate-50)) 75%); border-radius: 999px 0 0 999px; }
+
+/* Web: cabecera flotante de cristal */
+.lg-webbar { position: sticky; top: 8px; z-index: 10; margin: 8px 10px 0; border-radius: 999px; }
+.app .list-sticky, .web .list-sticky { background: transparent; }
+.hdr-scrolled.app .list-sticky, .hdr-scrolled.web .list-sticky { background: color-mix(in oklab, var(--app-surface, var(--color-slate-50)) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+
+/* «Reducir transparencia»: la preferencia del sistema o el interruptor de Ajustes › Apariencia */
+.solid .glass, .solid .m3-subtabs { background-color: var(--glass-solid); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: color-mix(in oklab, var(--color-slate-300) 80%, transparent); }
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .m3-subtabs { background-color: var(--glass-solid) !important; background-image: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .lg-sheet, .lg-scrim { animation: none; } .lg-pill, .lg-search, .lg-accessory { transition: none; } }
+/* Sin desenfoque (navegadores antiguos): fondo casi opaco */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background-color: var(--glass-solid); }
+}
+
+/* Web: la barra de arriba flota sobre un velo del color de fondo */
+.hdr-scrolled .lg-webhead { background: linear-gradient(to bottom, var(--color-slate-50) 62%, color-mix(in oklab, var(--color-slate-50) 0%, transparent)); }
+.lg-webnav { background: color-mix(in oklab, var(--color-indigo-500) 7%, transparent); }
+.lg-webnav a.is-on { background: var(--glass-on); box-shadow: inset 0 1px 0 var(--glass-shine), 0 2px 9px color-mix(in oklab, var(--glass-drop) 85%, transparent); }
+/* Barras de acciones que van pegadas abajo: por encima de la píldora */
+.app .above-dock { bottom: calc(86px + var(--sab, 0px)); }
+@media (min-width: 600px) { .app .above-dock { bottom: calc(24px + var(--sab, 0px)); } }
+@media (max-width: 639.9px) {
+  .web .above-dock { bottom: 86px; }
+  .web .tags-fab { bottom: 90px; }
+  .web.has-dup-band .tags-fab { bottom: 140px; }
+  .web .toast { bottom: 96px; }
+}
+
+/* El mapa no se cuela por encima de las barras de cristal */
+.leaflet-container { position: relative; isolation: isolate; z-index: 0; }

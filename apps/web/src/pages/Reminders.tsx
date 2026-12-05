@@ -4,7 +4,7 @@ import { RemindersView } from "../components/Reminders";
 export function RemindersPage() {
   return (
     <div className="space-y-4">
-      <h1 className="sr-only">Recordatorios</h1>
+      <h1 className="sr-only">Avisos</h1>
       <RemindersView />
     </div>
   );

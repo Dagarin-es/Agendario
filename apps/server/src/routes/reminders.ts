@@ -69,7 +69,7 @@ export const reminderRoutes = new Hono<AppEnv>()
     if (b.dueAt) { set.dueAt = new Date(b.dueAt); set.doneAt = null; }
     if (done !== undefined) set.doneAt = done ? new Date() : null;
     const [row] = await db.update(r).set(set).where(and(eq(r.id, ctx.req.valid("param").id), eq(r.userId, user.id))).returning();
-    if (!row) throw new HTTPException(404, { message: "Recordatorio no encontrado" });
+    if (!row) throw new HTTPException(404, { message: "Aviso no encontrado" });
     pushLater(user.id, row.id);
     return ctx.json(toReminder(row));
   })

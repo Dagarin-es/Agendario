@@ -73,13 +73,13 @@ export function CallNotePage() {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-ghost flex-1 border border-slate-200" onClick={() => setReminder(true)}><Icon name="alarm" /> Crear recordatorio</button>
+        <button type="button" className="btn-ghost flex-1 border border-slate-200" onClick={() => setReminder(true)}><Icon name="alarm" /> Crear aviso</button>
         <Link to={`/contacts/${c.id}`} className="btn-ghost flex-1 border border-slate-200 text-center"><Icon name="user" /> Ver ficha completa</Link>
       </div>
 
       {linked.length > 0 && (
         <section className="card">
-          <h2 className="text-sm font-semibold text-slate-700">Recordatorios de esta llamada</h2>
+          <h2 className="text-sm font-semibold text-slate-700">Avisos de esta llamada</h2>
           <ul className="divide-y divide-slate-100">{linked.map((r) => <ReminderRow key={r.id} r={r} showContact={false} />)}</ul>
         </section>
       )}

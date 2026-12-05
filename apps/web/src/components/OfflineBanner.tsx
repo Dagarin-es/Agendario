@@ -38,7 +38,7 @@ export function OfflineBanner() {
 
   if (!s.offline && !s.pending) return null;
   return (
-    <div role="status" className={`mx-4 mt-2 flex flex-wrap items-center gap-x-2 rounded-2xl px-4 py-2.5 text-sm ${s.offline ? "bg-slate-800 text-slate-100" : "bg-indigo-100 text-indigo-900"}`}>
+    <div role="status" className={`relative z-[1] mx-4 mt-2 flex flex-wrap items-center gap-x-2 rounded-2xl px-4 py-2.5 text-sm ${s.offline ? "bg-slate-800 text-slate-100" : "bg-indigo-100 text-indigo-900"}`}>
       <span aria-hidden="true">{s.offline ? "📴" : "⏳"}</span>
       {s.offline ? (
         <span>Sin conexión con el servidor · ves los datos guardados ({ago(s.snapshotAt)})</span>

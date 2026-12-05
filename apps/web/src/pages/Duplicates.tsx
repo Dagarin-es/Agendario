@@ -244,8 +244,8 @@ export function DuplicatesPage() {
             disabled={mergeAll.isPending}
             onClick={async () => {
               const ok = await confirm({
-                title: `¿Combinar automáticamente los ${groups.length} grupos?`,
-                message: `En cada grupo se conservará el contacto más completo y se le añadirán los datos que le falten de los otros. Se eliminarán ${extra} contactos.`,
+                title: groups.length === 1 ? "¿Combinar automáticamente este grupo?" : `¿Combinar automáticamente los ${groups.length} grupos?`,
+                message: `En cada grupo se conservará el contacto más completo y se le añadirán los datos que le falten de los otros. ${extra === 1 ? "Se eliminará 1 contacto" : `Se eliminarán ${extra} contactos`}.`,
                 confirmText: "Combinar todos",
               });
               if (ok) mergeAll.mutate();
@@ -270,7 +270,7 @@ export function DuplicatesPage() {
       </ul>
 
       <p className="text-center text-[11px] text-slate-400">
-        Solo se buscan entre tus contactos (no los que te comparten). «Combinar» conserva el más completo y le añade lo que le falte del otro; etiquetas, regalos y fechas pasan siempre al que se conserva.
+        «Combinar» conserva el más completo y le añade lo que le falte del otro; etiquetas, regalos y fechas pasan siempre al que se conserva.
       </p>
       <div className="text-center">
         <button className="btn-ghost text-xs" onClick={() => restore.mutate()}>Volver a revisar las parejas marcadas como «no son duplicados»</button>

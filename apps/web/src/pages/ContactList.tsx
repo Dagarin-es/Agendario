@@ -282,6 +282,14 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   };
 
   const activeTag = tags?.find((t) => t.id === tag);
+  const showSearch = !isApp || pane || params.get("buscar") === "1" || !!q;
+  const closeSearch = () => {
+    setQ("");
+    const next = new URLSearchParams(params);
+    next.delete("buscar");
+    next.delete("q");
+    setParams(next, { replace: true });
+  };
   // Orden «sin geolocalizar primero»: con dirección sin localizar, a medias, sin dirección y localizados (dentro, por nombre).
   // El resto: por el campo elegido; los que no lo tienen, al final (ordenados por nombre a mostrar).
   const sorted = useMemo(() => {
@@ -374,8 +382,8 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
     <div className="space-y-4" ref={topRef}>
       {/* Buscador, etiquetas y barra de la lista: siempre visibles al desplazar */}
       <div className="list-sticky sticky z-[5] -mx-4 -mt-4 space-y-2 bg-slate-50 px-4 pt-4" style={{ top: "var(--header-h, 68px)" }}>
-      <div className="flex gap-2">
-        <input className="input" placeholder="Buscar por nombre, email, teléfono…" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
+      <div className={`flex gap-2 ${showSearch ? "" : "hidden"}`}>
+        <input id="buscador" className="input" placeholder="Buscar por nombre, email, teléfono…" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
         <button
           type="button"
           className={`fav-toggle ${favOnly ? "is-on" : ""}`}
@@ -386,6 +394,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
         >
           <StarIcon filled={favOnly} />
         </button>
+        {isApp && !pane && <button type="button" className="glass glass-btn" onClick={closeSearch} aria-label="Cerrar el buscador">✕</button>}
         {!isApp && <Link to="/contacts/new" className="btn-primary shrink-0">+ Nuevo</Link>}
       </div>
 
@@ -406,7 +415,10 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
             {levels.map((lv, i) => (
               <div key={lv.parent ?? "root"} className={`-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 py-1 ${i > 0 ? "border-l-2 border-indigo-200" : ""}`}>
                 {i === 0 ? (
+                  <>
+                  {!showSearch && <TagChip tag={{ id: "", name: "★ Favoritos", color: "amber" }} active={favOnly} onClick={() => { void haptic(); update({ fav: !favOnly, page: 1 }); }} />}
                   <TagChip tag={{ id: "", name: allCount != null ? `Todos · ${allCount}` : "Todos", color: "slate" }} active={!tag} onClick={() => setTag("")} />
+                  </>
                 ) : (
                   <span className="shrink-0 text-xs text-slate-400">↳ {byId.get(lv.parent!)?.name}:</span>
                 )}
@@ -511,7 +523,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
       </div>
 
       {dupCount > 0 && !isApp && (
-        <Link to="/duplicates" className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 hover:bg-amber-100">
+        <Link to="/duplicates" className="max-sm:hidden flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 hover:bg-amber-100">
           <span>👥</span>
           <span className="flex-1">
             Hay <strong>{dupCount}</strong> {dupCount === 1 ? "grupo" : "grupos"} de posibles duplicados
@@ -611,7 +623,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
 
       {swipe.node}
       {toast && (
-        <div className={`fixed inset-x-0 z-30 flex justify-center px-4 bottom-6`}>
+        <div className="above-dock fixed inset-x-0 bottom-6 z-30 flex justify-center px-4">
           <div className="rounded-full bg-slate-900/90 px-4 py-2 text-center text-sm text-white shadow-lg" role="status">{toast}</div>
         </div>
       )}

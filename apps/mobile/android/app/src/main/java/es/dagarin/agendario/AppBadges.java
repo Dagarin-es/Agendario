@@ -46,7 +46,7 @@ final class AppBadges {
     static void channel(Context ctx) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Pendientes (bola en el icono)", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Recordatorios pasados de fecha y cumpleaños de esta semana sin regalo comprado");
+            ch.setDescription("Avisos pasados de fecha y cumpleaños de esta semana sin regalo comprado");
             ch.setShowBadge(true);
             ctx.getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
@@ -91,7 +91,7 @@ final class AppBadges {
         p.edit().putInt("overdue", n).apply();
         if (!CallNotify.allowed(ctx)) return;
         channel(ctx);
-        String title = n == 1 ? "⏰ 1 recordatorio pasado de fecha" : "⏰ " + n + " recordatorios pasados de fecha";
+        String title = n == 1 ? "⏰ 1 aviso pasado de fecha" : "⏰ " + n + " avisos pasados de fecha";
         NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle().setBigContentTitle(title);
         for (int i = 0; i < Math.min(lines.size(), 6); i++) style.addLine(lines.get(i));
         if (lines.size() > 6) style.setSummaryText("y " + (lines.size() - 6) + " más");

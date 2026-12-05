@@ -35,7 +35,7 @@ final class ReminderStore {
 
     static void channel(Context ctx) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "Recordatorios", NotificationManager.IMPORTANCE_HIGH);
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "Avisos", NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("Llamar, escribir o anotar algo a la hora que elegiste");
             ctx.getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
@@ -165,7 +165,7 @@ final class ReminderStore {
         WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("reminders-periodic", ExistingPeriodicWorkPolicy.KEEP, w);
     }
 
-    static final String[] LABELS = {"call", "Llamar", "email", "Enviar un correo", "message", "Enviar un mensaje", "note", "Anotar algo", "other", "Recordatorio"};
+    static final String[] LABELS = {"call", "Llamar", "email", "Enviar un correo", "message", "Enviar un mensaje", "note", "Anotar algo", "other", "Aviso"};
     static final String[] ICONS = {"call", "📞", "email", "✉️", "message", "💬", "note", "📝", "other", "⏰"};
 
     static String pick(String[] map, String kind) {
@@ -197,7 +197,7 @@ final class ReminderStore {
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_note)
             .setContentTitle(title)
-            .setContentText(text.isEmpty() ? "Recordatorio de Agendario" : text)
+            .setContentText(text.isEmpty() ? "Aviso de Agendario" : text)
             .setStyle(CallNotify.carStyle(who.isEmpty() ? "Agendario" : who, spoken))
             .setContentIntent(open)
             .setAutoCancel(true)

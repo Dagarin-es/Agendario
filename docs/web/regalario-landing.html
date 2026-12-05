@@ -274,9 +274,11 @@
 <script>
 window.REGALARIO_CONFIG = {
   email: "agendario@dagarin.com",
-  // Carpeta fija donde están las regalario_*-v160.webp (acaba en /)
+  // Carpeta fija donde están las capturas regalario_*.webp (acaba en /)
   shotsBase: "https://dagarin.es/wp-content/uploads/agendario/",
   suffix: "-v160",
+  // Capturas rehechas después, con su propio sufijo
+  suffixFor: { regalario_app_ocasion: "-v200", regalario_app_revelado: "-v200", regalario_app_enviar: "-v200" },
   ext: ".webp",
   // URL sueltas para alguna imagen concreta (tienen prioridad)
   shots: {
@@ -297,7 +299,7 @@ window.REGALARIO_CONFIG = {
   var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
   $$("[data-shot]").forEach(function (el) {
     var key = el.getAttribute("data-shot");
-    var url = C.shots[key] || (C.shotsBase ? C.shotsBase + key + (C.suffix || "") + (C.ext || ".webp") : "");
+    var url = C.shots[key] || (C.shotsBase ? C.shotsBase + key + ((C.suffixFor || {})[key] || C.suffix || "") + (C.ext || ".webp") : "");
     el.outerHTML = url ? '<img class="shot" loading="lazy" alt="" src="' + url + '">' : '<div class="ph">' + key + "</div>";
   });
   $$("[data-email]").forEach(function (el) { el.textContent = C.email; });

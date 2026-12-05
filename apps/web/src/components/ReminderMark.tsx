@@ -1,7 +1,7 @@
 /** Señal de «tiene recordatorios» (en la lista y en la ficha), aunque aún no estén en plazo. */
 export function ReminderMark({ count, overdue = false, className = "h-4 w-4" }: { count: number; overdue?: boolean; className?: string }) {
   if (!count) return null;
-  const t = overdue ? "Tiene un recordatorio en plazo" : "Tiene recordatorios pendientes";
+  const t = overdue ? "Tiene un aviso en plazo" : "Tiene avisos pendientes";
   return (
     <span className={`reminder-mark ${overdue ? "is-due" : ""}`} title={t} aria-label={t} role="img">
       <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -604,7 +604,7 @@ export function MergePage() {
       </p>
       {error && <p className="text-center text-sm text-red-600">{error}</p>}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
+      <div className="above-dock fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-end gap-2 px-4 py-3">
           <button className="btn-ghost" onClick={() => applyDefaults(principal, ca, cb)}>Restablecer</button>
           <button className="btn-ghost" onClick={() => (params.get("from") === "list" ? nav(-1) : nav("/duplicates"))}>Cancelar</button>

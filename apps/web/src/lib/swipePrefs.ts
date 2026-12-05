@@ -12,7 +12,7 @@ const green = "#047857", indigo = "#4338ca", red = "#b91c1c", amber = "#92400e";
 export const swipeLists = [
   { id: "contactos", name: "Lista de contactos", right: { label: "Escribir", color: indigo }, left: { label: "Llamar", color: green } },
   { id: "ideas", name: "Ideas de regalo", right: { label: "Asignar", color: indigo }, left: { label: "Borrar", color: red } },
-  { id: "recordatorios", name: "Recordatorios", right: { label: "Hecho", color: green }, left: { label: "Posponer", color: amber } },
+  { id: "recordatorios", name: "Avisos", right: { label: "Hecho", color: green }, left: { label: "Posponer", color: amber } },
   { id: "notas", name: "Últimas notas", right: { label: "Editar", color: indigo }, left: { label: "Borrar", color: red } },
   { id: "llamadas", name: "Llamadas (en la ficha)", right: { label: "Llamar", color: green }, left: { label: "Anotar", color: indigo } },
   { id: "deseos", name: "Mis deseos", right: { label: "A una lista", color: indigo }, left: { label: "Borrar", color: red } },

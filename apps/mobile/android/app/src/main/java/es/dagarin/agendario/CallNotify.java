@@ -28,7 +28,7 @@ public final class CallNotify {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = ctx.getSystemService(NotificationManager.class);
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Notas de llamadas", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Al colgar, para apuntar algo, crear un recordatorio o guardar un número desconocido");
+            ch.setDescription("Al colgar, para apuntar algo, crear un aviso o guardar un número desconocido");
             nm.createNotificationChannel(ch);
             NotificationChannel in = new NotificationChannel(CHANNEL_INCALL, "Anotar durante la llamada", NotificationManager.IMPORTANCE_LOW);
             in.setDescription("Notificación fija mientras hablas, para escribir notas");
@@ -117,14 +117,14 @@ public final class CallNotify {
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_note)
             .setContentTitle(title)
-            .setContentText("¿Quieres apuntar algo o dejarte un recordatorio?")
+            .setContentText("¿Quieres apuntar algo o dejarte un aviso?")
             .setLargeIcon(photo)
             .setStyle(carStyle(item.optString("contactName"), "Llamada de " + min + " min. ¿Quieres apuntar algo de la llamada?", androidx.core.graphics.drawable.IconCompat.createWithBitmap(photo)))
             .setContentIntent(openPath(ctx, id + 1, "/contacts/" + cid + "/llamada/" + iid))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .addAction(reply(ctx, id, "Nota de la llamada", r))
-            .addAction(new NotificationCompat.Action(0, "Recordatorio", openPath(ctx, id + 2, "/contacts/" + cid + "/llamada/" + iid + "?remind=1")))
+            .addAction(new NotificationCompat.Action(0, "Aviso", openPath(ctx, id + 2, "/contacts/" + cid + "/llamada/" + iid + "?remind=1")))
             .addAction(dismiss(ctx, id));
         post(ctx, id, b.build());
     }

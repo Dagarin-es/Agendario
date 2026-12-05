@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 2.0.0 — diseño de cristal, ficha nueva y «Avisos»
+- **Diseño nuevo de cristal** en la app Android y en la web: abajo, una **píldora flotante** con Contactos, Regalos, Fechas y Avisos, y la **lupa** aparte, que lleva al buscador. Al desplazar, la píldora se encoge.
+- El **menú** se abre desde **tu foto**, arriba a la izquierda. «Nuevo» y «Ordenar» son botones de cristal arriba, y el aviso de duplicados va justo encima de la píldora.
+- **Ficha nueva**: la portada se funde con el fondo, con la foto a la izquierda y el nombre al lado; al desplazar, la cabecera se recoge en una cápsula. Sin portada, un suave color de tu tema. **Historial, Portada y Borrar** pasan al final de la ficha.
+- **Los «recordatorios» pasan a llamarse «Avisos»** en la web, la app, las notificaciones, Android Auto y Todoist.
+- **Reducir transparencia**: en Ajustes → Apariencia, para quitar el efecto de cristal.
+- **Arreglos**: las tarjetas de las listas de deseos se leen bien en modo oscuro, la ventana de «Combinar todos» habla bien en singular y se quita una mención antigua a contactos compartidos.
+- **Dependencias** revisadas: sin parches pendientes ni avisos de seguridad en lo que se instala en el servidor.
+- Sin cambios en la base de datos. **Para ver el diseño nuevo en el móvil hay que instalar la APK nueva.**
+
 ## 1.10.1 — correcciones en la web (última de la línea 1.x)
 - **Lista de contactos en la web**: iconos de las webs y redes de cada contacto; al pulsarlos se abren en una pestaña nueva.
 - **Editar contacto**: el tipo y el dato (teléfono, correo, web) quedan a la misma altura.

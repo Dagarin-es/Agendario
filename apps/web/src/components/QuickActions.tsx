@@ -40,32 +40,22 @@ export function resolveDefaults(c: ContactDetail, prefs: ContactPrefs, user?: Us
   };
 }
 
+/** Un recuadro de acción: tocarlo usa el dato por defecto; la flechita de la esquina deja elegir otro. */
 function Split({ href, label, icon, children, onMain, disabled }: { href: string; label: ReactNode; icon: ReactNode; children: ReactNode; onMain?: (e: React.MouseEvent) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   if (disabled) return null;
   return (
-    <span className="relative inline-flex">
-      <a
-        href={href}
-        {...(isWebLink(href) ? { target: "_blank", rel: "noreferrer" } : {})}
-        onClick={onMain}
-        className="inline-flex min-w-0 items-center gap-1.5 rounded-l-xl bg-indigo-700 py-2 pl-3 pr-2.5 text-sm font-medium text-white hover:bg-indigo-800"
-      >
-        <span aria-hidden="true">{icon}</span>
-        <span className="truncate">{label}</span>
+    <span className={`ficha-tile-wrap ${open ? "z-20" : ""}`}>
+      <a href={href} {...(isWebLink(href) ? { target: "_blank", rel: "noreferrer" } : {})} onClick={onMain} className="ficha-tile">
+        <span aria-hidden="true" className="ficha-tile-icon">{icon}</span>
+        <span className="max-w-full truncate px-1">{label}</span>
       </a>
-      <button
-        type="button"
-        className="rounded-r-xl border-l border-indigo-500 bg-indigo-700 px-1.5 text-white hover:bg-indigo-800"
-        onClick={() => setOpen(!open)}
-        aria-label="Más opciones"
-        aria-expanded={open}
-      >
-        <svg viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z" /></svg>
+      <button type="button" className="ficha-tile-more" onClick={() => setOpen(!open)} aria-label={`Más opciones: ${typeof label === "string" ? label : ""}`} aria-expanded={open}>
+        <svg viewBox="0 0 20 20" className="h-4.5 w-4.5" fill="currentColor" aria-hidden="true"><path d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z" /></svg>
       </button>
       {open && <span className="fixed inset-0 z-10" onClick={() => setOpen(false)} />}
       {open && (
-        <span ref={keepInView} className="absolute left-0 top-full z-20 mt-1 block w-72 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-left text-sm text-slate-700 shadow-lg" onClick={() => setOpen(false)}>
+        <span ref={keepInView} className="absolute left-0 top-full z-20 mt-1 block w-72 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 text-left text-sm text-slate-700 shadow-lg" onClick={() => setOpen(false)}>
           {children}
         </span>
       )}
@@ -99,8 +89,8 @@ function ItemRow({ href, item, isDefault, onDefault, onUse }: { href: string; it
   );
 }
 
-/** Botones Llamar · Mensaje · Email con el dato y la app por defecto (cambiables por contacto). */
-export function QuickActions({ c, onCall, align = "center" }: { c: ContactDetail; onCall?: (phone: string, e: React.MouseEvent) => void; align?: "center" | "start" }) {
+/** Llamar · Mensaje · Correo (y lo que se añada) con el dato y la app por defecto, cambiables por contacto. */
+export function QuickActions({ c, onCall, extra }: { c: ContactDetail; onCall?: (phone: string, e: React.MouseEvent) => void; extra?: ReactNode }) {
   const qc = useQueryClient();
   const { data: user } = useUserPrefs();
   const cc = user?.countryCode ?? "34";
@@ -118,10 +108,10 @@ export function QuickActions({ c, onCall, align = "center" }: { c: ContactDetail
     mutationFn: (patch: Partial<ContactPrefs>) => api.put(`/contacts/${c.id}/prefs`, { ...c.prefs, ...patch }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["contact", c.id] }),
   });
-  if (!c.phones.length && !c.emails.length) return null;
+  if (!c.phones.length && !c.emails.length && !extra) return null;
 
   return (
-    <div className={`flex flex-wrap gap-2 ${align === "start" ? "justify-start" : "justify-center"}`}>
+    <div className="ficha-tiles">
       {d.callPhone && (
         <Split href={telLink(d.callPhone.value)} icon={<Icon name="phone" />} label="Llamar" onMain={(e) => onCall?.(d.callPhone!.value, e)}>
           <span className={menuTitle}>Llamar a…</span>
@@ -151,7 +141,7 @@ export function QuickActions({ c, onCall, align = "center" }: { c: ContactDetail
         </Split>
       )}
       {d.email && (
-        <Split href={mailHref(d.email.value)} icon={<Icon name="mail" />} label="Email" onMain={mailNative(d.email.value)}>
+        <Split href={mailHref(d.email.value)} icon={<Icon name="mail" />} label="Correo" onMain={mailNative(d.email.value)}>
           <span className={menuTitle}>Escribir a…</span>
           {c.emails.map((e) => (
             <ItemRow key={e.id ?? e.value} href={mailHref(e.value)} item={e} isDefault={e === d.email} onDefault={() => save.mutate({ emailId: e.id ?? null })} onUse={mailNative(e.value)} />
@@ -168,6 +158,7 @@ export function QuickActions({ c, onCall, align = "center" }: { c: ContactDetail
           )}
         </Split>
       )}
+      {extra}
     </div>
   );
 }

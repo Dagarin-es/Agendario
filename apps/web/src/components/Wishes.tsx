@@ -203,7 +203,7 @@ function AddToListDialog({ wish, lists, onClose }: { wish: Wish; lists: WishList
 
 function ListCard({ l }: { l: WishListSummary }) {
   return (
-    <Link to={`/gifts/lists/${l.id}`} className="block rounded-2xl bg-gradient-to-br from-indigo-700 to-violet-700 p-4 text-white shadow-sm">
+    <Link to={`/gifts/lists/${l.id}`} className="block rounded-2xl bg-gradient-to-br from-[#4338ca] to-[#6d28d9] p-4 text-white shadow-sm">
       <div className="text-lg font-extrabold">{l.emoji} {l.title}</div>
       <div className="text-sm opacity-90">
         {l.status === "revealed" ? "🎉 ¡Ya puedes ver quién te regaló cada cosa!" : l.kind === "open" ? "Lista siempre abierta" : l.eventDate ? `${formatDate(l.eventDate)} · ${whenText(l.eventDate)}` : ""}
@@ -633,7 +633,7 @@ function Revealed({ list }: { list: WishListDetail }) {
   };
   return (
     <>
-      <div className="rounded-2xl bg-gradient-to-br from-indigo-700 via-violet-600 to-pink-600 p-4 text-white">
+      <div className="rounded-2xl bg-gradient-to-br from-[#4338ca] via-[#7c3aed] to-[#db2777] p-4 text-white">
         <p className="text-lg font-extrabold">🎉 ¡Ya puedes verlo!</p>
         <p className="text-sm opacity-90">Esto es lo que te regalaron. Ya está en <Link to="/gifts?vista=recibidos" className="font-semibold underline">Recibidos</Link>{list.kind === "occasion" ? "; lo que nadie eligió sigue en Mis deseos para la próxima." : "."}</p>
       </div>

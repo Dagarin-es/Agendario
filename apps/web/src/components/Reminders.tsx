@@ -88,7 +88,7 @@ export function ReminderDialog({ contact, initial, onClose, interactionId }: { c
   });
   const valid = !!when && (kind !== "other" || !!text.trim());
   return (
-    <Modal title={initial ? "Editar recordatorio" : "⏰ Nuevo recordatorio"} onClose={onClose} size="md">
+    <Modal title={initial ? "Editar aviso" : "⏰ Nuevo aviso"} onClose={onClose} size="md">
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
         <div>
           <span className="mb-1.5 block text-sm font-medium text-slate-700">¿Qué tienes que hacer?</span>
@@ -131,7 +131,7 @@ export function ReminderDialog({ contact, initial, onClose, interactionId }: { c
               onPick={(x) => { setWho({ id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }); setPicking(false); }} />
           )}
         </div>
-        <p className="text-xs text-slate-500">📱 En la app de Android te llegará un aviso a esa hora.</p>
+        <p className="text-xs text-slate-500">📱 En la app de Android te llegará una notificación a esa hora.</p>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
@@ -187,13 +187,13 @@ export function ReminderRow({ r, showContact = true }: { r: Reminder; showContac
       <div className="flex shrink-0 gap-1">
         <button type="button" className="btn-ghost px-2" onClick={() => setEditing(true)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
         <button type="button" className="btn-ghost px-2" aria-label="Borrar" title="Borrar"
-          onClick={async () => { if (await confirm({ title: "¿Borrar el recordatorio?", confirmText: "Borrar", danger: true })) del.mutate(); }}><Icon name="trash" /></button>
+          onClick={async () => { if (await confirm({ title: "¿Borrar el aviso?", confirmText: "Borrar", danger: true })) del.mutate(); }}><Icon name="trash" /></button>
       </div>
       </div>
       </SwipeRow>
       {editing && <ReminderDialog initial={r} onClose={() => setEditing(false)} />}
       {snoozing && (
-        <Modal title="Posponer el recordatorio" onClose={() => setSnoozing(false)}>
+        <Modal title="Posponer el aviso" onClose={() => setSnoozing(false)}>
           <div className="grid gap-2 p-4">
             {([["Mañana", 1], ["La semana que viene", 7]] as const).map(([label, days]) => (
               <button key={label} type="button" className="btn-ghost justify-between border border-slate-200 py-3" disabled={snooze.isPending} onClick={() => snooze.mutate(later(days))}>
@@ -215,7 +215,7 @@ export function ContactReminders({ contact, reminders, autoOpen = false, onAutoO
   return (
     <section className="card">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="section-title mb-0">⏰ Recordatorios</h2>
+        <h2 className="section-title mb-0">⏰ Avisos</h2>
         <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Añadir</button>
       </div>
       {reminders.length === 0 ? (
@@ -321,14 +321,14 @@ export function RemindersView() {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <button className="btn-primary" onClick={() => setAdding(true)}>+ Recordatorio</button>
+        <button className="btn-primary" onClick={() => setAdding(true)}>+ Aviso</button>
       </div>
       {isLoading && <p className="text-slate-500">Cargando…</p>}
       {!isLoading && list.length === 0 && (
         <div className="card space-y-2 py-8 text-center text-slate-500">
           <div className="text-4xl" aria-hidden="true">⏰</div>
           <p>No tienes nada pendiente.</p>
-          <p className="text-sm">Crea recordatorios desde aquí, desde la ficha de un contacto o desde el aviso al colgar una llamada.</p>
+          <p className="text-sm">Crea avisos desde aquí, desde la ficha de un contacto o desde la notificación al colgar una llamada.</p>
         </div>
       )}
       {overdue.length > 0 && (
