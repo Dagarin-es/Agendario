@@ -39,6 +39,24 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 
 - Se valoró mandar la lista «ya hecha» dentro de un enlace entre usuarios de la Lite (sin servidor), pero **Daniel lo descartó**: no convencía ninguna forma de coordinar quién regala qué sin servidor. **Se sigue como hasta ahora**: las listas de deseos con enlace para invitados son de la edición con servidor; los invitados las abren en el navegador, sin app ni cuenta.
 
+## Agenda del móvil: sincronización en las dos direcciones (decidido el 05-12-2026)
+
+- La Lite **escribe en la agenda del móvil y lee de ella**: lo creado, cambiado o borrado en cualquiera de los dos sitios pasa al otro. Así no hay dos agendas y WhatsApp y el teléfono lo ven todo.
+- Propuesta técnica: trabajar sobre la cuenta que ya usa la persona (p. ej. Google), sin crear copias en otra cuenta, para no duplicar; detectar cambios con las versiones de `ContactsContract` y los borrados con `DeletedContacts`, con disparador de WorkManager. Permisos `READ_CONTACTS` y `WRITE_CONTACTS`.
+- Regalos, apuntes, efemérides, historial, etc. se quedan solo en Agendario (la agenda de Android no los admite).
+- Seguridad obligatoria: copia `.vcf` antes de la primera sincronización; borrados a la papelera; nunca borrados en masa sin confirmar; conflictos (mismo dato cambiado en los dos sitios) con elección, como en Fastmail; tocar solo los campos que Agendario entiende.
+- Al restaurar en otro móvil, volver a emparejar por teléfono/email (los identificadores de Android cambian).
+- Empezar con una prueba técnica.
+
+## Para alguien que no conoce a Daniel (apuntado el 05-12-2026, por decidir)
+
+- Asistente inicial: permiso explicado, elegir cuentas, fotos/cumpleaños/grupos/destacados, copia `.vcf`, duplicados, copia en Drive y avisos (saltables). Alternativa sin permisos: importar `.vcf`.
+- Idioma (solo hispanohablantes o traducir); prefijo, moneda y fechas según el móvil; mapa mundial en vez del IGN; santoral solo si el móvil está en español.
+- Sin avisos de «autoalojado» llamativos; ayuda dentro de la app y política de privacidad propia.
+- Código de recuperación de la copia; copia a archivo para quien no tenga Google; botón «Probar aviso» (ahorro de batería).
+- La página de invitado de las listas de deseos tiene que abrir también la Lite (otro `applicationId`).
+- Play: justificar el permiso de contactos (gestor de contactos) al apuntar a Android 17; prueba cerrada con al menos 12 testers 14 días seguidos (reclutar 15–20).
+
 ## Técnica (a valorar al empezar)
 
 - Reaprovechar el código del servidor con **PGlite** (Postgres dentro de la app) + Drizzle, o SQLite nativo. Decidir con una prueba antes de empezar.
