@@ -4,7 +4,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- (Nada pendiente de la 2.2.1: todo hecho. Falta comprobarlo en el PDF.)
+- **Flechas de las bandas (sigue fallando en la 2.2.1)**: el problema real es que el texto de las etiquetas sobresale un poco por los lados del recuadro de la banda (Contactos, y revisar Regalos y Fechas). Hay que contener el texto dentro de la píldora (recortar el desplazamiento al canto de la banda) y **centrar las flechas dentro de su píldora** (quitar el desplazamiento manual `margin-top:-3px` del glifo y centrar bien). Comprobar en claro y oscuro, web y app.
+- **Botón «Adjuntar» con aspecto cristal** (nota de Daniel en el PDF de la 2.2.1): hoy usa `btn-ghost`; pasarlo a `glass glass-btn gb`, también en oscuro.
 - Ideas ya comentadas para citas/calendario: **Gmail y Outlook directos** como cuentas de calendario (hoy solo CalDAV), **repetición** de citas (no pedida), y el **calendario de Outlook** cuando la oficina pase a Outlook (2027).
 
 ## Versión aparte (2.3.0): Gmail como calendario de las citas (acordado el 6-12-2026)
