@@ -404,7 +404,7 @@ export function MergePage() {
       </div>
 
       {/* Cabeceras de columna: se quedan fijas al bajar */}
-      <div className="sticky top-[68px] z-[5] -mx-4 bg-slate-50/95 px-4 py-2 backdrop-blur">
+      <div className="banda-fija sticky top-[var(--header-h,68px)] z-[5] -mx-4 px-4 py-2">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-[1fr_1fr_1.1fr]">
           {(["a", "b"] as Side[]).map((sd) => {
             const c = C[sd]!;

@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Dock, DupAccessory } from "./Dock";
-import { useShrinkOnScroll } from "../lib/glass";
+import { useStuckBands } from "../lib/glass";
 import { APP_NAME, APP_VERSION, type DuplicateGroup } from "@agendario/shared";
 import { api } from "../lib/api";
 import { useLogout, useMe } from "../lib/auth";
@@ -125,7 +125,7 @@ export function Layout() {
   const overdue = useOverdueCount();
   const { data: me } = useMe();
   const gifts = useGiftsToBuy();
-  const small = useShrinkOnScroll(location.pathname);
+  useStuckBands(location.pathname + location.search);
   useEffect(() => {
     const on = () => document.documentElement.classList.toggle("hdr-scrolled", window.scrollY > 8);
     on();
@@ -188,7 +188,7 @@ export function Layout() {
       </div>
       {/* En el móvil, las secciones van abajo como en la app */}
       <div className="sm:hidden">
-        <Dock small={small} />
+        <Dock />
         {showDupBand && <DupAccessory count={dupCount} onClick={() => void nav("/duplicates")} />}
       </div>
     </div>

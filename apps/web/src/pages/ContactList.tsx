@@ -381,7 +381,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   return (
     <div className="space-y-4" ref={topRef}>
       {/* Buscador, etiquetas y barra de la lista: siempre visibles al desplazar */}
-      <div className="list-sticky sticky z-[5] -mx-4 -mt-4 space-y-2 bg-slate-50 px-4 pt-4" style={{ top: "var(--header-h, 68px)" }}>
+      <div className="list-sticky banda-fija sticky z-[5] -mx-4 -mt-4 space-y-2 bg-slate-50 px-4 pt-4" style={{ top: "var(--header-h, 68px)" }}>
       <div className={`flex gap-2 ${showSearch ? "" : "hidden"}`}>
         <input id="buscador" className="input" placeholder="Buscar por nombre, email, teléfono…" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
         <button

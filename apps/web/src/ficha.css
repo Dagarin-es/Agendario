@@ -1,5 +1,5 @@
 /*
- * Ficha del contacto (2.0): portada que se funde con el fondo, foto a la izquierda y nombre a la derecha.
+ * Ficha del contacto (2.0): portada en banda 3:1 que se funde con el fondo, foto a la izquierda y nombre a la derecha.
  * --p va de 0 (arriba del todo) a 1 (cabecera recogida en una cápsula).
  */
 .ficha { --p: 0; --ficha-bg: var(--app-surface, var(--color-slate-50)); }
@@ -18,19 +18,22 @@
 .ficha-edit { font-size: 15px; }
 
 .ficha-head { position: relative; display: flex; flex-direction: column; gap: 14px; }
-/* Con portada: ancho completo, por detrás de la cabecera, y la imagen (no una capa de color) se desvanece */
+/*
+ * Con portada: banda 3:1 (la misma proporción con la que se encuadra, en la app y en la web) a todo el ancho,
+ * y la imagen (no una capa de color) se desvanece. Los márgenes en % siguen al ancho: el nombre sube lo mismo en todas.
+ */
 .ficha-cover {
-  display: block; height: calc(240px + var(--header-h, 56px)); margin: calc(-1 * var(--header-h, 56px) - 10px) -16px -124px; overflow: hidden;
+  position: relative; display: block; flex: none; width: calc(100% + 32px); aspect-ratio: 3 / 1; margin: -10px -16px -13.7%; overflow: hidden;
   opacity: calc(1 - var(--p));
-  -webkit-mask-image: linear-gradient(#000 30%, rgb(0 0 0 / .45) 62%, rgb(0 0 0 / .14) 78%, transparent 94%);
-  mask-image: linear-gradient(#000 30%, rgb(0 0 0 / .45) 62%, rgb(0 0 0 / .14) 78%, transparent 94%);
+  -webkit-mask-image: linear-gradient(#000 62%, rgb(0 0 0 / .5) 82%, transparent 100%);
+  mask-image: linear-gradient(#000 62%, rgb(0 0 0 / .5) 82%, transparent 100%);
 }
-.ficha-cover img { height: 100%; width: 100%; object-fit: cover; }
+.ficha-cover img { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; }
 @media (min-width: 640px) {
   .web .ficha-cover, .two-pane-detail .ficha-cover {
-    -webkit-mask-image: linear-gradient(#000 30%, rgb(0 0 0 / .45) 62%, transparent 94%), linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+    -webkit-mask-image: linear-gradient(#000 62%, rgb(0 0 0 / .5) 82%, transparent 100%), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
     -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(#000 30%, rgb(0 0 0 / .45) 62%, transparent 94%), linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(#000 62%, rgb(0 0 0 / .5) 82%, transparent 100%), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
     mask-composite: intersect;
   }
 }
@@ -67,11 +70,11 @@
 /* App: la barra va en la propia cabecera, junto a la flecha de atrás */
 .app .ficha-bar { top: calc(var(--sat, 0px) + 10px); z-index: 21; margin-top: -58px; margin-bottom: 14px; }
 .app .two-pane-detail .ficha-bar { top: 4px; z-index: 9; margin-top: 0; margin-bottom: -44px; }
-.app .ficha-cover { margin-top: calc(-1 * var(--header-h, 64px) - 4px); }
+/* Empieza bajo la barra de estado: los botones quedan sobre la banda y esta se ve entera */
+.app .ficha-cover { margin-top: calc(-1 * var(--header-h, 64px) - 4px + var(--sat, 0px)); }
 .app .ficha:not(.has-cover) .ficha-head { padding-top: 6px; }
-.app .two-pane-detail .ficha-cover { height: 250px; margin-top: -4px; }
+.app .two-pane-detail .ficha-cover { margin-top: -4px; }
 .app .two-pane-detail .ficha-glow { top: -4px; }
 .app .two-pane-detail .ficha:not(.has-cover) .ficha-head { padding-top: 46px; }
 /* Mientras se ve la portada, la cabecera no la tapa */
 .ficha-open:not(.ficha-done) .lg-header, .ficha-open:not(.ficha-done) .lg-webhead { background: transparent; }
-@media (min-width: 640px) { .web .ficha-cover { height: calc(260px + var(--header-h, 72px)); margin-bottom: -130px; } }

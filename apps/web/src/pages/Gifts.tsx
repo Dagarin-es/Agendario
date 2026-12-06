@@ -99,7 +99,7 @@ export function GiftsPage() {
       <h1 className="sr-only">Regalos</h1>
       {/* Siempre arriba al desplazar */}
       {/* Banda de pestañas pegada a la cabecera: siempre visible */}
-      <div className="m3-subtabs-wrap">
+      <div className="m3-subtabs-wrap banda-fija">
       <nav ref={navRef} className="m3-subtabs cue" role="tablist" aria-label="Regalos">
         {tabs.map((t) => (
           <button

@@ -607,7 +607,7 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
     if (!el) return;
     const pane = el.closest<HTMLElement>(".two-pane-detail");
     const target: HTMLElement | Window = pane ?? window;
-    const distance = cover ? 180 : 96;
+    const distance = cover ? 130 : 96;
     const html = document.documentElement;
     const on = () => {
       const p = Math.min(1, Math.max(0, (pane ? pane.scrollTop : window.scrollY) / distance));

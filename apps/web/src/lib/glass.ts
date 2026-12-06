@@ -1,5 +1,5 @@
 /** Preferencias y comportamiento de la interfaz de cristal. */
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 const KEY = "agendario-sin-transparencia";
 
@@ -14,23 +14,34 @@ export function setReducedTransparency(on: boolean) {
   applyTransparency(on);
 }
 
-/** La píldora inferior se encoge al bajar y vuelve a crecer al subir o arriba del todo. */
-export function useShrinkOnScroll(resetKey: string) {
-  const [small, setSmall] = useState(false);
+/**
+ * Marca con `is-stuck` las barras fijas (`.banda-fija`) cuando están pegadas bajo la cabecera y hay contenido
+ * pasando por debajo: solo entonces se pinta la lámina de cristal que las une con la cabecera.
+ */
+export function useStuckBands(resetKey: string) {
   useEffect(() => {
-    setSmall(false);
-    let last = window.scrollY;
-    const on = () => {
-      const y = window.scrollY;
-      if (y < 60) setSmall(false);
-      else if (y > last + 6) setSmall(true);
-      else if (y < last - 6) setSmall(false);
-      else return;
-      last = y;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      document.querySelectorAll<HTMLElement>(".banda-fija").forEach((el) => {
+        const pane = el.closest<HTMLElement>(".overflow-y-auto");
+        const scrolled = pane ? pane.scrollTop : window.scrollY;
+        const from = pane ? pane.getBoundingClientRect().top : 0;
+        const stuck = scrolled > 4 && el.getBoundingClientRect().top - from <= (parseFloat(getComputedStyle(el).top) || 0) + 1;
+        el.classList.toggle("is-stuck", stuck);
+      });
     };
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
+    const on = () => { if (!frame) frame = requestAnimationFrame(check); };
+    // En captura: también el desplazamiento de las columnas (pantallas anchas)
+    document.addEventListener("scroll", on, { capture: true, passive: true });
+    window.addEventListener("resize", on);
+    const later = window.setTimeout(on, 300);
+    on();
+    return () => {
+      document.removeEventListener("scroll", on, { capture: true });
+      window.removeEventListener("resize", on);
+      window.clearTimeout(later);
+      cancelAnimationFrame(frame);
+    };
   }, [resetKey]);
-  useEffect(() => { document.documentElement.classList.toggle("dock-small", small); }, [small]);
-  return small;
 }

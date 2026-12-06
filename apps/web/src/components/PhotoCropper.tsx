@@ -28,6 +28,23 @@ function borderOf(img: HTMLImageElement): { color: string | null; logo: boolean 
 }
 
 /**
+ * Guías al encuadrar la portada: lo que en la ficha queda tapado o difuminado (botón de atrás, «Editar»,
+ * la foto del contacto y la franja inferior). Medidas sobre la banda 3:1 del móvil, que es el caso más exigente:
+ * lo que ahí queda libre también se ve en la web.
+ */
+function CoverGuides() {
+  const zone = "absolute flex items-center justify-center border border-dashed border-[rgb(255_255_255)] bg-[rgb(0_0_0/.25)] text-[10px] font-semibold text-[rgb(255_255_255)] [text-shadow:0_1px_3px_rgb(0_0_0)]";
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <span className={`${zone} aspect-square rounded-full`} style={{ left: "3.4%", top: "7%", width: "10.7%" }}>←</span>
+      <span className={`${zone} rounded-full`} style={{ right: "3.4%", top: "7%", width: "18%", height: "31%" }}>Editar</span>
+      <span className="absolute inset-x-0 bottom-0 flex items-end justify-end border-t border-dashed border-[rgb(255_255_255)] bg-gradient-to-b from-transparent to-[rgb(255_255_255/.7)] px-2.5 pb-1.5 text-[10px] font-semibold text-[rgb(255_255_255)] [text-shadow:0_1px_3px_rgb(0_0_0)]" style={{ height: "36%" }}>Aquí se difumina</span>
+      <span className={`${zone} aspect-square rounded-full !items-start pt-2`} style={{ left: "3.9%", top: "72%", width: "23.3%" }}>Foto</span>
+    </div>
+  );
+}
+
+/**
  * Recortar una foto antes de subirla: arrastrar para encuadrar, acercar (rueda, pellizco o barra) y girar.
  * Por defecto en cuadrado con vista en círculo (foto de perfil; conserva la transparencia en PNG).
  * Con `aspect` (ancho/alto) recorta en rectángulo, p. ej. 3 para la portada (sale en JPEG).
@@ -168,6 +185,7 @@ export function PhotoCropper({ file, onCancel, onDone, aspect = 1, title = "Encu
             />
           )}
           {/* Así se verá: círculo (foto de perfil) o el rectángulo entero (portada) */}
+          {aspect === 3 && <CoverGuides />}
           {round && <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/80" style={{ boxShadow: "0 0 0 9999px rgb(15 23 42 / .45)" }} />}
         </div>
         <div className="flex items-center gap-3">
@@ -175,7 +193,7 @@ export function PhotoCropper({ file, onCancel, onDone, aspect = 1, title = "Encu
           <input type="range" min={minZoom} max={5} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="flex-1" aria-label="Acercar" />
           <button type="button" className="btn-ghost border border-slate-200 px-3 text-sm" onClick={() => setRot((r) => (r + 90) % 360)}>↻ Girar</button>
         </div>
-        <p className="text-xs text-slate-500">Arrastra para encuadrar; acerca{round ? " o aleja" : ""} con la barra, la rueda del ratón o pellizcando.</p>
+        <p className="text-xs text-slate-500">Arrastra para encuadrar; acerca{round ? " o aleja" : ""} con la barra, la rueda del ratón o pellizcando.{aspect === 3 && " Las zonas marcadas quedan tapadas o difuminadas en la ficha: no dejes ahí nada importante."}</p>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
           <button type="button" className="btn-primary" disabled={!img || busy} onClick={() => void save()}>{busy ? "Preparando…" : round ? "Usar foto" : "Usar imagen"}</button>

@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 2.0.1 — ajustes del diseño de cristal
+- **La barra de abajo ya no se encoge** al desplazar: se queda siempre del mismo tamaño.
+- **El cristal se nota mucho más en modo claro**: cantos blancos, línea fina, más sombra y un ambiente de color de fondo, también en el borde de las tarjetas. El **menú** es más translúcido, con bordes de cristal.
+- **Lo de arriba, translúcido**: en Contactos, Regalos, Fechas, Ajustes y Combinar, la lista ya no desaparece al llegar a las pestañas o al buscador; pasa por detrás de una sola lámina de cristal.
+- **Portada en banda estrecha (3:1)**, con las mismas proporciones en la web y en Android, y el nombre un poco más arriba.
+- **Guías al encuadrar la portada**: se ve qué zonas quedan tapadas o difuminadas en la ficha.
+- **Manual** actualizado, con capturas nuevas.
+- **Dependencias** revisadas: sin parches pendientes ni avisos de seguridad en lo que se instala en el servidor.
+- Sin cambios en la base de datos. **Para ver los ajustes en el móvil hay que instalar la APK nueva.**
+
 ## 2.0.0 — diseño de cristal, ficha nueva y «Avisos»
 - **Diseño nuevo de cristal** en la app Android y en la web: abajo, una **píldora flotante** con Contactos, Regalos, Fechas y Avisos, y la **lupa** aparte, que lleva al buscador. Al desplazar, la píldora se encoge.
 - El **menú** se abre desde **tu foto**, arriba a la izquierda. «Nuevo» y «Ordenar» son botones de cristal arriba, y el aviso de duplicados va justo encima de la píldora.

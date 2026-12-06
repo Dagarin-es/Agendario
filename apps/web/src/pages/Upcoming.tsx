@@ -138,12 +138,14 @@ export function UpcomingPage() {
     <div className="space-y-4">
       <h1 className="sr-only">Fechas</h1>
       {/* Siempre arriba al desplazar */}
+      <div className="m3-subtabs-wrap banda-fija">
       <div className="m3-subtabs" role="tablist" aria-label="Fechas">
         {([["eventos", "🎉", "Eventos"], ["efemerides", "📜", "Efemérides"]] as const).map(([k, icon, t]) => (
           <button key={k} role="tab" aria-selected={view === k} onClick={() => go(k)} className={`m3-subtab ${view === k ? "is-on" : ""}`}>
             <span aria-hidden="true">{icon} </span>{t}
           </button>
         ))}
+      </div>
       </div>
       {view === "eventos" ? <EventsView /> : <PersonalEventsView openId={sp.get("e")} onOpen={(id) => go("efemerides", id)} />}
     </div>

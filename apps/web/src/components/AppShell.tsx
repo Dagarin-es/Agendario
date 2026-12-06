@@ -14,7 +14,7 @@ import { APP_NAME } from "@agendario/shared";
 import { useDuplicateCount } from "./Layout";
 import { useLogout, useMe } from "../lib/auth";
 import { Dock, DupAccessory } from "./Dock";
-import { useShrinkOnScroll } from "../lib/glass";
+import { useStuckBands } from "../lib/glass";
 import { getServer, isApp } from "../lib/platform";
 import { haptic } from "../lib/native";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
@@ -185,7 +185,7 @@ export function AppShell() {
     return () => { window.removeEventListener("agendario-share", on); window.removeEventListener("agendario-open", open); window.removeEventListener("agendario-share-image", img); };
   }, [nav]);
 
-  const small = useShrinkOnScroll(location.pathname);
+  useStuckBands(location.pathname + location.search);
   // «Duplicados» no es una sección: si los hay, sale un accesorio sobre la píldora
   const showDupBand = dupCount > 0 && !kb && !location.pathname.startsWith("/duplicates") && !me?.mustChangePassword;
   useEffect(() => { document.documentElement.classList.toggle("has-dup-band", showDupBand && !wide); }, [showDupBand, wide]);
@@ -254,7 +254,7 @@ export function AppShell() {
         </main>
       )}
 
-      <Dock rail={wide} small={small} hidden={kb} contactsActive={twoPane && location.pathname.startsWith("/contacts/")} />
+      <Dock rail={wide} hidden={kb} contactsActive={twoPane && location.pathname.startsWith("/contacts/")} />
       {showDupBand && <DupAccessory count={dupCount} onClick={() => { void haptic(); nav("/duplicates"); }} className={wide ? "!bottom-3 !left-[calc(100px+var(--sal,0px))]" : ""} />}
       {menuOpen && <MenuSheet onClose={() => nav(-1)} />}
 

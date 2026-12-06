@@ -4,15 +4,20 @@
  * Los blancos van en rgb() a propósito: en oscuro las escalas de color se invierten.
  */
 :root {
-  --glass-tint: rgb(255 255 255 / .40);
-  --glass-rim: rgb(255 255 255 / .88);
+  --glass-tint: rgb(255 255 255 / .26);
+  --glass-rim: rgb(255 255 255 / 1);
   --glass-shine: rgb(255 255 255 / .95);
-  --glass-sheen: rgb(255 255 255 / .55);
-  --glass-line: rgb(30 27 75 / .14);
-  --glass-drop: rgb(20 18 60 / .20);
+  --glass-sheen: rgb(255 255 255 / .70);
+  --glass-line: rgb(49 46 129 / .24);
+  --glass-drop: rgb(30 27 100 / .26);
   --glass-solid: rgb(255 255 255);
   --glass-on: rgb(255 255 255 / .82);
-  --glass-blur: blur(18px) saturate(2) brightness(1.04);
+  --glass-blur: blur(14px) saturate(2.4) brightness(1.03);
+  /* Lámina que une la cabecera con las barras fijas */
+  --velo: linear-gradient(180deg, rgb(255 255 255 / .62), rgb(255 255 255 / .34));
+  --velo-canto: rgb(255 255 255 / .95);
+  --velo-linea: rgb(49 46 129 / .16);
+  --velo-sombra: rgb(30 27 75 / .14);
 }
 .dark {
   --glass-tint: rgb(38 42 66 / .38);
@@ -24,6 +29,10 @@
   --glass-solid: rgb(32 36 56);
   --glass-on: rgb(255 255 255 / .14);
   --glass-blur: blur(18px) saturate(1.9) brightness(1.08);
+  --velo: linear-gradient(180deg, rgb(20 23 40 / .72), rgb(20 23 40 / .48));
+  --velo-canto: rgb(255 255 255 / .16);
+  --velo-linea: rgb(0 0 0 / .45);
+  --velo-sombra: rgb(0 0 0 / .45);
 }
 /* Un ambiente de color muy suave detrás de todo, para que el cristal tenga algo que reflejar */
 body::before {
@@ -75,8 +84,8 @@ body::before {
 .lg-dock > * { pointer-events: auto; }
 .lg-dock.is-hidden { opacity: 0; transform: translateY(96px); }
 .lg-dock.is-hidden > * { pointer-events: none; }
-.lg-pill { position: relative; display: grid; flex: 1; min-width: 0; max-width: 520px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 64px; padding: 4px; border-radius: 999px; transition: height .25s, max-width .3s; }
-.lg-search { position: relative; width: 64px; height: 64px; margin-left: auto; transition: width .25s, height .25s; }
+.lg-pill { position: relative; display: grid; flex: 1; min-width: 0; max-width: 520px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 64px; padding: 4px; border-radius: 999px; }
+.lg-search { position: relative; width: 64px; height: 64px; margin-left: auto; }
 .lg-item { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px; color: var(--color-slate-900); transition: background-color .25s; }
 .lg-item svg { height: 25px; width: 25px; }
 .lg-item[aria-current="page"], .lg-item.is-on {
@@ -84,21 +93,15 @@ body::before {
   background: color-mix(in oklab, var(--color-indigo-500) 18%, transparent);
   box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 .5px color-mix(in oklab, var(--color-indigo-500) 30%, transparent);
 }
-.lg-label { max-width: 100%; overflow: hidden; white-space: nowrap; font-size: 11px; font-weight: 600; line-height: 14px; transition: height .25s, opacity .2s; height: 14px; }
+.lg-label { max-width: 100%; overflow: hidden; white-space: nowrap; font-size: 11px; font-weight: 600; line-height: 14px; height: 14px; }
 .lg-item[aria-current="page"] .lg-label { font-weight: 700; }
 .lg-badge { position: absolute; top: 2px; left: calc(50% + 7px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
-/* Al bajar por la lista la píldora se encoge */
-.lg-dock.is-small .lg-pill { height: 50px; max-width: 300px; }
-.lg-dock.is-small .lg-search { width: 50px; height: 50px; }
-.lg-dock.is-small .lg-label { height: 0; opacity: 0; }
-.lg-dock.is-small .lg-badge { top: -1px; }
 
 /* Aviso de duplicados: accesorio sobre la píldora */
 .lg-accessory {
   position: fixed; z-index: 19; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 999px; font-size: 14px; color: var(--color-slate-900);
-  left: calc(12px + var(--sal, 0px)); right: calc(12px + var(--sar, 0px)); max-width: 594px; bottom: calc(86px + var(--sab, env(safe-area-inset-bottom, 0px))); transition: bottom .25s;
+  left: calc(12px + var(--sal, 0px)); right: calc(12px + var(--sar, 0px)); max-width: 594px; bottom: calc(86px + var(--sab, env(safe-area-inset-bottom, 0px)));
 }
-.dock-small .lg-accessory { bottom: calc(72px + var(--sab, env(safe-area-inset-bottom, 0px))); }
 
 /* Barra lateral (pantallas anchas de la app): la misma píldora en vertical */
 .lg-rail { position: fixed; z-index: 30; left: calc(10px + var(--sal, 0px)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
@@ -126,7 +129,6 @@ body::before {
   box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 1px var(--glass-rim), 0 0 0 .5px var(--glass-line), 0 8px 22px color-mix(in oklab, var(--glass-drop) 70%, transparent);
 }
 .m3-subtabs-wrap > .m3-subtabs { margin: 0; }
-.m3-subtabs-wrap { margin: -2px -6px 12px; }
 .m3-subtab, .dark .m3-subtab { border: 0; background: transparent; color: var(--color-slate-900); min-height: 38px; }
 .m3-subtab.is-on, .dark .m3-subtab.is-on { background: var(--glass-on); color: var(--color-indigo-800); font-weight: 700; box-shadow: inset 0 1px 0 var(--glass-shine), 0 2px 9px color-mix(in oklab, var(--glass-drop) 85%, transparent); }
 .m3-subtab.is-compact:not(.is-on) { background: color-mix(in oklab, var(--color-indigo-500) 7%, transparent); }
@@ -137,14 +139,63 @@ body::before {
 /* Web: cabecera flotante de cristal */
 .lg-webbar { position: sticky; top: 8px; z-index: 10; margin: 8px 10px 0; border-radius: 999px; }
 .app .list-sticky, .web .list-sticky { background: transparent; }
-.hdr-scrolled.app .list-sticky, .hdr-scrolled.web .list-sticky { background: color-mix(in oklab, var(--app-surface, var(--color-slate-50)) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+
+/*
+ * Cabecera y barra fija (buscador y etiquetas, pestañas, ajustes…): una sola lámina de cristal.
+ * La lista pasa por detrás y se ve a través; `is-stuck` lo pone useStuckBands (lib/glass.ts).
+ */
+.m3-subtabs-wrap { margin: -5px -16px 4px; padding: 3px 10px 8px; }
+.m3-subtabs-wrap > .subtabs-more { top: 3px; bottom: 12px; }
+.m3-subtabs-wrap > .subtabs-more.is-right { right: 10px; }
+.m3-subtabs-wrap > .subtabs-more.is-left { left: 10px; }
+.banda-fija.is-stuck::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none; left: 0; right: 0; bottom: 0; top: calc(-1 * var(--header-h, 64px) - 2px);
+  background: var(--velo); -webkit-backdrop-filter: blur(12px) saturate(2.2); backdrop-filter: blur(12px) saturate(2.2);
+  border-bottom: 1px solid var(--velo-canto);
+  box-shadow: inset 0 -2px 3px color-mix(in oklab, var(--velo-canto) 80%, transparent), 0 1px 0 var(--velo-linea), 0 8px 22px var(--velo-sombra);
+}
+html:has(.banda-fija.is-stuck) .lg-header, html:has(.banda-fija.is-stuck) .lg-webhead { background: transparent; }
+/* Web ancha: la lámina no llega a los bordes de la ventana, así que se redondea */
+@media (min-width: 1040px) { .web .banda-fija.is-stuck::before { border: 1px solid var(--velo-canto); border-top: 0; border-radius: 0 0 30px 30px; } }
+.solid .banda-fija.is-stuck::before { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/*
+ * Modo claro: sobre fondo casi blanco el cristal necesita canto, línea fina, sombra y color detrás para verse.
+ */
+html:not(.dark) body::before {
+  background:
+    radial-gradient(70% 42% at 0% 0%, color-mix(in oklab, var(--color-indigo-400) 34%, transparent), transparent 70%),
+    radial-gradient(65% 42% at 100% 100%, color-mix(in oklab, var(--color-pink-400) 28%, transparent), transparent 70%),
+    radial-gradient(55% 36% at 0% 88%, color-mix(in oklab, var(--color-amber-300) 26%, transparent), transparent 70%),
+    radial-gradient(45% 30% at 100% 25%, rgb(125 211 252 / .24), transparent 70%);
+}
+html:not(.dark):not(.solid) .glass, html:not(.dark):not(.solid) .m3-subtabs {
+  box-shadow:
+    inset 0 1.5px 0 #fff, inset 0 -1.5px 1px #fff, inset 1px 0 1px rgb(255 255 255 / .9), inset 0 0 12px rgb(255 255 255 / .55),
+    inset 0 -8px 14px -8px rgb(79 70 229 / .22), 0 0 0 .75px var(--glass-line), 0 12px 28px var(--glass-drop);
+}
+/* Menús: translúcidos, con el fondo bien difuminado y canto de cristal grueso */
+html:not(.dark):not(.solid) .glass.is-dense {
+  background-color: rgb(255 255 255 / .52);
+  -webkit-backdrop-filter: blur(16px) saturate(2.2); backdrop-filter: blur(16px) saturate(2.2);
+  box-shadow:
+    inset 0 2px 0 #fff, inset 0 -2px 0 #fff, inset 2px 0 2px rgb(255 255 255 / .85), inset -2px 0 2px rgb(255 255 255 / .85),
+    inset 0 0 26px rgb(255 255 255 / .75), 0 0 0 1px rgb(49 46 129 / .28), 0 22px 50px rgb(20 18 80 / .38);
+}
+html:not(.dark):not(.solid) .glass.is-dense :is(a, button) { text-shadow: 0 0 6px #fff, 0 0 12px #fff; }
+html:not(.dark) .lg-scrim { background: rgb(12 10 40 / .12); }
+/* Tarjetas: siguen blancas, solo ganan el borde de cristal (las de color conservan el suyo) */
+html:not(.dark):not(.solid) .card:not([class*=" border-"]) { border-color: #fff; }
+html:not(.dark):not(.solid) .card, html:not(.dark):not(.solid) .ficha-tile {
+  box-shadow: 0 0 0 .75px rgb(49 46 129 / .16), inset 0 0 0 1px rgb(255 255 255 / .9), 0 6px 18px rgb(30 27 100 / .10);
+}
 
 /* «Reducir transparencia»: la preferencia del sistema o el interruptor de Ajustes › Apariencia */
 .solid .glass, .solid .m3-subtabs { background-color: var(--glass-solid); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: color-mix(in oklab, var(--color-slate-300) 80%, transparent); }
 @media (prefers-reduced-transparency: reduce) {
   .glass, .m3-subtabs { background-color: var(--glass-solid) !important; background-image: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
-@media (prefers-reduced-motion: reduce) { .lg-sheet, .lg-scrim { animation: none; } .lg-pill, .lg-search, .lg-accessory { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lg-sheet, .lg-scrim { animation: none; } }
 /* Sin desenfoque (navegadores antiguos): fondo casi opaco */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass { background-color: var(--glass-solid); }

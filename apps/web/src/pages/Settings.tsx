@@ -677,7 +677,7 @@ export function SettingsPage() {
   return (
     <div className="space-y-4">
       <h1 className="page-title text-xl font-semibold">⚙️ Ajustes</h1>
-      <nav className="sticky top-[var(--header-h,0px)] z-[5] -mx-4 flex flex-wrap gap-1.5 bg-slate-50 px-4 py-2 sm:mx-0 sm:px-0" role="tablist" aria-label="Secciones de ajustes">
+      <nav className="banda-fija sticky top-[var(--header-h,0px)] z-[5] -mx-4 flex flex-wrap gap-1.5 px-4 py-2 sm:mx-0 sm:px-0" role="tablist" aria-label="Secciones de ajustes">
         {tabs.map((t) => (
           <button
             key={t.id}

@@ -40,7 +40,7 @@ export function useOpenSearch() {
   };
 }
 
-export function Dock({ small = false, hidden = false, rail = false, contactsActive = false }: { small?: boolean; hidden?: boolean; rail?: boolean; contactsActive?: boolean }) {
+export function Dock({ hidden = false, rail = false, contactsActive = false }: { hidden?: boolean; rail?: boolean; contactsActive?: boolean }) {
   const goTab = useGoTab();
   const openSearch = useOpenSearch();
   const gifts = useGiftsToBuy();
@@ -48,7 +48,7 @@ export function Dock({ small = false, hidden = false, rail = false, contactsActi
   const overdue = useOverdueCount();
   const badge = (to: string) => (to === "/upcoming" ? gifts.count + pending || null : to === "/reminders" ? overdue || null : null);
   return (
-    <div className={rail ? "lg-rail" : `lg-dock ${small ? "is-small" : ""} ${hidden ? "is-hidden" : ""}`}>
+    <div className={rail ? "lg-rail" : `lg-dock ${hidden ? "is-hidden" : ""}`}>
       <nav className="lg-pill glass" aria-label="Navegación principal">
         {sections.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.end} aria-label={t.label} onClick={(e) => { e.preventDefault(); void haptic(); goTab(t.to); }} className={`lg-item ${t.to === "/" && contactsActive ? "is-on" : ""}`}>
