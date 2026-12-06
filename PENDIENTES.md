@@ -11,7 +11,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Elegido sobre las capturas** (Daniel, 06-12-2026): cristal y bordes de la **propuesta A** (nítido: canto blanco, línea fina, más sombra, ambiente de color y borde en las tarjetas, que siguen blancas). **Menú aprobado** en la segunda versión (blanco al 52 %, `blur(16px) saturate(2.2)`). Portada en **banda estrecha 3:1** con el **nombre un poco más arriba** (en la maqueta, `margin-bottom: -52px`), y **guías al encuadrar la portada** (botón atrás, «Editar», foto y zona que se funde). La proporción y las guías tienen que valer **igual en la web y en la APK**: portada con `aspect-ratio: 3` en lugar de altura fija (también en escritorio y en dos paneles) y guías que respeten lo que tapa cada una.
 - **Lo de arriba, translúcido de cristal** (Daniel, 06-12-2026): donde hay barra fija bajo la cabecera (buscador y etiquetas en Contactos, pestañas de Regalos), la lista no debe desaparecer al llegar a la barra: tiene que pasar por detrás y verse a través, con cabecera y barra como una zona de cristal translúcido. Revisar también Fechas y demás pantallas con pestañas fijas, en app y web.
 
-## Citas e historial de citas (Daniel, 06-12-2026; versión por decidir, no va con el rediseño)
+## Versión aparte, después del rediseño 2.0.0 (Daniel, 06-12-2026): citas, avisos de regalos y quitar la PWA
+
+Los tres bloques de abajo (citas, avisos de regalos y quitar la PWA) van **juntos en una versión propia**, que se genera cuando Daniel lo diga y **no se mezcla con lo del rediseño** (lo de «Para la próxima versión»).
+
+### Citas e historial de citas
 
 Idea: crear desde la lista o la ficha de un contacto una **cita** («cita psicóloga»), que va al calendario que él elija y queda en un **historial de citas** en la ficha. Decidido con Daniel:
 
@@ -27,20 +31,20 @@ Idea: crear desde la lista o la ficha de un contacto una **cita** («cita psicó
 - Fuera de esta primera versión: citas recurrentes y sincronización de vuelta (cambios hechos en el calendario).
 - Dividir en fases: (1) **canales de aviso comunes** (correo, Telegram, móvil; ver más abajo) + citas + historial + marca en lista + Fastmail; (2) Google Calendar; (3) lo que falte de notificaciones.
 
-## Avisos de regalos con antelación (Daniel, 06-12-2026; va con los canales de aviso de las citas)
+### Avisos de regalos con antelación (va con los canales de aviso de las citas)
 
 - Avisar de que **se acerca un evento y aún no hay regalo**: «Faltan X días para el cumpleaños de Fulano y no has comprado nada». Se avisa solo si el regalo no está en «comprado» ni «regalado»; al marcarlo, deja de avisar.
 - Antelación configurable (varios avisos, p. ej. 30, 14, 7 y 3 días) y la vía de cada uno: correo, Telegram o notificación en el móvil, igual que en las citas.
 - Hoy la APK ya avisa a las 9:00 de cumpleaños a 0–6 días sin regalo (`DailyReceiver`, `AppBadges`, datos de `/api/upcoming`): **generalizarlo** (servidor + canales) en vez de duplicarlo; mirar `lib/events.ts` (`pendingGifts`, `eventDate ?? givenAt`).
 - Pieza común con las citas: **un solo sistema de canales** (SMTP, bot de Telegram y móvil) en Ajustes, solo admin, con las claves cifradas y nunca en el código.
 
-## Quitar la PWA del todo (Daniel, 06-12-2026)
+### Quitar la PWA del todo
 
 - Daniel la quiere fuera: **solo web normal y APK**. Fuera `vite-plugin-pwa` (`apps/web/vite.config.ts`, `package.json`), el manifiesto, el service worker, la caché de workbox, el `share_target` (la APK ya comparte con su propio `.ShareGift`) y los textos de «instalar como app» (README, landing, manual, `CLAUDE.md`, «Acerca de» si lo dice).
 - **Ojo con los navegadores que ya la tienen instalada**: su service worker seguiría sirviendo la versión vieja. Primero una versión con el plugin en modo **`selfDestroying`** (el service worker se desregistra y borra la caché) y comprobarlo en Edge/Mac; después, otra sin plugin. Comprobar qué hace el navegador si `sw.js` desaparece (404) antes de quitarlo del todo.
 - Mantener lo que no depende de la PWA: modo sin conexión de la APK (`lib/offline.ts`, idb-keyval) y `manifest`/iconos solo si hacen falta para algo más (si no, fuera).
 
-## Decisión: sin versión para iPhone ni Mac (06-12-2026)
+## Decisión: sin versión para iPhone ni Mac (Daniel, 06-12-2026)
 
 - **Descartada de momento** (sustituye a «posibilidad abierta» del 04-12-2026). Habría que hacerla casi desde cero; si algún día se hace, **será la edición Lite** (ver `LITE.md`). En el Mac se usa la web normal.
 
