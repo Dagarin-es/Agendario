@@ -12,6 +12,10 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Flechas de las bandas: que lleguen hasta los bordes** (Daniel, 06-12-2026, con captura de Contactos en la app): las flechas ‹ › de la banda de etiquetas dejan un hueco de unos píxeles en los laterales por el que se ve pasar el texto (se ve el punto naranja a la izquierda y un trozo de «5» a la derecha). Ajustar el tamaño/posición de `.subtabs-more` (`left/right` 13 px en `.m3-subtabs-wrap`, `glass.css` ~líneas 240-245) para que cubran la banda hasta su borde exterior y no se cuele nada. Revisar también Regalos y Fechas, claro y oscuro. Se junta con lo de las flechas ya pendiente de comprobar.
 - Ideas ya comentadas para citas/calendario: **Gmail y Outlook directos** como cuentas de calendario (hoy solo CalDAV), **repetición** de citas (no pedida), y el **calendario de Outlook** cuando la oficina pase a Outlook (2027).
 
+## Versión aparte (2.3.0): Gmail como calendario de las citas (acordado el 6-12-2026)
+
+Añadir **Google Calendar** como destino de las citas, además de CalDAV: usar las cuentas de Gmail que ya están en Sincronización, ampliando el permiso de la app de Google con Calendar (comprobar si exige verificación). Mismo funcionamiento que Fastmail: se elige calendario al crear la cita; el evento lleva título, hora, lugar y personas en la descripción (sin invitaciones). Cerrar los detalles con Daniel antes de hacerlo. El calendario de Outlook sigue en suspenso hasta 2027.
+
 ## Para el próximo PDF de comprobaciones
 
 El PDF de la 2.2.0 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
