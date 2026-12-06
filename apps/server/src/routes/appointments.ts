@@ -7,9 +7,9 @@ import { appointmentInputSchema, appointmentPatchSchema, calendarAccountInputSch
 import { db, schema } from "../db/index.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import {
-  alarmsOf, connectionOf, createAppointment, deleteAppointment, getAppointment, listAppointments, syncAllCalendars, syncCalendarAccount, toAccount, updateAppointment,
+  alarmsOf, createAppointment, deleteAppointment, driverOf, getAppointment, listAppointments, syncAllCalendars, syncCalendarAccount, toAccount, updateAppointment,
 } from "../lib/appointments.js";
-import { discoverCalendars } from "../lib/caldav.js";
+import { calendarCapable, GmailError } from "../lib/gmail.js";
 import { DavError } from "../lib/carddav.js";
 import { storeAttachment } from "../lib/attachments.js";
 
@@ -27,9 +27,9 @@ async function mine(userId: string, id: string) {
 /** Comprueba que el servidor responde y devuelve sus calendarios. */
 async function calendarsOf(row: typeof ca.$inferSelect): Promise<CalendarInfo[]> {
   try {
-    const { serverUrl, auth } = await connectionOf(row);
-    return await discoverCalendars(serverUrl, auth);
+    return await (await driverOf(row)).discover();
   } catch (e) {
+    if (e instanceof GmailError) throw new HTTPException(e.status === 401 ? 401 : 424, { message: e.message });
     if (e instanceof DavError) throw new HTTPException(e.status === 401 || e.status === 403 ? 401 : 424, { message: e.message });
     throw e;
   }
@@ -64,16 +64,28 @@ export const appointmentRoutes = new Hono<AppEnv>()
     const rows = await db.select().from(ca).where(eq(ca.userId, ctx.get("user").id)).orderBy(desc(ca.createdAt));
     return ctx.json(rows.map(toAccount));
   })
-  /** Cuentas de Fastmail ya conectadas en Sincronización: se pueden reutilizar. */
+  /** Cuentas de Sincronización que se pueden reutilizar: Fastmail (usuario y contraseña) y Gmail (el permiso de Google). */
   .get("/calendar-accounts/reusable", async (ctx) => {
+    const user = ctx.get("user");
     const rows = await db.select({ id: schema.syncAccounts.id, name: schema.syncAccounts.name, username: schema.syncAccounts.username })
-      .from(schema.syncAccounts).where(and(eq(schema.syncAccounts.userId, ctx.get("user").id), isFastmailSync));
-    return ctx.json(rows);
+      .from(schema.syncAccounts).where(and(eq(schema.syncAccounts.userId, user.id), isFastmailSync));
+    const google = await calendarCapable(user.id);
+    return ctx.json({
+      fastmail: rows,
+      google: google.map((g) => ({ id: g.id, email: g.email ?? "Cuenta de Google", needsReconnect: !g.calendar })),
+    });
   })
   .post("/calendar-accounts", zValidator("json", calendarAccountInputSchema), async (ctx) => {
     const user = ctx.get("user");
     const b = ctx.req.valid("json");
-    if (b.syncAccountId) {
+    if (b.provider === "google") {
+      const g = (await calendarCapable(user.id)).find((x) => x.id === b.googleAccountId);
+      if (!g) throw new HTTPException(400, { message: "Elige una cuenta de Google conectada en Sincronización" });
+      b.syncAccountId = null;
+      b.serverUrl = "";
+      b.username = g.email ?? "";
+      b.password = "";
+    } else if (b.syncAccountId) {
       const [s] = await db.select({ id: schema.syncAccounts.id }).from(schema.syncAccounts)
         .where(and(eq(schema.syncAccounts.id, b.syncAccountId), eq(schema.syncAccounts.userId, user.id), isFastmailSync));
       if (!s || b.provider !== "fastmail") throw new HTTPException(400, { message: "Solo se pueden reutilizar cuentas de Fastmail" });

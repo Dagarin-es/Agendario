@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { WishPublicUrlSettings } from "../components/Wishes";
 import { Chevron } from "../components/Chevron";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   backupDestLabels,
   backupDestTypes,
@@ -23,6 +23,7 @@ import {
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { useUserPrefs } from "../components/QuickActions";
 import { api, apiUrl } from "../lib/api";
+import { useScrollMore } from "../lib/scrollMore";
 import { useMe } from "../lib/auth";
 import { copyText } from "../lib/clipboard";
 import { TodoistSettings } from "../components/TodoistSettings";
@@ -675,22 +676,29 @@ export function SettingsPage() {
   const [params, setParams] = useSearchParams();
   const tabs = TABS.filter((t) => (!("admin" in t) || me?.isAdmin) && (!("app" in t) || isApp));
   const tab: TabId = (tabs.find((t) => t.id === params.get("tab"))?.id ?? "cuentas") as TabId;
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => { navRef.current?.querySelector<HTMLElement>(".is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
+  const { more, slide } = useScrollMore(navRef);
   return (
     <div className="space-y-4">
       <h1 className="page-title text-xl font-semibold">⚙️ Ajustes</h1>
-      <nav className="banda-fija sticky top-[var(--header-h,0px)] z-[5] -mx-4 flex flex-wrap gap-1.5 px-4 py-2 sm:mx-0 sm:px-0" role="tablist" aria-label="Secciones de ajustes">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-                        onClick={() => setParams(t.id === "cuentas" ? {} : { tab: t.id }, { replace: true })}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${tab === t.id ? "border border-indigo-700 bg-indigo-700 text-white shadow-sm" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
-          >
-            <span aria-hidden="true">{t.icon}</span> {t.label}
-          </button>
-        ))}
-      </nav>
+      <div className="m3-subtabs-wrap banda-fija">
+        <nav ref={navRef} className="m3-subtabs" role="tablist" aria-label="Secciones de ajustes">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setParams(t.id === "cuentas" ? {} : { tab: t.id }, { replace: true })}
+              className={`m3-subtab ${tab === t.id ? "is-on" : ""}`}
+            >
+              <span className="sub-emoji" aria-hidden="true">{t.icon}</span>{t.label}
+            </button>
+          ))}
+        </nav>
+        {more.left && <button type="button" className="subtabs-more is-left" onClick={() => slide(-1)} aria-label="Ver pestañas anteriores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>}
+        {more.right && <button type="button" className="subtabs-more is-right" onClick={() => slide(1)} aria-label="Ver más pestañas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>}
+      </div>
       {tab === "cuentas" && me && (
         <>
           <AccountSettings Section={Section} me={me} />

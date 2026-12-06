@@ -465,7 +465,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               </button>
               {selMenu && <div className="fixed inset-0 z-10" onClick={() => setSelMenu(false)} />}
               {selMenu && (
-                <div ref={keepInView} className="absolute left-0 top-full z-20 mt-1 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
+                <div ref={keepInView} className="absolute left-0 top-full z-20 mt-1 w-64 overflow-hidden rounded-xl menu-glass py-1 text-sm">
                   <button className="block w-full px-4 py-2.5 text-left hover:bg-slate-50" onClick={() => { addToSelection(visible); setSelMenu(false); }}>
                     Los de esta página ({visible.length})
                   </button>
@@ -567,13 +567,13 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               })()}
               onStart={() => swipe.prefetch(c.id)}
             >
-            <div className={`flex items-center ${selected.has(c.id) ? "bg-indigo-50/70" : ""}`}>
+            <div className={`crow flex items-center ${selected.has(c.id) ? "is-sel" : ""}`}>
             {!isApp && (
               <label className="flex cursor-pointer items-center self-stretch pl-4 pr-1" aria-label={`Seleccionar ${c.displayName}`}>
                 <input type="checkbox" className="h-4 w-4 cursor-pointer" checked={selected.has(c.id)} onChange={() => toggleOne(c)} />
               </label>
             )}
-            <Link to={`/contacts/${c.id}`} replace={swapDetail} className={`flex min-w-0 flex-1 items-center gap-3 py-3 pr-1 hover:bg-slate-50/60 ${isApp ? "pl-4" : "pl-2"}`}>
+            <Link to={`/contacts/${c.id}`} replace={swapDetail} className={`flex min-w-0 flex-1 items-center gap-3 py-3 pr-1 ${isApp ? "pl-4" : "pl-2"}`}>
               {isApp ? (
                 <SelectableAvatar
                   selecting={selected.size > 0}
@@ -640,8 +640,8 @@ function ScrollRow({ className, dep, children, role, label }: { className: strin
   return (
     <div className="relative">
       <div ref={ref} className={`${className} no-bar`} role={role} aria-label={label}>{children}</div>
-      {more.left && <button type="button" className="subtabs-more is-left is-mid" onClick={() => slide(-1)} aria-label="Ver etiquetas anteriores"><span aria-hidden="true">‹</span></button>}
-      {more.right && <button type="button" className="subtabs-more is-right is-mid" onClick={() => slide(1)} aria-label="Ver más etiquetas"><span aria-hidden="true">›</span></button>}
+      {more.left && <button type="button" className="subtabs-more is-left is-mid" onClick={() => slide(-1)} aria-label="Ver etiquetas anteriores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>}
+      {more.right && <button type="button" className="subtabs-more is-right is-mid" onClick={() => slide(1)} aria-label="Ver más etiquetas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>}
     </div>
   );
 }

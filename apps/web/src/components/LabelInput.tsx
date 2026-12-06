@@ -144,7 +144,7 @@ export function LabelInput({ kind, value, onChange, className = "" }: { kind: La
         <span
           ref={keepInView}
           role="listbox"
-          className="absolute left-0 top-full z-30 mt-1 block max-h-64 w-48 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg"
+          className="absolute left-0 top-full z-30 mt-1 block max-h-64 w-48 overflow-y-auto rounded-xl menu-glass py-1 text-sm"
           onPointerDown={() => { picking.current = true; }}
           onPointerUp={() => setTimeout(() => { picking.current = false; }, 200)}
         >

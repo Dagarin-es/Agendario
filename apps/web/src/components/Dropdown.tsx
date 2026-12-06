@@ -39,7 +39,7 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
         <span className="shrink-0 text-slate-500"><Chevron open={open} className="h-5 w-5" /></span>
       </button>
       {open && (
-        <ul role="listbox" aria-label={label} className="mt-1 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white py-1 shadow-lg" ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
+        <ul role="listbox" aria-label={label} className="mt-1 max-h-64 overflow-y-auto rounded-2xl menu-glass py-1" ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
           {options.map((o) => (
             <li key={o.value} role="option" aria-selected={o.value === value}>
               <button type="button" className={`flex min-h-[48px] w-full items-center gap-3 px-3.5 py-2 text-left text-[15px] hover:bg-indigo-50 ${o.value === value ? "bg-indigo-50" : ""}`} onClick={() => { onChange(o.value); setOpen(false); }}>

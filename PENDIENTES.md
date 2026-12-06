@@ -2,23 +2,15 @@
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
-## Para la próxima versión (será la **2.3.0**: todo lo de abajo + Gmail Calendar; Daniel decide no sacar una 2.2.2)
+## Para la próxima versión
 
-- **Flechas de las bandas (sigue fallando en la 2.2.1)**: el problema real es que el texto de las etiquetas sobresale un poco por los lados del recuadro de la banda (Contactos, y revisar Regalos y Fechas). Hay que contener el texto dentro de la píldora (recortar el desplazamiento al canto de la banda) y **centrar las flechas dentro de su píldora** (quitar el desplazamiento manual `margin-top:-3px` del glifo y centrar bien). Comprobar en claro y oscuro, web y app.
-- **Botón «Adjuntar» con aspecto cristal** (nota de Daniel en el PDF de la 2.2.1): hoy usa `btn-ghost`; pasarlo a `glass glass-btn gb`, también en oscuro.
-- **Lista de Contactos en la web: efecto al pasar el ratón** (captura de Daniel): hoy, al pasar por un contacto solo se marca la parte central de la fila y ni la casilla de selección ni los botones de la derecha (historial, mapa, favorito) cambian de color. Quitar ese cambio de color por zonas y hacer que **toda la fila se «levante»** (pequeño efecto de elevación: sombra y leve desplazamiento) al pasar el ratón. Si el contacto está **seleccionado/marcado**, que **toda la fila** cambie un poco de color (casilla y botones incluidos). Solo web (con ratón); claro y oscuro.
-- Ideas ya comentadas para citas/calendario: **Gmail y Outlook directos** como cuentas de calendario (hoy solo CalDAV), **repetición** de citas (no pedida), y el **calendario de Outlook** cuando la oficina pase a Outlook (2027).
-- **2.3.0 · Gmail Calendar** (ver sección de abajo): al añadir cuenta de calendario, **sugerir reutilizar** las cuentas de Gmail ya enlazadas (igual que con Fastmail). El **cuadro de selección de cuenta** lleva el estilo cristal.
-- **2.3.0 · Revisión Glass completa**: repasar todos los cuadros, diálogos, menús, desplegables y botones de la app y la web y dejarlos con el estilo cristal. Hacerlo con las variables del tema (`var(--color-indigo-*)`, que cada tema de color sustituye) y **comprobar todos los temas de color**, en claro y oscuro: en `glass.css` hay sombras con el índigo fijo (`rgb(79 70 229 / …)`, p. ej. el relieve de botones) que no siguen al tema y hay que pasarlas a variables.
-
-
-## Versión aparte (2.3.0): Gmail como calendario de las citas (acordado el 6-12-2026)
-
-Añadir **Google Calendar** como destino de las citas, además de CalDAV: usar las cuentas de Gmail que ya están en Sincronización, ampliando el permiso de la app de Google con Calendar (comprobar si exige verificación). Mismo funcionamiento que Fastmail: se elige calendario al crear la cita; el evento lleva título, hora, lugar y personas en la descripción (sin invitaciones). Cerrar los detalles con Daniel antes de hacerlo. El calendario de Outlook sigue en suspenso hasta 2027.
+- (Nada pendiente de la 2.3.0: todo hecho. Falta comprobarlo en el PDF.)
+- Ideas ya comentadas para citas/calendario: **Outlook directo** como cuenta de calendario (cuando la oficina pase a Outlook, 2027) y **repetición** de citas (no pedida).
+- Pendiente de rehacer: las **capturas del manual** de Ajustes (la banda de pestañas cambió) y de las citas.
 
 ## Para el próximo PDF de comprobaciones
 
-El PDF de la 2.2.1 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
+El PDF de la 2.3.0 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
 
 - **De la 2.2.0 (sin confirmar)**: Fastmail: editar la cita en Agendario → cambia en Fastmail; editar en Fastmail → cambia en Agendario; cambiar de calendario; borrar cita ↔ evento. Avisos: notificación de Agendario con foto, hora, lugar y personas (a veces fallaba; en la 2.2.1 hay un aviso de respaldo).
 - **De la 1.7.0 (llamadas)**:

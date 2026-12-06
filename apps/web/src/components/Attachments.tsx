@@ -44,7 +44,7 @@ export function AttachButton({ onFiles, small }: { onFiles: (files: File[]) => v
   const showAlert = useAlert();
   return (
     <>
-      <button type="button" className={`btn-ghost ${small ? "px-2 py-1 text-xs" : "px-2 text-sm"}`} onClick={() => ref.current?.click()}><Icon name="attach" /> Adjuntar</button>
+      <button type="button" className={`glass glass-btn gb ${small ? "!h-8 !px-3 !text-xs" : ""}`} onClick={() => ref.current?.click()}><Icon name="attach" /> Adjuntar</button>
       <input
         ref={ref}
         type="file"

@@ -5,7 +5,7 @@
   background-color: #fff; border: 1px solid var(--color-slate-200);
   box-shadow: 0 1px 2px rgb(30 27 100 / .06), 0 8px 22px -12px rgb(30 27 100 / .22);
 }
-html:not(.dark):not(.solid) .gcard { border-color: #fff; box-shadow: 0 0 0 .5px rgb(49 46 129 / .16), 0 10px 26px -10px rgb(30 27 100 / .22); }
+html:not(.dark):not(.solid) .gcard { border-color: #fff; box-shadow: 0 0 0 .5px color-mix(in oklab, var(--color-indigo-900) 16%, transparent), 0 10px 26px -10px rgb(30 27 100 / .22); }
 .gcard::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 5px; border-radius: 0 6px 6px 0; background: var(--gc, #f59e0b); }
 /* 2.1.1 · idea sin asignar: naranja · idea asignada a un contacto: verde · comprado y regalado: azul · recibido: fucsia */
 .gcard[data-st="unassigned"] { --gc: #f97316; }
@@ -25,13 +25,13 @@ html:not(.dark):not(.solid) .gcard { border-color: #fff; box-shadow: 0 0 0 .5px 
   display: flex; gap: 2px; padding: 4px; border-radius: 999px; position: relative;
   background-color: rgb(255 255 255 / .35); background-image: linear-gradient(180deg, rgb(255 255 255 / .55), rgb(255 255 255 / .08) 55%, rgb(255 255 255 / .25));
   border: 1px solid rgb(255 255 255 / .95);
-  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .95), inset 0 -3px 5px rgb(79 70 229 / .10), 0 0 0 .5px rgb(49 46 129 / .22), 0 6px 14px -6px rgb(30 27 100 / .28);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .95), inset 0 -3px 5px color-mix(in oklab, var(--color-indigo-600) 10%, transparent), 0 0 0 .5px color-mix(in oklab, var(--color-indigo-900) 22%, transparent), 0 6px 14px -6px rgb(30 27 100 / .28);
 }
 .dark .gseg { background-color: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .14); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 0 0 .5px rgb(0 0 0 / .45); }
 .dark .gseg > button:not(.on) { color: rgb(226 232 240); }
 .gseg > button { flex: 1; min-width: 0; min-height: 38px; padding: 0 4px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--color-slate-600); transition: background-color .2s, color .2s; }
-.gseg > button.on { color: #fff; background-color: #4f46e5; background-image: linear-gradient(180deg, rgb(255 255 255 / .28), transparent 55%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(79 70 229 / .6); }
-.gseg > button.on[data-k="bought"] { background-color: #4f46e5; }
+.gseg > button.on { color: #fff; background-color: var(--color-indigo-600); background-image: linear-gradient(180deg, rgb(255 255 255 / .28), transparent 55%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px color-mix(in oklab, var(--color-indigo-600) 60%, transparent); }
+.gseg > button.on[data-k="bought"] { background-color: var(--color-indigo-600); }
 .gseg > button.on[data-k="given"] { background-color: #2563eb; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(37 99 235 / .6); }
 .gseg > button.on[data-k="idea"] { background-color: #059669; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(5 150 105 / .6); }
 
@@ -41,7 +41,7 @@ html:not(.dark):not(.solid) .gcard { border-color: #fff; box-shadow: 0 0 0 .5px 
   font-size: 13.5px; font-weight: 650; color: var(--color-indigo-900); max-width: 100%;
   background-color: rgb(255 255 255 / .55); background-image: linear-gradient(180deg, rgb(255 255 255 / .6), rgb(255 255 255 / .1) 55%, rgb(255 255 255 / .3));
   border: 1px solid rgb(255 255 255 / .95);
-  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .95), inset 0 -3px 5px rgb(79 70 229 / .08), 0 0 0 .5px rgb(49 46 129 / .22), 0 2px 3px rgb(30 27 100 / .12), 0 8px 16px -6px rgb(30 27 100 / .26);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .95), inset 0 -3px 5px color-mix(in oklab, var(--color-indigo-600) 8%, transparent), 0 0 0 .5px color-mix(in oklab, var(--color-indigo-900) 22%, transparent), 0 2px 3px rgb(30 27 100 / .12), 0 8px 16px -6px rgb(30 27 100 / .26);
   transition: transform .15s;
 }
 .gchip:active { transform: scale(.95); }
@@ -52,7 +52,7 @@ html:not(.dark):not(.solid) .gcard { border-color: #fff; box-shadow: 0 0 0 .5px 
 
 /* Selector de foto (edición B): recuadro a la izquierda y tres botones de cristal a la derecha */
 .pbox { display: grid; place-items: center; width: 104px; height: 104px; flex: none; overflow: hidden; border-radius: 26px; text-align: center; font-size: 12px; font-weight: 650; color: var(--color-indigo-600); }
-.pbox.empty { border: 1.5px dashed var(--color-indigo-300); background-color: rgb(99 102 241 / .07); gap: 2px; align-content: center; }
+.pbox.empty { border: 1.5px dashed var(--color-indigo-300); background-color: color-mix(in oklab, var(--color-indigo-500) 7%, transparent); gap: 2px; align-content: center; }
 .pbox.full { border: 1px solid var(--color-slate-200); background-color: #fff; }
 .pbtn { cursor: pointer; justify-content: flex-start; width: 100%; height: 42px; }
 @media (max-width: 360px) { .pbox { width: 84px; height: 84px; border-radius: 22px; } }

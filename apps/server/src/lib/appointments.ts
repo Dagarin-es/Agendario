@@ -9,11 +9,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
-import type { Appointment, AppointmentAlarm, AppointmentInput, CalendarAccount } from "@agendario/shared";
+import type { Appointment, AppointmentAlarm, AppointmentInput, CalendarAccount, CalendarInfo } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { canReadSql } from "./access.js";
 import { attachmentsForAppointments } from "./attachments.js";
-import { deleteEvent, fetchEvents, getEvent, listEvents, putEvent } from "./caldav.js";
+import * as caldav from "./caldav.js";
+import * as gcal from "./gcal.js";
 import { DavError, type DavAuth } from "./carddav.js";
 import { buildEvent, FLOATING_TZ, parseEvent, updateEvent, zonedToUtc, type EventData } from "./ical.js";
 
@@ -32,7 +33,7 @@ export const FASTMAIL_CALDAV = "https://caldav.fastmail.com";
 export function toAccount(x: AccountRow): CalendarAccount {
   return {
     id: x.id, provider: x.provider as CalendarAccount["provider"], name: x.name, serverUrl: x.serverUrl, username: x.username,
-    syncAccountId: x.syncAccountId, enabled: x.enabled, lastSyncAt: x.lastSyncAt?.toISOString() ?? null, lastStatus: x.lastStatus, lastError: x.lastError,
+    syncAccountId: x.syncAccountId, googleAccountId: x.googleAccountId, enabled: x.enabled, lastSyncAt: x.lastSyncAt?.toISOString() ?? null, lastStatus: x.lastStatus, lastError: x.lastError,
   };
 }
 
@@ -49,6 +50,40 @@ export async function connectionOf(acc: AccountRow): Promise<{ serverUrl: string
   const serverUrl = acc.provider === "fastmail" ? FASTMAIL_CALDAV : acc.serverUrl;
   if (!serverUrl || !username) throw new DavError("Faltan el servidor o el usuario de la cuenta de calendario.");
   return { serverUrl, auth: { username, password } };
+}
+
+/** Lo que hace falta de un calendario, sea CalDAV (Fastmail y otros) o Google Calendar. */
+export interface CalDriver {
+  discover(): Promise<CalendarInfo[]>;
+  listEvents(url: string): Promise<{ href: string; etag: string }[]>;
+  fetchEvents(url: string, hrefs: string[]): Promise<{ href: string; etag: string; data?: string }[]>;
+  putEvent(href: string, ics: string, match: { etag?: string; create?: boolean }): Promise<string>;
+  deleteEvent(href: string, etag?: string): Promise<void>;
+  getEvent(href: string): Promise<{ href: string; etag: string; data?: string } | null>;
+}
+
+export async function driverOf(acc: AccountRow): Promise<CalDriver> {
+  if (acc.provider === "google") {
+    if (!acc.googleAccountId) throw new DavError("Falta la cuenta de Google de este calendario.");
+    const r = { userId: acc.userId, accId: acc.googleAccountId };
+    return {
+      discover: () => gcal.discoverCalendars(r),
+      listEvents: (url) => gcal.listEvents(url, r),
+      fetchEvents: (url, hrefs) => gcal.fetchEvents(url, r, hrefs),
+      putEvent: (href, ics, match) => gcal.putEvent(href, r, ics, match),
+      deleteEvent: (href) => gcal.deleteEvent(href, r),
+      getEvent: (href) => gcal.getEvent(href, r),
+    };
+  }
+  const { serverUrl, auth } = await connectionOf(acc);
+  return {
+    discover: () => caldav.discoverCalendars(serverUrl, auth),
+    listEvents: (url) => caldav.listEvents(url, auth),
+    fetchEvents: (url, hrefs) => caldav.fetchEvents(url, auth, hrefs),
+    putEvent: (href, ics, match) => caldav.putEvent(href, auth, ics, match),
+    deleteEvent: (href, etag) => caldav.deleteEvent(href, auth, etag),
+    getEvent: (href) => caldav.getEvent(href, auth),
+  };
 }
 
 async function accountOf(userId: string, id: string): Promise<AccountRow | null> {
@@ -246,8 +281,8 @@ async function removeRemote(r: Row) {
   if (!r.remoteHref || !r.remoteAccountId) return;
   const [acc] = await db.select().from(ca).where(eq(ca.id, r.remoteAccountId));
   if (!acc) return; // la cuenta ya no existe: el evento se queda donde está
-  const { auth } = await connectionOf(acc);
-  await deleteEvent(r.remoteHref, auth, r.remoteEtag || undefined);
+  const d = await driverOf(acc);
+  await d.deleteEvent(r.remoteHref, r.remoteEtag || undefined);
 }
 
 /** Aplica a la cita lo que hay ahora en el calendario. */
@@ -301,7 +336,7 @@ export async function syncAppointment(id: string) {
     }
     const acc = await db.select().from(ca).where(eq(ca.id, wantAcc)).then((x) => x[0]);
     if (!acc || !acc.enabled) throw new DavError("La cuenta de calendario ya no existe o está desactivada.");
-    const { auth } = await connectionOf(acc);
+    const d = await driverOf(acc);
     const names = await namesOf(id);
     const hash = hashOf(cur, names);
     if (cur.remoteHref && cur.syncedHash === hash) {
@@ -312,8 +347,8 @@ export async function syncAppointment(id: string) {
     const base = wantUrl.endsWith("/") ? wantUrl : `${wantUrl}/`;
     const href = cur.remoteHref || new URL(`${encodeURIComponent(cur.uid)}.ics`, base).toString();
     const send = async (ics: string, match: { etag?: string; create?: boolean }) => {
-      let etag = await putEvent(href, auth, ics, match);
-      if (!etag) etag = (await getEvent(href, auth))?.etag ?? "";
+      let etag = await d.putEvent(href, ics, match);
+      if (!etag) etag = (await d.getEvent(href))?.etag ?? "";
       await db.update(a).set({
         remoteAccountId: wantAcc, remoteCalendarUrl: wantUrl, remoteHref: href, remoteEtag: etag, remoteIcs: ics, syncedHash: hash, syncStatus: "ok", syncError: "",
       }).where(eq(a.id, id));
@@ -324,7 +359,7 @@ export async function syncAppointment(id: string) {
     } catch (e) {
       if (!(e instanceof DavError) || e.status !== 412) throw e;
       // Cambió en el calendario a la vez: gana lo más reciente
-      const g = await getEvent(href, auth);
+      const g = await d.getEvent(href);
       if (!g?.data) return await send(buildEvent(data), { create: true });
       const p = parseEvent(g.data);
       if (p?.lastModified && p.lastModified.getTime() > cur.updatedAt.getTime()) await applyRemote(cur, { etag: g.etag, data: g.data });
@@ -340,12 +375,12 @@ export async function syncCalendarAccount(accountId: string) {
   const [acc] = await db.select().from(ca).where(eq(ca.id, accountId));
   if (!acc || !acc.enabled) return;
   try {
-    const { auth } = await connectionOf(acc);
+    const d = await driverOf(acc);
     const rows = await db.select().from(a).where(and(eq(a.remoteAccountId, accountId), isNull(a.deletedAt), sql`${a.remoteHref} <> ''`));
     const calendars = [...new Set(rows.map((x) => x.remoteCalendarUrl))];
     for (const url of calendars) {
       const mine = rows.filter((x) => x.remoteCalendarUrl === url);
-      const listed = new Map((await listEvents(url, auth)).map((e) => [hrefKey(e.href), e]));
+      const listed = new Map((await d.listEvents(url)).map((e) => [hrefKey(e.href), e]));
       const changed: Row[] = [];
       for (const r of mine) {
         const ev = listed.get(hrefKey(r.remoteHref));
@@ -355,7 +390,7 @@ export async function syncCalendarAccount(accountId: string) {
         } else if (ev.etag !== r.remoteEtag) changed.push(r);
       }
       if (changed.length) {
-        const got = new Map((await fetchEvents(url, auth, changed.map((r) => r.remoteHref))).map((e) => [hrefKey(e.href), e]));
+        const got = new Map((await d.fetchEvents(url, changed.map((r) => r.remoteHref))).map((e) => [hrefKey(e.href), e]));
         for (const r of changed) {
           const ev = got.get(hrefKey(r.remoteHref));
           if (!ev?.data) continue;

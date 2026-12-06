@@ -11,6 +11,7 @@ import {
   type AppointmentInput,
   type CalendarAccount,
   type CalendarInfo,
+  type CalendarProvider,
   type ContactDetail,
 } from "@agendario/shared";
 import { api } from "../lib/api";
@@ -473,7 +474,7 @@ export function CalendarSettings() {
           {accounts.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 py-2">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium">{a.name} <span className="text-xs font-normal text-slate-500">· {calendarProviderLabels[a.provider]}{a.syncAccountId ? " · con la cuenta de Fastmail de Sincronización" : a.username ? ` · ${a.username}` : ""}</span></div>
+                <div className="text-sm font-medium">{a.name} <span className="text-xs font-normal text-slate-500">· {calendarProviderLabels[a.provider]}{a.provider === "google" ? ` · con la cuenta de Google de Sincronización${a.username ? ` (${a.username})` : ""}` : a.syncAccountId ? " · con la cuenta de Fastmail de Sincronización" : a.username ? ` · ${a.username}` : ""}</span></div>
                 <div className={`text-xs ${a.lastStatus === "error" ? "text-red-700" : "text-slate-500"}`}>
                   {!a.enabled ? "Desactivada" : a.lastStatus === "error" ? `⚠️ ${a.lastError}` : a.lastSyncAt ? `Última revisión: ${new Date(a.lastSyncAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Conectada"}
                 </div>
@@ -492,56 +493,88 @@ export function CalendarSettings() {
 
 function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
   const showAlert = useAlert();
-  const { data: reusable = [] } = useQuery({ queryKey: ["calendar-accounts", "reusable"], queryFn: () => api.get<{ id: string; name: string; username: string }[]>("/calendar-accounts/reusable") });
-  const [provider, setProvider] = useState<"fastmail" | "caldav">("fastmail");
-  const [name, setName] = useState("Fastmail");
+  const { data: reusable } = useQuery({
+    queryKey: ["calendar-accounts", "reusable"],
+    queryFn: () => api.get<{ fastmail: { id: string; name: string; username: string }[]; google: { id: string; email: string; needsReconnect: boolean }[] }>("/calendar-accounts/reusable"),
+  });
+  const fastmail = reusable?.fastmail ?? [];
+  const google = reusable?.google ?? [];
+  const [provider, setProvider] = useState<CalendarProvider | null>(null);
+  const [name, setName] = useState("");
   const [reuse, setReuse] = useState<string>("");
+  const [gAcc, setGAcc] = useState<string>("");
   const [server, setServer] = useState("");
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
-  // Si ya hay una cuenta de Fastmail en Sincronización, se usa por defecto
-  useEffect(() => { if (provider === "fastmail" && reusable.length && !reuse && !user) setReuse(reusable[0]!.id); }, [reusable, provider, reuse, user]);
-  const usingSync = provider === "fastmail" && !!reuse;
+  // Se sugiere lo que ya está enlazado en Sincronización: Fastmail si hay, si no Google
+  useEffect(() => {
+    if (!reusable || provider) return;
+    const p: CalendarProvider = fastmail.length ? "fastmail" : google.length ? "google" : "fastmail";
+    setProvider(p);
+    setName(p === "google" ? "Google Calendar" : "Fastmail");
+  }, [reusable, provider, fastmail.length, google.length]);
+  useEffect(() => { if (provider === "fastmail" && fastmail.length && !reuse && !user) setReuse(fastmail[0]!.id); }, [fastmail, provider, reuse, user]);
+  useEffect(() => { if (provider === "google" && google.length && !gAcc) setGAcc((google.find((g) => !g.needsReconnect) ?? google[0]!).id); }, [google, provider, gAcc]);
+  const p = provider ?? "fastmail";
+  const usingSync = p === "fastmail" && !!reuse;
+  const gSel = google.find((g) => g.id === gAcc);
   const save = useMutation({
-    mutationFn: () => api.post("/calendar-accounts", { provider, name: name.trim(), serverUrl: provider === "caldav" ? server.trim() : "", username: usingSync ? "" : user.trim(), password: usingSync ? "" : pass, syncAccountId: usingSync ? reuse : null }),
+    mutationFn: () => api.post("/calendar-accounts", { provider: p, name: name.trim(), serverUrl: p === "caldav" ? server.trim() : "", username: usingSync || p === "google" ? "" : user.trim(), password: usingSync || p === "google" ? "" : pass, syncAccountId: usingSync ? reuse : null, googleAccountId: p === "google" ? gAcc : null }),
     onSuccess: onAdded,
     onError: (e) => showAlert("No se ha podido conectar", (e as Error).message),
   });
-  const valid = !!name.trim() && (usingSync || (!!user.trim() && !!pass && (provider === "fastmail" || !!server.trim())));
+  const valid = !!name.trim() && (p === "google" ? !!gSel && !gSel.needsReconnect : usingSync || (!!user.trim() && !!pass && (p === "fastmail" || !!server.trim())));
+  const suggestions = [fastmail.length ? "Fastmail" : "", google.length ? "Google" : ""].filter(Boolean);
   return (
     <Modal title="Añadir cuenta de calendario" onClose={onClose} size="md">
       <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
-        <div className="flex gap-2">
-          {(["fastmail", "caldav"] as const).map((p) => (
-            <button key={p} type="button" aria-pressed={provider === p} onClick={() => { setProvider(p); setName(p === "fastmail" ? "Fastmail" : "Calendario"); }}
-              className={`rounded-full border px-3 py-1.5 text-sm ${provider === p ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 hover:bg-slate-50"}`}>{calendarProviderLabels[p]}</button>
+        {suggestions.length > 0 && <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">Ya tienes enlazada en Sincronización tu cuenta de {suggestions.join(" y de ")}: puedes usarla también como calendario, sin volver a poner contraseñas.</p>}
+        <div className="flex flex-wrap gap-2">
+          {(["fastmail", "google", "caldav"] as const).map((x) => (
+            <button key={x} type="button" aria-pressed={p === x} onClick={() => { setProvider(x); setName(x === "fastmail" ? "Fastmail" : x === "google" ? "Google Calendar" : "Calendario"); }}
+              className={`glass glass-btn gb ${p === x ? "gb-primary" : ""}`}>{calendarProviderLabels[x]}</button>
           ))}
         </div>
         <label className="block"><span className="label">Nombre</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></label>
-        {provider === "fastmail" && reusable.length > 0 && (
+        {p === "fastmail" && fastmail.length > 0 && (
           <label className="block">
             <span className="label">Cuenta</span>
             <select className="input" value={reuse} onChange={(e) => setReuse(e.target.value)}>
-              {reusable.map((r) => <option key={r.id} value={r.id}>Usar la de Sincronización: {r.name} ({r.username})</option>)}
+              {fastmail.map((r) => <option key={r.id} value={r.id}>Usar la de Sincronización: {r.name} ({r.username})</option>)}
               <option value="">Otra cuenta de Fastmail…</option>
             </select>
           </label>
         )}
-        {provider === "caldav" && <label className="block"><span className="label">Servidor</span><input className="input" value={server} onChange={(e) => setServer(e.target.value)} placeholder="https://caldav.ejemplo.com" /></label>}
-        {!usingSync && (
+        {p === "google" && (google.length > 0 ? (
+          <label className="block">
+            <span className="label">Cuenta de Google</span>
+            <select className="input" value={gAcc} onChange={(e) => setGAcc(e.target.value)}>
+              {google.map((g) => <option key={g.id} value={g.id}>Usar la de Sincronización: {g.email}{g.needsReconnect ? " (falta el permiso del calendario)" : ""}</option>)}
+            </select>
+          </label>
+        ) : (
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Primero conecta tu cuenta de Google en Ajustes › Sincronización (Gmail). Con ese mismo acceso se guardan después las citas.</p>
+        ))}
+        {p === "google" && gSel?.needsReconnect && (
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Esta cuenta se conectó antes de que Agendario usara el calendario. En Ajustes › Sincronización pulsa «Añadir permiso del calendario» en esa cuenta y acepta el calendario en Google; después vuelve aquí.</p>
+        )}
+        {p === "caldav" && <label className="block"><span className="label">Servidor</span><input className="input" value={server} onChange={(e) => setServer(e.target.value)} placeholder="https://caldav.ejemplo.com" /></label>}
+        {p !== "google" && !usingSync && (
           <>
-            <label className="block"><span className="label">Usuario</span><input className="input" value={user} onChange={(e) => setUser(e.target.value)} autoComplete="off" placeholder={provider === "fastmail" ? "tu@fastmail.com" : ""} /></label>
+            <label className="block"><span className="label">Usuario</span><input className="input" value={user} onChange={(e) => setUser(e.target.value)} autoComplete="off" placeholder={p === "fastmail" ? "tu@fastmail.com" : ""} /></label>
             <label className="block"><span className="label">Contraseña</span><input className="input" type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" /></label>
           </>
         )}
         <p className="text-xs text-slate-500">
-          {provider === "fastmail"
+          {p === "fastmail"
             ? "En Fastmail, la contraseña de app tiene que incluir el acceso a «Calendarios» (Ajustes › Privacidad y seguridad › Contraseñas de apps). Si la de Sincronización solo tiene contactos, crea otra con calendarios o añádelo a esa."
-            : "Para Gmail y Outlook todavía no hay conexión directa: usa su dirección CalDAV si la ofrecen."}
+            : p === "google"
+              ? "Las citas se guardan en el calendario de Google que elijas, con título, hora, lugar y las personas en la descripción (sin enviar invitaciones). Solo se tocan los eventos que crea Agendario."
+              : "Para Outlook todavía no hay conexión directa: usa su dirección CalDAV si la ofrece."}
         </p>
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Comprobando…" : "Conectar"}</button>
+          <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
+          <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending}>{save.isPending ? "Comprobando…" : "Conectar"}</button>
         </div>
       </form>
     </Modal>

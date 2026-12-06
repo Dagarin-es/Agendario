@@ -262,7 +262,7 @@ export function MapPicker({
   // Fuera del árbol de la página: así nunca queda dentro del formulario de editar el contacto
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-stretch justify-center bg-black/50 pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Ubicar en el mapa" onSubmit={(e) => e.stopPropagation()}>
-      <div className="flex h-full w-full max-w-3xl flex-col overflow-hidden bg-white shadow-xl sm:h-[85vh] sm:rounded-2xl">
+      <div className="flex h-full w-full max-w-3xl flex-col modal-glass overflow-hidden sm:h-[85vh] sm:rounded-2xl">
         <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2.5">
           <h2 className="flex-1 font-semibold text-indigo-950">🗺️ Ubicar en el mapa</h2>
           <button type="button" className="btn-ghost px-2" onClick={onClose} aria-label="Cerrar">✕</button>
@@ -284,7 +284,7 @@ export function MapPicker({
             <button type="button" className="btn-primary shrink-0" disabled={searching} onClick={() => void search(q)}>{searching ? "…" : "Buscar"}</button>
           </div>
           {results && results.length > 0 && (
-            <div className="absolute inset-x-3 top-full z-[1000] mt-1 max-h-60 overflow-auto rounded-xl border border-slate-200 bg-white text-sm shadow-lg">
+            <div className="absolute inset-x-3 top-full z-[1000] mt-1 max-h-60 overflow-auto menu-glass text-sm">
               {results.map((s, i) => (
                 <button key={i} type="button" className="block w-full border-t border-slate-100 px-3 py-2 text-left first:border-t-0 hover:bg-indigo-50" onClick={() => choose(s)}>
                   📍 {s.label}

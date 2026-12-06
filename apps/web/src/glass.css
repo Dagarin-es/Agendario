@@ -176,7 +176,7 @@ html:not(.dark) body::before {
 html:not(.dark):not(.solid) .glass, html:not(.dark):not(.solid) .m3-subtabs {
   box-shadow:
     inset 0 1.5px 0 #fff, inset 0 -1.5px 1px #fff, inset 1px 0 1px rgb(255 255 255 / .9), inset 0 0 12px rgb(255 255 255 / .55),
-    inset 0 -8px 14px -8px rgb(79 70 229 / .22), 0 0 0 .75px var(--glass-line), 0 12px 28px var(--glass-drop);
+    inset 0 -8px 14px -8px color-mix(in oklab, var(--color-indigo-600) 22%, transparent), 0 0 0 .75px var(--glass-line), 0 12px 28px var(--glass-drop);
 }
 /* Menús: translúcidos, con el fondo bien difuminado y canto de cristal grueso */
 html:not(.dark):not(.solid) .glass.is-dense {
@@ -229,14 +229,14 @@ html:not(.dark):not(.solid) .card, html:not(.dark):not(.solid) .ficha-tile {
 .subtabs-more, .subtabs-more.is-left, .subtabs-more.is-right, .hdr-scrolled .subtabs-more.is-left, .hdr-scrolled .subtabs-more.is-right {
   /* 2.2.0 · la píldora cabe DENTRO de la banda (1 px de aire por dentro del canto, desde la 2.2.1) para que se vean los bordes que contienen las etiquetas;
      más transparente (26 %) y algo más estrecha (28 px); la flecha, un poco más grande (30 px) */
-  position: absolute; z-index: 3; width: 28px; height: auto; padding: 0; margin: 0; display: grid; place-items: center; border: 0; border-radius: 999px;
+  position: absolute; z-index: 3; width: 28px; height: auto; padding: 0; margin: 0; display: grid; place-items: center; place-content: center; justify-content: center; border: 0; border-radius: 999px;
   font-size: 30px; font-weight: 400; line-height: 1; color: var(--color-indigo-800); top: 3px; bottom: 3px; transform: none;
-  background-color: color-mix(in oklab, var(--glass-solid) 26%, transparent); background-image: none;
+  background-color: color-mix(in oklab, var(--glass-solid) 72%, transparent); background-image: none;
   -webkit-backdrop-filter: blur(9px) saturate(1.6); backdrop-filter: blur(9px) saturate(1.6);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-indigo-500) 22%, transparent), inset 0 1px 0 var(--glass-shine), 0 1px 3px rgb(30 27 100 / .10);
 }
 .dark .subtabs-more, .dark .subtabs-more.is-left, .dark .subtabs-more.is-right { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), 0 1px 2px rgb(0 0 0 / .3); }
-.subtabs-more > span { display: block; margin-top: -3px; }
+.subtabs-more > svg { display: block; flex: none; }
 .subtabs-more.is-left { left: 3px; right: auto; }
 .subtabs-more.is-right { right: 3px; left: auto; }
 /* En Regalos/Fechas la banda va dentro de un contenedor con relleno: la píldora sigue a la banda, no al contenedor */
@@ -259,12 +259,12 @@ html:not(.dark):not(.solid) :is(.glass-btn.glass, .lg-pill, .lg-search, .lg-acce
     linear-gradient(155deg, var(--glass-sheen) 0%, transparent 38%, transparent 70%, color-mix(in oklab, var(--glass-sheen) 45%, transparent) 100%);
   box-shadow:
     inset 0 2px 0 #fff, inset 0 -2px 1px #fff, inset 1px 0 1px rgb(255 255 255 / .9), inset 0 0 12px rgb(255 255 255 / .55),
-    inset 0 -9px 14px -8px rgb(79 70 229 / .30), 0 0 0 .75px var(--glass-line), 0 3px 4px rgb(30 27 100 / .20), 0 14px 26px -4px var(--glass-drop);
+    inset 0 -9px 14px -8px color-mix(in oklab, var(--color-indigo-600) 30%, transparent), 0 0 0 .75px var(--glass-line), 0 3px 4px rgb(30 27 100 / .20), 0 14px 26px -4px var(--glass-drop);
 }
 html:not(.dark):not(.solid) .lg-item.is-on, html:not(.dark):not(.solid) .lg-item[aria-current="page"] {
-  box-shadow: inset 0 1.5px 0 #fff, inset 0 -4px 7px -3px rgb(79 70 229 / .28), inset 0 0 0 .5px color-mix(in oklab, var(--color-indigo-500) 32%, transparent), 0 3px 8px -2px rgb(79 70 229 / .30);
+  box-shadow: inset 0 1.5px 0 #fff, inset 0 -4px 7px -3px color-mix(in oklab, var(--color-indigo-600) 28%, transparent), inset 0 0 0 .5px color-mix(in oklab, var(--color-indigo-500) 32%, transparent), 0 3px 8px -2px color-mix(in oklab, var(--color-indigo-600) 30%, transparent);
 }
-html:not(.dark):not(.solid) .m3-subtab.is-on { box-shadow: inset 0 1.5px 0 #fff, inset 0 -3px 6px -3px rgb(79 70 229 / .22), 0 3px 4px rgb(30 27 100 / .14), 0 6px 12px -3px color-mix(in oklab, var(--glass-drop) 90%, transparent); }
+html:not(.dark):not(.solid) .m3-subtab.is-on { box-shadow: inset 0 1.5px 0 #fff, inset 0 -3px 6px -3px color-mix(in oklab, var(--color-indigo-600) 22%, transparent), 0 3px 4px rgb(30 27 100 / .14), 0 6px 12px -3px color-mix(in oklab, var(--glass-drop) 90%, transparent); }
 .dark :is(.glass-btn.glass, .lg-pill, .lg-search) { box-shadow: inset 0 1.5px 0 var(--glass-shine), inset 0 -6px 10px -6px rgb(0 0 0 / .6), 0 0 0 .5px var(--glass-line), 0 3px 4px rgb(0 0 0 / .35), 0 12px 24px -4px var(--glass-drop); }
 
 /* 2.1.1 · Etiquetas de Contactos: la misma banda de cristal que las pestañas de Regalos (tamaño y diseño), sin reborde por etiqueta */
@@ -308,3 +308,83 @@ html.dark .m3-subtab.tag-tab.is-on[class*="tk-"] { color: color-mix(in oklab, va
 .dark .glass.glass-btn.gb-primary { color: #e0e7ff; background-color: color-mix(in oklab, var(--color-indigo-500) 42%, var(--glass-solid)); }
 .dark .glass.glass-btn.gb-danger { color: #fecaca; background-color: color-mix(in oklab, var(--color-red-500) 34%, var(--glass-solid)); }
 .dark .glass-btn.gb { color: #f1f5f9; } /* en oscuro las escalas var(--color-*) están invertidas: aquí, colores fijos */
+
+/* 2.3.0 · Flechas de «hay más»: la píldora es el remate de la banda. Llega hasta el canto (arriba, abajo y al lado) y copia su curva,
+   así el texto no se ve pasar por los lados; la flecha es un SVG centrado. */
+.subtabs-more.is-right, .hdr-scrolled .subtabs-more.is-right { width: 34px; border-radius: 11px 23px 23px 11px; }
+.subtabs-more.is-left, .hdr-scrolled .subtabs-more.is-left { width: 34px; border-radius: 23px 11px 11px 23px; }
+.m3-subtabs-wrap > .subtabs-more, .m3-subtabs-wrap > .subtabs-more.is-left, .m3-subtabs-wrap > .subtabs-more.is-right { top: 3px; bottom: 8px; width: 34px; }
+.m3-subtabs-wrap > .subtabs-more.is-left { left: 10px; }
+.m3-subtabs-wrap > .subtabs-more.is-right { right: 10px; }
+.subtabs-more.is-mid, .subtabs-more.is-mid.is-left, .subtabs-more.is-mid.is-right, .hdr-scrolled .subtabs-more.is-mid.is-left, .hdr-scrolled .subtabs-more.is-mid.is-right { top: 0; bottom: 0; width: 34px; }
+.subtabs-more.is-mid.is-left { left: 0; right: auto; }
+.subtabs-more.is-mid.is-right { right: 0; left: auto; }
+
+/* 2.3.0 · Filas de la lista de Contactos (web con ratón): al pasar por encima se levanta TODA la fila (casilla y botones incluidos);
+   la fila marcada cambia un poco de color entera. */
+.crow { transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease; }
+.crow.is-sel { background: color-mix(in oklab, var(--color-indigo-500) 10%, transparent); }
+@media (hover: hover) {
+  .web .crow:hover {
+    position: relative; z-index: 2; transform: translateY(-2px);
+    background-color: var(--glass-solid);
+    box-shadow: 0 1px 0 var(--glass-shine) inset, 0 8px 18px -8px color-mix(in oklab, var(--glass-drop) 100%, transparent), 0 2px 5px rgb(30 27 100 / .10);
+  }
+  .web .crow.is-sel:hover { background-color: color-mix(in oklab, var(--color-indigo-500) 14%, var(--glass-solid)); }
+}
+.dark .crow.is-sel { background: color-mix(in oklab, var(--color-indigo-500) 22%, transparent); }
+.dark.web .crow:hover, .dark .web .crow:hover { box-shadow: 0 1px 0 rgb(255 255 255 / .08) inset, 0 8px 18px -8px rgb(0 0 0 / .7); }
+
+/* 2.3.0 · Cuadros de selección (desplegables) en cristal: fondo translúcido, canto de luz y relieve suave, en claro y oscuro */
+select.input, select.select {
+  border: 0; border-radius: 12px; min-height: 42px; color: var(--color-slate-900); cursor: pointer;
+  background-color: color-mix(in oklab, var(--glass-solid) 62%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
+  box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 1px var(--glass-line), 0 1px 3px rgb(30 27 100 / .10);
+}
+select.input:focus-visible, select.select:focus-visible { outline: 2px solid color-mix(in oklab, var(--color-indigo-500) 55%, transparent); outline-offset: 1px; }
+.dark select.input, .dark select.select { color: #f1f5f9; box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 1px rgb(255 255 255 / .14), 0 1px 3px rgb(0 0 0 / .35); }
+.dark select.input option, .dark select.select option { background: #1e2338; color: #f1f5f9; }
+.solid select.input, .solid select.select { background-color: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* 2.3.0 · Revisión Glass: botones, campos y ventanas con el mismo cristal que el resto (todo con las variables del tema de color). */
+/* Botones de acción: se conserva su color y se les da luz arriba, canto y sombra de contacto */
+.btn-primary {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .26), rgb(255 255 255 / 0) 55%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), inset 0 -3px 6px -3px rgb(0 0 0 / .22), 0 4px 10px -3px color-mix(in oklab, var(--color-indigo-700) 50%, transparent);
+}
+.btn-primary:active { transform: scale(.97); }
+.btn-ghost, .btn-danger {
+  background-color: color-mix(in oklab, var(--glass-solid) 46%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 1px 2px color-mix(in oklab, var(--color-indigo-900) 14%, transparent);
+}
+.btn-ghost:hover { background-color: color-mix(in oklab, var(--color-indigo-500) 12%, var(--glass-solid)); }
+.btn-danger:hover { background-color: color-mix(in oklab, var(--color-red-500) 14%, var(--glass-solid)); }
+.btn-ghost:active, .btn-danger:active { transform: scale(.97); }
+.dark .btn-ghost, .dark .btn-danger { box-shadow: inset 0 1px 0 var(--glass-shine), 0 1px 2px rgb(0 0 0 / .35); }
+.solid .btn-ghost, .solid .btn-danger { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Campos de texto: fondo translúcido con un hundido suave; el foco los resalta con el color del tema */
+.input {
+  background-color: color-mix(in oklab, var(--glass-solid) 72%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in oklab, var(--color-indigo-900) 10%, transparent), inset 0 1px 0 var(--glass-shine);
+}
+.input:focus { box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-indigo-600) 22%, transparent); }
+.dark .input { box-shadow: inset 0 1px 2px rgb(0 0 0 / .35); }
+/* Ventanas (diálogos y hojas): panel de cristal denso sobre el velo */
+.modal-glass {
+  background-color: color-mix(in oklab, var(--glass-solid) 88%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
+  border: 1px solid var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 .5px var(--glass-line), 0 24px 60px -12px var(--glass-drop);
+}
+.solid .modal-glass { background-color: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Menús desplegables y selectores flotantes */
+.menu-glass {
+  border-radius: 14px;
+  background-color: color-mix(in oklab, var(--glass-solid) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 .5px var(--glass-line), 0 12px 30px -8px var(--glass-drop);
+}
+.solid .menu-glass { background-color: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }

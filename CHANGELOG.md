@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## 2.3.0 — Google Calendar para las citas y revisión de cristal
+- **Google Calendar como calendario de las citas** (Ajustes → Sincronización → Calendarios → Añadir cuenta → **Google Calendar**). Usa las cuentas de Gmail que ya tienes en Sincronización: al añadir la cuenta **te sugiere reutilizar la que ya tienes enlazada** (igual que con Fastmail), sin volver a poner contraseñas. Eliges el calendario de Google al crear la cita y puedes moverla de uno a otro.
+- **Funciona igual que con Fastmail**: cambias la cita en Agendario y cambia el evento; cambias el evento en Google y cambia la cita (cada pocos minutos). Si borras la cita se borra el evento; si borras el evento, la cita se queda sin calendario. **Sin invitaciones**: las personas van en la descripción. Solo se tocan los eventos que crea Agendario y se respeta lo que añadas tú en Google.
+- **Hace falta un permiso nuevo de Google**: las cuentas de Gmail ya conectadas no lo tienen. En Ajustes → Sincronización, en cada cuenta, aparece **«📆 Añadir permiso del calendario»**; se acepta en Google y listo (los contactos siguen igual). Solo pide ver tus calendarios y gestionar eventos, no todo tu calendario. El administrador debe tener activada la **Google Calendar API** en el proyecto de Google Cloud.
+- **Revisión de cristal en toda la app** (web y móvil): botones de acción, campos de texto, **cuadros de selección** (desplegables), ventanas, menús y selectores flotantes con el mismo cristal. Todo usa los colores del **tema de color** elegido (se han pasado a variables las sombras que llevaban el índigo fijo) y se ve bien en claro y oscuro.
+- **Botón «Adjuntar»** de las citas en cristal.
+- **Lista de Contactos en la web**: al pasar el ratón por un contacto **se levanta toda la fila** (casilla y botones incluidos, ya no cambian de color por zonas); si el contacto está marcado, **toda la fila** cambia un poco de color.
+- **Flechas de las bandas** (etiquetas de Contactos, pestañas de Regalos, Fechas y Ajustes): ahora son el **remate de la banda**: llegan hasta el canto, copian su curva y el texto ya no se ve pasar por los lados; la flecha está **centrada** en su píldora.
+- **Pestañas de Ajustes** con la misma banda de cristal que Regalos y Fechas (la cabecera estaba descuadrada en la web).
+- Nueva migración de base de datos (0039: cuenta de Google de cada calendario); las copias anteriores siguen restaurando. Dependencias revisadas: sin avisos de seguridad y solo quedan versiones mayores (no se tocan). **Para ver los cambios del móvil hay que instalar la APK nueva.**
+
 ## 2.2.1 — retoques de las citas
 - **Citas en dos columnas**, en **Fechas → Citas** y en la pestaña **Citas** de cada ficha: a un lado las **próximas** (la primera en llegar, arriba) y al otro las **pasadas** (la más reciente, arriba), ahora **todas** y siempre a la vista, agrupadas por día. En pantallas estrechas se apilan: primero las próximas.
 - **Resultado de la cita**: casilla de texto libre para apuntar cómo fue. Se queda en Agendario (no va al calendario) y se ve en la lista.

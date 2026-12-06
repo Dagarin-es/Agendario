@@ -8,7 +8,7 @@
 
 Agenda de contactos autoalojada con **historial de cambios**, **llamadas y apuntes**, **copias de seguridad cifradas**, **ideas para regalos**, **efemérides**, **listas de deseos** para que te regalen, **fotos y portadas**, servidor **CardDAV** (con grupos) para el móvil y calendario **.ics** suscribible.
 
-Esta es la **versión 2.2.1**: servidor + web en un contenedor Docker, y la **app Android** (APK). Citas con varias personas, lugar en el mapa, avisos y calendario (Fastmail u otro CalDAV) en los dos sentidos; en la 2.2.1, citas en dos columnas (próximas y pasadas), resultado y archivos adjuntos.
+Esta es la **versión 2.3.0**: servidor + web en un contenedor Docker, y la **app Android** (APK). Citas con varias personas, lugar en el mapa, avisos y calendario (Fastmail, Google Calendar u otro CalDAV) en los dos sentidos; en la 2.2.1, citas en dos columnas, resultado y archivos adjuntos; en la 2.3.0, **Google Calendar** como calendario de las citas y revisión de cristal.
 
 ---
 
@@ -47,7 +47,7 @@ Esta es la **versión 2.2.1**: servidor + web en un contenedor Docker, y la **ap
 - **Próximas fechas**: cumpleaños y fechas importantes de los próximos días, con aviso de cuántas ideas de regalo tienes guardadas para esa persona.
 - **Exportación .vcf** (vCard 4.0 con foto y tus etiquetas como `CATEGORIES`), opcionalmente con tus ideas de regalo como propiedades `X-CONTACTOS-GIFT`. Lo que exportas se puede volver a importar sin perder nada.
 - **Lista paginada** (25, 50, 75, 100 o todos) y búsqueda sin distinguir acentos, que también encuentra teléfonos aunque estén escritos con espacios.
-- **Citas y calendarios**: citas con varias personas y lugar, avisos (calendario, móvil y Android Auto) y sincronización CalDAV (Fastmail u otro) en los dos sentidos.
+- **Citas y calendarios**: citas con varias personas y lugar, avisos (calendario, móvil y Android Auto) y sincronización en los dos sentidos con Fastmail, Google Calendar u otro CalDAV.
 - **Web normal** en cualquier navegador y **app Android** (la PWA desapareció en la 2.2.0).
 
 ---

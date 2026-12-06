@@ -822,7 +822,7 @@ export const calendarAccounts = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** fastmail · caldav */
+    /** fastmail · caldav · google */
     provider: text("provider").notNull(),
     name: text("name").notNull(),
     serverUrl: text("server_url").notNull().default(""),
@@ -830,6 +830,8 @@ export const calendarAccounts = pgTable(
     password: text("password").notNull().default(""),
     /** Si se reutilizan las credenciales de una cuenta de Fastmail de Sincronización */
     syncAccountId: uuid("sync_account_id").references(() => syncAccounts.id, { onDelete: "set null" }),
+    /** Cuenta de Gmail (de Sincronización) que da acceso al Google Calendar (provider «google») */
+    googleAccountId: text("google_account_id"),
     enabled: boolean("enabled").notNull().default(true),
     lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
     lastStatus: text("last_status").notNull().default(""),

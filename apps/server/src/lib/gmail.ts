@@ -38,7 +38,9 @@ import { exportedItems } from "./sync.js";
 const API = (process.env.GMAIL_API_URL || "https://people.googleapis.com/v1").replace(/\/+$/, "");
 const TOKEN_URL = process.env.GMAIL_TOKEN_URL || "https://oauth2.googleapis.com/token";
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-const SCOPES = "https://www.googleapis.com/auth/contacts https://www.googleapis.com/auth/userinfo.email";
+/** Calendar (2.3.0): solo eventos y la lista de calendarios (no se pide acceso a todo el calendario) */
+export const CALENDAR_SCOPES = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly"];
+const SCOPES = `https://www.googleapis.com/auth/contacts https://www.googleapis.com/auth/userinfo.email ${CALENDAR_SCOPES.join(" ")}`;
 /** Pausa entre escrituras: la People API limita las escrituras por minuto y usuario */
 const WRITE_GAP_MS = Number(process.env.GMAIL_WRITE_GAP_MS ?? 700);
 
@@ -67,6 +69,8 @@ interface GmailAccount {
   photosAt: string | null;
   photosAdded: number | null;
   photosError: string | null;
+  /** Permisos que dio Google en la última conexión (2.3.0; nulo = conexión anterior, sin Calendar) */
+  scopes: string | null;
 }
 /** Una cuenta concreta de un usuario */
 export type AccountRef = { userId: string; accId: string };
@@ -90,6 +94,7 @@ const fill = (a: Partial<GmailAccount> & { id: string }): GmailAccount => ({
   photosAt: null,
   photosAdded: null,
   photosError: null,
+  scopes: null,
   ...a,
 });
 
@@ -156,6 +161,7 @@ export async function statusOf(userId: string): Promise<GmailStatus> {
     photosAt: a.photosAt,
     photosAdded: a.photosAdded,
     photosError: a.photosError,
+    calendar: hasCalendar(a),
   }));
   const first = accounts[0];
   return {
@@ -221,7 +227,7 @@ export async function finishAuth(state: string, code: string): Promise<AccountRe
   }).catch(() => {
     throw new GmailError("No se puede contactar con Google. ¿El servidor tiene salida a internet?");
   });
-  const t = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; expires_in?: number; error_description?: string };
+  const t = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; expires_in?: number; error_description?: string; scope?: string };
   if (!res.ok || !t.access_token) throw new GmailError(`Google no ha aceptado la autorización${t.error_description ? `: ${t.error_description}` : ""}`);
   if (!t.refresh_token) throw new GmailError("Google no ha dado permiso permanente. Quita el acceso de Agendario en tu cuenta de Google (Seguridad → Apps de terceros) y vuelve a conectar.");
   let email: string | null = null;
@@ -247,6 +253,7 @@ export async function finishAuth(state: string, code: string): Promise<AccountRe
     list.push(acc);
   }
   acc.refreshToken = t.refresh_token;
+  acc.scopes = t.scope ?? null;
   acc.email = email ?? acc.email;
   acc.lastError = null;
   await saveAccounts(p.userId, list);
@@ -364,6 +371,41 @@ async function accessToken(r: AccountRef): Promise<string> {
   }
   tokens.set(refKey(r), { token: t.access_token, exp: Date.now() + (t.expires_in ?? 3600) * 1000 - 60_000 });
   return t.access_token;
+}
+
+const hasCalendar = (a: GmailAccount) => CALENDAR_SCOPES.every((x) => (a.scopes ?? "").split(/\s+/).includes(x));
+
+/** Cuentas de Gmail conectadas de un usuario, con lo necesario para ofrecerlas como calendario. */
+export async function calendarCapable(userId: string): Promise<{ id: string; email: string | null; calendar: boolean }[]> {
+  return (await loadAccounts(userId)).filter((a) => a.refreshToken).map((a) => ({ id: a.id, email: a.email, calendar: hasCalendar(a) }));
+}
+
+/** Petición a otra API de Google (Calendar) con el permiso de la cuenta. Devuelve estado, cabeceras y JSON (si lo hay). */
+export async function googleRequest(r: AccountRef, method: string, url: string, body?: unknown, extra: Record<string, string> = {}, attempt = 0): Promise<{ status: number; headers: Headers; json: any }> {
+  const token = await accessToken(r);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...extra, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    throw new GmailError("No se puede conectar con Google");
+  }
+  if ((res.status === 429 || res.status >= 500) && attempt < 4) {
+    await new Promise((ok) => setTimeout(ok, Number(res.headers.get("retry-after")) * 1000 || 2 ** attempt * 2000));
+    return googleRequest(r, method, url, body, extra, attempt + 1);
+  }
+  if (res.status === 401 && attempt === 0) {
+    tokens.delete(refKey(r));
+    return googleRequest(r, method, url, body, extra, 1);
+  }
+  const text = await res.text();
+  let json: any = null;
+  try { json = text ? JSON.parse(text) : null; } catch { /* sin cuerpo JSON */ }
+  return { status: res.status, headers: res.headers, json };
 }
 
 async function call<T = unknown>(r: AccountRef, method: string, path: string, body?: unknown, attempt = 0): Promise<T> {

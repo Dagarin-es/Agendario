@@ -498,7 +498,7 @@ function TagEditor({ model, tag, onDone }: { model: Model; tag: Tag | null; onDo
               <button type="button" className="btn-danger rounded-xl bg-red-50 px-4 py-2.5" onClick={() => setDelMenu(!delMenu)} aria-expanded={delMenu}><Icon name="trash" /> Borrar…</button>
               {delMenu && <div className="fixed inset-0 z-10" onClick={() => setDelMenu(false)} />}
               {delMenu && (
-                <div ref={keepInView} className="absolute bottom-full right-0 z-20 mb-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
+                <div ref={keepInView} className="absolute bottom-full right-0 z-20 mb-2 w-64 overflow-hidden rounded-xl menu-glass py-1 text-sm">
                   <button type="button" className="block w-full px-4 py-2.5 text-left text-red-700 hover:bg-red-50" onClick={async () => { setDelMenu(false); if (await model.askDelete(tag)) onDone(""); }}>Borrar la etiqueta</button>
                   {tag.contactCount > 0 && (
                     <button type="button" className="block w-full px-4 py-2.5 text-left text-red-700 hover:bg-red-50" title="Útil para deshacer una importación de prueba" onClick={async () => { setDelMenu(false); if (await model.askDeleteWithContacts(tag)) onDone(""); }}>Borrar con sus {tag.contactCount} contactos</button>

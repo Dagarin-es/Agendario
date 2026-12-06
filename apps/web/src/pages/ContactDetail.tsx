@@ -757,7 +757,7 @@ function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetai
       </button>
       {open && <span className="fixed inset-0 z-10" onClick={() => setOpen(false)} />}
       {open && (
-        <span ref={keepInView} className="absolute right-0 top-full z-20 mt-1 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+        <span ref={keepInView} className="absolute right-0 top-full z-20 mt-1 rounded-xl menu-glass p-2">
           <span className="mb-1 block text-[11px] text-slate-500">Emoji en el calendario</span>
           <EmojiPicker value={cur.emoji} onPick={(e) => { save.mutate({ emoji: e }); setOpen(false); }} onClear={() => { save.mutate({ emoji: "" }); setOpen(false); }} />
         </span>

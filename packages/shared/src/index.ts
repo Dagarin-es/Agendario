@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.2.1";
+export const APP_VERSION = "2.3.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -666,9 +666,9 @@ export interface Appointment extends Omit<AppointmentInput, "contactIds" | "cale
   updatedAt: string;
 }
 
-export const calendarProviders = ["fastmail", "caldav"] as const;
+export const calendarProviders = ["fastmail", "google", "caldav"] as const;
 export type CalendarProvider = (typeof calendarProviders)[number];
-export const calendarProviderLabels: Record<CalendarProvider, string> = { fastmail: "Fastmail", caldav: "Otro calendario (CalDAV)" };
+export const calendarProviderLabels: Record<CalendarProvider, string> = { fastmail: "Fastmail", google: "Google Calendar", caldav: "Otro calendario (CalDAV)" };
 export const calendarAccountInputSchema = z.object({
   provider: z.enum(calendarProviders),
   name: z.string().trim().min(1, "Pon un nombre").max(100),
@@ -677,6 +677,8 @@ export const calendarAccountInputSchema = z.object({
   password: z.string().max(500).default(""),
   /** Reutilizar usuario y contraseña de una cuenta de Fastmail de Sincronización */
   syncAccountId: z.string().uuid().nullable().default(null),
+  /** Google Calendar: cuenta de Gmail de Sincronización (id de la cuenta) */
+  googleAccountId: z.string().max(40).nullable().default(null),
 });
 export const calendarAccountPatchSchema = patchOf(calendarAccountInputSchema).extend({ enabled: z.boolean().optional() });
 export type CalendarAccountInput = z.infer<typeof calendarAccountInputSchema>;
@@ -687,6 +689,7 @@ export interface CalendarAccount {
   serverUrl: string;
   username: string;
   syncAccountId: string | null;
+  googleAccountId: string | null;
   enabled: boolean;
   lastSyncAt: string | null;
   lastStatus: string;
@@ -754,6 +757,8 @@ export interface GmailAccountStatus {
   photosAt: string | null;
   photosAdded: number | null;
   photosError: string | null;
+  /** Tiene también el permiso del calendario (2.3.0); si no, hay que volver a conectarla para usarla como calendario de las citas */
+  calendar: boolean;
 }
 
 export interface GmailStatus {

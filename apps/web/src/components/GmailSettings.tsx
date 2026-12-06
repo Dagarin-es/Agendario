@@ -179,6 +179,9 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
                       <button type="button" className="btn-ghost border border-slate-200" onClick={() => photos.mutate(a.id)} disabled={photos.isPending || a.running}>{photos.isPending && photos.variables === a.id ? "Buscando fotos…" : <><Icon name="camera" /> Buscar fotos en Google ahora</>}</button>
                     </>
                   )}
+                  {a.connected && !a.calendar && !isApp && st.appConfigured && (
+                    <button type="button" className="glass glass-btn gb" onClick={() => connect.mutate(a.id)} disabled={connect.isPending} title="Para usar esta cuenta como calendario de las citas">📆 Añadir permiso del calendario</button>
+                  )}
                   {!a.connected && !isApp && st.appConfigured && (
                     <button type="button" className="btn-primary" onClick={() => connect.mutate(a.id)} disabled={connect.isPending}>Volver a conectar</button>
                   )}
