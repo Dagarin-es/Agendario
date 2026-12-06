@@ -5,6 +5,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 ## Para la próxima versión
 
 - (Nada pendiente de la 2.1.1: todo hecho.)
+- **La barra inferior no se encoge** (Daniel, 06-12-2026): la píldora y la lupa se quedan siempre del mismo tamaño al desplazar, en app y web (quitar `useShrinkOnScroll`, `.lg-dock.is-small` y `.dock-small`).
+- **Cristal en modo claro** (Daniel, 06-12-2026): apenas se aprecia. Darle una vuelta (tinte, canto, sombra, reflejo y ambiente de fondo) para que se note como en oscuro, sin perder legibilidad.
+- **Más efecto cristal en todos los bordes del modo claro** y **menú más translúcido, con bordes de cristal** (Daniel, 06-12-2026). Antes de generar se le enseñan capturas para que elija (cristal, menú, portada y cabecera).
+- **Portada de la ficha en el móvil** (Daniel, 06-12-2026): ha quedado demasiado cuadrada. Tiene que ser una banda más estrecha, con proporciones lo más parecidas posible a las de la web, para que no haya tanta diferencia entre web y app.
+- **Lo de arriba, translúcido de cristal** (Daniel, 06-12-2026): donde hay barra fija bajo la cabecera (buscador y etiquetas en Contactos, pestañas de Regalos), la lista no debe desaparecer al llegar a la barra: tiene que pasar por detrás y verse a través, con cabecera y barra como una zona de cristal translúcido. Revisar también Fechas y demás pantallas con pestañas fijas, en app y web.
 - **Manual**: sin regenerar en la 2.1.1; las capturas de la ficha, las etiquetas de Contactos y las flechas de pestañas han cambiado un poco y se rehacen en la próxima versión que toque el manual.
 
 ## Versión aparte (2.2.0): citas, calendario y avisos (acordado el 6-12-2026)
@@ -53,7 +58,6 @@ El PDF de la 2.1.1 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se 
 
 - **Capacitor 9, react-router 8, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
 
-- **Agendario en PikaPods (02-12-2026, pendiente: Daniel lo revisa antes de decidir)**: para que cualquiera pueda tener Agendario sin homelab. PikaPods (pikapods.com, de Peakford Ltd, los de BorgBase) aloja apps de software libre ya preparadas, desde ~1,80 $/mes por horas, servidores en la UE y EE. UU., 5 $ de crédito de bienvenida, y comparte el 20 % de lo que cobra con los desarrolladores. Pasos a valorar: (1) escribirles para proponer Agendario (Docker con Postgres, imagen `dagarines/agendario` amd64/arm64, puerto 3002, volumen `/data`); (2) revisar qué piden (variables de entorno, sin pasos manuales, HTTPS, ¿subdominio para las listas de deseos?); (3) si entra, añadir en la landing «Sin servidor: en PikaPods» junto a Instalar. Alternativas gratuitas vistas: Oracle Cloud Always Free (2 OCPU/12 GB ARM, tarjeta, disponibilidad irregular) y Google Cloud e2-micro (1 GB, solo EE. UU.), que necesitarían un instalador en un comando y una guía. Descartados: Render (se duerme y la base de datos caduca) y Fly.io (sin plan gratuito).
 - **Agendario Lite** (sin servidor, solo app, para Google Play): todo el plan en **`LITE.md`**. No se genera hasta que Daniel lo diga.
 - **Norma fija**: cada versión lleva su entrada en `CHANGELOG.md` (lo que se ve en «Changelog»), apuntando ahí todos los cambios de la versión.
 - Verificación de desarrollador Android: **hecha** (25-11-2026). `es.dagarin.agendario` registrado en Play Console con la clave de firma `BE:1E:…:09:75` verificada (y las 3 de Google por la app en borrador, que hay que conservar).
