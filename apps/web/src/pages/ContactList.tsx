@@ -13,6 +13,7 @@ import { HistoryIcon } from "../components/HistoryIcon";
 import { Avatar } from "../components/Avatar";
 import { useBulkActions } from "../components/BulkBar";
 import { useDuplicateCount } from "../components/Layout";
+import { useScrollMore } from "../lib/scrollMore";
 import { TagChip, tagTree, useTagPath, useTags } from "../components/Tags";
 import { api } from "../lib/api";
 import { isApp } from "../lib/platform";
@@ -381,7 +382,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   return (
     <div className="space-y-4" ref={topRef}>
       {/* Buscador, etiquetas y barra de la lista: siempre visibles al desplazar */}
-      <div className="list-sticky banda-fija sticky z-[5] -mx-4 -mt-4 space-y-2 bg-slate-50 px-4 pt-4" style={{ top: "var(--header-h, 68px)" }}>
+      <div className={`list-sticky banda-fija sticky z-[5] -mx-4 space-y-2 bg-slate-50 px-4 ${isApp ? "-mt-3 pt-0.5" : "-mt-4 pt-4"}`} style={{ top: "var(--header-h, 68px)" }}>
       <div className={`flex gap-2 ${showSearch ? "" : "hidden"}`}>
         <input id="buscador" className="input" placeholder="Buscar por nombre, email, teléfono…" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
         <button
@@ -413,24 +414,25 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
         return (
           <div className="space-y-1">
             {levels.map((lv, i) => (
-              <div key={lv.parent ?? "root"} className={`-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 py-1 ${i > 0 ? "border-l-2 border-indigo-200" : ""}`}>
+              <ScrollRow key={lv.parent ?? "root"} dep={tags.length} className={`-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 py-1 ${i > 0 ? "border-l-2 border-indigo-200" : ""}`}>
                 {i === 0 ? (
                   <>
                   {!showSearch && <TagChip tag={{ id: "", name: "★ Favoritos", color: "amber" }} active={favOnly} onClick={() => { void haptic(); update({ fav: !favOnly, page: 1 }); }} />}
-                  <TagChip tag={{ id: "", name: allCount != null ? `Todos · ${allCount}` : "Todos", color: "slate" }} active={!tag} onClick={() => setTag("")} />
+                  <TagChip large tag={{ id: "", name: allCount != null ? `Todos · ${allCount}` : "Todos", color: "slate" }} active={!tag} onClick={() => setTag("")} />
                   </>
                 ) : (
                   <span className="shrink-0 text-xs text-slate-400">↳ {byId.get(lv.parent!)?.name}:</span>
                 )}
                 {lv.items.map((n) => (
                   <TagChip
+                    large
                     key={n.tag.id}
                     tag={{ ...n.tag, name: `${n.tag.name} · ${n.tag.totalCount}${n.childCount ? " ▸" : ""}` }}
                     active={chain.includes(n.tag.id)}
                     onClick={() => setTag(n.tag.id === tag ? (n.tag.parentId ?? "") : n.tag.id)}
                   />
                 ))}
-              </div>
+              </ScrollRow>
             ))}
           </div>
         );
@@ -627,6 +629,19 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
           <div className="rounded-full bg-slate-900/90 px-4 py-2 text-center text-sm text-white shadow-lg" role="status">{toast}</div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Fila de etiquetas que se desplaza de lado; con flechas de cristal si hay más a un lado. */
+function ScrollRow({ className, dep, children }: { className: string; dep?: unknown; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { more, slide } = useScrollMore(ref, dep);
+  return (
+    <div className="relative">
+      <div ref={ref} className={`${className} no-bar`}>{children}</div>
+      {more.left && <button type="button" className="subtabs-more is-left is-mid" onClick={() => slide(-1)} aria-label="Ver etiquetas anteriores"><span aria-hidden="true">‹</span></button>}
+      {more.right && <button type="button" className="subtabs-more is-right is-mid" onClick={() => slide(1)} aria-label="Ver más etiquetas"><span aria-hidden="true">›</span></button>}
     </div>
   );
 }

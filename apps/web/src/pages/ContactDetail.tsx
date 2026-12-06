@@ -374,18 +374,20 @@ export function ContactDetailPage() {
           />
         )}
         <div className="ficha-name min-w-0">
-            <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[23px] font-bold leading-tight">
-              {c.displayName}
-              <FavoriteButton id={c.id} favorite={!!c.favorite} />
-              {c.reminders.length > 0 && (
-                <a href="#recordatorios" className={`reminder-chip ${dueNow ? "is-due" : ""}`} onClick={(e) => { e.preventDefault(); document.getElementById("recordatorios")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-                  <ReminderMark count={c.reminders.length} overdue={dueNow} className="h-4 w-4" />
-                  {c.reminders.length} {c.reminders.length === 1 ? "aviso" : "avisos"}
-                </a>
-              )}
+            <h1 className="flex flex-nowrap items-center gap-x-2 font-bold leading-tight" style={{ fontSize: nameSize(c.displayName) }}>
+              <button type="button" className="min-w-0 truncate text-left" onClick={() => showAlert(c.displayName, [c.jobTitle, c.organization].filter(Boolean).join(" · "))} title="Ver el nombre completo">{c.displayName}</button>
+              <span className="flex shrink-0 items-center gap-x-2">
+                <FavoriteButton id={c.id} favorite={!!c.favorite} />
+                {c.reminders.length > 0 && (
+                  <a href="#recordatorios" className={`reminder-chip ${dueNow ? "is-due" : ""}`} onClick={(e) => { e.preventDefault(); document.getElementById("recordatorios")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                    <ReminderMark count={c.reminders.length} overdue={dueNow} className="h-4 w-4" />
+                    {c.reminders.length} {c.reminders.length === 1 ? "aviso" : "avisos"}
+                  </a>
+                )}
+              </span>
             </h1>
             {(c.jobTitle || (c.organization && c.organization !== c.displayName)) && (
-              <p className="mt-0.5 text-sm text-slate-600">
+              <p className="mt-0.5 truncate text-sm text-slate-600">
                 {c.jobTitle && <Copyable value={c.jobTitle}>{c.jobTitle}</Copyable>}
                 {c.jobTitle && c.organization && " · "}
                 {c.organization && (
@@ -472,6 +474,27 @@ export function ContactDetailPage() {
           {sharing && <ShareContact c={c} onClose={() => setSharing(false)} />}
         </div>
       </section>
+
+      {/* Historial, portada y borrar: entre los botones de acción y los datos. «Borrar» va aparte, a la derecha */}
+      <div className="flex items-center gap-2">
+        <Link to={`/contacts/${c.id}/history`} className="chip-btn !flex-none" title="Historial de cambios">
+          <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
+        </Link>
+        {c.canEdit && !c.hasCover && (
+          <button type="button" className="chip-btn !flex-none" onClick={() => coverRef.current?.click()} title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
+            <Icon name="image" size={16} /> {uploadCover.isPending ? "Subiendo…" : "Portada"}
+          </button>
+        )}
+        {c.isMine && (
+          <button
+            type="button"
+            className="chip-btn is-danger !flex-none ml-auto"
+            onClick={async () => (await confirm({ title: `¿Borrar a «${c.displayName}»?`, message: "Irá a la papelera: podrás restaurarlo durante 60 días, con su foto, fechas e ideas de regalo.", confirmText: "Borrar", danger: true })) && remove.mutate()}
+          >
+            <TrashIcon className="h-4 w-4" /> Borrar
+          </button>
+        )}
+      </div>
 
       {/* Contacto: teléfonos, emails y otros datos en pestañas; debajo, llamadas y apuntes */}
       <div className="space-y-2.5" id="interactions">
@@ -576,28 +599,14 @@ export function ContactDetailPage() {
         </div>
       </div>
 
-          {/* Lo que se usa menos: historial, portada y borrar */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to={`/contacts/${c.id}/history`} className="chip-btn" title="Historial de cambios">
-              <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
-            </Link>
-            {c.canEdit && !c.hasCover && (
-              <button type="button" className="chip-btn" onClick={() => coverRef.current?.click()} title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
-                <Icon name="image" size={16} /> {uploadCover.isPending ? "Subiendo…" : "Portada"}
-              </button>
-            )}
-            {c.isMine && (
-              <button
-                type="button"
-                className="chip-btn is-danger"
-                onClick={async () => (await confirm({ title: `¿Borrar a «${c.displayName}»?`, message: "Irá a la papelera: podrás restaurarlo durante 60 días, con su foto, fechas e ideas de regalo.", confirmText: "Borrar", danger: true })) && remove.mutate()}
-              >
-                <TrashIcon className="h-4 w-4" /> Borrar
-              </button>
-            )}
-          </div>
     </div>
   );
+}
+
+/** Tamaño del nombre en la cabecera: se reduce con los nombres largos para que quepa en una línea. */
+function nameSize(name: string) {
+  const n = name.length;
+  return n <= 16 ? 23 : n <= 21 ? 21 : n <= 26 ? 19 : 17;
 }
 
 /** Al desplazar la ficha, la cabecera se recoge en una cápsula y la portada se desvanece (variable --p: 0 → 1). */
@@ -609,10 +618,34 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
     const target: HTMLElement | Window = pane ?? window;
     const distance = cover ? 130 : 96;
     const html = document.documentElement;
+    const photo = el.querySelector<HTMLElement>(".ficha-photo");
+    const name = el.querySelector<HTMLElement>(".ficha-name");
+    const idRow = el.querySelector<HTMLElement>(".ficha-id");
+    const cap = el.querySelector<HTMLElement>(".ficha-capsule");
+    const bar = el.querySelector<HTMLElement>(".ficha-bar");
+    /** La foto y el nombre grandes viajan hasta su sitio en la cápsula (encogiéndose) al ritmo del desplazamiento. */
+    const fly = (p: number) => {
+      if (!photo || !name || !idRow || !cap || !bar) return;
+      if (p < 0.002) { for (const e of [photo, name]) { e.style.removeProperty("--px"); e.style.removeProperty("--py"); e.style.removeProperty("--ps"); } return; }
+      const id = idRow.getBoundingClientRect();
+      const b = bar.getBoundingClientRect();
+      const size = photo.offsetWidth || 96;
+      const capLeft = b.left + b.width / 2 - cap.offsetWidth / 2; // la cápsula, ya en su sitio
+      const ty = b.top + b.height / 2;
+      const e = p * p * (3 - 2 * p);
+      const ps = 30 / size;
+      photo.style.setProperty("--px", `${(capLeft + 7 + 15 - (id.left + size / 2)) * e}px`);
+      photo.style.setProperty("--py", `${(ty - (id.top + id.height / 2)) * e}px`);
+      photo.style.setProperty("--ps", String(1 + (ps - 1) * e));
+      name.style.setProperty("--px", `${(capLeft + 7 + 30 + 8 - (id.left + size + 14)) * e}px`);
+      name.style.setProperty("--py", `${(ty - (id.top + id.height / 2)) * e}px`);
+      name.style.setProperty("--ps", String(1 + (0.66 - 1) * e));
+    };
     const on = () => {
       const p = Math.min(1, Math.max(0, (pane ? pane.scrollTop : window.scrollY) / distance));
       el.style.setProperty("--p", p.toFixed(3));
       el.classList.toggle("is-shrunk", p > 0.9);
+      fly(p);
       if (!pane) html.classList.toggle("ficha-done", p > 0.98);
     };
     if (!pane) html.classList.add("ficha-open");
@@ -645,10 +678,12 @@ function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetai
       <button
         type="button"
         onClick={() => save.mutate({ gift: !gift })}
-        className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${gift ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-white text-slate-400 ring-slate-200 line-through"}`}
+        className={`gift-toggle ${gift ? "is-on" : ""}`}
+        role="switch"
+        aria-checked={gift}
         title={gift ? "Lleva regalo (toca para quitarlo)" : "Sin regalo (toca para que lo lleve)"}
       >
-        🎁
+        <span aria-hidden="true" className="gift-emoji">🎁</span>{gift ? "Regalo" : "Sin regalo"}
       </button>
       <button type="button" onClick={() => setOpen(!open)} className="rounded-full px-1.5 py-0.5 text-sm ring-1 ring-slate-200 hover:bg-slate-50" title="Emoji para el calendario">
         {cur.emoji ?? <span className="text-xs text-slate-400">☺︎+</span>}

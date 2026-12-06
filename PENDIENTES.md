@@ -4,28 +4,22 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- **Menú (hoja de usuario): las etiquetas tienen un borde luminoso que se ve extraño** (visto en las comprobaciones 2.0.1, modo claro). Revisar el borde/brillo de las etiquetas dentro del menú (`glass.css`, `--glass-shine`) y dejarlo limpio, sin halo.
-- **Ficha del contacto: dejar el diseño como está (a Daniel le gusta) y solo mover «Historial», «Portada» y «Borrar»** a la zona intermedia, entre la fila de botones (Llamar, WhatsApp, Correo, Compartir) y el recuadro de teléfonos/emails. «Borrar» más separado de los otros dos (para no pulsarlo sin querer). Nada de rediseñar la ficha.
-- **Ficha de los regalos: rediseño ELEGIDO (6 dic).** **Tarjetas: opción D** (maqueta «Estado en segmentado»): tarjeta con franja de color a la izquierda según estado (ámbar idea · índigo comprado · verde regalado), miniatura de 60 px (o recuadro «＋ foto» si no tiene), título y precio, selector segmentado de cristal Idea / Comprado / Regalado con el activo relleno de índigo, y debajo chips de cristal «Abrir enlace», «Editar» y papelera. **Edición: opción B**: a la izquierda recuadro de foto (104 px, «Sin foto» punteado) y a la derecha tres botones de cristal: «Elegir de la galería», «Hacer foto» y «Foto del enlace»; debajo título, enlace, precio, notas, Cancelar/Guardar. **Ojo: la letra del precio** (y del enlace/«amazon.es») debe leerse bien: más grande y con más contraste (gris más oscuro, mínimo 14–15 px, también en oscuro). Aplicarlo a ideas, regalados y recibidos, en la ficha del contacto y en la pestaña Regalos. Maquetas en `/home/claude/maquetas/regalo/` (generador `regalo_gen.py`).
-- **Error: al editar una idea de regalo que no tiene foto no deja añadirla.** Revisar `GiftEditDialog`/`ImagePicker` (debe poder subirse foto o poner enlace al editar una idea sin imagen, igual que al crearla).
-- **Ficha de fechas: el interruptor «lleva regalo / no lleva regalo» apenas se nota** (pasa de amarillo muy suave a gris). Hacer el cambio claro: color de acento marcado (índigo/ámbar sólido), icono 🎁 apagado/tachado, texto «Con regalo / Sin regalo» y también en modo oscuro.
+- (Nada pendiente de la 2.1.0: todo hecho.)
 
-- **Ficha (móvil) · transición continua entre la cabecera grande y la cápsula de arriba (elegida la opción vistosa).** Hoy el nombre grande se desvanece y sube con `--p` (`useFichaScroll`), pero la foto y el nombre de la cápsula aparecen de golpe al cruzar un umbral. Hacer que **la foto y el nombre grandes se encojan y se desplacen hasta ocupar su sitio en la cápsula**, todo ligado a `--p` (posición, escala y opacidad interpoladas), de modo que al terminar coincidan con la cápsula y esta ya no «aparezca». Si no queda bien, plan B: fundido cruzado con `--p`. Enseñarlo en capturas por tramos.
-- **Ficha · nombre largo: nunca en dos líneas.** Con un nombre largo la segunda línea se monta sobre la portada. El nombre (y la fila de cargo/empresa si pasa lo mismo) va en **una sola línea**: reducir un poco la letra si hace falta y, si aun así no cabe, cortar con puntos suspensivos y **al tocarlo se ve completo** (diálogo o desplegado). Revisar también la cápsula superior y el modo a dos paneles.
+## Versión aparte (2.2.0): citas, calendario y avisos (acordado el 6-12-2026)
 
-- **Diseño · más profundidad en los botones** (app y web, sobre todo en modo claro): reforzar un poco el relieve de cristal de los botones (sombra inferior algo más marcada, brillo superior y canto interior), en `glass.css` (`--glass-drop`, `--glass-shine`, `.lg-*`). Ha mejorado con la 2.0.1 pero un punto más. Solo botones y controles; no tocar tarjetas ni listas. Enseñar capturas antes/después.
+Se hará en una versión separada, **cerrando antes los detalles con Daniel**. Temas acordados:
 
-- **App · hoja de usuario (menú): número de versión junto a «Acerca de Agendario»** (p. ej. «Acerca de Agendario · 2.0.1», con `APP_VERSION`, en gris y a la derecha de la fila).
-
-- **App · Contactos: etiquetas pegadas a la cabecera y más grandes.** Ahora la fila de etiquetas (Favoritos, Todos, Personales…) queda muy separada de la cabecera y más pequeña que las pestañas de Regalos. Ponerla igual que Regalos: pegada a la cabecera, dentro de la misma lámina de cristal (`banda-fija`), con botones del mismo tamaño (referencia: capturas de Daniel, 6 dic).
-- **App · Regalos (y pestañas con desplazamiento): quitar la banda azul de abajo.** Esa barra azul es la barra de desplazamiento y queda fea. Sustituirla por **flechas en los laterales, en píldora semitransparente de cristal**, que avisen de que se puede desplazar (‹ a la izquierda si hay pestañas ocultas por ese lado, › a la derecha). Ya existe `.subtabs-more` con flechas ‹ ›: reaprovecharlo, darle el estilo de cristal y ocultar la barra (`scrollbar-width: none`). Mismo comportamiento en Fechas y en la fila de etiquetas de Contactos si desborda.
-
-- **Manual: recuadros grises y capturas «descentradas»** (visto en el PDF 2.0.1 en el visor de Daniel; en Poppler y en PDFium se ve bien, así que no se puede reproducir aquí). Causa probable: las **sombras difuminadas** (`box-shadow` en `figure.m img` de `estilo.css`, y en `.movil`, `.cristal` y el `filter: drop-shadow` del logo en `portada.html`) se guardan en el PDF como imágenes con máscara, y algunos visores (Vista Previa de Mac, Edge…) las pintan como un **rectángulo gris opaco** más grande que la captura y desplazado por el desfase de la sombra. Arreglo: quitar toda sombra difuminada y todo `filter` del manual; dejar solo bordes finos y fondos lisos (si se quiere relieve, hornear la sombra en el PNG de la captura). Comprobar el PDF con Vista Previa/Edge además de con pdftoppm. Revisar de paso la página 9, casi vacía por un salto de página antes del tema siguiente. **No regenerar el manual hasta la próxima versión.**
+- **Citas con historial en la ficha**: varias personas por cita (varios contactos) y lugar.
+- **Envío de las citas al calendario desde el servidor**: primero **Fastmail** (CalDAV) y después Outlook cuando llegue la cuenta de empresa (2027).
+- **Avisos** relacionados con las citas (notificaciones, Android Auto, Todoist).
+- **Quitar la PWA** (dejar web + app Android), a concretar.
 
 ## Para el próximo PDF de comprobaciones
 
 El PDF de la 2.0.1 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
 
+- **De la 2.1.0**: ver el PDF de comprobaciones.
 - **De la 2.0.1 (ajustes de diseño)**: píldora de tamaño fijo, cristal en claro y oscuro, menú translúcido, barras superiores translúcidas, portada 3:1 y guías al encuadrar (también en plegable y al compartir una imagen).
 - **De la 2.0.0**: «Avisos» en notificaciones, Android Auto y Todoist; la lupa lleva al buscador; Historial, Portada y Borrar al final de la ficha; listas de deseos en oscuro; «Combinar todos» en singular.
 - **De la 1.7.0 (llamadas)**:

@@ -11,9 +11,9 @@
 .ficha-capsule {
   position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 8px; height: 44px; max-width: calc(100% - 190px); padding: 0 16px 0 7px; border-radius: 999px;
   font-size: 15px; font-weight: 700; color: var(--color-slate-900);
-  opacity: calc((var(--p) - .6) * 2.5); transform: translateX(-50%) translateY(calc((1 - var(--p)) * 14px)) scale(calc(.85 + var(--p) * .15)); visibility: hidden;
+  /* aparece justo cuando la foto y el nombre grandes llegan a su sitio: se funden sin salto */
+  opacity: calc((var(--p) - .8) * 5); transform: translateX(-50%);
 }
-.ficha.is-shrunk .ficha-capsule { visibility: visible; opacity: 1; }
 .ficha:not(.is-shrunk) .ficha-capsule { pointer-events: none; }
 .ficha-edit { font-size: 15px; }
 
@@ -45,9 +45,11 @@
     radial-gradient(50% 50% at 85% 18%, color-mix(in oklab, var(--color-indigo-300) 34%, transparent), transparent 72%);
 }
 .ficha:not(.has-cover) .ficha-head { padding-top: 46px; }
-.ficha-id { position: relative; display: flex; align-items: center; gap: 14px; opacity: calc(1 - var(--p) * 1.15); }
-.ficha-photo { border-radius: 999px; box-shadow: 0 0 0 4px var(--ficha-bg), 0 10px 24px rgb(20 18 60 / .26); transform: scale(calc(1 - var(--p) * .25)); transform-origin: left center; }
-.ficha-name { text-shadow: 0 0 10px var(--ficha-bg), 0 0 4px var(--ficha-bg); }
+.ficha-id { position: relative; display: flex; align-items: center; gap: 14px; opacity: calc(1 - (var(--p) - .8) * 5); }
+.ficha-photo { border-radius: 999px; box-shadow: 0 0 0 4px var(--ficha-bg), 0 10px 24px rgb(20 18 60 / .26); transform: translate(var(--px, 0px), var(--py, 0px)) scale(var(--ps, 1)); transform-origin: center; will-change: transform; }
+.ficha-name { text-shadow: 0 0 10px var(--ficha-bg), 0 0 4px var(--ficha-bg); transform: translate(var(--px, 0px), var(--py, 0px)) scale(var(--ps, 1)); transform-origin: left center; will-change: transform; }
+.ficha-name > p { opacity: calc(1 - var(--p) * 2.4); }
+.ficha-name h1 button { color: inherit; font: inherit; cursor: pointer; }
 
 /* Recuadros de acción */
 .ficha-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; max-width: 520px; }

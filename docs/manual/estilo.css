@@ -39,7 +39,7 @@ figure img { display: block; width: 100%; border: 1px solid #dbe0ee; }
 .fotos { display: flex; gap: 13pt; justify-content: center; align-items: flex-start; margin: 10pt 0; break-inside: avoid; }
 figure.m { width: 142pt; flex: none; }
 .fotos figure.m { width: 134pt; }
-figure.m img { border-radius: 13pt; box-shadow: 0 3pt 9pt rgb(30 27 75 / .12); }
+figure.m img { border-radius: 13pt; border: .6pt solid rgb(30 27 75 / .18); }
 figure.w { width: 100%; margin: 10pt 0; }
 figure.w img { border-radius: 8pt; object-fit: cover; object-position: top; }
 figure.w.alto img { aspect-ratio: 1180 / 760; }

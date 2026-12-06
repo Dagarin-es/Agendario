@@ -10,7 +10,7 @@ import { keepInView } from "../lib/keepInView";
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
-import { APP_NAME } from "@agendario/shared";
+import { APP_NAME, APP_VERSION } from "@agendario/shared";
 import { useDuplicateCount } from "./Layout";
 import { useLogout, useMe } from "../lib/auth";
 import { Dock, DupAccessory } from "./Dock";
@@ -327,7 +327,7 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
       <Link replace to="/settings" className={item}>⚙️ Ajustes</Link>
       <div className="my-1 h-px bg-slate-200" />
       {isApp && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}>🔁 Cambiar de servidor</button>}
-      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}>📒 Acerca de {APP_NAME}</button>
+      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}>📒 <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {APP_VERSION}</span></button>
       <button className={`${item} text-red-700`} onClick={() => void logout()}>🚪 Salir</button>
       </div>
     </>

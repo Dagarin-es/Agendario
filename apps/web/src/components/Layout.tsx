@@ -93,7 +93,7 @@ function MoreMenu() {
           <Link to="/trash" className={item}>🗑️ Papelera</Link>
           <Link to="/settings" className={item}>⚙️ Ajustes</Link>
           <div className="my-1 border-t border-slate-100" />
-          <button className={item} onClick={() => { setOpen(false); setAbout(true); }}>📒 Acerca de Agendario</button>
+          <button className={item} onClick={() => { setOpen(false); setAbout(true); }}>📒 <span className="min-w-0 flex-1">Acerca de Agendario</span><span className="shrink-0 text-xs text-slate-500">· {APP_VERSION}</span></button>
           <button className={`${item} text-red-700`} onClick={logout}>🚪 Salir</button>
           <p className="px-4 pb-1.5 pt-1 text-xs text-slate-500 sm:hidden">{APP_NAME} v{APP_VERSION}</p>
         </div>

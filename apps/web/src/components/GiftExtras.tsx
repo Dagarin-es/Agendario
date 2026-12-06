@@ -54,10 +54,11 @@ export function StarRating({ value, onChange, size = 18, showNumber = true }: { 
 }
 
 /**
- * Elegir una imagen al crear o editar (aún sin subir). Muestra la que hay (`current`) o la elegida.
+ * Elegir una imagen al crear o editar (aún sin subir). Recuadro con la foto a la izquierda y tres botones de cristal a la derecha:
+ * galería, hacer foto y (si se pasa `onLink`) la foto del enlace.
  * `onChange(file)` = nueva; `onChange(null)` con `onRemove` = quitar la actual.
  */
-export function ImagePicker({ current, file, onChange, onRemove, hint, label = "Añadir imagen" }: { current?: string | null; file: File | null; onChange: (f: File | null) => void; onRemove?: () => void; hint?: ReactNode; label?: string }) {
+export function ImagePicker({ current, file, onChange, onRemove, hint, onLink, linkBusy }: { current?: string | null; file: File | null; onChange: (f: File | null) => void; onRemove?: () => void; hint?: ReactNode; label?: string; onLink?: () => void; linkBusy?: boolean }) {
   const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => {
     if (!file) { setPreview(null); return; }
@@ -66,20 +67,28 @@ export function ImagePicker({ current, file, onChange, onRemove, hint, label = "
     return () => URL.revokeObjectURL(u);
   }, [file]);
   const shown = preview ?? current ?? null;
+  const pick = (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) onChange(f); e.target.value = ""; };
   return (
     <div className="flex items-center gap-3">
-      <span className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl ${shown ? "border border-slate-200 bg-white" : "border-2 border-dashed border-slate-300 bg-slate-50 text-2xl text-slate-300"}`}>
-        {shown ? <img src={shown} alt="" className="h-full w-full object-cover" onError={(e) => (e.currentTarget.style.visibility = "hidden")} onLoad={(e) => (e.currentTarget.style.visibility = "")} /> : <span aria-hidden="true">🖼️</span>}
+      <span className={`pbox ${shown ? "full" : "empty"}`}>
+        {shown
+          ? <img src={shown} alt="" className="h-full w-full object-cover" onError={(e) => (e.currentTarget.style.visibility = "hidden")} onLoad={(e) => (e.currentTarget.style.visibility = "")} />
+          : <><Icon name="camera" size={26} />Sin foto</>}
       </span>
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap gap-2">
-          <label className="btn-ghost cursor-pointer border border-slate-200 bg-indigo-50 text-indigo-800">
-            <Icon name="camera" /> {shown ? "Cambiar" : label}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onChange(f); e.target.value = ""; }} />
-          </label>
-          {file && <button type="button" className="btn-ghost text-sm" onClick={() => onChange(null)}>Deshacer</button>}
-          {!file && current && onRemove && <button type="button" className="btn-ghost text-sm text-red-700" onClick={onRemove}>Quitar</button>}
-        </div>
+      <div className="grid min-w-0 flex-1 gap-1.5">
+        <label className="gchip pbtn"><Icon name="image" size={17} /><span className="truncate">Elegir de la galería</span>
+          <input type="file" accept="image/*" className="hidden" onChange={pick} />
+        </label>
+        <label className="gchip pbtn"><Icon name="camera" size={17} /><span className="truncate">Hacer foto</span>
+          <input type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} />
+        </label>
+        {onLink && <button type="button" className="gchip pbtn" onClick={onLink} disabled={linkBusy}><Icon name="link" size={17} /><span className="truncate">{linkBusy ? "Buscando…" : "Foto del enlace"}</span></button>}
+        {(file || (current && onRemove)) && (
+          <div className="flex gap-3 pl-1 text-sm">
+            {file && <button type="button" className="font-semibold text-indigo-700" onClick={() => onChange(null)}>Deshacer</button>}
+            {!file && current && onRemove && <button type="button" className="font-semibold text-red-700" onClick={onRemove}>Quitar foto</button>}
+          </div>
+        )}
         {hint && <p className="text-xs text-slate-500">{hint}</p>}
       </div>
     </div>
@@ -116,13 +125,13 @@ export function GivenGiftRow({ g, extra, actions, onPhoto }: { g: GiftIdea; extr
       <GiftPhoto src={givenImage(g)} id={g.id} onClick={onPhoto} />
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
-          <p className="min-w-0 flex-1 font-semibold leading-snug text-slate-900">
+          <p className="min-w-0 flex-1 text-[17px] font-semibold leading-snug text-slate-900">
             {g.title}
           </p>
           {actions}
         </div>
         {extra}
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-slate-700">
           {ev && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900">{ev}</span>}
           {(g.givenAt || g.priceCents != null) && <span className="whitespace-nowrap">{[g.givenAt ? formatDate(g.givenAt) : "", g.priceCents != null ? euros(g.priceCents) : ""].filter(Boolean).join(" · ")}</span>}
         </p>
@@ -144,11 +153,11 @@ export function ReceivedGiftRow({ g, from, actions, onPhoto }: { g: GiftReceived
           <p className="min-w-0 flex-1 font-semibold leading-snug text-slate-900">{g.description}</p>
           {actions}
         </div>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-slate-700">
           {g.occasion && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900">{occasionLabels[g.occasion]}</span>}
           {g.receivedAt && <span>{formatDate(g.receivedAt)}</span>}
         </p>
-        {from && <p className="mt-0.5 text-xs text-slate-500">{from}</p>}
+        {from && <p className="mt-0.5 text-[13.5px] text-slate-600">{from}</p>}
         {g.rating != null && <div className="mt-1"><StarRating value={g.rating} size={17} /></div>}
         {g.notes && <p className="mt-1.5 whitespace-pre-line rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm text-slate-700">{g.notes}</p>}
       </div>

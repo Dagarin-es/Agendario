@@ -14,6 +14,7 @@ import "./dark.css";
 import "./app.css";
 import "./glass.css";
 import "./ficha.css";
+import "./regalos.css";
 import { applyTransparency } from "./lib/glass";
 import { isApp } from "./lib/platform";
 import { initTheme } from "./lib/theme";

@@ -102,9 +102,6 @@
 /* Banda con flechas «hay más» (Regalos): el sticky pasa al contenedor */
 .m3-subtabs-wrap { position: sticky; top: calc(var(--header-h, 0px) - 1px); z-index: 6; margin: -5px -16px 12px; }
 .m3-subtabs-wrap > .m3-subtabs { position: static; margin: 0; }
-.m3-subtabs.cue { scrollbar-width: thin; scrollbar-color: var(--color-indigo-400) transparent; }
-.m3-subtabs.cue::-webkit-scrollbar { display: block; height: 4px; }
-.m3-subtabs.cue::-webkit-scrollbar-thumb { background: var(--color-indigo-400); border-radius: 4px; }
 .subtabs-more {
   position: absolute; top: 0; bottom: 4px; width: 40px; display: flex; align-items: center;
   font-size: 26px; font-weight: 700; line-height: 1; color: var(--color-indigo-700); border: 0; padding: 0; z-index: 2;

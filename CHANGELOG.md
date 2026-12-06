@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 2.1.0 — tarjetas de regalos nuevas y ajustes del diseño
+- **Regalos con tarjetas nuevas**: una franja de color indica el estado (idea, comprado, regalado, recibido), el selector **Idea · Comprado · Regalado** es un control segmentado y los botones **Abrir enlace**, **Editar** y papelera son de cristal. El **precio** se lee mejor, también en oscuro. Igual en la ficha, en Regalos y en Recibidos.
+- **Foto de la idea al editar**: junto a la foto hay tres botones, **Galería**, **Hacer foto** y **Foto del enlace**. **Arreglado**: una idea sin foto ya permite añadirla al editarla.
+- **Fechas**: el interruptor «lleva regalo» se ve claramente encendido o apagado.
+- **Ficha del contacto**: **Historial, Portada y Borrar** pasan entre los botones de acción y los teléfonos (Borrar, aparte y en rojo). Un nombre largo ya no ocupa dos líneas: se acorta con «…» y al tocarlo se ve entero. La foto y el nombre **viajan de forma continua** hasta la cápsula al desplazar.
+- **Diseño**: botones con más relieve; en Contactos las etiquetas van pegadas a la cabecera y más grandes, como en Regalos; las pestañas de Regalos y las etiquetas sustituyen la barra azul por flechas de cristal; el menú ya no tiene el borde luminoso raro y muestra la **versión** junto a «Acerca de».
+- **Manual** rehecho sin las sombras grises ni las capturas descentradas, con los cambios de esta versión.
+- **Dependencias** revisadas: TanStack Query 5.108.6; sin avisos de seguridad en lo que se instala en el servidor.
+- Sin cambios en la base de datos. **Para ver los cambios en el móvil hay que instalar la APK nueva.**
+
 ## 2.0.1 — ajustes del diseño de cristal
 - **La barra de abajo ya no se encoge** al desplazar: se queda siempre del mismo tamaño.
 - **El cristal se nota mucho más en modo claro**: cantos blancos, línea fina, más sombra y un ambiente de color de fondo, también en el borde de las tarjetas. El **menú** es más translúcido, con bordes de cristal.

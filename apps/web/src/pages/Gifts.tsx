@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import type { GiftIdea, GiftOverviewItem, GivenGift, IdeaListItem } from "@agendario/shared";
 import { Avatar } from "../components/Avatar";
 import { Modal } from "../components/Dialogs";
-import { GiftEditDialog, GiftStatusButton, GiftThumb, GivenEditDialog, QuickIdeaForm } from "../components/Gifts";
+import { GiftEditDialog, GiftStatusButton, GiftThumb, GivenEditDialog, IdeaCard, QuickIdeaForm } from "../components/Gifts";
 import { givenImage, GivenGiftRow } from "../components/GiftExtras";
 import { ReceivedGiftsList } from "../components/GiftsReceived";
 import { WishesView } from "../components/Wishes";
@@ -15,6 +15,7 @@ import { formatDate } from "../lib/format";
 import { GiftIcon } from "./Upcoming";
 import { Icon } from "../components/Icon";
 import { StoreLink } from "../components/StoreLink";
+import { useScrollMore } from "../lib/scrollMore";
 import { SwipeRow } from "../components/SwipeRow";
 import { useIdeaActions } from "../components/IdeaActions";
 
@@ -82,25 +83,15 @@ export function GiftsPage() {
   // La pestaña elegida, siempre a la vista en la banda (en el móvil se desplaza de lado)
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => { navRef.current?.querySelector<HTMLElement>(".is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [view]);
-  // Señal de que hay más pestañas a los lados: flechas con degradado que aparecen solo si se puede desplazar
-  const [more, setMore] = useState({ left: false, right: false });
-  useEffect(() => {
-    const el = navRef.current;
-    if (!el) return;
-    const check = () => setMore({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
-    check();
-    el.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    return () => { el.removeEventListener("scroll", check); window.removeEventListener("resize", check); };
-  }, []);
-  const slide = (dir: 1 | -1) => navRef.current?.scrollBy({ left: dir * 160, behavior: "smooth" });
+  // Flechas de cristal si hay pestañas ocultas a los lados
+  const { more, slide } = useScrollMore(navRef);
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Regalos</h1>
       {/* Siempre arriba al desplazar */}
       {/* Banda de pestañas pegada a la cabecera: siempre visible */}
       <div className="m3-subtabs-wrap banda-fija">
-      <nav ref={navRef} className="m3-subtabs cue" role="tablist" aria-label="Regalos">
+      <nav ref={navRef} className="m3-subtabs" role="tablist" aria-label="Regalos">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -198,7 +189,7 @@ function GivenList() {
       {data && data.length > 0 && list.length === 0 && <p className="text-sm text-slate-500">Nada coincide con la búsqueda.</p>}
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {list.map((g) => (
-          <li key={g.id} className="card !p-3">
+          <li key={g.id} className="gcard" data-st="given">
             <GivenGiftRow
               g={g}
               onPhoto={g.imageKey ? () => setViewing(g) : () => setEditing(g)}
@@ -269,28 +260,20 @@ function IdeasList() {
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {list.map((i) => (
           <li key={i.id} className="min-w-0">
-            <SwipeRow {...actions.swipe(i)} className="h-full rounded-2xl">
-              <div className="card flex h-full flex-col gap-2.5 !p-3">
-                <div className="flex items-center gap-3">
-                  <GiftThumb idea={i} size={52} onChanged={() => refresh(i.contactId)} />
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(i)} aria-label={`Editar ${i.title}`}>
-                    <span className="block truncate font-medium text-slate-900">{i.title}</span>
-                    <span className="block truncate text-xs text-slate-500">{[i.priceCents != null ? (i.priceCents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" }) : "", i.notes].filter(Boolean).join(" · ")}</span>
-                  </button>
-                  {i.contactId && (
-                    <Link to={`/contacts/${i.contactId}`} className="flex shrink-0 items-center gap-1.5 text-sm text-indigo-700 hover:underline">
-                      <Avatar id={i.contactId} name={i.contactName ?? ""} hasPhoto={i.hasPhoto} version={i.photoVersion} size={24} />
-                      <span className="max-w-24 truncate">{i.contactName}</span>
-                    </Link>
-                  )}
-                </div>
-                <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5">
-                  <StoreLink url={i.url} className="mr-auto" />
-                  {!i.contactId && <button className="btn-ghost border border-indigo-300 px-3 py-1.5 text-sm text-indigo-800" onClick={() => actions.assign(i)}>Asignar a…</button>}
-                  <button className="btn-ghost px-2 py-1.5" onClick={() => setEditing(i)} aria-label={`Editar ${i.title}`} title="Editar"><Icon name="edit" /></button>
-                  <button className="btn-danger px-2.5" onClick={() => void actions.remove(i)} aria-label={`Borrar ${i.title}`} title="Borrar"><Icon name="trash" /></button>
-                </div>
-              </div>
+            <SwipeRow {...actions.swipe(i)} className="h-full rounded-3xl">
+              <IdeaCard
+                idea={i}
+                onChanged={() => refresh(i.contactId)}
+                onEdit={() => setEditing(i)}
+                onDelete={() => void actions.remove(i)}
+                top={i.contactId ? (
+                  <Link to={`/contacts/${i.contactId}`} className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-indigo-700 hover:underline">
+                    <Avatar id={i.contactId} name={i.contactName ?? ""} hasPhoto={i.hasPhoto} version={i.photoVersion} size={26} />
+                    <span className="max-w-20 truncate">{i.contactName}</span>
+                  </Link>
+                ) : undefined}
+                moreActions={!i.contactId ? <button type="button" className="gchip" onClick={() => actions.assign(i)}>Asignar a…</button> : undefined}
+              />
             </SwipeRow>
           </li>
         ))}

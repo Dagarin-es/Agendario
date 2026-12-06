@@ -1,0 +1,66 @@
+/* Tarjetas de regalo (2.1.0): franja de color por estado, selector de estado de cristal y chips de acción.
+   Los colores de fondo son siempre tokens o rgb() literales, para que el modo oscuro (dark.css) los respete. */
+.gcard {
+  position: relative; overflow: hidden; border-radius: 24px; padding: 14px 14px 12px 20px;
+  background-color: #fff; border: 1px solid var(--color-slate-200);
+  box-shadow: 0 1px 2px rgb(30 27 100 / .06), 0 8px 22px -12px rgb(30 27 100 / .22);
+}
+html:not(.dark):not(.solid) .gcard { border-color: #fff; box-shadow: 0 0 0 .5px rgb(49 46 129 / .16), 0 10px 26px -10px rgb(30 27 100 / .22); }
+.gcard::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 5px; border-radius: 0 6px 6px 0; background: var(--gc, #f59e0b); }
+.gcard[data-st="idea"] { --gc: #f59e0b; }
+.gcard[data-st="bought"] { --gc: #6366f1; }
+.gcard[data-st="given"] { --gc: #10b981; }
+.gcard.is-late { --gc: #d97706; }
+.dark .gcard { background-color: rgb(32 36 56); border-color: rgb(255 255 255 / .08); }
+
+/* El precio y el resto de datos se leen bien: más grandes y con más contraste que antes */
+.gprice { font-size: 15px; font-weight: 650; line-height: 1.35; color: var(--color-slate-700); }
+.gnote { font-size: 14px; line-height: 1.35; color: var(--color-slate-600); }
+.gtitle { font-size: 17px; font-weight: 650; line-height: 1.25; color: var(--color-slate-900); }
+
+/* Selector de estado: Idea · Comprado · Regalado */
+.gseg {
+  display: flex; gap: 2px; padding: 4px; border-radius: 999px; position: relative;
+  background-color: rgb(255 255 255 / .35); background-image: linear-gradient(180deg, rgb(255 255 255 / .55), rgb(255 255 255 / .08) 55%, rgb(255 255 255 / .25));
+  border: 1px solid rgb(255 255 255 / .95);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .95), inset 0 -3px 5px rgb(79 70 229 / .10), 0 0 0 .5px rgb(49 46 129 / .22), 0 6px 14px -6px rgb(30 27 100 / .28);
+}
+.dark .gseg { background-color: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .14); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 0 0 .5px rgb(0 0 0 / .45); }
+.dark .gseg > button:not(.on) { color: rgb(226 232 240); }
+.gseg > button { flex: 1; min-width: 0; min-height: 38px; padding: 0 4px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--color-slate-600); transition: background-color .2s, color .2s; }
+.gseg > button.on { color: #fff; background-color: #4f46e5; background-image: linear-gradient(180deg, rgb(255 255 255 / .28), transparent 55%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(79 70 229 / .6); }
+.gseg > button.on[data-k="bought"] { background-color: #4f46e5; }
+.gseg > button.on[data-k="given"] { background-color: #059669; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(5 150 105 / .6); }
+.gseg > button.on[data-k="idea"] { background-color: #d97706; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(217 119 6 / .6); }
+
+/* Chips de acción de cristal: Abrir enlace · Editar · Borrar */
+.gchip {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; min-width: 38px; padding: 0 14px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 650; color: var(--color-indigo-900); max-width: 100%;
+  background-color: rgb(255 255 255 / .55); background-image: linear-gradient(180deg, rgb(255 255 255 / .6), rgb(255 255 255 / .1) 55%, rgb(255 255 255 / .3));
+  border: 1px solid rgb(255 255 255 / .95);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .95), inset 0 -3px 5px rgb(79 70 229 / .08), 0 0 0 .5px rgb(49 46 129 / .22), 0 2px 3px rgb(30 27 100 / .12), 0 8px 16px -6px rgb(30 27 100 / .26);
+  transition: transform .15s;
+}
+.gchip:active { transform: scale(.95); }
+.gchip.is-danger { color: #b91c1c; }
+.dark .gchip { background-color: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .16); color: rgb(224 231 255); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 0 0 .5px rgb(0 0 0 / .45), 0 6px 14px -6px rgb(0 0 0 / .6); }
+.dark .gchip.is-danger { color: #fca5a5; }
+.gchip .store-link { all: unset; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; max-width: 160px; }
+
+/* Selector de foto (edición B): recuadro a la izquierda y tres botones de cristal a la derecha */
+.pbox { display: grid; place-items: center; width: 104px; height: 104px; flex: none; overflow: hidden; border-radius: 26px; text-align: center; font-size: 12px; font-weight: 650; color: var(--color-indigo-600); }
+.pbox.empty { border: 1.5px dashed var(--color-indigo-300); background-color: rgb(99 102 241 / .07); gap: 2px; align-content: center; }
+.pbox.full { border: 1px solid var(--color-slate-200); background-color: #fff; }
+.pbtn { cursor: pointer; justify-content: flex-start; width: 100%; height: 42px; }
+@media (max-width: 360px) { .pbox { width: 84px; height: 84px; border-radius: 22px; } }
+.gcard[data-st="received"] { --gc: #ec4899; }
+
+/* Interruptor «lleva regalo» de cada fecha: encendido en ámbar sólido, apagado en gris con el 🎁 apagado y el texto tachado */
+.gift-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 11px 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; transition: background-color .2s, color .2s, box-shadow .2s;
+  color: #64748b; background-color: #f1f5f9; border: 1.5px dashed #94a3b8; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.gift-toggle .gift-emoji { display: inline-block; filter: grayscale(1); opacity: .45; text-decoration: none; }
+.gift-toggle.is-on { color: #78350f; background-color: #fbbf24; border: 1.5px solid #d97706; text-decoration: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 4px 10px -3px rgb(217 119 6 / .55); }
+.gift-toggle.is-on .gift-emoji { filter: none; opacity: 1; }
+.dark .gift-toggle { color: #94a3b8; background-color: rgb(255 255 255 / .06); border-color: rgb(148 163 184 / .6); }
+.dark .gift-toggle.is-on { color: #451a03; background-color: #fbbf24; border-color: #f59e0b; }

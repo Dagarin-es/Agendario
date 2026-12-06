@@ -15,6 +15,7 @@ import { euros, formatDate } from "../lib/format";
 import { syncNativeReminders } from "../lib/native";
 import { givenImage, GivenGiftRow, ImagePicker, StarRating } from "./GiftExtras";
 import { useIdeaImage } from "./LinkImageField";
+import { useLinkImage } from "../lib/linkRead";
 import { StoreLink } from "./StoreLink";
 import { SwipeRow } from "./SwipeRow";
 import { useIdeaActions } from "./IdeaActions";
@@ -93,6 +94,40 @@ export function useGiftRefresh(contactId: string) {
   };
 }
 
+
+/** Tarjeta de una idea de regalo (diseño de la 2.1.0): franja de color por estado, foto, título, precio, estado y acciones. */
+export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, moreActions, late = false }: {
+  idea: GiftIdea; onEdit: () => void; onDelete: () => void; onChanged: () => void; top?: ReactNode; moreActions?: ReactNode; late?: boolean;
+}) {
+  const bought = idea.status === "bought";
+  return (
+    <div className={`gcard ${late ? "is-late" : ""}`} data-st={idea.status}>
+      <div className="flex items-center gap-3">
+        <GiftThumb idea={idea} size={60} onChanged={onChanged} />
+        <div className="min-w-0 flex-1">
+          <div className="gtitle break-words">{idea.title}</div>
+          {bought && (
+            <div className="gprice">
+              Para <strong>{idea.eventLabel || (idea.occasion ? occasionLabels[idea.occasion] : "una fecha")}</strong> · {formatDate(idea.givenAt)}
+              {late && <span className="text-amber-800"> · ¿ya lo has regalado?</span>}
+            </div>
+          )}
+          {idea.priceCents != null && <div className="gprice">{euros(idea.priceCents)}</div>}
+          {idea.notes && <div className="gnote break-words">{idea.notes}</div>}
+        </div>
+        {top}
+      </div>
+      {idea.contactId && <div className="mt-3"><GiftStatusButton idea={idea} onChanged={onChanged} segmented /></div>}
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        {idea.url && /^https?:\/\//i.test(idea.url) && <span className="gchip"><StoreLink url={idea.url} /></span>}
+        {moreActions}
+        <button type="button" className="gchip" onClick={onEdit}><Icon name="edit" size={16} />Editar</button>
+        <button type="button" className="gchip is-danger ml-auto !px-0" onClick={onDelete} aria-label={`Borrar ${idea.title}`} title="Borrar"><Icon name="trash" size={17} /></button>
+      </div>
+    </div>
+  );
+}
+
 /** Pestaña «Ideas» del recuadro Regalos: privadas de cada usuario. Idea → comprada (para un evento) → regalada. */
 export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: GiftIdea[] }) {
   const refresh = useGiftRefresh(contactId);
@@ -154,59 +189,18 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
         </form>
       )}
 
-      {/* Comprados: pendientes de entregar */}
-      {bought.length > 0 && (
-        <ul className="mb-3 space-y-2">
-          {bought.map((g) => {
-            const late = !!g.givenAt && g.givenAt < todayIso;
-            return (
-              <li key={g.id}>
-                <SwipeRow {...actions.swipe(g)} className="rounded-lg">
-                  <div className={`rounded-lg border p-3 ${late ? "border-amber-300 bg-amber-50" : "border-emerald-200 bg-emerald-50/60"}`}>
-                    <div className="flex flex-wrap items-start gap-2">
-                      <GiftThumb idea={g} />
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium">{g.title}</div>
-                        <div className="text-sm text-slate-600">
-                          Para <strong>{g.eventLabel || (g.occasion ? occasionLabels[g.occasion] : "una fecha")}</strong> · {formatDate(g.givenAt)}
-                          {late && <span className="font-medium text-amber-800"> · ¿ya lo has regalado?</span>}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
-                      <StoreLink url={g.url} className="mr-auto" />
-                      <GiftStatusButton idea={g} onChanged={refresh} />
-                      <button className="btn-ghost px-2 py-1.5" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
-                      <button className="btn-danger px-2.5" onClick={() => void actions.remove(g)} aria-label={`Borrar ${g.title}`} title="Borrar"><Icon name="trash" /></button>
-                    </div>
-                  </div>
-                </SwipeRow>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
       {pending.length === 0 && bought.length === 0 && !adding && <p className="text-sm text-slate-500">Sin ideas pendientes.</p>}
-      <ul className="space-y-2">
-        {pending.map((g) => (
+      <ul className="space-y-3">
+        {[...bought, ...pending].map((g) => (
           <li key={g.id}>
-            <SwipeRow {...actions.swipe(g)} className="rounded-lg">
-              <div className="rounded-lg border border-slate-200 p-3">
-                <div className="flex items-start gap-2">
-                  <GiftThumb idea={g} />
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium">{g.title}</div>
-                    <div className="text-sm text-slate-500">{[euros(g.priceCents), g.notes].filter(Boolean).join(" · ")}</div>
-                  </div>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
-                  <StoreLink url={g.url} className="mr-auto" />
-                  <GiftStatusButton idea={g} onChanged={refresh} />
-                  <button className="btn-ghost px-2 py-1.5" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
-                  <button className="btn-danger px-2.5" onClick={() => void actions.remove(g)} aria-label={`Borrar ${g.title}`} title="Borrar"><Icon name="trash" /></button>
-                </div>
-              </div>
+            <SwipeRow {...actions.swipe(g)} className="rounded-3xl">
+              <IdeaCard
+                idea={g}
+                late={g.status === "bought" && !!g.givenAt && g.givenAt < todayIso}
+                onChanged={refresh}
+                onEdit={() => setEditing(g)}
+                onDelete={() => void actions.remove(g)}
+              />
             </SwipeRow>
           </li>
         ))}
@@ -229,9 +223,9 @@ export function GivenGifts({ contactId, ideas }: { contactId: string; ideas: Gif
   if (!given.length) return <p className="text-sm text-slate-500">Todavía no has regalado nada a esta persona. Cuando marques una idea como 🎁 Regalado, aparecerá aquí con su fecha, foto y valoración.</p>;
   return (
     <>
-      <ul className="divide-y divide-slate-100">
+      <ul className="space-y-3">
         {given.map((g) => (
-          <li key={g.id} className="py-3 first:pt-0 last:pb-0">
+          <li key={g.id} className="gcard" data-st="given">
             <GivenGiftRow
               g={g}
               onPhoto={g.imageKey ? () => setViewing(g) : () => setEditing(g)}
@@ -302,6 +296,13 @@ export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftId
     notes: idea.notes ?? "",
   });
   const [error, setError] = useState("");
+  // Foto: la que ya tiene, una nueva (galería o cámara) o la que sale del enlace
+  const [image, setImage] = useState<File | null>(null);
+  const [dropImage, setDropImage] = useState(false);
+  const [fromLink, setFromLink] = useState(false);
+  const web = useLinkImage(d.url);
+  useEffect(() => setFromLink(false), [d.url]);
+  const currentImage = dropImage ? null : fromLink ? web.src : givenImage(idea);
   const confirm = useConfirm();
   const del = useMutation({
     mutationFn: () => api.del(`/gift-ideas/${idea.id}`),
@@ -312,7 +313,12 @@ export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftId
   const price = parsePrice(d.price);
   const badPrice = d.price.trim() !== "" && price == null && !/^[0\s.,€]+$/.test(d.price);
   const save = useMutation({
-    mutationFn: () => api.patch(`/gift-ideas/${idea.id}`, { title: d.title.trim(), url: d.url.trim() || null, priceCents: price, notes: d.notes }),
+    mutationFn: async () => {
+      await api.patch(`/gift-ideas/${idea.id}`, { title: d.title.trim(), url: d.url.trim() || null, priceCents: price, notes: d.notes });
+      if (image) await uploadIdeaImage(idea.id, image);
+      else if (fromLink && web.image) await api.put(`/gift-ideas/${idea.id}/image`, { url: web.image });
+      else if (dropImage && idea.imageKey) await api.del(`/gift-ideas/${idea.id}/image`);
+    },
     onSuccess: () => { onSaved(); onClose(); },
     onError: (e) => setError((e as Error).message),
   });
@@ -331,6 +337,16 @@ export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftId
         <label><span className="label">Notas</span>
           <input className="input" placeholder="Talla, color…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />
         </label>
+        <div className="mt-1 sm:col-span-2"><span className="label">Foto</span>
+          <ImagePicker
+            current={currentImage}
+            file={image}
+            onChange={(f) => { setImage(f); if (f) { setDropImage(false); setFromLink(false); } }}
+            onRemove={() => { setDropImage(true); setFromLink(false); }}
+            onLink={d.url.trim() && (web.loading || web.src) ? () => { setImage(null); setDropImage(false); setFromLink(true); } : undefined}
+            linkBusy={web.loading}
+          />
+        </div>
         <StoreLink url={d.url.trim()} className="justify-center sm:col-span-2" />
         {extra && <div className="sm:col-span-2">{extra}</div>}
         {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
@@ -458,7 +474,7 @@ const statusChip: Record<GiftIdea["status"], { label: string; cls: string }> = {
  * Botón con el estado de una idea (Pendiente · Comprado · Regalado). Al tocarlo se elige el estado:
  * Comprado pregunta para qué evento; Regalado, además, el día en que se regaló.
  */
-export function GiftStatusButton({ idea, onChanged, className = "" }: { idea: GiftIdea; onChanged: () => void; className?: string }) {
+export function GiftStatusButton({ idea, onChanged, className = "", segmented = false }: { idea: GiftIdea; onChanged: () => void; className?: string; segmented?: boolean }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"menu" | "bought" | "given">("menu");
   const showAlert = useAlert();
@@ -477,17 +493,35 @@ export function GiftStatusButton({ idea, onChanged, className = "" }: { idea: Gi
     { id: "bought", title: "🛒 Comprado", desc: "Ya lo tienes. Eliges para qué fecha es." },
     { id: "given", title: "🎁 Regalado", desc: "Ya lo has entregado: el día, una valoración, una anotación y una foto." },
   ];
+  const segs = [["idea", "💡 Idea"], ["bought", "🛍️ Comprado"], ["given", "✅ Regalado"]] as const;
   return (
     <>
-      <button
-        type="button"
-        className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${chip.cls} ${className}`}
-        onClick={() => { setStep("menu"); setOpen(true); }}
-        aria-haspopup="dialog"
-        title="Cambiar el estado"
-      >
-        {chip.label} <Chevron className="h-3.5 w-3.5 opacity-70" />
-      </button>
+      {segmented ? (
+        <div className={`gseg ${className}`} role="radiogroup" aria-label="Estado del regalo">
+          {segs.map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={idea.status === k}
+              data-k={k}
+              className={idea.status === k ? "on" : ""}
+              disabled={patch.isPending}
+              onClick={() => (k === "idea" ? idea.status !== "idea" && patch.mutate({ body: { status: "idea" } }) : (setStep(k), setOpen(true)))}
+            >{label}</button>
+          ))}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${chip.cls} ${className}`}
+          onClick={() => { setStep("menu"); setOpen(true); }}
+          aria-haspopup="dialog"
+          title="Cambiar el estado"
+        >
+          {chip.label} <Chevron className="h-3.5 w-3.5 opacity-70" />
+        </button>
+      )}
       {open && (
         <Modal title={idea.title} onClose={close}>
           <div className="space-y-2 p-4">
@@ -511,7 +545,7 @@ export function GiftStatusButton({ idea, onChanged, className = "" }: { idea: Gi
                 ))}
               </>
             ) : (
-              <EventForm idea={idea} mode={step} busy={patch.isPending} onCancel={() => setStep("menu")} onSave={(body, image) => patch.mutate({ body, image })} />
+              <EventForm idea={idea} mode={step} busy={patch.isPending} onCancel={() => (segmented ? close() : setStep("menu"))} onSave={(body, image) => patch.mutate({ body, image })} />
             )}
           </div>
         </Modal>

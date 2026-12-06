@@ -158,11 +158,11 @@ export function GiftsReceived({ contactId, contactName, gifts }: { contactId: st
         <button className="btn-ghost shrink-0" onClick={() => setEditing("new")}>+ Añadir</button>
       </div>
       {gifts.length === 0 && <p className="text-sm text-slate-500">Nada anotado.</p>}
-      <ul className="divide-y divide-slate-100">
+      <ul className="space-y-3">
         {gifts.map((g) => {
           const others = g.contacts.filter((c) => c.id !== contactId);
           return (
-            <li key={g.id} className="py-3 first:pt-0 last:pb-0">
+            <li key={g.id} className="gcard" data-st="received">
               <ReceivedGiftRow
                 g={g}
                 onPhoto={g.imageKey ? () => setViewing(g) : () => setEditing(g)}
@@ -231,7 +231,7 @@ export function ReceivedGiftsList() {
       {data && data.length > 0 && list.length === 0 && <p className="text-sm text-slate-500">Nada coincide con la búsqueda.</p>}
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {list.map((g) => (
-          <li key={g.id} className="card !p-3">
+          <li key={g.id} className="gcard" data-st="received">
             <ReceivedGiftRow
               g={g}
               onPhoto={g.imageKey ? () => setViewing(g) : () => setEditing(g)}
