@@ -4,7 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- (Nada pendiente de la 2.1.2: todo hecho.)
+- **Flechas de las bandas, retoque tras probar la 2.1.2** (Daniel, 06-12-2026, con captura en oscuro de Contactos): (1) la **flecha interior un par de puntos más grande** (de 28 a unos 30 px); (2) la **píldora de la flecha algo más transparente**; (3) y **ligeramente más pequeña**: lo justo para que encaje **dentro** de la banda y se **mantengan visibles los bordes** que contienen las etiquetas (hoy tapa el borde de la banda por arriba, abajo y al lado). Lo mismo en **Regalos** (y Fechas, que usa las mismas pestañas). Claro y oscuro, app y web.
 
 ## Versión aparte (2.2.0): citas, calendario y avisos (acordado el 6-12-2026)
 
