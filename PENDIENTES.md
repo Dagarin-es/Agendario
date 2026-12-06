@@ -5,11 +5,6 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 ## Para la próxima versión
 
 - (Nada pendiente de la 2.1.1: todo hecho.)
-- **La barra inferior no se encoge** (Daniel, 06-12-2026): la píldora y la lupa se quedan siempre del mismo tamaño al desplazar, en app y web (quitar `useShrinkOnScroll`, `.lg-dock.is-small` y `.dock-small`).
-- **Cristal en modo claro** (Daniel, 06-12-2026): apenas se aprecia. Darle una vuelta (tinte, canto, sombra, reflejo y ambiente de fondo) para que se note como en oscuro, sin perder legibilidad.
-- **Más efecto cristal en todos los bordes del modo claro** y **menú más translúcido, con bordes de cristal** (Daniel, 06-12-2026). Antes de generar se le enseñan capturas para que elija (cristal, menú, portada y cabecera).
-- **Portada de la ficha en el móvil** (Daniel, 06-12-2026): ha quedado demasiado cuadrada. Tiene que ser una banda más estrecha, con proporciones lo más parecidas posible a las de la web, para que no haya tanta diferencia entre web y app.
-- **Lo de arriba, translúcido de cristal** (Daniel, 06-12-2026): donde hay barra fija bajo la cabecera (buscador y etiquetas en Contactos, pestañas de Regalos), la lista no debe desaparecer al llegar a la barra: tiene que pasar por detrás y verse a través, con cabecera y barra como una zona de cristal translúcido. Revisar también Fechas y demás pantallas con pestañas fijas, en app y web.
 - **Manual**: sin regenerar en la 2.1.1; las capturas de la ficha, las etiquetas de Contactos y las flechas de pestañas han cambiado un poco y se rehacen en la próxima versión que toque el manual.
 
 ## Versión aparte (2.2.0): citas, calendario y avisos (acordado el 6-12-2026)
