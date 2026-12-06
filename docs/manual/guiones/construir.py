@@ -21,7 +21,8 @@ FECHA = f"{MESES[hoy.month - 1]} de {hoy.year}"
 def preparar():
     """Une los temas, numera los capítulos, pone anclas y devuelve (cuerpo, índice)."""
     cuerpo, indice = [], []
-    for n, f in enumerate(sorted(glob.glob(os.path.join(MANUAL, "temas/*.html"))), 1):
+    for f in sorted(glob.glob(os.path.join(MANUAL, "temas/*.html"))):
+        n = int(os.path.basename(f).split("-")[0])  # el número de capítulo es el del nombre del fichero
         t = open(f).read()
         subs = []
         def h1(m):

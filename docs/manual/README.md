@@ -4,7 +4,7 @@ El PDF (`apps/web/public/manual/Agendario-Manual.pdf`) sale entero de estas fuen
 
 | Fichero | Qué es |
 |---|---|
-| `temas/01-…10-….html` | El texto, un fichero por capítulo (fragmentos HTML) |
+| `temas/00-…10-….html` | El texto, un fichero por capítulo (fragmentos HTML); el número del nombre es el del capítulo. El 00 es la introducción (tomada de `docs/web/agendario-viaje.html` y de la landing) |
 | `portada.html` | La portada |
 | `estilo.css` | Estilo de las páginas |
 | `img/` | Capturas |

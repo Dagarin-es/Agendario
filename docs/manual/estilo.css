@@ -59,3 +59,13 @@ h2.junto { margin-bottom: 8pt; }
 .indice i { flex: 1; border-bottom: 1px dotted #cbd5e1; transform: translateY(-2pt); }
 .indice .col { columns: 2; column-gap: 22pt; }
 .indice .bloque { break-inside: avoid; }
+
+/* Introducción */
+h2.nueva { break-before: page; margin-top: 0; }
+.firma { text-align: right; color: #3730a3; font-weight: 700; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 9pt; margin: 9pt 0; }
+.caja { background: #f5f6ff; border: 1px solid #e0e4ff; border-radius: 9pt; padding: 8pt 11pt; break-inside: avoid; }
+.caja h3 { margin: 0 0 2pt; }
+.caja p { margin: 2pt 0; }
+.funciones .caja { display: flex; flex-direction: column; font-size: 9.4pt; }
+.funciones .caja a { margin-top: auto; align-self: flex-end; font-size: 7.8pt; font-weight: 700; color: #6366f1; }
