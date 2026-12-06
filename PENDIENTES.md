@@ -4,9 +4,13 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Ficha en el móvil: el final de la animación sigue sin ser perfecto** (Daniel, 06-12-2026, PDF de la 2.1.2; la estrella ya no desaparece, eso está bien): el **nombre que viaja no acaba exactamente donde luego se dibuja la píldora**; la idea es que foto, nombre y estrella **se muevan hasta su sitio final y entonces aparezca la píldora alrededor**, sin saltos. En algunos contactos queda perfecto, pero **en otros no** (se nota que **al quitar la empresa o porque el nombre es corto** el cálculo no coincide): revisar `nameSize()`/`fly()` y el ancho de la cápsula (`.ficha-capsule`, `max-width`, relleno) para que el destino sea siempre el mismo que el de la cápsula real, con nombres cortos, largos, con y sin empresa, con y sin estrella. Probar con varios contactos reales.
+- **Ficha en la web: lámina de cristal con fundido** (Daniel, 06-12-2026): ahora la lámina (`banda-fija.is-stuck`) aparece de golpe al desplazar; mejor que **entre y salga con un fundido suave**. Opcional, «aún mejor, pero ok».
 - **Flechas de las bandas, retoque tras probar la 2.1.2** (Daniel, 06-12-2026, con captura en oscuro de Contactos): (1) la **flecha interior un par de puntos más grande** (de 28 a unos 30 px); (2) la **píldora de la flecha algo más transparente**; (3) y **ligeramente más pequeña**: lo justo para que encaje **dentro** de la banda y se **mantengan visibles los bordes** que contienen las etiquetas (hoy tapa el borde de la banda por arriba, abajo y al lado). Lo mismo en **Regalos** (y Fechas, que usa las mismas pestañas). Claro y oscuro, app y web.
 
 ## Versión aparte (2.2.0): citas, calendario y avisos (acordado el 6-12-2026)
+
+> **Siguiente chat (arranca el 06-12-2026): empezar por aquí.** Se abre un chat nuevo para la 2.2.0. Primero **cerrar los detalles de las citas con Daniel** (preguntas, no código). Los retoques de interfaz de arriba (ficha en el móvil, flechas, fundido) siguen pendientes: al empezar, **preguntar si van en una 2.1.3 aparte o dentro de la 2.2.0**.
 
 Se hará en una versión separada, **cerrando antes los detalles con Daniel**. Temas acordados:
 
@@ -19,7 +23,7 @@ Se hará en una versión separada, **cerrando antes los detalles con Daniel**. T
 
 El PDF de la 2.1.2 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
 
-- **De la 2.1.2**: ver el PDF de comprobaciones (incluye las tres de la 2.1.1 que fallaron, rehechas con lo nuevo).
+- **De la 2.1.2** (revisado el 06-12-2026): confirmado el resto; quedan como cambios de arriba la fusión final de la ficha en el móvil (nombre y píldora), las flechas de las bandas (Contactos, Regalos y Fechas) y el fundido de la lámina en la web. Se rehacen en el siguiente PDF.
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
   - «Crear aviso» desde la llamada: queda en el contacto y enlazado a la llamada.
