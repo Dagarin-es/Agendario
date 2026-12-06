@@ -173,8 +173,75 @@ final class ReminderStore {
         return map[map.length - 1];
     }
 
+    /** Aviso de una cita: título, hora, lugar y personas; «Cómo llegar» y «Entendido» (en el coche, «Marcar como leído»). */
+    static void notifyAppointment(Context ctx, JSONObject r) {
+        if (!CallNotify.allowed(ctx)) return;
+        channel(ctx);
+        String id = r.optString("id");
+        int nid = id.hashCode();
+        String who = r.optString("contactName");
+        String name = r.optString("text");
+        String place = r.optString("place");
+        long startAt = r.optLong("startAt", r.optLong("dueAt"));
+        java.util.Date start = new java.util.Date(startAt);
+        java.util.Calendar a = java.util.Calendar.getInstance();
+        java.util.Calendar b = java.util.Calendar.getInstance();
+        b.setTime(start);
+        boolean today = a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR) && a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR);
+        String day = today ? "hoy" : new java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(start);
+        String time = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(start);
+        String when = r.optBoolean("allDay") ? "Todo el día (" + day + ")" : (today ? "Hoy" : day) + " " + time;
+        String text = when + (place.isEmpty() ? "" : " · " + place) + (who.isEmpty() ? "" : " · con " + who);
+        String spoken = "Cita: " + name + ". " + when + (place.isEmpty() ? "" : ", en " + place) + (who.isEmpty() ? "" : ", con " + who) + ".";
+        PendingIntent open = CallNotify.openPath(ctx, nid + 1, r.optString("path", "/upcoming?vista=citas"));
+        Intent done = new Intent(ctx, ReminderActionReceiver.class).setAction("done").putExtra("id", id);
+        NotificationCompat.Action doneAction = new NotificationCompat.Action.Builder(0, "✓ Entendido",
+                PendingIntent.getBroadcast(ctx, nid + 2, done, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+            .setShowsUserInterface(false)
+            .build();
+        NotificationCompat.Builder nb = new NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_note)
+            .setContentTitle("📅 " + name)
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(doneAction);
+        // Foto (o iniciales) del primer contacto, solo si ya está guardada: aquí no se puede bajar de la red
+        String cid = r.optString("contactId");
+        androidx.core.graphics.drawable.IconCompat icon = null;
+        if (!cid.isEmpty()) {
+            String first = who.contains(", ") ? who.substring(0, who.indexOf(", ")) : who;
+            android.graphics.Bitmap photo = ContactPhotos.round(ctx, cid, first, false);
+            if (photo != null) {
+                nb.setLargeIcon(photo);
+                icon = androidx.core.graphics.drawable.IconCompat.createWithBitmap(photo);
+            }
+        }
+        // Android Auto lee el estilo de mensaje en voz alta
+        nb.setStyle(CallNotify.carStyle(who.isEmpty() ? "Cita" : who, spoken, icon));
+        if (!place.isEmpty()) {
+            Intent geo = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(place))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            nb.addAction(new NotificationCompat.Action(0, "Cómo llegar", PendingIntent.getActivity(ctx, nid + 3, geo, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)));
+        } else {
+            nb.addAction(new NotificationCompat.Action(0, "Abrir", open));
+        }
+        try {
+            NotificationManagerCompat.from(ctx).notify(nid, nb.build());
+        } catch (SecurityException ignored) {
+            // sin permiso
+        }
+    }
+
     /** Aviso del recordatorio, con «Abrir», «Hecho» y «+1 hora». */
     static void notify(Context ctx, JSONObject r) {
+        if ("appointment".equals(r.optString("kind"))) {
+            notifyAppointment(ctx, r);
+            return;
+        }
         if (!CallNotify.allowed(ctx)) return;
         channel(ctx);
         String id = r.optString("id");

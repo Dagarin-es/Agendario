@@ -25,6 +25,8 @@ import { geoRoutes } from "./routes/geo.js";
 import { historyRoutes } from "./routes/history.js";
 import { personalRoutes } from "./routes/personal.js";
 import { reminderRoutes } from "./routes/reminders.js";
+import { appointmentRoutes } from "./routes/appointments.js";
+import { startCalendarScheduler } from "./lib/appointments.js";
 import { noteRoutes } from "./routes/notes.js";
 import { todoistRoutes } from "./routes/todoist.js";
 import { gmailPublicRoutes, gmailRoutes } from "./routes/gmail.js";
@@ -151,6 +153,7 @@ const api = new Hono()
   .route("/", noteRoutes)
   .route("/todoist", todoistRoutes)
   .route("/", reminderRoutes)
+  .route("/", appointmentRoutes)
   .route("/", personalRoutes)
   .route("/", giftRoutes)
   .route("/", wishRoutes);
@@ -173,11 +176,11 @@ app.onError((err, c) => {
   return c.json({ error: "Error interno" }, 500);
 });
 
-// ---------- Web (PWA compilada) ----------
+// ---------- Web compilada ----------
 if (existsSync(config.webDir)) {
   const root = relative(process.cwd(), config.webDir) || ".";
   app.use("/*", serveStatic({ root }));
-  // Cualquier otra ruta devuelve index.html (la PWA gestiona sus propias rutas).
+  // Cualquier otra ruta devuelve index.html (la web gestiona sus propias rutas).
   const indexHtml = await readFile(join(config.webDir, "index.html"), "utf8");
   // Un fichero compilado que ya no existe (web de una versión anterior) es un 404, no la página
   app.get("*", (c) => (c.req.path.startsWith("/assets/") ? c.text("No encontrado", 404) : c.html(indexHtml)));
@@ -200,6 +203,7 @@ startGmailScheduler();
 startSessionCleanup();
 startBackupScheduler();
 startSyncScheduler();
+startCalendarScheduler();
 startWishScheduler();
 
 const shutdown = async () => {

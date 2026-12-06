@@ -7,3 +7,10 @@ try {
   var sys = s ? s === "1" : matchMedia("(prefers-color-scheme: dark)").matches;
   if (m === "dark" || (m !== "light" && sys)) document.documentElement.classList.add("dark");
 } catch (e) {}
+// Limpieza de la antigua PWA (hasta la 2.1): da de baja service workers y borra sus cachés.
+try {
+  if ("serviceWorker" in navigator && !window.Capacitor) {
+    navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+    if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+  }
+} catch (e) {}

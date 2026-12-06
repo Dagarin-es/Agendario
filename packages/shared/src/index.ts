@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.1.2";
+export const APP_VERSION = "2.2.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -625,6 +625,88 @@ export interface Reminder extends ReminderInput {
   todoistUnlinked?: boolean;
   /** false: la app del móvil no avisa (lo hace Todoist) */
   phoneAlert?: boolean;
+}
+
+// ---------- Citas y calendarios (2.2.0) ----------
+
+/** Minutos de antelación que se pueden elegir para el aviso de una cita. */
+export const appointmentReminderOptions = [0, 5, 10, 15, 30, 60, 120, 1440, 2880] as const;
+export const appointmentReminderLabel = (min: number) =>
+  min === 0 ? "A la hora de la cita" : min < 60 ? `${min} minutos antes` : min < 1440 ? `${min / 60} ${min === 60 ? "hora" : "horas"} antes` : `${min / 1440} ${min === 1440 ? "día" : "días"} antes`;
+
+export const appointmentInputSchema = z.object({
+  title: z.string().trim().min(1, "Pon un título").max(200),
+  /** Con «todo el día», las dos fechas son la medianoche UTC del primer día y la del día siguiente al último. */
+  startsAt: z.string().datetime({ offset: true }),
+  endsAt: z.string().datetime({ offset: true }),
+  allDay: z.boolean().default(false),
+  locationText: z.string().max(500).default(""),
+  locationLat: z.number().min(-90).max(90).nullable().default(null),
+  locationLon: z.number().min(-180).max(180).nullable().default(null),
+  notes: z.string().max(10000).default(""),
+  /** Minutos antes de la cita para avisar (alarma del calendario y notificación del móvil); nulo = sin aviso */
+  reminderMin: z.number().int().min(0).max(60 * 24 * 30).nullable().default(null),
+  contactIds: z.array(z.string().uuid()).max(50).default([]),
+  /** Calendario donde se guarda (nulo = solo en Agendario) */
+  calendar: z.object({ accountId: z.string().uuid(), url: z.string().url().max(1000), name: z.string().max(200).default("") }).nullable().default(null),
+});
+export const appointmentPatchSchema = patchOf(appointmentInputSchema);
+export type AppointmentInput = z.infer<typeof appointmentInputSchema>;
+export interface Appointment extends Omit<AppointmentInput, "contactIds" | "calendar"> {
+  id: string;
+  contacts: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string }[];
+  calendar: { accountId: string; accountName: string; url: string; name: string } | null;
+  /** none: solo en Agendario · ok · pending: por enviar · error */
+  sync: "none" | "ok" | "pending" | "error";
+  syncError: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const calendarProviders = ["fastmail", "caldav"] as const;
+export type CalendarProvider = (typeof calendarProviders)[number];
+export const calendarProviderLabels: Record<CalendarProvider, string> = { fastmail: "Fastmail", caldav: "Otro calendario (CalDAV)" };
+export const calendarAccountInputSchema = z.object({
+  provider: z.enum(calendarProviders),
+  name: z.string().trim().min(1, "Pon un nombre").max(100),
+  serverUrl: z.string().trim().max(500).default(""),
+  username: z.string().trim().max(200).default(""),
+  password: z.string().max(500).default(""),
+  /** Reutilizar usuario y contraseña de una cuenta de Fastmail de Sincronización */
+  syncAccountId: z.string().uuid().nullable().default(null),
+});
+export const calendarAccountPatchSchema = patchOf(calendarAccountInputSchema).extend({ enabled: z.boolean().optional() });
+export type CalendarAccountInput = z.infer<typeof calendarAccountInputSchema>;
+export interface CalendarAccount {
+  id: string;
+  provider: CalendarProvider;
+  name: string;
+  serverUrl: string;
+  username: string;
+  syncAccountId: string | null;
+  enabled: boolean;
+  lastSyncAt: string | null;
+  lastStatus: string;
+  lastError: string;
+}
+export interface CalendarInfo {
+  url: string;
+  name: string;
+}
+export interface AppointmentAlarm {
+  id: string;
+  kind: "appointment";
+  /** Título de la cita */
+  text: string;
+  /** Cuándo suena el aviso */
+  dueAt: string;
+  /** Cuándo empieza la cita */
+  startAt: string;
+  place: string;
+  allDay: boolean;
+  contactId: string;
+  contactName: string;
+  path: string;
 }
 
 // ---------- Todoist ----------

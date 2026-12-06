@@ -1,0 +1,394 @@
+/**
+ * Citas: datos, envío al calendario (CalDAV) y traída de los cambios hechos allí.
+ *
+ * - Una cita puede ir a un calendario concreto de una cuenta (Fastmail u otro). El evento nace en Agendario.
+ * - Si cambias la cita aquí, se actualiza el evento; si lo cambias en el calendario, se actualiza aquí.
+ * - Si cambias la cita de calendario, el evento se mueve (se borra del antiguo y se crea en el nuevo).
+ * - Si borras la cita aquí, se borra el evento. Si lo borras en el calendario, la cita se queda aquí sin calendario.
+ */
+import { createHash, randomUUID } from "node:crypto";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
+import type { Appointment, AppointmentAlarm, AppointmentInput, CalendarAccount } from "@agendario/shared";
+import { db, schema } from "../db/index.js";
+import { canReadSql } from "./access.js";
+import { deleteEvent, fetchEvents, getEvent, listEvents, putEvent } from "./caldav.js";
+import { DavError, type DavAuth } from "./carddav.js";
+import { buildEvent, FLOATING_TZ, parseEvent, updateEvent, zonedToUtc, type EventData } from "./ical.js";
+
+const a = schema.appointments;
+const ac = schema.appointmentContacts;
+const ca = schema.calendarAccounts;
+const c = schema.contacts;
+
+type Row = typeof a.$inferSelect;
+type AccountRow = typeof ca.$inferSelect;
+
+// ---------- Cuentas de calendario ----------
+
+export const FASTMAIL_CALDAV = "https://caldav.fastmail.com";
+
+export function toAccount(x: AccountRow): CalendarAccount {
+  return {
+    id: x.id, provider: x.provider as CalendarAccount["provider"], name: x.name, serverUrl: x.serverUrl, username: x.username,
+    syncAccountId: x.syncAccountId, enabled: x.enabled, lastSyncAt: x.lastSyncAt?.toISOString() ?? null, lastStatus: x.lastStatus, lastError: x.lastError,
+  };
+}
+
+/** Dirección del servidor y credenciales de una cuenta (si reutiliza la de Fastmail de Sincronización, se leen de allí). */
+export async function connectionOf(acc: AccountRow): Promise<{ serverUrl: string; auth: DavAuth }> {
+  let username = acc.username;
+  let password = acc.password;
+  if (acc.syncAccountId) {
+    const [s] = await db.select({ username: schema.syncAccounts.username, password: schema.syncAccounts.password }).from(schema.syncAccounts).where(eq(schema.syncAccounts.id, acc.syncAccountId));
+    if (!s) throw new DavError("La cuenta de Fastmail de Sincronización ya no existe.");
+    username = s.username;
+    password = s.password;
+  }
+  const serverUrl = acc.provider === "fastmail" ? FASTMAIL_CALDAV : acc.serverUrl;
+  if (!serverUrl || !username) throw new DavError("Faltan el servidor o el usuario de la cuenta de calendario.");
+  return { serverUrl, auth: { username, password } };
+}
+
+async function accountOf(userId: string, id: string): Promise<AccountRow | null> {
+  const [row] = await db.select().from(ca).where(and(eq(ca.id, id), eq(ca.userId, userId)));
+  return row ?? null;
+}
+
+// ---------- Datos ----------
+
+const sameDay = (d: Date) => ({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() });
+
+/** «Con: Ana, Luis» al final de las notas (así es como las personas viajan al calendario, sin enviar invitaciones). */
+export function descriptionOf(notes: string, names: string[]): string {
+  const with_ = names.length ? `Con: ${names.join(", ")}` : "";
+  return [notes.trim(), with_].filter(Boolean).join("\n\n");
+}
+
+/** Lo contrario: quita el «Con: …» que añadió Agendario. */
+function stripWith(desc: string): string {
+  const lines = desc.split("\n");
+  while (lines.length && lines[lines.length - 1]!.trim() === "") lines.pop();
+  if (lines.length && /^Con: /.test(lines[lines.length - 1]!)) {
+    lines.pop();
+    while (lines.length && lines[lines.length - 1]!.trim() === "") lines.pop();
+  }
+  return lines.join("\n");
+}
+
+function hashOf(r: Row, names: string[]): string {
+  return createHash("sha1").update(JSON.stringify([r.title, r.startsAt.getTime(), r.endsAt.getTime(), r.allDay, r.locationText, r.locationLat, r.locationLon, r.notes, r.reminderMin, names])).digest("hex");
+}
+
+async function namesOf(appointmentId: string): Promise<string[]> {
+  const rows = await db.select({ name: c.displayName }).from(ac).innerJoin(c, eq(c.id, ac.contactId)).where(eq(ac.appointmentId, appointmentId)).orderBy(asc(c.displayName));
+  return rows.map((x) => x.name);
+}
+
+export async function toAppointments(rows: Row[]): Promise<Appointment[]> {
+  if (!rows.length) return [];
+  const ids = rows.map((x) => x.id);
+  const links = await db
+    .select({ appointmentId: ac.appointmentId, id: c.id, displayName: c.displayName, photoKey: c.photoKey, updatedAt: c.updatedAt })
+    .from(ac).innerJoin(c, eq(c.id, ac.contactId))
+    .where(and(inArray(ac.appointmentId, ids), isNull(c.deletedAt)))
+    .orderBy(asc(c.displayName));
+  const accIds = [...new Set(rows.map((x) => x.calendarAccountId).filter((x): x is string => !!x))];
+  const accs = accIds.length ? await db.select({ id: ca.id, name: ca.name }).from(ca).where(inArray(ca.id, accIds)) : [];
+  const accName = new Map(accs.map((x) => [x.id, x.name]));
+  return rows.map((x) => ({
+    id: x.id, title: x.title, startsAt: x.startsAt.toISOString(), endsAt: x.endsAt.toISOString(), allDay: x.allDay,
+    locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, reminderMin: x.reminderMin,
+    contacts: links.filter((l) => l.appointmentId === x.id).map((l) => ({ id: l.id, displayName: l.displayName, hasPhoto: !!l.photoKey, updatedAt: l.updatedAt.toISOString() })),
+    calendar: x.calendarAccountId && x.calendarUrl ? { accountId: x.calendarAccountId, accountName: accName.get(x.calendarAccountId) ?? "", url: x.calendarUrl, name: x.calendarName } : null,
+    sync: x.syncStatus as Appointment["sync"], syncError: x.syncError, createdAt: x.createdAt.toISOString(), updatedAt: x.updatedAt.toISOString(),
+  }));
+}
+
+export async function listAppointments(userId: string, opts: { contactId?: string; scope?: "upcoming" | "past" | "all"; limit?: number } = {}) {
+  const conds = [eq(a.userId, userId), isNull(a.deletedAt)];
+  const now = new Date();
+  if (opts.scope === "past") conds.push(lt(a.endsAt, now));
+  else if (opts.scope !== "all") conds.push(gte(a.endsAt, now));
+  if (opts.contactId) conds.push(sql`${a.id} IN (SELECT appointment_id FROM appointment_contacts WHERE contact_id = ${opts.contactId}::uuid)`);
+  const rows = await db.select().from(a).where(and(...conds)).orderBy(opts.scope === "past" ? desc(a.startsAt) : asc(a.startsAt)).limit(opts.limit ?? 500);
+  return toAppointments(rows);
+}
+
+export async function getAppointment(userId: string, id: string): Promise<Appointment> {
+  const [row] = await db.select().from(a).where(and(eq(a.id, id), eq(a.userId, userId), isNull(a.deletedAt)));
+  if (!row) throw new HTTPException(404, { message: "Cita no encontrada" });
+  return (await toAppointments([row]))[0]!;
+}
+
+async function checkContacts(userId: string, ids: string[]) {
+  if (!ids.length) return;
+  const ok = await db.select({ id: c.id }).from(c).where(and(inArray(c.id, ids), canReadSql(userId), isNull(c.deletedAt)));
+  if (ok.length !== new Set(ids).size) throw new HTTPException(404, { message: "Alguno de los contactos no existe" });
+}
+
+async function checkCalendar(userId: string, cal: AppointmentInput["calendar"]) {
+  if (!cal) return;
+  const acc = await accountOf(userId, cal.accountId);
+  if (!acc || !acc.enabled) throw new HTTPException(404, { message: "Esa cuenta de calendario no existe o está desactivada" });
+}
+
+export async function createAppointment(userId: string, input: AppointmentInput): Promise<Appointment> {
+  if (new Date(input.endsAt) < new Date(input.startsAt)) throw new HTTPException(400, { message: "La cita no puede acabar antes de empezar" });
+  await checkContacts(userId, input.contactIds);
+  await checkCalendar(userId, input.calendar);
+  const [row] = await db.insert(a).values({
+    userId, title: input.title, startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt), allDay: input.allDay,
+    locationText: input.locationText, locationLat: input.locationLat, locationLon: input.locationLon, notes: input.notes, reminderMin: input.reminderMin,
+    calendarAccountId: input.calendar?.accountId ?? null, calendarUrl: input.calendar?.url ?? "", calendarName: input.calendar?.name ?? "",
+    uid: `${randomUUID()}@agendario`, syncStatus: input.calendar ? "pending" : "none",
+  }).returning();
+  const ids = [...new Set(input.contactIds)];
+  if (ids.length) await db.insert(ac).values(ids.map((contactId) => ({ appointmentId: row!.id, contactId })));
+  if (input.calendar) syncLater(row!.id);
+  return (await toAppointments([row!]))[0]!;
+}
+
+export async function updateAppointment(userId: string, id: string, patch: Partial<AppointmentInput>): Promise<Appointment> {
+  const [cur] = await db.select().from(a).where(and(eq(a.id, id), eq(a.userId, userId), isNull(a.deletedAt)));
+  if (!cur) throw new HTTPException(404, { message: "Cita no encontrada" });
+  if (patch.contactIds) await checkContacts(userId, patch.contactIds);
+  if (patch.calendar !== undefined) await checkCalendar(userId, patch.calendar);
+  const set: Partial<typeof a.$inferInsert> = { updatedAt: new Date() };
+  if (patch.title !== undefined) set.title = patch.title;
+  if (patch.startsAt !== undefined) set.startsAt = new Date(patch.startsAt);
+  if (patch.endsAt !== undefined) set.endsAt = new Date(patch.endsAt);
+  if (patch.allDay !== undefined) set.allDay = patch.allDay;
+  if (patch.locationText !== undefined) set.locationText = patch.locationText;
+  if (patch.locationLat !== undefined) set.locationLat = patch.locationLat;
+  if (patch.locationLon !== undefined) set.locationLon = patch.locationLon;
+  if (patch.notes !== undefined) set.notes = patch.notes;
+  if (patch.reminderMin !== undefined) set.reminderMin = patch.reminderMin;
+  if (patch.calendar !== undefined) {
+    set.calendarAccountId = patch.calendar?.accountId ?? null;
+    set.calendarUrl = patch.calendar?.url ?? "";
+    set.calendarName = patch.calendar?.name ?? "";
+  }
+  const s = set.startsAt ?? cur.startsAt;
+  const e = set.endsAt ?? cur.endsAt;
+  if (e < s) throw new HTTPException(400, { message: "La cita no puede acabar antes de empezar" });
+  const wantsCal = (set.calendarAccountId !== undefined ? set.calendarAccountId : cur.calendarAccountId) && (set.calendarUrl !== undefined ? set.calendarUrl : cur.calendarUrl);
+  // Hay que avisar al calendario si va a uno, o si hay un evento que quitar
+  if (wantsCal || cur.remoteHref) set.syncStatus = "pending";
+  const [row] = await db.update(a).set(set).where(eq(a.id, id)).returning();
+  if (patch.contactIds) {
+    await db.delete(ac).where(eq(ac.appointmentId, id));
+    const ids = [...new Set(patch.contactIds)];
+    if (ids.length) await db.insert(ac).values(ids.map((contactId) => ({ appointmentId: id, contactId })));
+  }
+  if (set.syncStatus === "pending") syncLater(id);
+  return (await toAppointments([row!]))[0]!;
+}
+
+export async function deleteAppointment(userId: string, id: string) {
+  const [cur] = await db.select().from(a).where(and(eq(a.id, id), eq(a.userId, userId)));
+  if (!cur) return;
+  if (cur.remoteHref) {
+    await db.update(a).set({ deletedAt: new Date(), syncStatus: "pending" }).where(eq(a.id, id));
+    syncLater(id);
+  } else await db.delete(a).where(eq(a.id, id));
+}
+
+// ---------- Avisos del móvil ----------
+
+/** Citas con aviso que aún no han empezado, en el formato de los avisos de la app (la app las programa como alarmas). */
+export async function alarmsOf(userId: string): Promise<AppointmentAlarm[]> {
+  const now = Date.now();
+  const rows = await db.select().from(a).where(and(eq(a.userId, userId), isNull(a.deletedAt), isNotNull(a.reminderMin), gte(a.startsAt, new Date(now - 24 * 3600_000)))).orderBy(asc(a.startsAt)).limit(300);
+  const list = await toAppointments(rows);
+  const out: AppointmentAlarm[] = [];
+  for (const x of list) {
+    const row = rows.find((r) => r.id === x.id)!;
+    // Los de día completo avisan referidos a las 9:00 de ese día
+    const d = sameDay(row.startsAt);
+    const anchor = row.allDay ? zonedToUtc(d.y, d.m, d.d, 9, 0, 0, FLOATING_TZ).getTime() : row.startsAt.getTime();
+    if (anchor < now) continue; // ya ha empezado
+    const dueAt = anchor - (x.reminderMin ?? 0) * 60_000;
+    out.push({
+      id: `cita-${x.id}`, kind: "appointment", text: x.title, dueAt: new Date(dueAt).toISOString(), startAt: new Date(anchor).toISOString(),
+      place: x.locationText, allDay: x.allDay, contactId: x.contacts[0]?.id ?? "", contactName: x.contacts.map((k) => k.displayName).join(", "),
+      path: `/upcoming?vista=citas&c=${x.id}`,
+    });
+  }
+  return out;
+}
+
+// ---------- Sincronización con el calendario ----------
+
+const pending = new Map<string, NodeJS.Timeout>();
+/** Envía la cita al calendario en segundo plano, un instante después (junta varios cambios seguidos). */
+export function syncLater(id: string) {
+  clearTimeout(pending.get(id));
+  pending.set(id, setTimeout(() => {
+    pending.delete(id);
+    void syncAppointment(id).catch((e) => console.warn("Cita:", (e as Error).message));
+  }, 800));
+}
+
+const hrefKey = (h: string) => { try { return decodeURIComponent(new URL(h).pathname); } catch { return h; } };
+
+function eventData(r: Row, names: string[]): EventData {
+  return { uid: r.uid, title: r.title, startsAt: r.startsAt, endsAt: r.endsAt, allDay: r.allDay, location: r.locationText, lat: r.locationLat, lon: r.locationLon, description: descriptionOf(r.notes, names), reminderMin: r.reminderMin };
+}
+
+const CLEAR_REMOTE = { remoteAccountId: null, remoteCalendarUrl: "", remoteHref: "", remoteEtag: "", remoteIcs: "", syncedHash: "" } as const;
+
+/** Quita el evento del servidor donde está ahora. Si falla, lanza (para reintentar luego). */
+async function removeRemote(r: Row) {
+  if (!r.remoteHref || !r.remoteAccountId) return;
+  const [acc] = await db.select().from(ca).where(eq(ca.id, r.remoteAccountId));
+  if (!acc) return; // la cuenta ya no existe: el evento se queda donde está
+  const { auth } = await connectionOf(acc);
+  await deleteEvent(r.remoteHref, auth, r.remoteEtag || undefined);
+}
+
+/** Aplica a la cita lo que hay ahora en el calendario. */
+async function applyRemote(r: Row, ev: { etag: string; data: string }) {
+  const p = parseEvent(ev.data);
+  if (!p) throw new DavError("No se ha podido leer el evento del calendario.");
+  const names = await namesOf(r.id);
+  const text = p.location;
+  const next: Row = {
+    ...r, title: p.summary || r.title, startsAt: p.startsAt, endsAt: p.endsAt, allDay: p.allDay, locationText: text,
+    locationLat: p.lat ?? (text === r.locationText ? r.locationLat : null), locationLon: p.lon ?? (text === r.locationText ? r.locationLon : null),
+    notes: stripWith(p.description), reminderMin: p.alarmMin,
+  };
+  await db.update(a).set({
+    title: next.title, startsAt: next.startsAt, endsAt: next.endsAt, allDay: next.allDay, locationText: next.locationText, locationLat: next.locationLat, locationLon: next.locationLon,
+    notes: next.notes, reminderMin: next.reminderMin, remoteEtag: ev.etag, remoteIcs: ev.data, syncedHash: hashOf(next, names), syncStatus: "ok", syncError: "", updatedAt: new Date(),
+  }).where(eq(a.id, r.id));
+}
+
+/** Pone la cita en su sitio: la envía, la mueve de calendario, la quita del calendario o la borra del todo. */
+export async function syncAppointment(id: string) {
+  const [row] = await db.select().from(a).where(eq(a.id, id));
+  if (!row) return;
+  const fail = async (e: unknown) => {
+    const msg = e instanceof DavError || e instanceof Error ? e.message : String(e);
+    await db.update(a).set({ syncStatus: "error", syncError: msg.slice(0, 500) }).where(eq(a.id, id));
+  };
+  try {
+    // 1) Borrada aquí: se quita del calendario y después de la base de datos
+    if (row.deletedAt) {
+      await removeRemote(row);
+      await db.delete(a).where(eq(a.id, id));
+      return;
+    }
+    const wantAcc = row.calendarAccountId;
+    const wantUrl = row.calendarUrl;
+    // 2) Sin calendario: si había un evento, se quita
+    if (!wantAcc || !wantUrl) {
+      if (row.remoteHref) {
+        await removeRemote(row);
+        await db.update(a).set({ ...CLEAR_REMOTE, syncStatus: "none", syncError: "" }).where(eq(a.id, id));
+      } else if (row.syncStatus !== "none") await db.update(a).set({ syncStatus: "none", syncError: "" }).where(eq(a.id, id));
+      return;
+    }
+    // 3) Cambio de calendario: se borra del antiguo y se crea en el nuevo
+    let cur = row;
+    if (row.remoteHref && (row.remoteAccountId !== wantAcc || row.remoteCalendarUrl !== wantUrl)) {
+      await removeRemote(row);
+      await db.update(a).set(CLEAR_REMOTE).where(eq(a.id, id));
+      cur = { ...row, ...CLEAR_REMOTE };
+    }
+    const acc = await db.select().from(ca).where(eq(ca.id, wantAcc)).then((x) => x[0]);
+    if (!acc || !acc.enabled) throw new DavError("La cuenta de calendario ya no existe o está desactivada.");
+    const { auth } = await connectionOf(acc);
+    const names = await namesOf(id);
+    const hash = hashOf(cur, names);
+    if (cur.remoteHref && cur.syncedHash === hash) {
+      if (cur.syncStatus !== "ok") await db.update(a).set({ syncStatus: "ok", syncError: "" }).where(eq(a.id, id));
+      return;
+    }
+    const data = eventData(cur, names);
+    const base = wantUrl.endsWith("/") ? wantUrl : `${wantUrl}/`;
+    const href = cur.remoteHref || new URL(`${encodeURIComponent(cur.uid)}.ics`, base).toString();
+    const send = async (ics: string, match: { etag?: string; create?: boolean }) => {
+      let etag = await putEvent(href, auth, ics, match);
+      if (!etag) etag = (await getEvent(href, auth))?.etag ?? "";
+      await db.update(a).set({
+        remoteAccountId: wantAcc, remoteCalendarUrl: wantUrl, remoteHref: href, remoteEtag: etag, remoteIcs: ics, syncedHash: hash, syncStatus: "ok", syncError: "",
+      }).where(eq(a.id, id));
+    };
+    if (!cur.remoteHref) return await send(buildEvent(data), { create: true });
+    try {
+      await send(cur.remoteIcs ? updateEvent(cur.remoteIcs, data) : buildEvent(data), { etag: cur.remoteEtag || undefined });
+    } catch (e) {
+      if (!(e instanceof DavError) || e.status !== 412) throw e;
+      // Cambió en el calendario a la vez: gana lo más reciente
+      const g = await getEvent(href, auth);
+      if (!g?.data) return await send(buildEvent(data), { create: true });
+      const p = parseEvent(g.data);
+      if (p?.lastModified && p.lastModified.getTime() > cur.updatedAt.getTime()) await applyRemote(cur, { etag: g.etag, data: g.data });
+      else await send(updateEvent(g.data, data), { etag: g.etag || undefined });
+    }
+  } catch (e) {
+    await fail(e);
+  }
+}
+
+/** Revisa una cuenta: trae los cambios hechos en el calendario y envía lo que esté por enviar. */
+export async function syncCalendarAccount(accountId: string) {
+  const [acc] = await db.select().from(ca).where(eq(ca.id, accountId));
+  if (!acc || !acc.enabled) return;
+  try {
+    const { auth } = await connectionOf(acc);
+    const rows = await db.select().from(a).where(and(eq(a.remoteAccountId, accountId), isNull(a.deletedAt), sql`${a.remoteHref} <> ''`));
+    const calendars = [...new Set(rows.map((x) => x.remoteCalendarUrl))];
+    for (const url of calendars) {
+      const mine = rows.filter((x) => x.remoteCalendarUrl === url);
+      const listed = new Map((await listEvents(url, auth)).map((e) => [hrefKey(e.href), e]));
+      const changed: Row[] = [];
+      for (const r of mine) {
+        const ev = listed.get(hrefKey(r.remoteHref));
+        if (!ev) {
+          // Borrado en el calendario: la cita se queda aquí, sin calendario
+          await db.update(a).set({ ...CLEAR_REMOTE, calendarAccountId: null, calendarUrl: "", calendarName: "", syncStatus: "none", syncError: "" }).where(eq(a.id, r.id));
+        } else if (ev.etag !== r.remoteEtag) changed.push(r);
+      }
+      if (changed.length) {
+        const got = new Map((await fetchEvents(url, auth, changed.map((r) => r.remoteHref))).map((e) => [hrefKey(e.href), e]));
+        for (const r of changed) {
+          const ev = got.get(hrefKey(r.remoteHref));
+          if (!ev?.data) continue;
+          const localPending = r.syncedHash !== hashOf(r, await namesOf(r.id));
+          const p = parseEvent(ev.data);
+          // Si lo tienes cambiado aquí y más reciente que lo del calendario, se queda lo tuyo (se enviará después)
+          if (localPending && p?.lastModified && p.lastModified.getTime() <= r.updatedAt.getTime()) continue;
+          await applyRemote(r, { etag: ev.etag, data: ev.data });
+        }
+      }
+    }
+    await db.update(ca).set({ lastSyncAt: new Date(), lastStatus: "ok", lastError: "" }).where(eq(ca.id, accountId));
+  } catch (e) {
+    await db.update(ca).set({ lastSyncAt: new Date(), lastStatus: "error", lastError: (e as Error).message.slice(0, 500) }).where(eq(ca.id, accountId));
+    return;
+  }
+  // Lo que esté por enviar (cambios aquí que fallaron antes, borrados pendientes…)
+  const todo = await db.select({ id: a.id }).from(a).where(and(or(eq(a.calendarAccountId, accountId), eq(a.remoteAccountId, accountId)), or(isNotNull(a.deletedAt), eq(a.syncStatus, "pending"), eq(a.syncStatus, "error"))));
+  for (const x of todo) await syncAppointment(x.id);
+}
+
+let running = false;
+export async function syncAllCalendars() {
+  if (running) return;
+  running = true;
+  try {
+    // Solo las cuentas que tienen citas enlazadas o por enviar
+    const accs = await db.selectDistinct({ id: ca.id }).from(ca).innerJoin(a, or(eq(a.calendarAccountId, ca.id), eq(a.remoteAccountId, ca.id))).where(eq(ca.enabled, true));
+    for (const x of accs) await syncCalendarAccount(x.id).catch((e) => console.warn("Calendario:", (e as Error).message));
+  } finally {
+    running = false;
+  }
+}
+
+/** Cada 5 minutos se trae lo que haya cambiado en los calendarios. */
+export function startCalendarScheduler() {
+  setTimeout(() => void syncAllCalendars(), 30_000);
+  setInterval(() => void syncAllCalendars(), 5 * 60_000);
+}

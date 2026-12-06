@@ -1,5 +1,5 @@
 /**
- * ¿Web (PWA) o app de Android? La app se compila con VITE_APP=1: habla con el servidor que elija
+ * ¿Web o app de Android? La app se compila con VITE_APP=1: habla con el servidor que elija
  * el usuario (guardado en el móvil) y se identifica con un token en lugar de la cookie.
  */
 export const isApp = import.meta.env.VITE_APP === "1";

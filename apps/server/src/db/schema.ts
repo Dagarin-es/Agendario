@@ -4,6 +4,7 @@ import { smallint,
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -807,4 +808,86 @@ export const wishSuggestions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("wish_suggestions_list_idx").on(t.listId)],
+);
+
+// ---------- Citas y calendarios (2.2.0) ----------
+
+/** Cuentas de calendario (CalDAV) donde se guardan las citas. */
+export const calendarAccounts = pgTable(
+  "calendar_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** fastmail · caldav */
+    provider: text("provider").notNull(),
+    name: text("name").notNull(),
+    serverUrl: text("server_url").notNull().default(""),
+    username: text("username").notNull().default(""),
+    password: text("password").notNull().default(""),
+    /** Si se reutilizan las credenciales de una cuenta de Fastmail de Sincronización */
+    syncAccountId: uuid("sync_account_id").references(() => syncAccounts.id, { onDelete: "set null" }),
+    enabled: boolean("enabled").notNull().default(true),
+    lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+    lastStatus: text("last_status").notNull().default(""),
+    lastError: text("last_error").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("calendar_accounts_user_idx").on(t.userId)],
+);
+
+/** Citas (personales de cada usuario) con su lugar, sus personas y, si procede, su evento en un calendario. */
+export const appointments = pgTable(
+  "appointments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    allDay: boolean("all_day").notNull().default(false),
+    locationText: text("location_text").notNull().default(""),
+    locationLat: doublePrecision("location_lat"),
+    locationLon: doublePrecision("location_lon"),
+    notes: text("notes").notNull().default(""),
+    reminderMin: integer("reminder_min"),
+    /** Calendario elegido (donde debe estar) */
+    calendarAccountId: uuid("calendar_account_id").references(() => calendarAccounts.id, { onDelete: "set null" }),
+    calendarUrl: text("calendar_url").notNull().default(""),
+    calendarName: text("calendar_name").notNull().default(""),
+    /** Dónde está ahora en el servidor (para moverla de calendario o borrarla) */
+    remoteAccountId: uuid("remote_account_id").references(() => calendarAccounts.id, { onDelete: "set null" }),
+    remoteCalendarUrl: text("remote_calendar_url").notNull().default(""),
+    remoteHref: text("remote_href").notNull().default(""),
+    remoteEtag: text("remote_etag").notNull().default(""),
+    /** Último evento (iCalendar) visto en el servidor: se edita sobre él para no perder lo que añadas en Fastmail */
+    remoteIcs: text("remote_ics").notNull().default(""),
+    uid: text("uid").notNull(),
+    /** Huella de lo último enviado o recibido (si cambia, hay algo por enviar) */
+    syncedHash: text("synced_hash").notNull().default(""),
+    /** none · ok · pending · error */
+    syncStatus: text("sync_status").notNull().default("none"),
+    syncError: text("sync_error").notNull().default(""),
+    /** Borrada en Agendario pero aún presente en el calendario (se quita del servidor y luego de aquí) */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("appointments_user_idx").on(t.userId, t.startsAt), uniqueIndex("appointments_uid_idx").on(t.userId, t.uid)],
+);
+
+/** Personas (contactos) de cada cita. */
+export const appointmentContacts = pgTable(
+  "appointment_contacts",
+  {
+    appointmentId: uuid("appointment_id")
+      .notNull()
+      .references(() => appointments.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.appointmentId, t.contactId] }), index("appointment_contacts_contact_idx").on(t.contactId)],
 );

@@ -48,6 +48,7 @@ import { telLink } from "../lib/links";
 import { api, photoUrl } from "../lib/api";
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { ContactReminders } from "../components/Reminders";
+import { ContactAppointments, useAppointments } from "../components/Appointments";
 import { noteDial } from "../lib/native";
 import { formatPartialDate } from "../lib/format";
 import { StarIcon } from "../components/StarIcon";
@@ -237,6 +238,8 @@ export function ContactDetailPage() {
   // Antes de llamar desde aquí: tus últimas notas y recordatorios con este contacto
   const [preCall, setPreCall] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(!!openCall || false);
+  // Pestañas del recuadro de abajo del contacto: Llamadas y apuntes · Citas
+  const [logTab, setLogTab] = useState<"apuntes" | "citas">("apuntes");
   const [sharing, setSharing] = useState(false);
   const [ctab, setCtab] = useState<"tel" | "mail" | "otros">("tel");
   useEffect(() => {
@@ -249,6 +252,7 @@ export function ContactDetailPage() {
     queryKey: ["contact", id],
     queryFn: () => api.get<ContactDetail>(`/contacts/${id}`),
   });
+  const nextAppointments = useAppointments("upcoming", id);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["contact", id] });
     qc.invalidateQueries({ queryKey: ["contacts"] });
@@ -549,13 +553,26 @@ export function ContactDetailPage() {
         </div>
         </section>
         <section className="card !py-2">
-          <button className="btn-ghost w-full justify-between px-2 py-2 text-[15px] font-medium" onClick={() => setShowLog(!showLog)} aria-expanded={showLog}>
-            <span>📒 Llamadas y apuntes{c.interactions.length > 0 && <span className="text-slate-400"> ({c.interactions.length})</span>}</span>
-            <span className="text-slate-500"><Chevron open={showLog} className="h-6 w-6" /></span>
-          </button>
-          {showLog && (
+          <div className="flex items-center gap-1">
+            {([["apuntes", "📒 Llamadas y apuntes", c.interactions.length], ["citas", "📅 Citas", nextAppointments.data?.length ?? 0]] as const).map(([k, label, n]) => (
+              <button key={k} type="button" role="tab" aria-selected={showLog && logTab === k}
+                className={`btn-ghost min-w-0 flex-1 justify-center px-2 py-2 text-[15px] font-medium ${showLog && logTab === k ? "bg-indigo-50 text-indigo-800" : ""}`}
+                onClick={() => { if (showLog && logTab === k) setShowLog(false); else { setLogTab(k); setShowLog(true); } }}>
+                <span className="truncate">{label}{n > 0 && <span className="text-slate-400"> ({n})</span>}</span>
+              </button>
+            ))}
+            <button type="button" className="btn-ghost px-1 text-slate-500" onClick={() => setShowLog(!showLog)} aria-expanded={showLog} aria-label={showLog ? "Plegar" : "Desplegar"}>
+              <Chevron open={showLog} className="h-6 w-6" />
+            </button>
+          </div>
+          {showLog && logTab === "apuntes" && (
             <div className="mt-2">
               <Interactions c={c} embedded prefill={prefill} onPrefillUsed={() => setPrefill(null)} openId={openCall} />
+            </div>
+          )}
+          {showLog && logTab === "citas" && (
+            <div className="mt-2">
+              <ContactAppointments contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }} />
             </div>
           )}
         </section>
@@ -644,23 +661,52 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
     const idRow = el.querySelector<HTMLElement>(".ficha-id");
     const cap = el.querySelector<HTMLElement>(".ficha-capsule");
     const bar = el.querySelector<HTMLElement>(".ficha-bar");
-    /** La foto y el nombre grandes viajan hasta su sitio en la cápsula (encogiéndose) al ritmo del desplazamiento. */
+    /**
+     * La foto y el nombre grandes viajan hasta su sitio en la cápsula (encogiéndose) al ritmo del desplazamiento.
+     * 2.2.0 · El destino se mide en la propia cápsula (su foto y su texto), y el origen con las medidas de diseño
+     * (offset*, que no cambian con la animación): así coincide con cualquier nombre, con o sin empresa, con o sin estrella.
+     */
+    const nameBtn = name?.querySelector<HTMLElement>("h1 > button") ?? null;
+    const capAvatar = cap ? (cap.children[1] as HTMLElement | undefined) ?? null : null;
+    const capText = cap?.querySelector<HTMLElement>("span.truncate") ?? null;
+    const clear = () => {
+      for (const e of [photo, name]) { e?.style.removeProperty("--px"); e?.style.removeProperty("--py"); e?.style.removeProperty("--ps"); }
+      name?.style.removeProperty("transform-origin");
+      nameBtn?.style.removeProperty("max-width");
+    };
     const fly = (p: number) => {
-      if (!photo || !name || !idRow || !cap || !bar) return;
-      if (p < 0.002) { for (const e of [photo, name]) { e.style.removeProperty("--px"); e.style.removeProperty("--py"); e.style.removeProperty("--ps"); } return; }
-      const id = idRow.getBoundingClientRect();
-      const b = bar.getBoundingClientRect();
-      const size = photo.offsetWidth || 96;
-      const capLeft = b.left + b.width / 2 - cap.offsetWidth / 2; // la cápsula, ya en su sitio
-      const ty = b.top + b.height / 2;
+      if (!photo || !name || !idRow || !cap || !nameBtn || !capAvatar || !capText) return;
+      if (p < 0.002) { clear(); return; }
       const e = p * p * (3 - 2 * p);
-      const ps = 30 / size;
-      photo.style.setProperty("--px", `${(capLeft + 7 + 15 - (id.left + size / 2)) * e}px`);
-      photo.style.setProperty("--py", `${(ty - (id.top + id.height / 2)) * e}px`);
-      photo.style.setProperty("--ps", String(1 + (ps - 1) * e));
-      name.style.setProperty("--px", `${(capLeft + 7 + 30 + 8 - (id.left + size + 14)) * e}px`);
-      name.style.setProperty("--py", `${(ty - (id.top + id.height / 2)) * e}px`);
-      name.style.setProperty("--ps", String(1 + (0.66 - 1) * e));
+      // Se mide sin transformación para tener siempre las posiciones de diseño
+      for (const x of [photo, name]) { x.style.removeProperty("--px"); x.style.removeProperty("--py"); x.style.removeProperty("--ps"); }
+      nameBtn.style.removeProperty("max-width");
+      const pr = photo.getBoundingClientRect();
+      const nr = nameBtn.getBoundingClientRect();
+      const nmr = name.getBoundingClientRect();
+      // Foto: del centro de la foto grande al centro de la de la cápsula
+      const a = capAvatar.getBoundingClientRect();
+      const pw = photo.offsetWidth || 96;
+      const pcx = pr.left + pr.width / 2;
+      const pcy = pr.top + pr.height / 2;
+      photo.style.setProperty("--px", `${(a.left + a.width / 2 - pcx) * e}px`);
+      photo.style.setProperty("--py", `${(a.top + a.height / 2 - pcy) * e}px`);
+      photo.style.setProperty("--ps", String(1 + (a.width / pw - 1) * e));
+      // Nombre: el principio de la línea del nombre (no del bloque entero) al principio del texto de la cápsula
+      const oy = nr.top - nmr.top + nr.height / 2;
+      name.style.transformOrigin = `0 ${oy}px`;
+      const t = capText.getBoundingClientRect();
+      const fs = parseFloat(getComputedStyle(nameBtn).fontSize) || 21;
+      const end = (parseFloat(getComputedStyle(capText).fontSize) || 15) / fs;
+      const ox = nr.left;
+      const oyAbs = nr.top + nr.height / 2;
+      name.style.setProperty("--px", `${(t.left - ox) * e}px`);
+      name.style.setProperty("--py", `${(t.top + t.height / 2 - oyAbs) * e}px`);
+      name.style.setProperty("--ps", String(1 + (end - 1) * e));
+      // Los nombres largos se cortan con puntos suspensivos donde los corta la cápsula
+      const w0 = nameBtn.scrollWidth;
+      const wt = t.width / end;
+      if (wt < w0) nameBtn.style.maxWidth = `${w0 + (wt - w0) * e}px`;
     };
     const on = () => {
       const p = Math.min(1, Math.max(0, (pane ? pane.scrollTop : window.scrollY) / distance));

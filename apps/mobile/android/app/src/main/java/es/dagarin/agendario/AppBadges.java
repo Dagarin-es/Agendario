@@ -70,6 +70,7 @@ final class AppBadges {
             long now = System.currentTimeMillis();
             for (int i = 0; i < list.length(); i++) {
                 JSONObject r = list.optJSONObject(i);
+                if ("appointment".equals(r.optString("kind"))) continue; // las citas no cuentan como vencidos
                 if (r.optLong("dueAt") > now) continue;
                 String who = r.optString("contactName");
                 String text = r.optString("text");

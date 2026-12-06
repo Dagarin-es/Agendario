@@ -97,7 +97,7 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 /**
- * Acepta la cookie de sesión (web/PWA) o la cabecera "Authorization: Bearer <token>" (app de Android).
+ * Acepta la cookie de sesión (web) o la cabecera "Authorization: Bearer <token>" (app de Android).
  * Para fotos y descargas de la app, además, el token de imágenes en ?mt= (solo lectura de esas rutas).
  */
 export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {

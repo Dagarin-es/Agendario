@@ -6,7 +6,7 @@ import { keepInView } from "../lib/keepInView";
  * Marco de la app de Android con Material 3 (Material You): barra superior con el título grande de la
  * sección, banda de navegación inferior fija y translúcida (los destinos al alcance del pulgar; tu foto
  * abre la hoja con el resto), aviso de duplicados encima de la banda y botón flotante.
- * La web (PWA) sigue usando Layout; las páginas son las mismas.
+ * La web sigue usando Layout; las páginas son las mismas.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";

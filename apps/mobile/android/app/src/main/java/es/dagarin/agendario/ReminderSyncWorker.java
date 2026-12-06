@@ -36,6 +36,27 @@ public class ReminderSyncWorker extends Worker {
                     .put("contactId", r.isNull("contactId") ? "" : r.optString("contactId"))
                     .put("contactName", c != null ? c.optString("displayName") : ""));
             }
+            // Citas con aviso (se programan igual; su aviso es distinto)
+            try {
+                Net.Res ap = Net.request(ctx, "GET", "/api/appointments/alarms", null, 15000);
+                if (ap.ok()) {
+                    JSONArray al = new JSONArray(ap.body);
+                    for (int i = 0; i < al.length(); i++) {
+                        JSONObject x = al.optJSONObject(i);
+                        java.util.Date due = f.parse(x.optString("dueAt").replace("Z", "+00:00"));
+                        java.util.Date st = f.parse(x.optString("startAt").replace("Z", "+00:00"));
+                        out.put(new JSONObject()
+                            .put("id", x.optString("id")).put("kind", "appointment").put("text", x.optString("text"))
+                            .put("dueAt", due != null ? due.getTime() : System.currentTimeMillis())
+                            .put("startAt", st != null ? st.getTime() : System.currentTimeMillis())
+                            .put("place", x.optString("place")).put("allDay", x.optBoolean("allDay"))
+                            .put("contactId", x.optString("contactId")).put("contactName", x.optString("contactName"))
+                            .put("path", x.optString("path")));
+                    }
+                }
+            } catch (Exception ignored) {
+                // sin citas esta vez: se queda con las que hubiera
+            }
             ReminderStore.set(ctx, out.toString());
             // Próximas fechas: el aviso de cumpleaños sin regalo se actualiza (sin sonar)
             try {

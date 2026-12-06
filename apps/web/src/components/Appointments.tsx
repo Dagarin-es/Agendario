@@ -1,0 +1,503 @@
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
+import {
+  appointmentReminderLabel,
+  appointmentReminderOptions,
+  calendarProviderLabels,
+  oneLineAddress,
+  type Address,
+  type Appointment,
+  type AppointmentInput,
+  type CalendarAccount,
+  type CalendarInfo,
+  type ContactDetail,
+} from "@agendario/shared";
+import { api } from "../lib/api";
+import { syncNativeReminders } from "../lib/native";
+import { AddressDialog, blankAddress } from "./AddressSearch";
+import { Avatar } from "./Avatar";
+import { ContactPicker } from "./ContactPicker";
+import { Modal, useAlert, useConfirm } from "./Dialogs";
+import { Icon } from "./Icon";
+import { MapLinks } from "./MapLinks";
+
+// ---------- Datos ----------
+
+type Scope = "upcoming" | "past";
+export const useAppointments = (scope: Scope = "upcoming", contactId?: string) =>
+  useQuery({
+    queryKey: ["appointments", scope, contactId ?? null],
+    queryFn: () => api.get<Appointment[]>(`/appointments?scope=${scope}${contactId ? `&contactId=${contactId}` : ""}`),
+  });
+
+export const useCalendarAccounts = () => useQuery({ queryKey: ["calendar-accounts"], queryFn: () => api.get<CalendarAccount[]>("/calendar-accounts") });
+
+/** Calendarios de cada cuenta activa (para elegir dónde se guarda la cita). */
+function useCalendars(accounts: CalendarAccount[]) {
+  const active = accounts.filter((a) => a.enabled);
+  const results = useQueries({
+    queries: active.map((a) => ({ queryKey: ["calendars", a.id], queryFn: () => api.get<CalendarInfo[]>(`/calendar-accounts/${a.id}/calendars`), staleTime: 5 * 60_000, retry: 0 })),
+  });
+  return active.map((account, i) => ({ account, calendars: results[i]?.data ?? [], loading: !!results[i]?.isLoading, error: results[i]?.error ? (results[i]!.error as Error).message : "" }));
+}
+
+// ---------- Fechas ----------
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const localDT = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const utcDay = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const dayToIso = (day: string, plus = 0) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d! + plus)).toISOString();
+};
+const fmtDay = (d: Date, utc: boolean) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", ...(utc ? { timeZone: "UTC" } : {}) });
+const fmtTime = (d: Date) => d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+
+/** «sáb, 12 dic · 17:00–18:00», «sáb, 12 dic · todo el día», «12 dic → 14 dic». */
+export function whenText(x: Pick<Appointment, "startsAt" | "endsAt" | "allDay">): string {
+  const s = new Date(x.startsAt);
+  const e = new Date(x.endsAt);
+  if (x.allDay) {
+    const last = new Date(e.getTime() - 86_400_000);
+    return last.getTime() > s.getTime() ? `${fmtDay(s, true)} → ${fmtDay(last, true)}` : `${fmtDay(s, true)} · todo el día`;
+  }
+  const sameDay = s.toDateString() === e.toDateString();
+  return sameDay ? `${fmtDay(s, false)} · ${fmtTime(s)}–${fmtTime(e)}` : `${fmtDay(s, false)} ${fmtTime(s)} → ${fmtDay(e, false)} ${fmtTime(e)}`;
+}
+
+const placeAddress = (x: Pick<Appointment, "locationText" | "locationLat" | "locationLon">): Address => ({
+  ...blankAddress(""), country: "", street: x.locationText, lat: x.locationLat ?? undefined, lon: x.locationLon ?? undefined,
+});
+
+// ---------- Formulario ----------
+
+type Person = { id: string; displayName: string; hasPhoto: boolean; updatedAt: string };
+const LAST_CAL = "agendario-calendario-citas";
+const readLast = () => { try { return localStorage.getItem(LAST_CAL) ?? ""; } catch { return ""; } };
+
+export function AppointmentDialog({ initial, contact, onClose }: { initial?: Appointment; contact?: Person; onClose: () => void }) {
+  const qc = useQueryClient();
+  const showAlert = useAlert();
+  const confirm = useConfirm();
+  const { data: accounts = [] } = useCalendarAccounts();
+  const cals = useCalendars(accounts);
+
+  const now = new Date();
+  const soon = new Date(now); soon.setMinutes(0, 0, 0); soon.setHours(soon.getHours() + 1);
+  const s0 = initial ? new Date(initial.startsAt) : soon;
+  const e0 = initial ? new Date(initial.endsAt) : new Date(soon.getTime() + 3600_000);
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [allDay, setAllDay] = useState(initial?.allDay ?? false);
+  const [start, setStart] = useState(localDT(s0));
+  const [end, setEnd] = useState(localDT(e0));
+  const [startDay, setStartDay] = useState(initial?.allDay ? utcDay(s0) : localDT(s0).slice(0, 10));
+  const [endDay, setEndDay] = useState(initial?.allDay ? utcDay(new Date(e0.getTime() - 86_400_000)) : localDT(e0).slice(0, 10));
+  const [people, setPeople] = useState<Person[]>(initial?.contacts ?? (contact ? [contact] : []));
+  const [place, setPlace] = useState({ text: initial?.locationText ?? "", lat: initial?.locationLat ?? null, lon: initial?.locationLon ?? null });
+  const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [reminder, setReminder] = useState<number | null>(initial ? initial.reminderMin : 30);
+  const [cal, setCal] = useState<string>(initial ? (initial.calendar ? `${initial.calendar.accountId}|${initial.calendar.url}` : "") : readLast());
+  const [picking, setPicking] = useState(false);
+  const [searching, setSearching] = useState(false);
+
+  // Direcciones de las personas de la cita: todas, para elegir una
+  const details = useQueries({ queries: people.map((p) => ({ queryKey: ["contact", p.id], queryFn: () => api.get<ContactDetail>(`/contacts/${p.id}`), staleTime: 60_000 })) });
+  const known = useMemo(
+    () => details.flatMap((d, i) => (d.data?.addresses ?? []).map((a) => ({ who: people[i]!.displayName, address: a }))).filter((x) => oneLineAddress(x.address)),
+    [details, people],
+  );
+
+  // Si la opción elegida ya no existe (cuenta quitada), se vuelve a «solo Agendario»
+  const options = cals.flatMap((g) => g.calendars.map((c) => ({ value: `${g.account.id}|${c.url}`, accountId: g.account.id, url: c.url, name: c.name, group: g.account.name })));
+  const calChoice = options.find((o) => o.value === cal) ?? (initial?.calendar && cal === `${initial.calendar.accountId}|${initial.calendar.url}` ? { value: cal, accountId: initial.calendar.accountId, url: initial.calendar.url, name: initial.calendar.name, group: initial.calendar.accountName } : null);
+
+  const changeStart = (v: string) => {
+    const diff = new Date(end).getTime() - new Date(start).getTime();
+    setStart(v);
+    if (v && Number.isFinite(diff)) setEnd(localDT(new Date(new Date(v).getTime() + Math.max(diff, 0))));
+  };
+  const toggleAllDay = (on: boolean) => {
+    if (on) { setStartDay(start.slice(0, 10)); setEndDay(end.slice(0, 10) < start.slice(0, 10) ? start.slice(0, 10) : end.slice(0, 10)); }
+    else { setStart(`${startDay}T09:00`); setEnd(`${endDay}T10:00`); }
+    setAllDay(on);
+  };
+
+  const body = (): AppointmentInput => ({
+    title: title.trim(),
+    startsAt: allDay ? dayToIso(startDay) : new Date(start).toISOString(),
+    endsAt: allDay ? dayToIso(endDay, 1) : new Date(end).toISOString(),
+    allDay,
+    locationText: place.text.trim(),
+    locationLat: place.text.trim() ? place.lat : null,
+    locationLon: place.text.trim() ? place.lon : null,
+    notes: notes.trim(),
+    reminderMin: reminder,
+    contactIds: people.map((p) => p.id),
+    calendar: calChoice ? { accountId: calChoice.accountId, url: calChoice.url, name: calChoice.name } : null,
+  });
+  const valid = !!title.trim() && (allDay ? !!startDay && !!endDay && endDay >= startDay : !!start && !!end && new Date(end) >= new Date(start));
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["appointments"] });
+    for (const p of people) qc.invalidateQueries({ queryKey: ["contact", p.id] });
+    void syncNativeReminders();
+  };
+  const save = useMutation({
+    mutationFn: () => (initial ? api.patch<Appointment>(`/appointments/${initial.id}`, body()) : api.post<Appointment>("/appointments", body())),
+    onSuccess: () => {
+      try { localStorage.setItem(LAST_CAL, calChoice?.value ?? ""); } catch { /* sin almacenamiento */ }
+      refresh();
+      onClose();
+    },
+    onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
+  });
+  const del = useMutation({
+    mutationFn: () => api.del(`/appointments/${initial!.id}`),
+    onSuccess: () => { refresh(); onClose(); },
+    onError: (e) => showAlert("No se ha podido borrar", (e as Error).message),
+  });
+
+  const pickPlace = (a: Address) => setPlace({ text: oneLineAddress({ ...a, label: "" }), lat: typeof a.lat === "number" ? a.lat : null, lon: typeof a.lon === "number" ? a.lon : null });
+
+  return (
+    <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
+      <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
+        <input className="input text-base font-medium" autoFocus={!initial} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
+
+        {/* Cuándo */}
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allDay} onChange={(e) => toggleAllDay(e.target.checked)} /> Todo el día</label>
+          {allDay ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="block"><span className="label">Desde</span><input type="date" className="input" value={startDay} onChange={(e) => { setStartDay(e.target.value); if (endDay < e.target.value) setEndDay(e.target.value); }} /></label>
+              <label className="block"><span className="label">Hasta</span><input type="date" className="input" value={endDay} min={startDay} onChange={(e) => setEndDay(e.target.value)} /></label>
+            </div>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="block"><span className="label">Empieza</span><input type="datetime-local" className="input" value={start} onChange={(e) => changeStart(e.target.value)} /></label>
+              <label className="block"><span className="label">Acaba</span><input type="datetime-local" className="input" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></label>
+            </div>
+          )}
+        </div>
+
+        {/* Con quién */}
+        <div>
+          <span className="label">Con quién</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {people.map((p) => (
+              <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-1 pr-1.5 text-sm">
+                <Avatar id={p.id} name={p.displayName} hasPhoto={p.hasPhoto} size={24} version={p.updatedAt} />
+                {p.displayName}
+                <button type="button" className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200" onClick={() => setPeople(people.filter((x) => x.id !== p.id))} aria-label={`Quitar a ${p.displayName}`}>✕</button>
+              </span>
+            ))}
+            <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>+ Añadir persona</button>
+          </div>
+          {picking && (
+            <ContactPicker title="¿Con quién?" onClose={() => setPicking(false)}
+              onPick={(x) => { if (!people.some((p) => p.id === x.id)) setPeople([...people, { id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }]); setPicking(false); }} />
+          )}
+        </div>
+
+        {/* Dónde */}
+        <div className="space-y-2">
+          <span className="label">Dónde</span>
+          <div className="flex gap-2">
+            <input className="input" value={place.text} onChange={(e) => setPlace({ text: e.target.value, lat: null, lon: null })} maxLength={500} placeholder="Lugar o dirección" aria-label="Lugar" />
+            <button type="button" className="btn shrink-0 rounded-lg border border-indigo-300 bg-white px-3 text-indigo-800 hover:bg-indigo-50" onClick={() => setSearching(true)}><Icon name="map" /> <span className="hidden sm:inline">Buscar en el mapa</span><span className="sm:hidden">Mapa</span></button>
+          </div>
+          {place.text.trim() && (
+            <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              {place.lat !== null ? <span className="text-emerald-700">📍 Ubicado en el mapa</span> : <span>Sin ubicar en el mapa: el botón «Abrir en mapa» buscará el texto.</span>}
+              <MapLinks address={placeAddress({ locationText: place.text, locationLat: place.lat, locationLon: place.lon })} />
+            </p>
+          )}
+          {known.length > 0 && (
+            <div>
+              <span className="mb-1 block text-xs text-slate-500">Direcciones de las personas de la cita (toca una para usarla):</span>
+              <ul className="flex flex-col gap-1.5">
+                {known.map((k, i) => {
+                  const line = oneLineAddress({ ...k.address, label: "" });
+                  const on = place.text === line;
+                  return (
+                    <li key={`${k.who}${i}`}>
+                      <button type="button" aria-pressed={on} onClick={() => pickPlace(k.address)}
+                        className={`w-full rounded-lg border px-3 py-1.5 text-left text-sm ${on ? "border-indigo-600 bg-indigo-50" : "border-slate-200 hover:bg-slate-50"}`}>
+                        <span className="font-medium">{k.who}</span>{k.address.label && <span className="text-slate-500"> · {k.address.label}</span>}
+                        <span className="block text-slate-600">{line}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <label className="block">
+          <span className="label">Notas</span>
+          <textarea className="input min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={10000} placeholder="Qué hay que llevar, de qué hablar…" />
+        </label>
+
+        {/* Aviso y calendario */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">Avisarme</span>
+            <select className="input" value={reminder === null ? "" : String(reminder)} onChange={(e) => setReminder(e.target.value === "" ? null : Number(e.target.value))}>
+              <option value="">Sin aviso</option>
+              {appointmentReminderOptions.map((m) => <option key={m} value={m}>{appointmentReminderLabel(m)}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">¿En qué calendario se guarda?</span>
+            <select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
+              <option value="">Solo en Agendario</option>
+              {calChoice && !options.some((o) => o.value === calChoice.value) && <option value={calChoice.value}>{calChoice.group} · {calChoice.name || "Calendario"}</option>}
+              {cals.map((g) => g.calendars.length > 0 && (
+                <optgroup key={g.account.id} label={g.account.name}>
+                  {g.calendars.map((c) => <option key={c.url} value={`${g.account.id}|${c.url}`}>{c.name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        </div>
+        {cals.some((g) => g.error) && <p className="text-xs text-amber-700">⚠️ No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
+        {accounts.length === 0 && <p className="text-xs text-slate-500">Para guardar las citas en tu calendario, añade una cuenta en Ajustes › Sincronización › Calendarios.</p>}
+        {initial?.calendar && calChoice?.value !== `${initial.calendar.accountId}|${initial.calendar.url}` && <p className="text-xs text-indigo-700">Al guardar, la cita se moverá de calendario.</p>}
+        <p className="text-xs text-slate-500">
+          📱 {reminder === null ? "Sin aviso." : `Te avisarán ${appointmentReminderLabel(reminder).toLowerCase()}: ${calChoice ? "en el calendario y, " : ""}en la app de Android, con una notificación (también en el coche).`}
+          {people.length > 0 && " Las personas van en la descripción del evento; no se envía ninguna invitación."}
+        </p>
+
+        <div className="flex flex-wrap justify-end gap-2">
+          {initial && <button type="button" className="btn-danger mr-auto" onClick={async () => { if (await confirm({ title: "¿Borrar la cita?", message: initial.calendar ? "También se borrará del calendario." : undefined, confirmText: "Borrar", danger: true })) del.mutate(); }}>Borrar</button>}
+          <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+        </div>
+      </form>
+      {searching && (
+        <AddressDialog
+          address={place.text ? { ...blankAddress(""), country: "", street: place.text, lat: place.lat ?? undefined, lon: place.lon ?? undefined } : blankAddress("")}
+          onClose={() => setSearching(false)}
+          onSave={(a) => { pickPlace(a); setSearching(false); }}
+        />
+      )}
+    </Modal>
+  );
+}
+
+// ---------- Lista ----------
+
+function SyncBadge({ x }: { x: Appointment }) {
+  if (!x.calendar) return null;
+  const err = x.sync === "error";
+  return (
+    <span title={err ? x.syncError : x.sync === "pending" ? "Por enviar al calendario" : "Sincronizada con el calendario"}
+      className={`inline-flex max-w-full items-center gap-1 truncate rounded px-1.5 py-px text-xs ring-1 ${err ? "bg-red-50 text-red-700 ring-red-200" : x.sync === "pending" ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-slate-50 text-slate-600 ring-slate-200"}`}>
+      {err ? "⚠️" : x.sync === "pending" ? "⏳" : "📆"} {x.calendar.accountName ? `${x.calendar.accountName} · ` : ""}{x.calendar.name || "Calendario"}
+    </span>
+  );
+}
+
+export function AppointmentRow({ x, showPeople = true, onOpen }: { x: Appointment; showPeople?: boolean; onOpen: () => void }) {
+  return (
+    <li className="py-2.5">
+      <div className="flex items-start gap-3">
+        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+          <span className="block text-sm font-medium">{x.title}</span>
+          <span className="block text-xs text-slate-500">📅 {whenText(x)}{x.reminderMin !== null && <> · ⏰ {appointmentReminderLabel(x.reminderMin).toLowerCase()}</>}</span>
+          {x.locationText && <span className="block truncate text-xs text-slate-600">📍 {x.locationText}</span>}
+          {x.notes && <span className="line-clamp-2 whitespace-pre-line text-xs text-slate-500">{x.notes}</span>}
+        </button>
+        <button type="button" className="btn-ghost px-2" onClick={onOpen} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+        {showPeople && x.contacts.map((c) => (
+          <Link key={c.id} to={`/contacts/${c.id}`} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-2 text-xs hover:bg-indigo-50">
+            <Avatar id={c.id} name={c.displayName} hasPhoto={c.hasPhoto} size={20} version={c.updatedAt} />{c.displayName}
+          </Link>
+        ))}
+        {x.locationText && <MapLinks address={placeAddress(x)} />}
+        <SyncBadge x={x} />
+      </div>
+    </li>
+  );
+}
+
+/** Pestaña «Citas» de la ficha del contacto. */
+export function ContactAppointments({ contact }: { contact: Person }) {
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Appointment | null>(null);
+  const [past, setPast] = useState(false);
+  const next = useAppointments("upcoming", contact.id);
+  const old = useAppointments("past", contact.id);
+  const list = next.data ?? [];
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className="text-sm text-slate-500">Próximas citas con {contact.displayName}</span>
+        <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Nueva cita</button>
+      </div>
+      {next.isLoading ? <p className="text-sm text-slate-400">Cargando…</p> : list.length === 0 ? <p className="py-1.5 text-sm text-slate-400">Ninguna cita pendiente.</p> : (
+        <ul className="divide-y divide-slate-100">{list.map((x) => <AppointmentRow key={x.id} x={x} onOpen={() => setEditing(x)} />)}</ul>
+      )}
+      {(old.data?.length ?? 0) > 0 && (
+        <div className="mt-2 border-t border-slate-100 pt-2">
+          <button type="button" className="text-sm font-medium text-indigo-700" onClick={() => setPast(!past)} aria-expanded={past}>{past ? "Ocultar" : "Ver"} el historial ({old.data!.length})</button>
+          {past && <ul className="divide-y divide-slate-100">{old.data!.map((x) => <AppointmentRow key={x.id} x={x} onOpen={() => setEditing(x)} />)}</ul>}
+        </div>
+      )}
+      {adding && <AppointmentDialog contact={contact} onClose={() => setAdding(false)} />}
+      {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+/** Pestaña «Citas» de Fechas: las próximas, de todos los contactos. */
+export function AppointmentsView({ openId, onOpened }: { openId?: string | null; onOpened?: () => void }) {
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Appointment | null>(null);
+  const [past, setPast] = useState(false);
+  const next = useAppointments("upcoming");
+  const old = useAppointments("past");
+  const { data: target } = useQuery({ queryKey: ["appointment", openId], queryFn: () => api.get<Appointment>(`/appointments/${openId}`), enabled: !!openId });
+  // Abierta desde una notificación del móvil
+  useEffect(() => { if (target) { setEditing(target); onOpened?.(); } }, [target, onOpened]);
+  const list = next.data ?? [];
+  // Agrupadas por día
+  const groups = useMemo(() => {
+    const m = new Map<string, Appointment[]>();
+    for (const x of list) {
+      const d = new Date(x.startsAt);
+      const key = x.allDay ? fmtDay(d, true) : fmtDay(d, false);
+      m.set(key, [...(m.get(key) ?? []), x]);
+    }
+    return [...m.entries()];
+  }, [list]);
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="section-title mb-0">📅 Próximas citas</h2>
+        <button className="btn-primary" onClick={() => setAdding(true)}>+ Nueva cita</button>
+      </div>
+      {next.isLoading ? <p className="text-sm text-slate-500">Cargando…</p> : groups.length === 0 ? (
+        <section className="card"><p className="text-sm text-slate-500">No tienes citas pendientes. Toca «Nueva cita» para apuntar una.</p></section>
+      ) : groups.map(([day, items]) => (
+        <section key={day} className="card !py-2">
+          <h3 className="px-1 pt-1 text-xs font-semibold uppercase text-slate-400">{day}</h3>
+          <ul className="divide-y divide-slate-100">{items.map((x) => <AppointmentRow key={x.id} x={x} onOpen={() => setEditing(x)} />)}</ul>
+        </section>
+      ))}
+      {(old.data?.length ?? 0) > 0 && (
+        <section className="card !py-2">
+          <button type="button" className="btn-ghost w-full justify-between px-2 py-2 text-[15px] font-medium" onClick={() => setPast(!past)} aria-expanded={past}>
+            <span>🕘 Citas pasadas <span className="text-slate-400">({old.data!.length})</span></span>
+          </button>
+          {past && <ul className="divide-y divide-slate-100">{old.data!.map((x) => <AppointmentRow key={x.id} x={x} onOpen={() => setEditing(x)} />)}</ul>}
+        </section>
+      )}
+      {adding && <AppointmentDialog onClose={() => setAdding(false)} />}
+      {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+// ---------- Ajustes: cuentas de calendario ----------
+
+export function CalendarSettings() {
+  const qc = useQueryClient();
+  const confirm = useConfirm();
+  const showAlert = useAlert();
+  const { data: accounts = [] } = useCalendarAccounts();
+  const [adding, setAdding] = useState(false);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["calendar-accounts"] });
+  const sync = useMutation({ mutationFn: (id: string) => api.post<CalendarAccount>(`/calendar-accounts/${id}/sync`, {}), onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["appointments"] }); void syncNativeReminders(); }, onError: (e) => showAlert("No se ha podido sincronizar", (e as Error).message) });
+  const toggle = useMutation({ mutationFn: (a: CalendarAccount) => api.patch(`/calendar-accounts/${a.id}`, { enabled: !a.enabled }), onSuccess: refresh });
+  const remove = useMutation({ mutationFn: (id: string) => api.del(`/calendar-accounts/${id}`), onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["appointments"] }); } });
+  return (
+    <section className="card">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <h2 className="section-title mb-0">📆 Calendarios</h2>
+        <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Añadir cuenta</button>
+      </div>
+      <p className="mb-2 text-sm text-slate-500">Donde se guardan tus citas. Lo que cambies en Agendario se cambia en el calendario, y lo que cambies allí se cambia aquí (cada pocos minutos). Cada cita se guarda en el calendario que elijas al crearla.</p>
+      {accounts.length === 0 ? <p className="text-sm text-slate-400">Todavía no hay ninguna cuenta de calendario.</p> : (
+        <ul className="divide-y divide-slate-100">
+          {accounts.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center gap-2 py-2">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium">{a.name} <span className="text-xs font-normal text-slate-500">· {calendarProviderLabels[a.provider]}{a.syncAccountId ? " · con la cuenta de Fastmail de Sincronización" : a.username ? ` · ${a.username}` : ""}</span></div>
+                <div className={`text-xs ${a.lastStatus === "error" ? "text-red-700" : "text-slate-500"}`}>
+                  {!a.enabled ? "Desactivada" : a.lastStatus === "error" ? `⚠️ ${a.lastError}` : a.lastSyncAt ? `Última revisión: ${new Date(a.lastSyncAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Conectada"}
+                </div>
+              </div>
+              <button className="btn-ghost px-2 text-sm" disabled={sync.isPending || !a.enabled} onClick={() => sync.mutate(a.id)}>{sync.isPending && sync.variables === a.id ? "Revisando…" : "Revisar ahora"}</button>
+              <button className="btn-ghost px-2 text-sm" onClick={() => toggle.mutate(a)}>{a.enabled ? "Desactivar" : "Activar"}</button>
+              <button className="btn-ghost px-2" aria-label="Quitar" title="Quitar" onClick={async () => { if (await confirm({ title: `¿Quitar «${a.name}»?`, message: "Las citas se quedan en Agendario y los eventos en el calendario, pero dejarán de estar enlazados.", confirmText: "Quitar", danger: true })) remove.mutate(a.id); }}><Icon name="trash" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {adding && <AddCalendarDialog onClose={() => setAdding(false)} onAdded={() => { setAdding(false); refresh(); }} />}
+    </section>
+  );
+}
+
+function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+  const showAlert = useAlert();
+  const { data: reusable = [] } = useQuery({ queryKey: ["calendar-accounts", "reusable"], queryFn: () => api.get<{ id: string; name: string; username: string }[]>("/calendar-accounts/reusable") });
+  const [provider, setProvider] = useState<"fastmail" | "caldav">("fastmail");
+  const [name, setName] = useState("Fastmail");
+  const [reuse, setReuse] = useState<string>("");
+  const [server, setServer] = useState("");
+  const [user, setUser] = useState("");
+  const [pass, setPass] = useState("");
+  // Si ya hay una cuenta de Fastmail en Sincronización, se usa por defecto
+  useEffect(() => { if (provider === "fastmail" && reusable.length && !reuse && !user) setReuse(reusable[0]!.id); }, [reusable, provider, reuse, user]);
+  const usingSync = provider === "fastmail" && !!reuse;
+  const save = useMutation({
+    mutationFn: () => api.post("/calendar-accounts", { provider, name: name.trim(), serverUrl: provider === "caldav" ? server.trim() : "", username: usingSync ? "" : user.trim(), password: usingSync ? "" : pass, syncAccountId: usingSync ? reuse : null }),
+    onSuccess: onAdded,
+    onError: (e) => showAlert("No se ha podido conectar", (e as Error).message),
+  });
+  const valid = !!name.trim() && (usingSync || (!!user.trim() && !!pass && (provider === "fastmail" || !!server.trim())));
+  return (
+    <Modal title="Añadir cuenta de calendario" onClose={onClose} size="md">
+      <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
+        <div className="flex gap-2">
+          {(["fastmail", "caldav"] as const).map((p) => (
+            <button key={p} type="button" aria-pressed={provider === p} onClick={() => { setProvider(p); setName(p === "fastmail" ? "Fastmail" : "Calendario"); }}
+              className={`rounded-full border px-3 py-1.5 text-sm ${provider === p ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 hover:bg-slate-50"}`}>{calendarProviderLabels[p]}</button>
+          ))}
+        </div>
+        <label className="block"><span className="label">Nombre</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></label>
+        {provider === "fastmail" && reusable.length > 0 && (
+          <label className="block">
+            <span className="label">Cuenta</span>
+            <select className="input" value={reuse} onChange={(e) => setReuse(e.target.value)}>
+              {reusable.map((r) => <option key={r.id} value={r.id}>Usar la de Sincronización: {r.name} ({r.username})</option>)}
+              <option value="">Otra cuenta de Fastmail…</option>
+            </select>
+          </label>
+        )}
+        {provider === "caldav" && <label className="block"><span className="label">Servidor</span><input className="input" value={server} onChange={(e) => setServer(e.target.value)} placeholder="https://caldav.ejemplo.com" /></label>}
+        {!usingSync && (
+          <>
+            <label className="block"><span className="label">Usuario</span><input className="input" value={user} onChange={(e) => setUser(e.target.value)} autoComplete="off" placeholder={provider === "fastmail" ? "tu@fastmail.com" : ""} /></label>
+            <label className="block"><span className="label">Contraseña</span><input className="input" type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" /></label>
+          </>
+        )}
+        <p className="text-xs text-slate-500">
+          {provider === "fastmail"
+            ? "En Fastmail, la contraseña de app tiene que incluir el acceso a «Calendarios» (Ajustes › Privacidad y seguridad › Contraseñas de apps). Si la de Sincronización solo tiene contactos, crea otra con calendarios o añádelo a esa."
+            : "Para Gmail y Outlook todavía no hay conexión directa: usa su dirección CalDAV si la ofrecen."}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Comprobando…" : "Conectar"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

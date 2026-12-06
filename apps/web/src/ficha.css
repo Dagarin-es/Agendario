@@ -94,4 +94,4 @@
  * La lámina de cristal (banda-fija) solo aparece al desplazar, igual que en Contactos y Regalos.
  */
 .web .ficha-fixed { position: sticky; top: calc(var(--header-h, 0px) - var(--fixed-off, 0px)); z-index: 8; padding-bottom: 12px; }
-.web .ficha-fixed.banda-fija.is-stuck::before { top: calc(var(--fixed-off, 0px) - var(--header-h, 64px) - 2px); }
+.web .ficha-fixed.banda-fija::before { top: calc(var(--fixed-off, 0px) - var(--header-h, 64px) - 2px); }

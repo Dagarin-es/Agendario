@@ -8,7 +8,7 @@ import { isApp } from "./platform";
 import { commitNativeIcon, setDynamicScale, setNativeIconHook, setSystemDark } from "./theme";
 import { getServer, getToken } from "./platform";
 import { setSharedImage } from "./shareImage";
-import type { Reminder } from "@agendario/shared";
+import type { AppointmentAlarm, Reminder } from "@agendario/shared";
 
 type Tones = Record<string, string>; // "0" … "1000" → "#rrggbb"
 interface Palette {
@@ -225,10 +225,16 @@ export async function syncNativeReminders() {
     const { api } = await import("./api");
     const list = await api.get<Reminder[]>("/reminders");
     // Enlazados con Todoist con los avisos del móvil apagados: avisa Todoist, no Agendario
-    const items = list.filter((r) => r.phoneAlert !== false).map((r) => ({
+    const items: Record<string, unknown>[] = list.filter((r) => r.phoneAlert !== false).map((r) => ({
       id: r.id, kind: r.kind, text: r.text, dueAt: new Date(r.dueAt).getTime(),
       contactId: r.contactId ?? "", contactName: r.contact?.displayName ?? "",
     }));
+    // Citas con aviso: se programan igual que los avisos (con su propio texto en la notificación)
+    const cites = await api.get<AppointmentAlarm[]>("/appointments/alarms").catch(() => [] as AppointmentAlarm[]);
+    items.push(...cites.map((a) => ({
+      id: a.id, kind: a.kind, text: a.text, dueAt: new Date(a.dueAt).getTime(), contactId: a.contactId, contactName: a.contactName,
+      startAt: new Date(a.startAt).getTime(), place: a.place, allDay: a.allDay, path: a.path,
+    })));
     await p.setReminders({ items: JSON.stringify(items) });
     // Próximas fechas para el aviso de las 9:00 (cumpleaños de esta semana sin regalo comprado)
     if (p.setUpcoming) {

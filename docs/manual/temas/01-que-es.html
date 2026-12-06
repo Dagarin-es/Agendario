@@ -5,7 +5,7 @@
 <table>
 <tr><th style="width:22%">Pieza</th><th>Qué es</th><th style="width:27%">Dónde se usa</th></tr>
 <tr><td><b>Servidor</b></td><td>La aplicación y su base de datos PostgreSQL, en Docker. Guarda todo: contactos, fotos, historial y copias.</td><td>Homelab, NAS o cualquier máquina con Docker</td></tr>
-<tr><td><b>Web</b> <span class="et web">WEB</span></td><td>La aplicación en el navegador. Se puede instalar como app (PWA).</td><td>Ordenador, iPhone, Android</td></tr>
+<tr><td><b>Web</b> <span class="et web">WEB</span></td><td>La aplicación en el navegador, sin instalar nada.</td><td>Ordenador, iPhone, Android</td></tr>
 <tr><td><b>App Android</b> <span class="et app">APP</span></td><td>Una APK que añade registro de llamadas, avisos en el móvil, compartir desde otras apps, gestos y modo sin conexión.</td><td>Móviles, plegables y tabletas</td></tr>
 </table>
 <p>En el manual, las etiquetas <span class="et web">WEB</span> y <span class="et app">APP</span> señalan lo que solo existe en una de las dos, y <span class="et admin">ADMIN</span> lo que solo ve el administrador. Lo demás funciona igual en las dos.</p>
@@ -104,7 +104,7 @@ bash /opt/actualizar-agendario.sh</pre></li>
 <p>Tras cambiar el <code>.env</code>: <code>cd /opt/agendario &amp;&amp; docker compose up -d</code></p>
 
 <h2>Publicarlo por HTTPS con Nginx Proxy Manager</h2>
-<p>El HTTPS hace falta para instalar la web como app, para la agenda del móvil (CardDAV) y para usar la app fuera de casa con seguridad.</p>
+<p>El HTTPS hace falta para la agenda del móvil (CardDAV) y para usar la app fuera de casa con seguridad.</p>
 <ol class="pasos">
 <li><b>Hosts → Proxy Hosts → Add Proxy Host</b>. Dominio, por ejemplo <code>agendario.midominio.es</code>; esquema <code>http</code>; IP del host Docker; puerto <code>3002</code>; activa <i>Block Common Exploits</i>.</li>
 <li>Pestaña <b>SSL</b>: certificado de Let's Encrypt con <i>Force SSL</i> y <i>HTTP/2</i>.</li>

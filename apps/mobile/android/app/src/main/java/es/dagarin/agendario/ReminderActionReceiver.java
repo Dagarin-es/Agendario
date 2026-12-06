@@ -18,6 +18,11 @@ public class ReminderActionReceiver extends BroadcastReceiver {
         if (id == null) return;
         boolean done = "done".equals(intent.getAction());
         NotificationManagerCompat.from(ctx).cancel(id.hashCode());
+        // Las citas no son recordatorios del servidor: «Entendido» solo quita el aviso del móvil
+        if (id.startsWith("cita-")) {
+            ReminderStore.remove(ctx, id);
+            return;
+        }
         long later = System.currentTimeMillis() + 3600_000L;
         if (done) ReminderStore.remove(ctx, id);
         else ReminderStore.move(ctx, id, later);

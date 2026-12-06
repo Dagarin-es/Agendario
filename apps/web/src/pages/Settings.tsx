@@ -29,6 +29,7 @@ import { TodoistSettings } from "../components/TodoistSettings";
 import { GmailSettings } from "../components/GmailSettings";
 import { CalendarFeedSettings } from "../components/CalendarFeedSettings";
 import { SyncSettings } from "../components/SyncSettings";
+import { CalendarSettings } from "../components/Appointments";
 import { CardDavSettings } from "../components/CardDavSettings";
 import { AccountSettings, UsersSettings } from "../components/UsersSettings";
 import { ColorThemePicker, ModeSelector } from "../components/Personalize";
@@ -707,6 +708,7 @@ export function SettingsPage() {
         <>
           <SyncSettings Section={Section} />
           {me && <CardDavSettings Section={Section} me={me} />}
+          <CalendarSettings />
           <CalendarFeedSettings Section={Section} />
           {me?.isAdmin && <WishPublicUrlSettings Section={Section} />}
           <Section icon="📇" title="Importar y exportar .vcf" desc="Para traer contactos de otra agenda o sacar una copia que abre cualquier programa de contactos.">

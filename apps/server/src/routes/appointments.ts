@@ -1,0 +1,116 @@
+import { zValidator } from "@hono/zod-validator";
+import { and, desc, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { z } from "zod";
+import { appointmentInputSchema, appointmentPatchSchema, calendarAccountInputSchema, calendarAccountPatchSchema, type CalendarInfo } from "@agendario/shared";
+import { db, schema } from "../db/index.js";
+import { requireAuth, type AppEnv } from "../lib/auth.js";
+import {
+  alarmsOf, connectionOf, createAppointment, deleteAppointment, getAppointment, listAppointments, syncAllCalendars, syncCalendarAccount, toAccount, updateAppointment,
+} from "../lib/appointments.js";
+import { discoverCalendars } from "../lib/caldav.js";
+import { DavError } from "../lib/carddav.js";
+
+const ca = schema.calendarAccounts;
+const idParam = zValidator("param", z.object({ id: z.string().uuid() }));
+
+async function mine(userId: string, id: string) {
+  const [row] = await db.select().from(ca).where(and(eq(ca.id, id), eq(ca.userId, userId)));
+  if (!row) throw new HTTPException(404, { message: "Cuenta de calendario no encontrada" });
+  return row;
+}
+
+/** Comprueba que el servidor responde y devuelve sus calendarios. */
+async function calendarsOf(row: typeof ca.$inferSelect): Promise<CalendarInfo[]> {
+  try {
+    const { serverUrl, auth } = await connectionOf(row);
+    return await discoverCalendars(serverUrl, auth);
+  } catch (e) {
+    if (e instanceof DavError) throw new HTTPException(e.status === 401 || e.status === 403 ? 401 : 424, { message: e.message });
+    throw e;
+  }
+}
+
+export const appointmentRoutes = new Hono<AppEnv>()
+  .use(requireAuth)
+
+  // ---------- Citas ----------
+  .get("/appointments", zValidator("query", z.object({ contactId: z.string().uuid().optional(), scope: z.enum(["upcoming", "past", "all"]).default("upcoming") })), async (ctx) => {
+    const q = ctx.req.valid("query");
+    return ctx.json(await listAppointments(ctx.get("user").id, { contactId: q.contactId, scope: q.scope }));
+  })
+  // Antes de «:id» para que no se confunda
+  .get("/appointments/alarms", async (ctx) => ctx.json(await alarmsOf(ctx.get("user").id)))
+  .post("/appointments", zValidator("json", appointmentInputSchema), async (ctx) => ctx.json(await createAppointment(ctx.get("user").id, ctx.req.valid("json")), 201))
+  .get("/appointments/:id", idParam, async (ctx) => ctx.json(await getAppointment(ctx.get("user").id, ctx.req.valid("param").id)))
+  .patch("/appointments/:id", idParam, zValidator("json", appointmentPatchSchema), async (ctx) => ctx.json(await updateAppointment(ctx.get("user").id, ctx.req.valid("param").id, ctx.req.valid("json"))))
+  .delete("/appointments/:id", idParam, async (ctx) => {
+    await deleteAppointment(ctx.get("user").id, ctx.req.valid("param").id);
+    return ctx.body(null, 204);
+  })
+
+  // ---------- Cuentas de calendario ----------
+  .get("/calendar-accounts", async (ctx) => {
+    const rows = await db.select().from(ca).where(eq(ca.userId, ctx.get("user").id)).orderBy(desc(ca.createdAt));
+    return ctx.json(rows.map(toAccount));
+  })
+  /** Cuentas de Fastmail ya conectadas en Sincronización: se pueden reutilizar. */
+  .get("/calendar-accounts/reusable", async (ctx) => {
+    const rows = await db.select({ id: schema.syncAccounts.id, name: schema.syncAccounts.name, username: schema.syncAccounts.username })
+      .from(schema.syncAccounts).where(and(eq(schema.syncAccounts.userId, ctx.get("user").id), eq(schema.syncAccounts.provider, "fastmail")));
+    return ctx.json(rows);
+  })
+  .post("/calendar-accounts", zValidator("json", calendarAccountInputSchema), async (ctx) => {
+    const user = ctx.get("user");
+    const b = ctx.req.valid("json");
+    if (b.syncAccountId) {
+      const [s] = await db.select({ id: schema.syncAccounts.id, provider: schema.syncAccounts.provider }).from(schema.syncAccounts)
+        .where(and(eq(schema.syncAccounts.id, b.syncAccountId), eq(schema.syncAccounts.userId, user.id)));
+      if (!s || s.provider !== "fastmail" || b.provider !== "fastmail") throw new HTTPException(400, { message: "Solo se pueden reutilizar cuentas de Fastmail" });
+    } else if (!b.username || !b.password) throw new HTTPException(400, { message: "Faltan el usuario y la contraseña" });
+    if (b.provider === "caldav" && !b.serverUrl) throw new HTTPException(400, { message: "Falta la dirección del servidor" });
+    // Se comprueba antes de guardar
+    const draft = { ...b, id: "", userId: user.id, enabled: true, lastSyncAt: null, lastStatus: "", lastError: "", createdAt: new Date(), updatedAt: new Date() };
+    await calendarsOf(draft);
+    const [row] = await db.insert(ca).values({ ...b, userId: user.id, lastStatus: "ok" }).returning();
+    return ctx.json(toAccount(row!), 201);
+  })
+  .patch("/calendar-accounts/:id", idParam, zValidator("json", calendarAccountPatchSchema), async (ctx) => {
+    const user = ctx.get("user");
+    const cur = await mine(user.id, ctx.req.valid("param").id);
+    const b = ctx.req.valid("json");
+    const set: Partial<typeof ca.$inferInsert> = { updatedAt: new Date() };
+    if (b.name !== undefined) set.name = b.name;
+    if (b.serverUrl !== undefined) set.serverUrl = b.serverUrl;
+    if (b.username !== undefined) set.username = b.username;
+    if (b.password) set.password = b.password; // vacía = se queda la que había
+    if (b.enabled !== undefined) set.enabled = b.enabled;
+    const [row] = await db.update(ca).set(set).where(eq(ca.id, cur.id)).returning();
+    return ctx.json(toAccount(row!));
+  })
+  .delete("/calendar-accounts/:id", idParam, async (ctx) => {
+    const user = ctx.get("user");
+    const cur = await mine(user.id, ctx.req.valid("param").id);
+    // Las citas se quedan en Agendario y los eventos donde están (ya no se enlazan)
+    await db.update(schema.appointments).set({ calendarAccountId: null, calendarUrl: "", calendarName: "", syncStatus: "none", syncError: "" })
+      .where(and(eq(schema.appointments.userId, user.id), eq(schema.appointments.calendarAccountId, cur.id)));
+    await db.delete(ca).where(eq(ca.id, cur.id));
+    return ctx.body(null, 204);
+  })
+  /** Calendarios de la cuenta, para elegir dónde guardar cada cita. */
+  .get("/calendar-accounts/:id/calendars", idParam, async (ctx) => {
+    const cur = await mine(ctx.get("user").id, ctx.req.valid("param").id);
+    return ctx.json(await calendarsOf(cur));
+  })
+  .post("/calendar-accounts/:id/sync", idParam, async (ctx) => {
+    const cur = await mine(ctx.get("user").id, ctx.req.valid("param").id);
+    await syncCalendarAccount(cur.id);
+    const [row] = await db.select().from(ca).where(eq(ca.id, cur.id));
+    return ctx.json(toAccount(row!));
+  })
+  .post("/calendar-sync", async (ctx) => {
+    void syncAllCalendars();
+    return ctx.body(null, 202);
+  });
+

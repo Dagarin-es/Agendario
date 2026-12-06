@@ -137,6 +137,10 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
     await tx.delete(schema.giftReceivedContacts).where(eq(schema.giftReceivedContacts.contactId, removeId));
     await tx.update(schema.giftsReceived).set({ contactId: keepId }).where(eq(schema.giftsReceived.contactId, removeId));
     await tx.update(schema.interactions).set({ contactId: keepId }).where(eq(schema.interactions.contactId, removeId));
+    // Citas: las del eliminado pasan al que se queda (sin repetir si estaban los dos en la misma cita)
+    await tx.execute(sql`INSERT INTO appointment_contacts (appointment_id, contact_id)
+      SELECT appointment_id, ${keepId}::uuid FROM appointment_contacts WHERE contact_id = ${removeId}::uuid ON CONFLICT DO NOTHING`);
+    await tx.delete(schema.appointmentContacts).where(eq(schema.appointmentContacts.contactId, removeId));
     await tx.delete(schema.contactPrefs).where(eq(schema.contactPrefs.contactId, removeId));
     // Favoritos: si era favorito para alguien, lo sigue siendo el que se queda
     await tx.execute(sql`INSERT INTO contact_favorites (user_id, contact_id)

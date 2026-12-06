@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## 2.2.0 — citas, calendarios y avisos
+- **Citas** (nuevo tipo de apunte): título, día y hora (o todo el día), **varias personas** de tus contactos, lugar, notas y aviso. Cada cita aparece en la ficha de **todas** las personas, en la pestaña **Citas** junto a «Llamadas y apuntes», y en **Fechas → Citas** con las próximas.
+- **Lugar en el mapa**: lo escribes o lo **buscas en el mapa** (con «Abrir en mapa» después). Se te enseñan **todas las direcciones** de las personas de la cita para elegir una, o buscas otra.
+- **Calendarios** (Ajustes → Sincronización → Calendarios): conecta tu **Fastmail** (reutiliza la cuenta de Sincronización si ya la tienes) u otro servidor **CalDAV**. Al crear una cita **eliges en qué calendario se guarda** y puedes **moverla de calendario** al editarla.
+- **Cambios en los dos sentidos**: si cambias una cita creada desde Agendario, cambia en el calendario; y si la cambias en Fastmail (u otro), cambia en Agendario. Si la borras en Agendario se borra el evento; si borras el evento en el calendario, la cita se queda en Agendario sin calendario.
+- **Personas solo en la descripción** del evento: no se envía ninguna invitación.
+- **Avisos de las citas**: alarma en el calendario, **notificación de Agendario** en el móvil (con «Cómo llegar» y «Entendido») y también en **Android Auto**.
+- **La PWA desaparece**: la web es una web normal y para el móvil está la app de Android. Quien la tuviera instalada se limpia sola (se dan de baja el service worker y la caché).
+- **Ficha en el móvil**: la foto y el nombre viajan ahora **exactamente** hasta donde se dibuja la píldora, con nombres cortos o largos, con o sin empresa y con o sin estrella.
+- **Ficha en la web**: la lámina de cristal bajo la cabecera **entra y sale con un fundido** suave.
+- **Flechas de las bandas** (Contactos, Regalos y Fechas): algo más grandes, más transparentes y **dentro** de la banda, sin tapar sus bordes. Claro y oscuro.
+- Nueva migración de base de datos (0037: citas y cuentas de calendario); las copias de seguridad anteriores siguen restaurando. Dependencias revisadas: solo quedan versiones mayores (no se tocan) y sin avisos de seguridad. **Para ver las citas, los avisos y los ajustes de la ficha en el móvil hay que instalar la APK nueva.** Gmail y Outlook directos para el calendario no están todavía (por ahora, CalDAV).
+
 ## 2.1.2 — ficha fija en la web, fusión final en el móvil y bandas de etiquetas
 - **Ficha en la web**: la parte de arriba (foto, nombre, etiquetas, Llamar/WhatsApp/Compartir y Historial/Portada/Borrar) se **queda fija arriba** al desplazar y el resto de la ficha pasa por debajo, sobre una lámina de cristal. Con portada, esta se va por arriba y se queda lo demás.
 - **Ficha en el móvil**: al llegar arriba, la **estrella de favorito ya no desaparece** (viaja con el nombre) y la **píldora de cristal se dibuja alrededor** cuando foto, nombre y estrella ya están en su sitio.

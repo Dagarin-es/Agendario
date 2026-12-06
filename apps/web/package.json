@@ -1,6 +1,6 @@
 {
   "name": "@agendario/web",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -35,8 +35,7 @@
     "@vitejs/plugin-react": "^5.0.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.9.0",
-    "vite": "^7.0.0",
-    "vite-plugin-pwa": "^1.0.0"
+    "vite": "^7.0.0"
   },
   "license": "AGPL-3.0-or-later"
 }

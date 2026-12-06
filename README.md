@@ -8,7 +8,7 @@
 
 Agenda de contactos autoalojada con **historial de cambios**, **llamadas y apuntes**, **copias de seguridad cifradas**, **ideas para regalos**, **efemérides**, **listas de deseos** para que te regalen, **fotos y portadas**, servidor **CardDAV** (con grupos) para el móvil y calendario **.ics** suscribible.
 
-Esta es la **versión 2.1.2**: servidor + web app instalable (PWA) en un contenedor Docker, y la primera **app Android** (APK).
+Esta es la **versión 2.2.0**: servidor + web en un contenedor Docker, y la **app Android** (APK). Nueva en esta versión: **citas** con varias personas, lugar en el mapa, avisos y calendario (Fastmail u otro CalDAV) en los dos sentidos.
 
 ---
 
@@ -47,7 +47,8 @@ Esta es la **versión 2.1.2**: servidor + web app instalable (PWA) en un contene
 - **Próximas fechas**: cumpleaños y fechas importantes de los próximos días, con aviso de cuántas ideas de regalo tienes guardadas para esa persona.
 - **Exportación .vcf** (vCard 4.0 con foto y tus etiquetas como `CATEGORIES`), opcionalmente con tus ideas de regalo como propiedades `X-CONTACTOS-GIFT`. Lo que exportas se puede volver a importar sin perder nada.
 - **Lista paginada** (25, 50, 75, 100 o todos) y búsqueda sin distinguir acentos, que también encuentra teléfonos aunque estén escritos con espacios.
-- **PWA**: se instala como una app en Android, Mac y Windows desde el navegador.
+- **Citas y calendarios**: citas con varias personas y lugar, avisos (calendario, móvil y Android Auto) y sincronización CalDAV (Fastmail u otro) en los dos sentidos.
+- **Web normal** en cualquier navegador y **app Android** (la PWA desapareció en la 2.2.0).
 
 ---
 
@@ -191,7 +192,7 @@ docker compose up -d
 
 ## Publicarlo con Nginx Proxy Manager (HTTPS)
 
-Para instalar la PWA en el móvil y usarla fuera de casa **hace falta HTTPS**: los navegadores solo permiten instalar apps web y usar el service worker con HTTPS o en `localhost`.
+Para usar Agendario fuera de casa y la agenda del móvil (CardDAV) **hace falta HTTPS**.
 
 1. En NPM: **Hosts → Proxy Hosts → Add Proxy Host**
    - *Domain Names*: por ejemplo `agendario.tudominio.es`
@@ -254,12 +255,9 @@ La versión de la APK sale sola de `APP_VERSION` (1.0.0 → código 1200).
 
 **Sin conexión**: la app guarda una copia de tus fichas; si el servidor no responde, ves lo guardado y los cambios se envían al volver.
 
-### Como web app (PWA)
+### Web y app
 
-- **Android (Chrome)**: abre la web → menú ⋮ → *Instalar aplicación*.
-- **Mac (Edge)**: menú … → *Aplicaciones* → *Instalar este sitio como una aplicación*.
-- **Windows (Edge/Chrome)**: icono de instalar en la barra de direcciones.
-- **iPhone (Safari)**: Compartir → *Añadir a pantalla de inicio*.
+La web funciona en cualquier navegador, sin instalar nada. En Android, para una app de verdad, instala la **APK** de la Release de GitHub.
 
 ---
 
@@ -548,7 +546,7 @@ agendario/
 │   │   │   ├── lib/     autenticación, permisos, fotos, vCard, fechas
 │   │   │   └── routes/  endpoints de la API
 │   │   └── drizzle/     migraciones SQL (generadas)
-│   └── web/             PWA (React + Vite + Tailwind CSS)
+│   └── web/             Web (React + Vite + Tailwind CSS)
 ├── packages/
 │   └── shared/          tipos y validaciones compartidos por servidor y apps
 ├── Dockerfile
@@ -636,7 +634,7 @@ npm run db:generate
 
 Desde la 1.0 `IS_BETA = false` (sin etiqueta «Beta»). La versión está en `APP_VERSION` de `packages/shared/src/index.ts` (y en el `Dockerfile`).
 
-1. ✅ **Fase 1**: servidor, usuarios, contactos, fotos, regalos, fechas, relaciones y PWA.
+1. ✅ **Fase 1**: servidor, usuarios, contactos, fotos, regalos, fechas, relaciones y web.
    - ✅ 0.2: etiquetas personales con filtro e importación de .vcf (ficheros y carpetas).
    - ✅ 0.3: búsqueda y fusión de duplicados, paginación y nuevo menú.
    - ✅ 0.4: selección múltiple con acciones en bloque y duplicados al estilo de Google Contacts (con vista previa y fichas completas).
