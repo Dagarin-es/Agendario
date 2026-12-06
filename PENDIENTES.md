@@ -4,7 +4,12 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- (Nada pendiente de la 2.1.0: todo hecho.)
+- **Ficha: «Historial», «Portada» y «Borrar» alineados con los botones de acción** (falló la comprobación de la 2.1.0; Daniel dejó captura, 6 dic). La fila debe tener el mismo ancho que la de Llamar / WhatsApp / Correo / Compartir: «Historial» y «Portada» pegados a la izquierda (con el borde de «Llamar») y «Borrar» a la derecha, con el borde derecho de «Compartir», no al final de la pantalla (pantalla ancha/web).
+- **Ficha · transición de la cabecera, solo web: nada de animación.** En la web no debe haber ninguna animación al desplazar: **dejar el nombre grande** (hay sitio) sin cápsula que lo sustituya. La transición continua foto/nombre → cápsula se mantiene solo en el móvil/app (Daniel no comentó fallo ahí; confirmar al probar).
+- **Contactos (app): la fila de etiquetas debe ser una copia exacta de la banda de pestañas de Regalos (diseño y tamaño)** (falló la comprobación de la 2.1.0). Hoy son píldoras sueltas, más grandes y con reborde de color cada una. Regalos tiene una sola cápsula de cristal (`m3-subtabs-wrap banda-fija`), pestañas más pequeñas y sin reborde individual (solo la activa rellena), pegada a la cabecera. Reutilizar `.m3-subtabs`/`.m3-subtab`; el punto de color de cada etiqueta queda como pequeño indicador. Claro y oscuro.
+- **Flechas de las pestañas (Regalos, Fechas, etiquetas de Contactos): una sola flecha, pequeña y discreta** (falló la comprobación de la 2.1.0). Hoy es un círculo grande con degradado (`.subtabs-more`, `glass.css` ~136-150) que tapa la pestaña «Regalar». Dejar una flecha de ~28 px en el lateral donde haya pestañas ocultas: píldora de cristal fina, icono de trazo fino, sin degradado grande ni sombra, sin tapar texto; si hay ocultas por ambos lados, una a cada lado.
+- **Web · modo oscuro: el emoji del genio 🧞 casi no se ve** (pestaña «Deseos», tarjetas de deseos sin foto en `Wishes.tsx` ~línea 68 y título «🧞 Mis deseos»). Es azul/morado oscuro sobre cristal oscuro: darle en oscuro un halo o círculo claro semitransparente solo a ese icono. Comprobar en claro y oscuro.
+- **Regalos › Ideas: colores distintos entre ideas asignadas y sin asignar** (nota de Daniel en el PDF: «ya que hemos puesto colores a la derecha, que sean distintos entre los asignados y los [sin] asignar»). **Por aclarar con Daniel** a qué colores se refiere (franja de estado de las tarjetas / chips de la derecha) antes de tocar nada.
 
 ## Versión aparte (2.2.0): citas, calendario y avisos (acordado el 6-12-2026)
 
@@ -17,11 +22,9 @@ Se hará en una versión separada, **cerrando antes los detalles con Daniel**. T
 
 ## Para el próximo PDF de comprobaciones
 
-El PDF de la 2.0.1 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
+El PDF de la 2.1.0 se revisó el 6-12-2026: lo confirmado se retira; lo que falló está arriba, en «Para la próxima versión», y se volverá a comprobar. Lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
 
-- **De la 2.1.0**: ver el PDF de comprobaciones.
-- **De la 2.0.1 (ajustes de diseño)**: píldora de tamaño fijo, cristal en claro y oscuro, menú translúcido, barras superiores translúcidas, portada 3:1 y guías al encuadrar (también en plegable y al compartir una imagen).
-- **De la 2.0.0**: «Avisos» en notificaciones, Android Auto y Todoist; la lupa lleva al buscador; Historial, Portada y Borrar al final de la ficha; listas de deseos en oscuro; «Combinar todos» en singular.
+- **De la 2.1.0 (a repetir)**: alineación de Historial/Portada/Borrar, cabecera de la ficha en la web, etiquetas de Contactos como Regalos, flechas discretas de las pestañas y emoji del genio en oscuro.
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
   - «Crear aviso» desde la llamada: queda en el contacto y enlazado a la llamada.
