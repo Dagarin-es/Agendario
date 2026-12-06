@@ -11,6 +11,22 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Elegido sobre las capturas** (Daniel, 06-12-2026): cristal y bordes de la **propuesta A** (nítido: canto blanco, línea fina, más sombra, ambiente de color y borde en las tarjetas, que siguen blancas). **Menú aprobado** en la segunda versión (blanco al 52 %, `blur(16px) saturate(2.2)`). Portada en **banda estrecha 3:1** con el **nombre un poco más arriba** (en la maqueta, `margin-bottom: -52px`), y **guías al encuadrar la portada** (botón atrás, «Editar», foto y zona que se funde). La proporción y las guías tienen que valer **igual en la web y en la APK**: portada con `aspect-ratio: 3` en lugar de altura fija (también en escritorio y en dos paneles) y guías que respeten lo que tapa cada una.
 - **Lo de arriba, translúcido de cristal** (Daniel, 06-12-2026): donde hay barra fija bajo la cabecera (buscador y etiquetas en Contactos, pestañas de Regalos), la lista no debe desaparecer al llegar a la barra: tiene que pasar por detrás y verse a través, con cabecera y barra como una zona de cristal translúcido. Revisar también Fechas y demás pantallas con pestañas fijas, en app y web.
 
+## Citas e historial de citas (Daniel, 06-12-2026; versión por decidir, no va con el rediseño)
+
+Idea: crear desde la lista o la ficha de un contacto una **cita** («cita psicóloga»), que va al calendario que él elija y queda en un **historial de citas** en la ficha. Decidido con Daniel:
+
+- **La cita vive en Agendario** (fuente de verdad) y el evento del calendario es su copia. Campos: título (el que se manda al calendario), descripción ampliada (solo en Agendario), fecha y hora (inicio/fin o todo el día), **varios contactos**, lugar y calendario destino.
+- **Lugar**: se elige la dirección de cualquiera de los contactos de la cita **o de otro contacto** (restaurante, empresa), o se escribe a mano. Se copia como texto al crear la cita (si luego cambia la dirección del contacto, el historial no cambia) y se guarda el contacto de origen para abrirlo. Se exporta al calendario como **ubicación** del evento (`LOCATION`).
+- **Ficha**: recuadro «Citas» con próximas e historial (título + descripción ampliada), de cada contacto participante. **Lista de contactos**: marca de «hay citas próximas» (sale de las citas de Agendario, no del calendario: los eventos que Agendario no ha creado no se ven).
+- **Calendario conectado desde el servidor** (Ajustes), para que **web y APK funcionen igual** (nada de plugin de calendario en el móvil ni permisos de Android). El servidor guarda el UID/href del evento y puede **crearlo, editarlo y borrarlo** desde cualquier dispositivo. Una pieza por proveedor (como las cuentas de sincronización):
+  1. **Fastmail por CalDAV** (primero; mirar si se reutiliza la cuenta y `lib/carddav.ts`; contraseña de aplicación).
+  2. Google Calendar (después; ampliar el permiso del OAuth que ya hay en `lib/gmail.ts`; ojo a la verificación y caducidad de tokens de los permisos sensibles).
+  3. Outlook/Microsoft 365: en suspenso, junto al resto de Outlook.
+  - Suscribirse por URL `.ics` es solo lectura: no sirve para crear citas.
+- **Avisos por cita**: puede tener **varios**, cada uno con su antelación y su vía: **correo, Telegram y notificación en el móvil**, y el **aviso del propio calendario es opcional** (se puede desactivar por cita, para no duplicar). Hoy el servidor **no tiene envío de correo ni de Telegram** (hay que añadir SMTP y un bot de Telegram en Ajustes, solo admin, con las claves guardadas cifradas y nunca en el código) y tampoco push. Para la notificación del móvil, **reutilizar primero el sistema de Avisos de la APK** (alarmas locales: `ReminderStore`/`ReminderReceiver`/`ReminderSyncWorker`) antes de montar Firebase o ntfy.
+- Fuera de esta primera versión: citas recurrentes y sincronización de vuelta (cambios hechos en el calendario).
+- Dividir en fases: (1) citas + historial + marca en lista + Fastmail + avisos por correo y Telegram; (2) Google Calendar; (3) lo que falte de notificaciones.
+
 ## Para el próximo PDF de comprobaciones
 
 El PDF de la 2.0.0 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
