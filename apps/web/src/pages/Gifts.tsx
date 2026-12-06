@@ -100,7 +100,7 @@ export function GiftsPage() {
             onClick={() => setParams(t.id === "regalar" ? {} : { vista: t.id }, { replace: true })}
             className={`m3-subtab ${view === t.id ? "is-on" : ""}`}
           >
-            <span className="sub-emoji" aria-hidden="true">{t.emoji}</span>{t.label}
+            <span className={`sub-emoji ${t.id === "deseos" ? "emoji-genio" : ""}`} aria-hidden="true">{t.emoji}</span>{t.label}
           </button>
         ))}
       </nav>

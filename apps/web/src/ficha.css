@@ -80,3 +80,6 @@
 .app .two-pane-detail .ficha:not(.has-cover) .ficha-head { padding-top: 46px; }
 /* Mientras se ve la portada, la cabecera no la tapa */
 .ficha-open:not(.ficha-done) .lg-header, .ficha-open:not(.ficha-done) .lg-webhead { background: transparent; }
+
+/* 2.1.1 · Historial, Portada y Borrar: misma anchura que la fila de botones de acción (Llamar…Compartir) */
+.ficha-subactions { max-width: 520px; }

@@ -31,9 +31,18 @@ export const tagColorClasses: Record<TagColor, { chip: string; dot: string }> = 
 };
 
 export function TagChip({
-  tag, onRemove, active, onClick, small, large,
-}: { tag: TagLite; onRemove?: () => void; active?: boolean; onClick?: () => void; small?: boolean; large?: boolean }) {
+  tag, onRemove, active, onClick, small, large, strip,
+}: { tag: TagLite; onRemove?: () => void; active?: boolean; onClick?: () => void; small?: boolean; large?: boolean; strip?: boolean }) {
   const c = tagColorClasses[tag.color];
+  // 2.1.1 · En la banda de Contactos: pestaña como las de Regalos (sin reborde propio; la activa, rellena)
+  if (strip) {
+    return (
+      <button type="button" role="tab" aria-selected={!!active} className={`m3-subtab tag-tab ${active ? "is-on" : ""}`} onClick={onClick}>
+        {!active && <span className={`tag-tab-dot ${c.dot}`} aria-hidden="true" />}
+        {tag.name}
+      </button>
+    );
+  }
   const base = `inline-flex shrink-0 items-center gap-1 rounded-full ring-1 font-medium ${small ? "px-1.5 py-px text-[11px]" : large ? "min-h-[38px] gap-1.5 px-3.5 py-1.5 text-[14px]" : "px-2.5 py-1 text-xs"}`;
   const cls = active ? `${base} bg-indigo-700 text-white ring-indigo-700` : `${base} ${c.chip}`;
   const content = (

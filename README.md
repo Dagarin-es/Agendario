@@ -4,11 +4,11 @@
 
 *Antes se llamaba «Contactos». Si tienes esa instalación, mira **Pasar de Contactos a Agendario**.*
 
-> **Tus contactos, tu servidor.** Versión estable 2.1.0 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`). Manual completo en PDF en `docs/` y en el menú de la propia app.
+> **Tus contactos, tu servidor.** Versión estable 2.1.1 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`). Manual completo en PDF en `docs/` y en el menú de la propia app.
 
 Agenda de contactos autoalojada con **historial de cambios**, **llamadas y apuntes**, **copias de seguridad cifradas**, **ideas para regalos**, **efemérides**, **listas de deseos** para que te regalen, **fotos y portadas**, servidor **CardDAV** (con grupos) para el móvil y calendario **.ics** suscribible.
 
-Esta es la **versión 2.1.0**: servidor + web app instalable (PWA) en un contenedor Docker, y la primera **app Android** (APK).
+Esta es la **versión 2.1.1**: servidor + web app instalable (PWA) en un contenedor Docker, y la primera **app Android** (APK).
 
 ---
 
@@ -66,7 +66,7 @@ Funciona igual que el `actualizar.sh` de PVEMon.
 **Primera vez.** Desde tu Mac, sube el zip:
 
 ```bash
-scp agendario-2.1.0.zip root@IP_DEL_SERVIDOR:/opt/
+scp agendario-2.1.1.zip root@IP_DEL_SERVIDOR:/opt/
 ```
 
 En el servidor, saca el script del zip y lánzalo:
@@ -100,7 +100,7 @@ Si prefieres hacerlo a mano, estos son los pasos:
 Desde tu Mac:
 
 ```bash
-scp agendario-2.1.0.zip root@IP_DEL_SERVIDOR:/opt/
+scp agendario-2.1.1.zip root@IP_DEL_SERVIDOR:/opt/
 ```
 
 En el servidor:
@@ -108,7 +108,7 @@ En el servidor:
 ```bash
 cd /opt
 apt install -y unzip        # si no lo tienes
-unzip agendario-2.1.0.zip
+unzip agendario-2.1.1.zip
 cd agendario
 ```
 
@@ -152,7 +152,7 @@ Desde la 0.8.0 todo se llama Agendario: carpeta `/opt/agendario`, script `actual
 
 1. Sube el zip y saca el script nuevo:
    ```bash
-   scp agendario-2.1.0.zip root@IP_DEL_SERVIDOR:/opt/
+   scp agendario-2.1.1.zip root@IP_DEL_SERVIDOR:/opt/
    # en el servidor:
    unzip -j -o /opt/agendario-*.zip agendario/scripts/actualizar-agendario.sh -d /opt
    bash /opt/actualizar-agendario.sh
@@ -657,6 +657,7 @@ Desde la 1.0 `IS_BETA = false` (sin etiqueta «Beta»). La versión está en `AP
    - ✅ 1.5: regalos en la ficha con tres pestañas (ideas, regalados y recibidos), valoración con estrellas, anotación y foto de cada regalo hecho y recibido, pestaña «Regalados» y selectores fijos en Fechas y Regalos.
    - ✅ 1.5.1: título de cada sección siempre en la cabecera de la app, pestañas en una banda fija con bordes visibles, buscador siempre a la vista, ficha con la sección «Contacto» en pestañas, títulos y flechas más grandes y señal de aviso en la lista y la ficha.
    - ✅ 2.0: diseño de cristal en la web y la app, ficha nueva y los recordatorios pasan a llamarse «Avisos».
+   - ✅ 2.1.1: retoques de la ficha, etiquetas de Contactos como Regalos, flechas discretas, genio en oscuro y colores de las tarjetas de regalo.
    - ✅ 2.1.0: tarjetas de regalos nuevas, foto al editar ideas, nombre largo en una línea y ficha con transición continua.
    - ✅ 2.0.1: ajustes del cristal (más visible en claro, barras superiores translúcidas, píldora de tamaño fijo) y portada en banda 3:1 con guías al encuadrar.
    - ✅ 2.1.0: ficha de regalos nueva (tarjetas con estado, foto al editar y precio más legible), ficha del contacto con Historial, Portada y Borrar a mano y transición suave a la cápsula, flechas de cristal en las pestañas y botones con más relieve.

@@ -414,18 +414,18 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
         return (
           <div className="space-y-1">
             {levels.map((lv, i) => (
-              <ScrollRow key={lv.parent ?? "root"} dep={tags.length} className={`-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 py-1 ${i > 0 ? "border-l-2 border-indigo-200" : ""}`}>
+              <ScrollRow key={lv.parent ?? "root"} dep={tags.length} className="m3-subtabs tag-strip" role="tablist" label="Etiquetas">
                 {i === 0 ? (
                   <>
-                  {!showSearch && <TagChip tag={{ id: "", name: "★ Favoritos", color: "amber" }} active={favOnly} onClick={() => { void haptic(); update({ fav: !favOnly, page: 1 }); }} />}
-                  <TagChip large tag={{ id: "", name: allCount != null ? `Todos · ${allCount}` : "Todos", color: "slate" }} active={!tag} onClick={() => setTag("")} />
+                  {!showSearch && <TagChip strip tag={{ id: "", name: "★ Favoritos", color: "amber" }} active={favOnly} onClick={() => { void haptic(); update({ fav: !favOnly, page: 1 }); }} />}
+                  <TagChip strip tag={{ id: "", name: allCount != null ? `Todos · ${allCount}` : "Todos", color: "slate" }} active={!tag} onClick={() => setTag("")} />
                   </>
                 ) : (
-                  <span className="shrink-0 text-xs text-slate-400">↳ {byId.get(lv.parent!)?.name}:</span>
+                  <span className="tag-strip-label">↳ {byId.get(lv.parent!)?.name}</span>
                 )}
                 {lv.items.map((n) => (
                   <TagChip
-                    large
+                    strip
                     key={n.tag.id}
                     tag={{ ...n.tag, name: `${n.tag.name} · ${n.tag.totalCount}${n.childCount ? " ▸" : ""}` }}
                     active={chain.includes(n.tag.id)}
@@ -634,12 +634,12 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
 }
 
 /** Fila de etiquetas que se desplaza de lado; con flechas de cristal si hay más a un lado. */
-function ScrollRow({ className, dep, children }: { className: string; dep?: unknown; children: React.ReactNode }) {
+function ScrollRow({ className, dep, children, role, label }: { className: string; dep?: unknown; children: React.ReactNode; role?: string; label?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const { more, slide } = useScrollMore(ref, dep);
   return (
     <div className="relative">
-      <div ref={ref} className={`${className} no-bar`}>{children}</div>
+      <div ref={ref} className={`${className} no-bar`} role={role} aria-label={label}>{children}</div>
       {more.left && <button type="button" className="subtabs-more is-left is-mid" onClick={() => slide(-1)} aria-label="Ver etiquetas anteriores"><span aria-hidden="true">‹</span></button>}
       {more.right && <button type="button" className="subtabs-more is-right is-mid" onClick={() => slide(1)} aria-label="Ver más etiquetas"><span aria-hidden="true">›</span></button>}
     </div>

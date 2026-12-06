@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 2.1.1 — retoques de la 2.1.0
+- **Ficha del contacto**: «Historial» y «Portada» quedan a la izquierda, alineados con «Llamar», y «Borrar» a la derecha, alineado con «Compartir». **En la web** la cabecera ya no se anima al desplazar: el nombre se queda grande. En el móvil sigue la transición continua.
+- **Etiquetas de Contactos**: ahora son la misma banda de cristal que las pestañas de Regalos, del mismo tamaño y sin reborde en cada etiqueta (la elegida va rellena).
+- **Flechas de las pestañas** (Regalos, Fechas y etiquetas): una flecha pequeña y discreta en el lado donde hay más, en lugar del círculo grande.
+- **Deseos**: el genio 🧞 se ve ahora en modo oscuro.
+- **Colores de las tarjetas de regalo**: naranja si la idea no está asignada a nadie, verde si lo está, azul en comprados y regalados, y fucsia en recibidos.
+- Sin cambios en la base de datos. **Para ver los ajustes en el móvil hay que instalar la APK nueva.**
+
 ## 2.1.0 — tarjetas de regalos nuevas y ajustes del diseño
 - **Regalos con tarjetas nuevas**: una franja de color indica el estado (idea, comprado, regalado, recibido), el selector **Idea · Comprado · Regalado** es un control segmentado y los botones **Abrir enlace**, **Editar** y papelera son de cristal. El **precio** se lee mejor, también en oscuro. Igual en la ficha, en Regalos y en Recibidos.
 - **Foto de la idea al editar**: junto a la foto hay tres botones, **Galería**, **Hacer foto** y **Foto del enlace**. **Arreglado**: una idea sin foto ya permite añadirla al editarla.

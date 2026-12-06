@@ -7,9 +7,11 @@
 }
 html:not(.dark):not(.solid) .gcard { border-color: #fff; box-shadow: 0 0 0 .5px rgb(49 46 129 / .16), 0 10px 26px -10px rgb(30 27 100 / .22); }
 .gcard::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 5px; border-radius: 0 6px 6px 0; background: var(--gc, #f59e0b); }
-.gcard[data-st="idea"] { --gc: #f59e0b; }
+/* 2.1.1 · idea sin asignar: naranja · idea asignada a un contacto: verde · comprado y regalado: azul · recibido: fucsia */
+.gcard[data-st="unassigned"] { --gc: #f97316; }
+.gcard[data-st="idea"] { --gc: #10b981; }
 .gcard[data-st="bought"] { --gc: #6366f1; }
-.gcard[data-st="given"] { --gc: #10b981; }
+.gcard[data-st="given"] { --gc: #3b82f6; }
 .gcard.is-late { --gc: #d97706; }
 .dark .gcard { background-color: rgb(32 36 56); border-color: rgb(255 255 255 / .08); }
 
@@ -30,8 +32,8 @@ html:not(.dark):not(.solid) .gcard { border-color: #fff; box-shadow: 0 0 0 .5px 
 .gseg > button { flex: 1; min-width: 0; min-height: 38px; padding: 0 4px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--color-slate-600); transition: background-color .2s, color .2s; }
 .gseg > button.on { color: #fff; background-color: #4f46e5; background-image: linear-gradient(180deg, rgb(255 255 255 / .28), transparent 55%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(79 70 229 / .6); }
 .gseg > button.on[data-k="bought"] { background-color: #4f46e5; }
-.gseg > button.on[data-k="given"] { background-color: #059669; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(5 150 105 / .6); }
-.gseg > button.on[data-k="idea"] { background-color: #d97706; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(217 119 6 / .6); }
+.gseg > button.on[data-k="given"] { background-color: #2563eb; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(37 99 235 / .6); }
+.gseg > button.on[data-k="idea"] { background-color: #059669; box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 14px -4px rgb(5 150 105 / .6); }
 
 /* Chips de acción de cristal: Abrir enlace · Editar · Borrar */
 .gchip {
@@ -64,3 +66,6 @@ html:not(.dark):not(.solid) .gcard { border-color: #fff; box-shadow: 0 0 0 .5px 
 .gift-toggle.is-on .gift-emoji { filter: none; opacity: 1; }
 .dark .gift-toggle { color: #94a3b8; background-color: rgb(255 255 255 / .06); border-color: rgb(148 163 184 / .6); }
 .dark .gift-toggle.is-on { color: #451a03; background-color: #fbbf24; border-color: #f59e0b; }
+
+/* 2.1.1 · El genio 🧞 es azul oscuro: en modo oscuro lleva un halo claro para que se vea */
+.dark .emoji-genio { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 5px rgb(255 255 255 / .7)); }

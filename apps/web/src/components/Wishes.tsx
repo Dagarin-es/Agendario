@@ -65,7 +65,7 @@ export function WishThumb({ w, size = 56, zoom }: { w: Pick<Wish, "id" | "imageK
   const [open, setOpen] = useState(false);
   const box = (
     <span style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-100 to-pink-100 text-2xl">
-      {w.imageKey ? <img src={apiUrl(`/wishes/${w.id}/image?size=thumb&v=${w.imageKey}`)} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span aria-hidden="true">🧞</span>}
+      {w.imageKey ? <img src={apiUrl(`/wishes/${w.id}/image?size=thumb&v=${w.imageKey}`)} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span aria-hidden="true" className="emoji-genio">🧞</span>}
     </span>
   );
   // Tocar la foto la abre en grande (si la hay)
@@ -123,7 +123,7 @@ export function WishesView() {
 
       <section className="card space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="section-title">🧞 Mis deseos{data ? ` · ${data.wishes.length}` : ""}</h2>
+          <h2 className="section-title"><span className="emoji-genio" aria-hidden="true">🧞</span> Mis deseos{data ? ` · ${data.wishes.length}` : ""}</h2>
           <button className="btn-primary px-3 py-1.5 text-sm" onClick={() => setEditing("new")}>＋ Deseo</button>
         </div>
         {isLoading && <p className="text-sm text-slate-500">Cargando…</p>}

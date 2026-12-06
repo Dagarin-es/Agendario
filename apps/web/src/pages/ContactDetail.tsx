@@ -475,8 +475,8 @@ export function ContactDetailPage() {
         </div>
       </section>
 
-      {/* Historial, portada y borrar: entre los botones de acción y los datos. «Borrar» va aparte, a la derecha */}
-      <div className="flex items-center gap-2">
+      {/* Historial, portada y borrar: entre los botones de acción y los datos. «Borrar» va aparte, a la derecha; la fila mide lo mismo que la de Llamar…Compartir */}
+      <div className="ficha-subactions flex items-center gap-2">
         <Link to={`/contacts/${c.id}/history`} className="chip-btn !flex-none" title="Historial de cambios">
           <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
         </Link>
@@ -613,7 +613,8 @@ function nameSize(name: string) {
 function useFichaScroll(id: string | undefined, cover: boolean) {
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!el) return;
+    // 2.1.1 · En la web no hay transición: el nombre se queda grande y la ficha se desplaza como una página normal
+    if (!el || !isApp) return;
     const pane = el.closest<HTMLElement>(".two-pane-detail");
     const target: HTMLElement | Window = pane ?? window;
     const distance = cover ? 130 : 96;

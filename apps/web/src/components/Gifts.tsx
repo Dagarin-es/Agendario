@@ -101,7 +101,7 @@ export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, moreActions, 
 }) {
   const bought = idea.status === "bought";
   return (
-    <div className={`gcard ${late ? "is-late" : ""}`} data-st={idea.status}>
+    <div className={`gcard ${late ? "is-late" : ""}`} data-st={idea.status === "idea" && !idea.contactId ? "unassigned" : idea.status}>
       <div className="flex items-center gap-3">
         <GiftThumb idea={idea} size={60} onChanged={onChanged} />
         <div className="min-w-0 flex-1">
