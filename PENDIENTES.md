@@ -5,6 +5,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 ## Para la próxima versión
 
 - (Nada pendiente de la 2.3.0: todo hecho. Falta comprobarlo en el PDF.)
+- **Diálogo «Añadir cuenta de calendario»** (Daniel, 06-12-2026; `AddCalendarDialog` en `apps/web/src/components/Appointments.tsx`): los tres botones (Fastmail / Google Calendar / Otro calendario) se parten en dos líneas y no quedan bien. Sustituirlos por **un desplegable «Tipo de cuenta»** (cuadro de selección de cristal) con **Gmail, Fastmail y CalDAV**, y que **cambien las opciones** de debajo según el tipo (Gmail: cuenta de Google de Sincronización; Fastmail: reutilizar la de Sincronización u otra; CalDAV: servidor, usuario y contraseña). Sigue sugiriendo por defecto lo que ya está enlazado (Fastmail, si no Gmail). En el desplegable y en la lista de cuentas llamarlo **«Gmail»** (hoy sale «Google Calendar»; revisar `calendarProviderLabels` en `packages/shared`).
+  - **Aviso de reconfigurar Gmail**: Daniel quiere que quede claro que **las cuentas de Gmail ya conectadas hay que reconfigurarlas** (permiso del calendario). Al elegir Gmail, mostrar el aviso en cuanto haya alguna cuenta sin permiso (no solo al seleccionarla), con el paso: Ajustes › Sincronización › «📆 Añadir permiso del calendario». Y que el desplegable de cuentas marque cuáles lo necesitan. *(Pendiente de confirmar con Daniel si quería el aviso así o en otro sitio.)*
 - Ideas ya comentadas para citas/calendario: **Outlook directo** como cuenta de calendario (cuando la oficina pase a Outlook, 2027) y **repetición** de citas (no pedida).
 - Pendiente de rehacer: las **capturas del manual** de Ajustes (la banda de pestañas cambió) y de las citas.
 
