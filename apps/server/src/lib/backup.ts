@@ -76,7 +76,6 @@ const TABLES = [
   "interactions",
   "reminders",
   "unknown_calls",
-  "interaction_attachments",
   "user_prefs",
   "contact_prefs",
   "contact_favorites",
@@ -89,6 +88,7 @@ const TABLES = [
   "calendar_accounts",
   "appointments",
   "appointment_contacts",
+  "interaction_attachments", // después de las citas (también cuelgan de ellas)
   "gmail_links",
   "wishes",
   "wish_lists",

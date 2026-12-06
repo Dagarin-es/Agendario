@@ -18,7 +18,15 @@ public class ReminderReceiver extends BroadcastReceiver {
             return;
         }
         ReminderStore.markNotified(ctx, r);
-        ReminderStore.notify(ctx, r);
-        AppBadges.refreshOverdue(ctx); // ya está pasado de fecha: sube la bola
+        try {
+            ReminderStore.notify(ctx, r);
+        } catch (Exception ignored) {
+            // el aviso no debe tumbar la app
+        }
+        try {
+            AppBadges.refreshOverdue(ctx); // ya está pasado de fecha: sube la bola
+        } catch (Exception ignored) {
+            // nada
+        }
     }
 }

@@ -103,11 +103,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           footer={
             <>
               {!state.alert && (
-                <button className="btn-ghost" onClick={() => close(false)}>{state.cancelText ?? "Cancelar"}</button>
+                <button className="glass glass-btn gb" onClick={() => close(false)}>{state.cancelText ?? "Cancelar"}</button>
               )}
               <button
                 ref={okRef}
-                className={state.danger ? "btn bg-red-600 text-white hover:bg-red-700" : "btn-primary"}
+                className={`glass glass-btn gb ${state.danger ? "gb-danger" : "gb-primary"}`}
                 onClick={() => close(true)}
               >
                 {state.confirmText ?? (state.alert ? "Entendido" : "Aceptar")}

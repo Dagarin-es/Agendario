@@ -114,7 +114,7 @@ export function toAttachment(x: typeof a.$inferSelect): InteractionAttachment {
 }
 
 /** Guarda el adjunto subido en el campo «file» (multipart) para una llamada o una llamada desconocida. */
-export async function storeAttachment(ctx: Context, owner: { userId: string; interactionId?: string; unknownCallId?: string }) {
+export async function storeAttachment(ctx: Context, owner: { userId: string; interactionId?: string; unknownCallId?: string; appointmentId?: string }) {
   const body = await ctx.req.parseBody();
   const file = body["file"];
   if (!(file instanceof File)) throw new HTTPException(400, { message: "Falta el archivo" });
@@ -137,7 +137,7 @@ export async function storeAttachment(ctx: Context, owner: { userId: string; int
     }
   }
   const [row] = await db.insert(a).values({
-    userId: owner.userId, interactionId: owner.interactionId ?? null, unknownCallId: owner.unknownCallId ?? null,
+    userId: owner.userId, interactionId: owner.interactionId ?? null, unknownCallId: owner.unknownCallId ?? null, appointmentId: owner.appointmentId ?? null,
     name, mime, size: data.length, fileKey: key, hasThumb,
   }).returning();
   return toAttachment(row!);
@@ -157,6 +157,14 @@ export async function attachmentsForUnknown(ids: string[]) {
   if (!ids.length) return map;
   const rows = await db.select().from(a).where(inArray(a.unknownCallId, ids)).orderBy(a.createdAt);
   for (const r of rows) map.set(r.unknownCallId!, [...(map.get(r.unknownCallId!) ?? []), toAttachment(r)]);
+  return map;
+}
+
+export async function attachmentsForAppointments(ids: string[]) {
+  const map = new Map<string, InteractionAttachment[]>();
+  if (!ids.length) return map;
+  const rows = await db.select().from(a).where(inArray(a.appointmentId, ids)).orderBy(a.createdAt);
+  for (const r of rows) map.set(r.appointmentId!, [...(map.get(r.appointmentId!) ?? []), toAttachment(r)]);
   return map;
 }
 

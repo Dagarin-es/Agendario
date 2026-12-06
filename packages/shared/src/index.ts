@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.2.0";
+export const APP_VERSION = "2.2.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -644,6 +644,8 @@ export const appointmentInputSchema = z.object({
   locationLat: z.number().min(-90).max(90).nullable().default(null),
   locationLon: z.number().min(-180).max(180).nullable().default(null),
   notes: z.string().max(10000).default(""),
+  /** Cómo fue la cita (texto libre, solo en Agendario) */
+  result: z.string().max(10000).default(""),
   /** Minutos antes de la cita para avisar (alarma del calendario y notificación del móvil); nulo = sin aviso */
   reminderMin: z.number().int().min(0).max(60 * 24 * 30).nullable().default(null),
   contactIds: z.array(z.string().uuid()).max(50).default([]),
@@ -659,6 +661,7 @@ export interface Appointment extends Omit<AppointmentInput, "contactIds" | "cale
   /** none: solo en Agendario · ok · pending: por enviar · error */
   sync: "none" | "ok" | "pending" | "error";
   syncError: string;
+  attachments: InteractionAttachment[];
   createdAt: string;
   updatedAt: string;
 }

@@ -443,6 +443,8 @@ export const interactionAttachments = pgTable(
     interactionId: uuid("interaction_id").references(() => interactions.id, { onDelete: "cascade" }),
     /** …o de una llamada con un número que aún no es contacto (pasa a la llamada al crear el contacto) */
     unknownCallId: uuid("unknown_call_id").references(() => unknownCalls.id, { onDelete: "cascade" }),
+    /** …o de una cita (2.2.1) */
+    appointmentId: uuid("appointment_id").references(() => appointments.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     mime: text("mime").notNull(),
     size: integer("size").notNull(),
@@ -451,7 +453,7 @@ export const interactionAttachments = pgTable(
     hasThumb: boolean("has_thumb").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("interaction_attachments_interaction_idx").on(t.interactionId), index("interaction_attachments_unknown_idx").on(t.unknownCallId)],
+  (t) => [index("interaction_attachments_interaction_idx").on(t.interactionId), index("interaction_attachments_unknown_idx").on(t.unknownCallId), index("interaction_attachments_appointment_idx").on(t.appointmentId)],
 );
 
 // ---------- Sincronización de contactos con Gmail (solo Agendario → Google) ----------
@@ -853,6 +855,8 @@ export const appointments = pgTable(
     locationLat: doublePrecision("location_lat"),
     locationLon: doublePrecision("location_lon"),
     notes: text("notes").notNull().default(""),
+    /** Cómo fue la cita (texto libre; solo en Agendario, no va al calendario) */
+    result: text("result").notNull().default(""),
     reminderMin: integer("reminder_min"),
     /** Calendario elegido (donde debe estar) */
     calendarAccountId: uuid("calendar_account_id").references(() => calendarAccounts.id, { onDelete: "set null" }),

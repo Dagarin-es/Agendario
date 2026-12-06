@@ -227,7 +227,7 @@ html:not(.dark):not(.solid) .card, html:not(.dark):not(.solid) .ficha-tile {
 .no-bar { scrollbar-width: none; }
 .no-bar::-webkit-scrollbar { display: none; }
 .subtabs-more, .subtabs-more.is-left, .subtabs-more.is-right, .hdr-scrolled .subtabs-more.is-left, .hdr-scrolled .subtabs-more.is-right {
-  /* 2.2.0 · la píldora cabe DENTRO de la banda (3 px de aire arriba, abajo y al lado) para que se vean los bordes que contienen las etiquetas;
+  /* 2.2.0 · la píldora cabe DENTRO de la banda (1 px de aire por dentro del canto, desde la 2.2.1) para que se vean los bordes que contienen las etiquetas;
      más transparente (26 %) y algo más estrecha (28 px); la flecha, un poco más grande (30 px) */
   position: absolute; z-index: 3; width: 28px; height: auto; padding: 0; margin: 0; display: grid; place-items: center; border: 0; border-radius: 999px;
   font-size: 30px; font-weight: 400; line-height: 1; color: var(--color-indigo-800); top: 3px; bottom: 3px; transform: none;
@@ -240,9 +240,15 @@ html:not(.dark):not(.solid) .card, html:not(.dark):not(.solid) .ficha-tile {
 .subtabs-more.is-left { left: 3px; right: auto; }
 .subtabs-more.is-right { right: 3px; left: auto; }
 /* En Regalos/Fechas la banda va dentro de un contenedor con relleno: la píldora sigue a la banda, no al contenedor */
-.m3-subtabs-wrap > .subtabs-more, .m3-subtabs-wrap > .subtabs-more.is-left, .m3-subtabs-wrap > .subtabs-more.is-right { top: 6px; bottom: 11px; }
-.m3-subtabs-wrap > .subtabs-more.is-left { left: 13px; }
-.m3-subtabs-wrap > .subtabs-more.is-right { right: 13px; }
+/* 2.2.1 · La píldora llega hasta el canto de la banda (1 px por dentro: se ve el borde y no se cuela el texto por los lados).
+   La banda ocupa el contenedor menos su relleno (3 px arriba, 8 px abajo, 10 px a los lados). */
+.m3-subtabs-wrap > .subtabs-more, .m3-subtabs-wrap > .subtabs-more.is-left, .m3-subtabs-wrap > .subtabs-more.is-right { top: 4px; bottom: 9px; width: 32px; }
+.m3-subtabs-wrap > .subtabs-more.is-left { left: 11px; }
+.m3-subtabs-wrap > .subtabs-more.is-right { right: 11px; }
+/* Etiquetas de Contactos (la banda es el propio contenedor, sin relleno): la píldora llega al canto, 1 px por dentro del borde */
+.subtabs-more.is-mid, .subtabs-more.is-mid.is-left, .subtabs-more.is-mid.is-right, .hdr-scrolled .subtabs-more.is-mid.is-left, .hdr-scrolled .subtabs-more.is-mid.is-right { top: 1px; bottom: 1px; width: 32px; }
+.subtabs-more.is-mid.is-left { left: 1px; right: auto; }
+.subtabs-more.is-mid.is-right { right: 1px; left: auto; }
 .subtabs-more:active { transform: scale(.94); }
 .dark .subtabs-more { color: rgb(224 231 255); }
 
@@ -284,3 +290,21 @@ html .m3-subtab.tag-tab.is-on[class*="tk-"] {
   box-shadow: inset 0 1.5px 0 var(--glass-shine), inset 0 -3px 6px -3px color-mix(in oklab, var(--tk) 40%, transparent), inset 0 0 0 1px color-mix(in oklab, var(--tk) 42%, transparent), 0 3px 4px rgb(30 27 100 / .12), 0 6px 12px -3px color-mix(in oklab, var(--tk) 30%, transparent);
 }
 html.dark .m3-subtab.tag-tab.is-on[class*="tk-"] { color: color-mix(in oklab, var(--tk) 52%, #fff); background-color: color-mix(in oklab, var(--tk) 30%, var(--glass-on)); }
+
+/*
+ * 2.2.1 · Botones de los diálogos (guardar, cancelar, borrar y la confirmación) en cristal, como el resto de botones.
+ * Se usan con «glass glass-btn gb» y, según el caso, «gb-primary» o «gb-danger».
+ */
+.glass-btn.gb { min-width: 0; height: 42px; padding: 0 20px; font-size: 14px; cursor: pointer; }
+.glass-btn.gb:disabled { opacity: .5; pointer-events: none; }
+.glass.glass-btn.gb-primary {
+  color: var(--color-indigo-900);
+  background-color: color-mix(in oklab, var(--color-indigo-500) 30%, var(--glass-solid));
+}
+.glass.glass-btn.gb-danger {
+  color: var(--color-red-700);
+  background-color: color-mix(in oklab, var(--color-red-500) 18%, var(--glass-solid));
+}
+.dark .glass.glass-btn.gb-primary { color: #e0e7ff; background-color: color-mix(in oklab, var(--color-indigo-500) 42%, var(--glass-solid)); }
+.dark .glass.glass-btn.gb-danger { color: #fecaca; background-color: color-mix(in oklab, var(--color-red-500) 34%, var(--glass-solid)); }
+.dark .glass-btn.gb { color: #f1f5f9; } /* en oscuro las escalas var(--color-*) están invertidas: aquí, colores fijos */

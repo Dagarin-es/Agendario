@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
@@ -11,8 +11,11 @@ import {
 } from "../lib/appointments.js";
 import { discoverCalendars } from "../lib/caldav.js";
 import { DavError } from "../lib/carddav.js";
+import { storeAttachment } from "../lib/attachments.js";
 
 const ca = schema.calendarAccounts;
+/** Cuentas de Sincronización que son de Fastmail: las creadas como «Fastmail» y las de CardDAV genérico que apuntan a sus servidores. */
+const isFastmailSync = or(eq(schema.syncAccounts.provider, "fastmail"), ilike(schema.syncAccounts.serverUrl, "%fastmail.com%"));
 const idParam = zValidator("param", z.object({ id: z.string().uuid() }));
 
 async function mine(userId: string, id: string) {
@@ -45,6 +48,12 @@ export const appointmentRoutes = new Hono<AppEnv>()
   .post("/appointments", zValidator("json", appointmentInputSchema), async (ctx) => ctx.json(await createAppointment(ctx.get("user").id, ctx.req.valid("json")), 201))
   .get("/appointments/:id", idParam, async (ctx) => ctx.json(await getAppointment(ctx.get("user").id, ctx.req.valid("param").id)))
   .patch("/appointments/:id", idParam, zValidator("json", appointmentPatchSchema), async (ctx) => ctx.json(await updateAppointment(ctx.get("user").id, ctx.req.valid("param").id, ctx.req.valid("json"))))
+  .post("/appointments/:id/attachments", idParam, async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    await getAppointment(user.id, id); // 404 si no es suya
+    return ctx.json(await storeAttachment(ctx, { userId: user.id, appointmentId: id }), 201);
+  })
   .delete("/appointments/:id", idParam, async (ctx) => {
     await deleteAppointment(ctx.get("user").id, ctx.req.valid("param").id);
     return ctx.body(null, 204);
@@ -58,16 +67,16 @@ export const appointmentRoutes = new Hono<AppEnv>()
   /** Cuentas de Fastmail ya conectadas en Sincronización: se pueden reutilizar. */
   .get("/calendar-accounts/reusable", async (ctx) => {
     const rows = await db.select({ id: schema.syncAccounts.id, name: schema.syncAccounts.name, username: schema.syncAccounts.username })
-      .from(schema.syncAccounts).where(and(eq(schema.syncAccounts.userId, ctx.get("user").id), eq(schema.syncAccounts.provider, "fastmail")));
+      .from(schema.syncAccounts).where(and(eq(schema.syncAccounts.userId, ctx.get("user").id), isFastmailSync));
     return ctx.json(rows);
   })
   .post("/calendar-accounts", zValidator("json", calendarAccountInputSchema), async (ctx) => {
     const user = ctx.get("user");
     const b = ctx.req.valid("json");
     if (b.syncAccountId) {
-      const [s] = await db.select({ id: schema.syncAccounts.id, provider: schema.syncAccounts.provider }).from(schema.syncAccounts)
-        .where(and(eq(schema.syncAccounts.id, b.syncAccountId), eq(schema.syncAccounts.userId, user.id)));
-      if (!s || s.provider !== "fastmail" || b.provider !== "fastmail") throw new HTTPException(400, { message: "Solo se pueden reutilizar cuentas de Fastmail" });
+      const [s] = await db.select({ id: schema.syncAccounts.id }).from(schema.syncAccounts)
+        .where(and(eq(schema.syncAccounts.id, b.syncAccountId), eq(schema.syncAccounts.userId, user.id), isFastmailSync));
+      if (!s || b.provider !== "fastmail") throw new HTTPException(400, { message: "Solo se pueden reutilizar cuentas de Fastmail" });
     } else if (!b.username || !b.password) throw new HTTPException(400, { message: "Faltan el usuario y la contraseña" });
     if (b.provider === "caldav" && !b.serverUrl) throw new HTTPException(400, { message: "Falta la dirección del servidor" });
     // Se comprueba antes de guardar

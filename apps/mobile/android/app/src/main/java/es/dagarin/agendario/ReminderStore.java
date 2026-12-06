@@ -106,7 +106,7 @@ final class ReminderStore {
             if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (SecurityException e) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); } catch (Exception ignored) { /* sin alarmas */ }
         }
     }
 
@@ -176,6 +176,33 @@ final class ReminderStore {
     /** Aviso de una cita: título, hora, lugar y personas; «Cómo llegar» y «Entendido» (en el coche, «Marcar como leído»). */
     static void notifyAppointment(Context ctx, JSONObject r) {
         if (!CallNotify.allowed(ctx)) return;
+        try {
+            notifyAppointmentFull(ctx, r);
+        } catch (Exception e) {
+            // 2.2.1 · Si algo del aviso completo falla (foto, estilo de coche, acciones…), sale uno sencillo: nunca se pierde la cita
+            try {
+                channel(ctx);
+                String id = r.optString("id");
+                int nid = id.hashCode();
+                String place = r.optString("place");
+                String who = r.optString("contactName");
+                String text = (place.isEmpty() ? "" : place) + (who.isEmpty() ? "" : (place.isEmpty() ? "" : " · ") + "con " + who);
+                NotificationCompat.Builder nb = new NotificationCompat.Builder(ctx, CHANNEL)
+                    .setSmallIcon(R.drawable.ic_stat_note)
+                    .setContentTitle("📅 " + r.optString("text"))
+                    .setContentText(text.isEmpty() ? "Cita de Agendario" : text)
+                    .setContentIntent(CallNotify.openPath(ctx, nid + 1, r.optString("path", "/upcoming?vista=citas")))
+                    .setAutoCancel(true)
+                    .setCategory(NotificationCompat.CATEGORY_EVENT)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH);
+                NotificationManagerCompat.from(ctx).notify(nid, nb.build());
+            } catch (Exception ignored) {
+                // sin permiso o sin canal: no hay más que hacer
+            }
+        }
+    }
+
+    private static void notifyAppointmentFull(Context ctx, JSONObject r) {
         channel(ctx);
         String id = r.optString("id");
         int nid = id.hashCode();
@@ -215,7 +242,8 @@ final class ReminderStore {
         androidx.core.graphics.drawable.IconCompat icon = null;
         if (!cid.isEmpty()) {
             String first = who.contains(", ") ? who.substring(0, who.indexOf(", ")) : who;
-            android.graphics.Bitmap photo = ContactPhotos.round(ctx, cid, first, false);
+            android.graphics.Bitmap photo = null;
+            try { photo = ContactPhotos.round(ctx, cid, first, false); } catch (Exception ignored) { /* sin foto */ }
             if (photo != null) {
                 nb.setLargeIcon(photo);
                 icon = androidx.core.graphics.drawable.IconCompat.createWithBitmap(photo);

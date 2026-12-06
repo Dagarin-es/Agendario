@@ -12,6 +12,7 @@ import { HTTPException } from "hono/http-exception";
 import type { Appointment, AppointmentAlarm, AppointmentInput, CalendarAccount } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { canReadSql } from "./access.js";
+import { attachmentsForAppointments } from "./attachments.js";
 import { deleteEvent, fetchEvents, getEvent, listEvents, putEvent } from "./caldav.js";
 import { DavError, type DavAuth } from "./carddav.js";
 import { buildEvent, FLOATING_TZ, parseEvent, updateEvent, zonedToUtc, type EventData } from "./ical.js";
@@ -96,12 +97,13 @@ export async function toAppointments(rows: Row[]): Promise<Appointment[]> {
   const accIds = [...new Set(rows.map((x) => x.calendarAccountId).filter((x): x is string => !!x))];
   const accs = accIds.length ? await db.select({ id: ca.id, name: ca.name }).from(ca).where(inArray(ca.id, accIds)) : [];
   const accName = new Map(accs.map((x) => [x.id, x.name]));
+  const files = await attachmentsForAppointments(ids);
   return rows.map((x) => ({
     id: x.id, title: x.title, startsAt: x.startsAt.toISOString(), endsAt: x.endsAt.toISOString(), allDay: x.allDay,
-    locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, reminderMin: x.reminderMin,
+    locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, result: x.result, reminderMin: x.reminderMin,
     contacts: links.filter((l) => l.appointmentId === x.id).map((l) => ({ id: l.id, displayName: l.displayName, hasPhoto: !!l.photoKey, updatedAt: l.updatedAt.toISOString() })),
     calendar: x.calendarAccountId && x.calendarUrl ? { accountId: x.calendarAccountId, accountName: accName.get(x.calendarAccountId) ?? "", url: x.calendarUrl, name: x.calendarName } : null,
-    sync: x.syncStatus as Appointment["sync"], syncError: x.syncError, createdAt: x.createdAt.toISOString(), updatedAt: x.updatedAt.toISOString(),
+    sync: x.syncStatus as Appointment["sync"], syncError: x.syncError, attachments: files.get(x.id) ?? [], createdAt: x.createdAt.toISOString(), updatedAt: x.updatedAt.toISOString(),
   }));
 }
 
@@ -139,7 +141,7 @@ export async function createAppointment(userId: string, input: AppointmentInput)
   await checkCalendar(userId, input.calendar);
   const [row] = await db.insert(a).values({
     userId, title: input.title, startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt), allDay: input.allDay,
-    locationText: input.locationText, locationLat: input.locationLat, locationLon: input.locationLon, notes: input.notes, reminderMin: input.reminderMin,
+    locationText: input.locationText, locationLat: input.locationLat, locationLon: input.locationLon, notes: input.notes, result: input.result, reminderMin: input.reminderMin,
     calendarAccountId: input.calendar?.accountId ?? null, calendarUrl: input.calendar?.url ?? "", calendarName: input.calendar?.name ?? "",
     uid: `${randomUUID()}@agendario`, syncStatus: input.calendar ? "pending" : "none",
   }).returning();
@@ -163,6 +165,7 @@ export async function updateAppointment(userId: string, id: string, patch: Parti
   if (patch.locationLat !== undefined) set.locationLat = patch.locationLat;
   if (patch.locationLon !== undefined) set.locationLon = patch.locationLon;
   if (patch.notes !== undefined) set.notes = patch.notes;
+  if (patch.result !== undefined) set.result = patch.result;
   if (patch.reminderMin !== undefined) set.reminderMin = patch.reminderMin;
   if (patch.calendar !== undefined) {
     set.calendarAccountId = patch.calendar?.accountId ?? null;

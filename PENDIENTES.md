@@ -4,12 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- **Citas: ver todas, en dos columnas** (Daniel, 06-12-2026), tanto en la pestaña Citas de Fechas como en la pestaña Citas de la ficha del contacto: se ven **todas** las citas, pasadas y futuras, en **dos columnas**. **Futuras**: la primera en llegar arriba, bajando hacia las más lejanas. **Pasadas**: la más reciente arriba, bajando hacia la más antigua. **Se mantiene la agrupación por día** dentro de cada columna (decidido por Daniel el 06-12-2026). En el móvil, donde no caben dos columnas, decidir al hacerlo cómo se apilan.
-- **Citas: resultado de la cita** (Daniel, 06-12-2026): casilla de **texto libre** «Resultado» en la cita (migración: columna nueva en `appointments`, en copias de seguridad; no va al evento del calendario salvo que se decida).
-- **Citas: adjuntar un archivo** (Daniel, 06-12-2026): botón para **adjuntar un archivo** a la cita (reutilizar el sistema de adjuntos de los apuntes: `lib/attachments.ts`, `components/Attachments.tsx`; tabla de enlace nueva, entrar en copias y en la carpeta `attachments/`).
-- **Botones de los diálogos de cita en estilo cristal** (Daniel, 06-12-2026, del PDF de la 2.2.0): guardar, cancelar y borrar (incluida la ventana de confirmación del borrado) con el estilo glass del resto de botones.
-- **Fallo en el PDF de la 2.2.0, a revisar**: (1) en Ajustes → Sincronización → Calendarios, **no ofrece reutilizar** la cuenta de Fastmail que ya está en Sincronización; (2) la **notificación de Agendario** de una cita (foto, hora, lugar, personas, «Cómo llegar», «Entendido») a veces da error y otras veces funciona: Daniel no tiene más datos; revisar `ReminderStore.notifyAppointment` y el registro del móvil por si acaso.
-- **Flechas de las bandas: que lleguen hasta los bordes** (Daniel, 06-12-2026, con captura de Contactos en la app): las flechas ‹ › de la banda de etiquetas dejan un hueco de unos píxeles en los laterales por el que se ve pasar el texto (se ve el punto naranja a la izquierda y un trozo de «5» a la derecha). Ajustar el tamaño/posición de `.subtabs-more` (`left/right` 13 px en `.m3-subtabs-wrap`, `glass.css` ~líneas 240-245) para que cubran la banda hasta su borde exterior y no se cuele nada. Revisar también Regalos y Fechas, claro y oscuro. Se junta con lo de las flechas ya pendiente de comprobar.
+- (Nada pendiente de la 2.2.1: todo hecho. Falta comprobarlo en el PDF.)
 - Ideas ya comentadas para citas/calendario: **Gmail y Outlook directos** como cuentas de calendario (hoy solo CalDAV), **repetición** de citas (no pedida), y el **calendario de Outlook** cuando la oficina pase a Outlook (2027).
 
 ## Versión aparte (2.3.0): Gmail como calendario de las citas (acordado el 6-12-2026)
@@ -18,9 +13,9 @@ Añadir **Google Calendar** como destino de las citas, además de CalDAV: usar l
 
 ## Para el próximo PDF de comprobaciones
 
-El PDF de la 2.2.0 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
+El PDF de la 2.2.1 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
 
-- **De la 2.2.0**: lo que Daniel confirmó queda cerrado. Sin confirmar (☐ en su PDF): **Fastmail**: reutilizar la cuenta de Sincronización (falló); editar la cita en Agendario → cambia en Fastmail; editar en Fastmail → cambia en Agendario; cambiar de calendario; borrar cita ↔ evento. **Avisos**: notificación de Agendario con foto, hora, lugar y personas (falló a veces). **Interfaz**: flechas de las bandas (etiquetas de Contactos, pestañas de Regalos y Fechas) algo más grandes, más transparentes y dentro de la banda sin tapar sus bordes, en claro y oscuro, web y app.
+- **De la 2.2.0 (sin confirmar)**: Fastmail: editar la cita en Agendario → cambia en Fastmail; editar en Fastmail → cambia en Agendario; cambiar de calendario; borrar cita ↔ evento. Avisos: notificación de Agendario con foto, hora, lugar y personas (a veces fallaba; en la 2.2.1 hay un aviso de respaldo).
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
   - «Crear aviso» desde la llamada: queda en el contacto y enlazado a la llamada.

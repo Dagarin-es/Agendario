@@ -18,6 +18,7 @@ import { syncNativeReminders } from "../lib/native";
 import { AddressDialog, blankAddress } from "./AddressSearch";
 import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
+import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon } from "./Icon";
 import { MapLinks } from "./MapLinks";
@@ -96,6 +97,11 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
   const [people, setPeople] = useState<Person[]>(initial?.contacts ?? (contact ? [contact] : []));
   const [place, setPlace] = useState({ text: initial?.locationText ?? "", lat: initial?.locationLat ?? null, lon: initial?.locationLon ?? null });
   const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [result, setResult] = useState(initial?.result ?? "");
+  // Archivos: en una cita ya guardada se suben al momento; en una nueva, al guardarla
+  const [atts, setAtts] = useState(initial?.attachments ?? []);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [reminder, setReminder] = useState<number | null>(initial ? initial.reminderMin : 30);
   const [cal, setCal] = useState<string>(initial ? (initial.calendar ? `${initial.calendar.accountId}|${initial.calendar.url}` : "") : readLast());
   const [picking, setPicking] = useState(false);
@@ -132,6 +138,7 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
     locationLat: place.text.trim() ? place.lat : null,
     locationLon: place.text.trim() ? place.lon : null,
     notes: notes.trim(),
+    result: result.trim(),
     reminderMin: reminder,
     contactIds: people.map((p) => p.id),
     calendar: calChoice ? { accountId: calChoice.accountId, url: calChoice.url, name: calChoice.name } : null,
@@ -144,7 +151,14 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
     void syncNativeReminders();
   };
   const save = useMutation({
-    mutationFn: () => (initial ? api.patch<Appointment>(`/appointments/${initial.id}`, body()) : api.post<Appointment>("/appointments", body())),
+    mutationFn: async () => {
+      const saved = await (initial ? api.patch<Appointment>(`/appointments/${initial.id}`, body()) : api.post<Appointment>("/appointments", body()));
+      if (pendingFiles.length) {
+        try { await uploadAttachments(`/appointments/${saved.id}/attachments`, pendingFiles); }
+        catch (e) { showAlert("La cita se ha guardado, pero no los archivos", (e as Error).message); }
+      }
+      return saved;
+    },
     onSuccess: () => {
       try { localStorage.setItem(LAST_CAL, calChoice?.value ?? ""); } catch { /* sin almacenamiento */ }
       refresh();
@@ -157,6 +171,19 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
     onSuccess: () => { refresh(); onClose(); },
     onError: (e) => showAlert("No se ha podido borrar", (e as Error).message),
   });
+
+  const reloadAtts = async () => {
+    if (!initial) return;
+    try { setAtts((await api.get<Appointment>(`/appointments/${initial.id}`)).attachments); } catch { /* se queda como estaba */ }
+    qc.invalidateQueries({ queryKey: ["appointments"] });
+  };
+  const addFiles = async (files: File[]) => {
+    if (!initial) { setPendingFiles((x) => [...x, ...files]); return; }
+    setUploading(true);
+    try { await uploadAttachments(`/appointments/${initial.id}/attachments`, files); await reloadAtts(); }
+    catch (e) { showAlert("No se ha podido adjuntar", (e as Error).message); }
+    finally { setUploading(false); }
+  };
 
   const pickPlace = (a: Address) => setPlace({ text: oneLineAddress({ ...a, label: "" }), lat: typeof a.lat === "number" ? a.lat : null, lon: typeof a.lon === "number" ? a.lon : null });
 
@@ -240,6 +267,22 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
           <textarea className="input min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={10000} placeholder="Qué hay que llevar, de qué hablar…" />
         </label>
 
+        <label className="block">
+          <span className="label">Resultado de la cita</span>
+          <textarea className="input min-h-20" value={result} onChange={(e) => setResult(e.target.value)} maxLength={10000} placeholder="Cómo fue, qué se acordó… (se queda en Agendario; no va al calendario)" />
+        </label>
+
+        {/* Archivos */}
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="label !mb-0">Archivos</span>
+            <AttachButton onFiles={(f) => void addFiles(f)} small />
+            {uploading && <span className="text-xs text-slate-500">Subiendo…</span>}
+          </div>
+          <AttachmentList items={atts} onChanged={() => void reloadAtts()} />
+          {pendingFiles.length > 0 && <div className="mt-2"><PendingFiles files={pendingFiles} onRemove={(i) => setPendingFiles(pendingFiles.filter((_, k) => k !== i))} /><p className="mt-1 text-xs text-slate-500">Se subirán al guardar la cita.</p></div>}
+        </div>
+
         {/* Aviso y calendario */}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
@@ -271,9 +314,9 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
         </p>
 
         <div className="flex flex-wrap justify-end gap-2">
-          {initial && <button type="button" className="btn-danger mr-auto" onClick={async () => { if (await confirm({ title: "¿Borrar la cita?", message: initial.calendar ? "También se borrará del calendario." : undefined, confirmText: "Borrar", danger: true })) del.mutate(); }}>Borrar</button>}
-          <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+          {initial && <button type="button" className="glass glass-btn gb gb-danger mr-auto" onClick={async () => { if (await confirm({ title: "¿Borrar la cita?", message: initial.calendar ? "También se borrará del calendario." : undefined, confirmText: "Borrar", danger: true })) del.mutate(); }}>Borrar</button>}
+          <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
+          <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading}>{save.isPending ? "Guardando…" : "Guardar"}</button>
         </div>
       </form>
       {searching && (
@@ -309,6 +352,7 @@ export function AppointmentRow({ x, showPeople = true, onOpen }: { x: Appointmen
           <span className="block text-xs text-slate-500">📅 {whenText(x)}{x.reminderMin !== null && <> · ⏰ {appointmentReminderLabel(x.reminderMin).toLowerCase()}</>}</span>
           {x.locationText && <span className="block truncate text-xs text-slate-600">📍 {x.locationText}</span>}
           {x.notes && <span className="line-clamp-2 whitespace-pre-line text-xs text-slate-500">{x.notes}</span>}
+          {x.result && <span className="line-clamp-2 whitespace-pre-line text-xs text-slate-700"><span className="font-medium">Resultado:</span> {x.result}</span>}
         </button>
         <button type="button" className="btn-ghost px-2" onClick={onOpen} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
       </div>
@@ -319,9 +363,48 @@ export function AppointmentRow({ x, showPeople = true, onOpen }: { x: Appointmen
           </Link>
         ))}
         {x.locationText && <MapLinks address={placeAddress(x)} />}
+        {x.attachments.length > 0 && <span className="inline-flex items-center gap-1 rounded px-1.5 py-px text-xs text-slate-600 ring-1 ring-slate-200">📎 {x.attachments.length}</span>}
         <SyncBadge x={x} />
       </div>
     </li>
+  );
+}
+
+/** Citas agrupadas por día, en el orden en que llegan. */
+function byDay(list: Appointment[]) {
+  const m = new Map<string, Appointment[]>();
+  for (const x of list) {
+    const d = new Date(x.startsAt);
+    const key = x.allDay ? fmtDay(d, true) : fmtDay(d, false);
+    m.set(key, [...(m.get(key) ?? []), x]);
+  }
+  return [...m.entries()];
+}
+
+/** Dos columnas: próximas (la primera en llegar arriba) y pasadas (la más reciente arriba). */
+function TwoColumns({ next, old, loading, onOpen, showPeople = true, card }: {
+  next: Appointment[]; old: Appointment[]; loading: boolean; onOpen: (x: Appointment) => void; showPeople?: boolean; card: boolean;
+}) {
+  const col = (title: string, list: Appointment[], empty: string) => (
+    <div className="min-w-0">
+      <h3 className="mb-1 text-sm font-semibold text-slate-600">{title} <span className="font-normal text-slate-400">({list.length})</span></h3>
+      {loading ? <p className="text-sm text-slate-400">Cargando…</p> : list.length === 0 ? <p className="py-1.5 text-sm text-slate-400">{empty}</p> : (
+        <div className={card ? "space-y-3" : "space-y-2"}>
+          {byDay(list).map(([day, items]) => (
+            <section key={day} className={card ? "card !py-2" : ""}>
+              <h4 className="px-1 pt-1 text-xs font-semibold uppercase text-slate-400">{day}</h4>
+              <ul className="divide-y divide-slate-100">{items.map((x) => <AppointmentRow key={x.id} x={x} showPeople={showPeople} onOpen={() => onOpen(x)} />)}</ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+  return (
+    <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+      {col("📅 Próximas", next, "Ninguna cita pendiente.")}
+      {col("🕘 Pasadas", old, "Todavía no hay citas pasadas.")}
+    </div>
   );
 }
 
@@ -329,74 +412,37 @@ export function AppointmentRow({ x, showPeople = true, onOpen }: { x: Appointmen
 export function ContactAppointments({ contact }: { contact: Person }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
-  const [past, setPast] = useState(false);
   const next = useAppointments("upcoming", contact.id);
   const old = useAppointments("past", contact.id);
-  const list = next.data ?? [];
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="text-sm text-slate-500">Próximas citas con {contact.displayName}</span>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-sm text-slate-500">Citas con {contact.displayName}</span>
         <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Nueva cita</button>
       </div>
-      {next.isLoading ? <p className="text-sm text-slate-400">Cargando…</p> : list.length === 0 ? <p className="py-1.5 text-sm text-slate-400">Ninguna cita pendiente.</p> : (
-        <ul className="divide-y divide-slate-100">{list.map((x) => <AppointmentRow key={x.id} x={x} onOpen={() => setEditing(x)} />)}</ul>
-      )}
-      {(old.data?.length ?? 0) > 0 && (
-        <div className="mt-2 border-t border-slate-100 pt-2">
-          <button type="button" className="text-sm font-medium text-indigo-700" onClick={() => setPast(!past)} aria-expanded={past}>{past ? "Ocultar" : "Ver"} el historial ({old.data!.length})</button>
-          {past && <ul className="divide-y divide-slate-100">{old.data!.map((x) => <AppointmentRow key={x.id} x={x} onOpen={() => setEditing(x)} />)}</ul>}
-        </div>
-      )}
+      <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card={false} />
       {adding && <AppointmentDialog contact={contact} onClose={() => setAdding(false)} />}
       {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }
 
-/** Pestaña «Citas» de Fechas: las próximas, de todos los contactos. */
+/** Pestaña «Citas» de Fechas: todas las citas de todos los contactos, en dos columnas. */
 export function AppointmentsView({ openId, onOpened }: { openId?: string | null; onOpened?: () => void }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
-  const [past, setPast] = useState(false);
   const next = useAppointments("upcoming");
   const old = useAppointments("past");
   const { data: target } = useQuery({ queryKey: ["appointment", openId], queryFn: () => api.get<Appointment>(`/appointments/${openId}`), enabled: !!openId });
   // Abierta desde una notificación del móvil
   useEffect(() => { if (target) { setEditing(target); onOpened?.(); } }, [target, onOpened]);
-  const list = next.data ?? [];
-  // Agrupadas por día
-  const groups = useMemo(() => {
-    const m = new Map<string, Appointment[]>();
-    for (const x of list) {
-      const d = new Date(x.startsAt);
-      const key = x.allDay ? fmtDay(d, true) : fmtDay(d, false);
-      m.set(key, [...(m.get(key) ?? []), x]);
-    }
-    return [...m.entries()];
-  }, [list]);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="section-title mb-0">📅 Próximas citas</h2>
+        <h2 className="section-title mb-0">📅 Citas</h2>
         <button className="btn-primary" onClick={() => setAdding(true)}>+ Nueva cita</button>
       </div>
-      {next.isLoading ? <p className="text-sm text-slate-500">Cargando…</p> : groups.length === 0 ? (
-        <section className="card"><p className="text-sm text-slate-500">No tienes citas pendientes. Toca «Nueva cita» para apuntar una.</p></section>
-      ) : groups.map(([day, items]) => (
-        <section key={day} className="card !py-2">
-          <h3 className="px-1 pt-1 text-xs font-semibold uppercase text-slate-400">{day}</h3>
-          <ul className="divide-y divide-slate-100">{items.map((x) => <AppointmentRow key={x.id} x={x} onOpen={() => setEditing(x)} />)}</ul>
-        </section>
-      ))}
-      {(old.data?.length ?? 0) > 0 && (
-        <section className="card !py-2">
-          <button type="button" className="btn-ghost w-full justify-between px-2 py-2 text-[15px] font-medium" onClick={() => setPast(!past)} aria-expanded={past}>
-            <span>🕘 Citas pasadas <span className="text-slate-400">({old.data!.length})</span></span>
-          </button>
-          {past && <ul className="divide-y divide-slate-100">{old.data!.map((x) => <AppointmentRow key={x.id} x={x} onOpen={() => setEditing(x)} />)}</ul>}
-        </section>
-      )}
+      <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card />
       {adding && <AppointmentDialog onClose={() => setAdding(false)} />}
       {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}
     </div>

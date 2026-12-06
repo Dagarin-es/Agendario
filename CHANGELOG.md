@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 2.2.1 — retoques de las citas
+- **Citas en dos columnas**, en **Fechas → Citas** y en la pestaña **Citas** de cada ficha: a un lado las **próximas** (la primera en llegar, arriba) y al otro las **pasadas** (la más reciente, arriba), ahora **todas** y siempre a la vista, agrupadas por día. En pantallas estrechas se apilan: primero las próximas.
+- **Resultado de la cita**: casilla de texto libre para apuntar cómo fue. Se queda en Agendario (no va al calendario) y se ve en la lista.
+- **Archivos adjuntos en las citas**: botón **Adjuntar** (fotos, PDF, Word, Excel, audios…, hasta 25 MB). En una cita nueva se suben al guardarla. Entran en las copias de seguridad.
+- **Botones de cristal** en Guardar, Cancelar y Borrar de la cita y en todas las ventanas de confirmación.
+- **Calendarios**: **arreglado** que no ofreciera reutilizar la cuenta de Fastmail de Sincronización cuando se había añadido como CardDAV genérico.
+- **Notificación de la cita**: más robusta en el móvil; si algo del aviso completo (foto, Android Auto, acciones) falla, sale igualmente un aviso sencillo con título, lugar y personas.
+- **Flechas de las bandas** (etiquetas de Contactos, pestañas de Regalos y Fechas): la píldora llega ahora hasta el borde de la banda y ya no deja ver el texto por los lados.
+- Nueva migración de base de datos (0038: resultado y adjuntos de las citas); las copias anteriores siguen restaurando. Dependencias revisadas. **Para ver los cambios del móvil hay que instalar la APK nueva.** Gmail como calendario llegará en la 2.3.0.
+
 ## 2.2.0 — citas, calendarios y avisos
 - **Citas** (nuevo tipo de apunte): título, día y hora (o todo el día), **varias personas** de tus contactos, lugar, notas y aviso. Cada cita aparece en la ficha de **todas** las personas, en la pestaña **Citas** junto a «Llamadas y apuntes», y en **Fechas → Citas** con las próximas.
 - **Lugar en el mapa**: lo escribes o lo **buscas en el mapa** (con «Abrir en mapa» después). Se te enseñan **todas las direcciones** de las personas de la cita para elegir una, o buscas otra.
