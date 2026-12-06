@@ -179,7 +179,7 @@ function Addresses({ c, tag, onChange }: { c: ContactDetail; tag: (itemId?: stri
                 )}
                 {tag(a.id)}
               </div>
-              <div className="relative z-10 mt-2 flex flex-wrap items-center gap-2">
+              <div className="relative z-[7] mt-2 flex flex-wrap items-center gap-2">
                 <MapLinks address={a} />
                 {c.canEdit && (a.from ? (
                   <button
@@ -311,14 +311,19 @@ export function ContactDetailPage() {
     <div ref={rootRef} className={`ficha space-y-4 ${c.hasCover ? "has-cover" : ""}`}>
       {/* Barra que se queda arriba: la cápsula con foto y nombre al desplazar, y «Editar» */}
       <div className="ficha-bar">
-        <button type="button" className="ficha-capsule glass" onClick={(e) => (e.currentTarget.closest(".two-pane-detail") ?? window).scrollTo({ top: 0, behavior: "smooth" })} aria-label={`Volver arriba: ${c.displayName}`}>
+        <button type="button" className="ficha-capsule" onClick={(e) => (e.currentTarget.closest(".two-pane-detail") ?? window).scrollTo({ top: 0, behavior: "smooth" })} aria-label={`Volver arriba: ${c.displayName}`}>
+          {/* 2.1.2 · el cristal se dibuja alrededor al final, cuando foto, nombre y estrella ya están en su sitio */}
+          <span className="ficha-capsule-glass glass" aria-hidden="true" />
           <Avatar id={c.id} name={c.displayName} hasPhoto={c.hasPhoto} size={30} version={c.updatedAt} />
           <span className="truncate">{c.displayName}</span>
+          {c.favorite && <StarIcon filled className="ficha-capsule-star" />}
         </button>
         {c.canEdit && (
           <Link to={`/contacts/${c.id}/edit`} className="ficha-edit glass glass-btn px-4" title="Editar contacto">Editar</Link>
         )}
       </div>
+      {/* 2.1.2 · En la web, toda esta parte (foto, nombre, etiquetas, acciones, historial) se queda fija arriba y el resto pasa por debajo */}
+      <div className={`ficha-fixed -mx-4 space-y-4 px-4 ${isApp ? "" : "banda-fija"}`}>
       {/* Cabecera: la portada se funde con el fondo; foto a la izquierda y nombre a la derecha */}
       <section className="ficha-head">
         {c.hasCover ? (
@@ -495,6 +500,7 @@ export function ContactDetailPage() {
           </button>
         )}
       </div>
+      </div>
 
       {/* Contacto: teléfonos, emails y otros datos en pestañas; debajo, llamadas y apuntes */}
       <div className="space-y-2.5" id="interactions">
@@ -613,8 +619,22 @@ function nameSize(name: string) {
 function useFichaScroll(id: string | undefined, cover: boolean) {
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
-    // 2.1.1 · En la web no hay transición: el nombre se queda grande y la ficha se desplaza como una página normal
-    if (!el || !isApp) return;
+    if (!el) return;
+    // 2.1.2 · En la web no hay transición: el nombre se queda grande y la parte de arriba queda fija (CSS sticky).
+    // Con portada, la banda se pega más arriba de su borde (--fixed-off) para que la portada se vaya por arriba y se quede lo demás.
+    if (!isApp) {
+      const fixed = el.querySelector<HTMLElement>(".ficha-fixed");
+      const idRow = el.querySelector<HTMLElement>(".ficha-id");
+      if (!fixed || !idRow) return;
+      const measure = () => {
+        const off = Math.max(0, idRow.getBoundingClientRect().top - fixed.getBoundingClientRect().top - 50);
+        el.style.setProperty("--fixed-off", `${Math.round(off)}px`);
+      };
+      measure();
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => { ro.disconnect(); el.style.removeProperty("--fixed-off"); };
+    }
     const pane = el.closest<HTMLElement>(".two-pane-detail");
     const target: HTMLElement | Window = pane ?? window;
     const distance = cover ? 130 : 96;

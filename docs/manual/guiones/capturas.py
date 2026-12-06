@@ -205,6 +205,7 @@ def resto(br):
     web("web-lista", "/")
     web("web-menu", "/", pulsar("Menú"))
     web("web-ficha", ficha)
+    web("web-ficha-bajada", ficha, lambda pg: pg.evaluate("window.scrollTo(0,700)"))
     web("web-formulario", ficha + "/edit")
     web("web-importar", "/import")
     web("web-etiquetas", "/tags", lambda pg: pg.locator("main").get_by_text("Trabajo", exact=True).first.click())

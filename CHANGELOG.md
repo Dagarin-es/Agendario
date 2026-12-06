@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 2.1.2 — ficha fija en la web, fusión final en el móvil y bandas de etiquetas
+- **Ficha en la web**: la parte de arriba (foto, nombre, etiquetas, Llamar/WhatsApp/Compartir y Historial/Portada/Borrar) se **queda fija arriba** al desplazar y el resto de la ficha pasa por debajo, sobre una lámina de cristal. Con portada, esta se va por arriba y se queda lo demás.
+- **Ficha en el móvil**: al llegar arriba, la **estrella de favorito ya no desaparece** (viaja con el nombre) y la **píldora de cristal se dibuja alrededor** cuando foto, nombre y estrella ya están en su sitio.
+- **Flechas de las bandas** (etiquetas de Contactos, pestañas de Regalos y Fechas): la píldora mide **lo mismo que la banda**, la flecha es algo más grande y el cristal desenfoca las etiquetas que pasan por debajo.
+- **Etiqueta elegida**: la píldora de la etiqueta seleccionada toma el **tono del color de esa etiqueta**.
+- Sin cambios en la base de datos. Dependencias revisadas: sin parches pendientes ni avisos de seguridad. **Para ver los ajustes en el móvil hay que instalar la APK nueva.**
+
 ## 2.1.1 — retoques de la 2.1.0
 - **Ficha del contacto**: «Historial» y «Portada» quedan a la izquierda, alineados con «Llamar», y «Borrar» a la derecha, alineado con «Compartir». **En la web** la cabecera ya no se anima al desplazar: el nombre se queda grande. En el móvil sigue la transición continua.
 - **Etiquetas de Contactos**: ahora son la misma banda de cristal que las pestañas de Regalos, del mismo tamaño y sin reborde en cada etiqueta (la elegida va rellena).

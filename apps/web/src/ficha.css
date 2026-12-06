@@ -3,7 +3,7 @@
  * --p va de 0 (arriba del todo) a 1 (cabecera recogida en una cápsula).
  */
 .ficha { --p: 0; --ficha-bg: var(--app-surface, var(--color-slate-50)); }
-.ficha > .ficha-bar + .ficha-head { margin-top: 0; }
+.ficha > .ficha-bar + .ficha-head, .ficha > .ficha-bar + .ficha-fixed { margin-top: 0; }
 
 /* Barra fija: cápsula en el centro y «Editar» a la derecha */
 .ficha-bar { position: sticky; top: var(--header-h, 0px); z-index: 9; display: flex; justify-content: flex-end; align-items: center; height: 44px; margin-bottom: -44px; pointer-events: none; }
@@ -12,8 +12,12 @@
   position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 8px; height: 44px; max-width: calc(100% - 190px); padding: 0 16px 0 7px; border-radius: 999px;
   font-size: 15px; font-weight: 700; color: var(--color-slate-900);
   /* aparece justo cuando la foto y el nombre grandes llegan a su sitio: se funden sin salto */
-  opacity: calc((var(--p) - .8) * 5); transform: translateX(-50%);
+  opacity: calc((var(--p) - .8) * 5); transform: translateX(-50%); isolation: isolate;
 }
+/* 2.1.2 · El cristal de la cápsula aparece el último (de .9 a 1): primero llegan la foto, el nombre y la estrella; luego se dibuja la píldora alrededor */
+.ficha-capsule-glass { position: absolute; inset: 0; z-index: -1; border-radius: 999px; pointer-events: none; opacity: clamp(0, calc((var(--p) - .9) * 10), 1); }
+/* La estrella al tamaño que lleva al llegar (la grande, a escala .66) y a su distancia del nombre */
+.ficha-capsule-star { flex: none; height: 16px; width: 16px; margin-left: -3px; color: var(--color-amber-500); }
 .ficha:not(.is-shrunk) .ficha-capsule { pointer-events: none; }
 .ficha-edit { font-size: 15px; }
 
@@ -83,3 +87,11 @@
 
 /* 2.1.1 · Historial, Portada y Borrar: misma anchura que la fila de botones de acción (Llamar…Compartir) */
 .ficha-subactions { max-width: 520px; }
+
+/*
+ * 2.1.2 · Web: la parte de arriba de la ficha (portada, foto, nombre, etiquetas, acciones, historial) queda fija bajo la cabecera.
+ * --fixed-off (lo mide useFichaScroll) es lo que sobra por encima de la foto: con portada, esta se va por arriba y se queda el resto.
+ * La lámina de cristal (banda-fija) solo aparece al desplazar, igual que en Contactos y Regalos.
+ */
+.web .ficha-fixed { position: sticky; top: calc(var(--header-h, 0px) - var(--fixed-off, 0px)); z-index: 8; padding-bottom: 12px; }
+.web .ficha-fixed.banda-fija.is-stuck::before { top: calc(var(--fixed-off, 0px) - var(--header-h, 64px) - 2px); }

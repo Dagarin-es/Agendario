@@ -37,7 +37,7 @@ export function TagChip({
   // 2.1.1 · En la banda de Contactos: pestaña como las de Regalos (sin reborde propio; la activa, rellena)
   if (strip) {
     return (
-      <button type="button" role="tab" aria-selected={!!active} className={`m3-subtab tag-tab ${active ? "is-on" : ""}`} onClick={onClick}>
+      <button type="button" role="tab" aria-selected={!!active} className={`m3-subtab tag-tab ${active ? `is-on tk-${tag.color}` : ""}`} onClick={onClick}>
         {!active && <span className={`tag-tab-dot ${c.dot}`} aria-hidden="true" />}
         {tag.name}
       </button>

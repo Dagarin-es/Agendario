@@ -4,11 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- (Nada pendiente de la 2.1.1: todo hecho.)
-- **Ficha en la web: cabecera fija** (Daniel, 06-12-2026): al subir la pantalla de la ficha de un contacto en la web, toda la parte de arriba (portada, foto, nombre y favorito, etiquetas, Llamar/WhatsApp/Compartir y la fila Historial·Portada·Borrar, más «Editar») se queda fija arriba y el resto de la ficha pasa por debajo. Hoy en la web `useFichaScroll` no hace nada (nombre grande, sin cápsula). Ojo: ocupa unos 330 px de alto; a concretar si se deja entera o se recoge algo.
-- **Flechas y etiqueta elegida en las bandas de pestañas/etiquetas** (Daniel, 06-12-2026, con captura de Contactos en la app): (1) el círculo de la flecha (`.subtabs-more`) con la **misma altura que la banda** de cristal donde están las etiquetas; (2) la **flecha interior algo más grande**; (3) efecto de que **las etiquetas pasan por debajo** de la flecha (cristal con desenfoque y degradado en el borde, no un corte seco); (4) la píldora de la **etiqueta elegida con el tono del color de esa etiqueta** (hoy es siempre blanca/índigo). Revisar en Contactos (etiquetas y subetiquetas), Regalos y Fechas, en app y web, claro y oscuro.
-- **Ficha en el móvil: mejorar la fusión final** (Daniel, 06-12-2026, tras probar la 2.1.1): la animación de foto y nombre hacia la cápsula gusta, pero el final se puede mejorar: **no debe desaparecer la estrella de favorito** y, cuando la cabecera ya está arriba con el tamaño final, **la píldora de cristal se redibuja alrededor** de foto, nombre y estrella.
-- **Manual**: sin regenerar en la 2.1.1; las capturas de la ficha, las etiquetas de Contactos y las flechas de pestañas han cambiado un poco y se rehacen en la próxima versión que toque el manual.
+- (Nada pendiente de la 2.1.2: todo hecho.)
 
 ## Versión aparte (2.2.0): citas, calendario y avisos (acordado el 6-12-2026)
 
@@ -21,9 +17,9 @@ Se hará en una versión separada, **cerrando antes los detalles con Daniel**. T
 
 ## Para el próximo PDF de comprobaciones
 
-El PDF de la 2.1.1 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
+El PDF de la 2.1.2 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
 
-- **De la 2.1.1** (revisado el 06-12-2026): confirmado todo salvo tres puntos que pasan a cambios de arriba (ficha en la web sin animación → cabecera fija; ficha en el móvil → fusión final; flechas de las pestañas → altura, tamaño y efecto). Al generar, esas tres comprobaciones se rehacen con lo nuevo.
+- **De la 2.1.2**: ver el PDF de comprobaciones (incluye las tres de la 2.1.1 que fallaron, rehechas con lo nuevo).
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
   - «Crear aviso» desde la llamada: queda en el contacto y enlazado a la llamada.

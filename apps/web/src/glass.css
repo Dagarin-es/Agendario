@@ -223,21 +223,23 @@ html:not(.dark):not(.solid) .card, html:not(.dark):not(.solid) .ficha-tile {
 .no-bar { scrollbar-width: none; }
 .no-bar::-webkit-scrollbar { display: none; }
 .subtabs-more, .subtabs-more.is-left, .subtabs-more.is-right, .hdr-scrolled .subtabs-more.is-left, .hdr-scrolled .subtabs-more.is-right {
-  /* 2.1.1 · una sola flecha, pequeña y discreta: píldora fina de cristal, sin degradado ni sombra grande */
-  position: absolute; z-index: 3; width: 24px; height: 30px; padding: 0; margin: 0; display: grid; place-items: center; border: 0; border-radius: 999px;
-  font-size: 20px; font-weight: 300; line-height: 1; color: var(--color-indigo-800); top: 50%; bottom: auto; transform: translateY(-50%);
-  background-color: color-mix(in oklab, var(--glass-solid) 70%, transparent); background-image: none;
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-indigo-500) 22%, transparent), 0 1px 2px rgb(30 27 100 / .10);
+  /* 2.1.2 · la píldora de la flecha mide lo mismo que la banda (arriba y abajo a ras); la flecha es algo más grande y el cristal,
+     translúcido y desenfocado, deja ver las etiquetas pasando por debajo */
+  position: absolute; z-index: 3; width: 32px; height: auto; padding: 0; margin: 0; display: grid; place-items: center; border: 0; border-radius: 999px;
+  font-size: 28px; font-weight: 400; line-height: 1; color: var(--color-indigo-800); top: 0; bottom: 0; transform: none;
+  background-color: color-mix(in oklab, var(--glass-solid) 42%, transparent); background-image: none;
+  -webkit-backdrop-filter: blur(9px) saturate(1.6); backdrop-filter: blur(9px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-indigo-500) 22%, transparent), inset 0 1px 0 var(--glass-shine), 0 1px 3px rgb(30 27 100 / .10);
 }
 .dark .subtabs-more, .dark .subtabs-more.is-left, .dark .subtabs-more.is-right { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16), 0 1px 2px rgb(0 0 0 / .3); }
-.subtabs-more > span { display: block; margin-top: -1px; }
-.subtabs-more.is-left { left: 6px; right: auto; }
-.subtabs-more.is-right { right: 6px; left: auto; }
-.m3-subtabs-wrap > .subtabs-more, .m3-subtabs-wrap > .subtabs-more.is-left, .m3-subtabs-wrap > .subtabs-more.is-right { top: 50%; bottom: auto; }
-.m3-subtabs-wrap > .subtabs-more.is-left { left: 8px; }
-.m3-subtabs-wrap > .subtabs-more.is-right { right: 8px; }
-.subtabs-more:active { transform: translateY(-50%) scale(.92); }
+.subtabs-more > span { display: block; margin-top: -3px; }
+.subtabs-more.is-left { left: 0; right: auto; }
+.subtabs-more.is-right { right: 0; left: auto; }
+/* En Regalos/Fechas la banda va dentro de un contenedor con relleno: la píldora sigue a la banda, no al contenedor */
+.m3-subtabs-wrap > .subtabs-more, .m3-subtabs-wrap > .subtabs-more.is-left, .m3-subtabs-wrap > .subtabs-more.is-right { top: 3px; bottom: 8px; }
+.m3-subtabs-wrap > .subtabs-more.is-left { left: 10px; }
+.m3-subtabs-wrap > .subtabs-more.is-right { right: 10px; }
+.subtabs-more:active { transform: scale(.94); }
 .dark .subtabs-more { color: rgb(224 231 255); }
 
 /* 2.1.0 · Un punto más de relieve en botones y controles (solo ellos; ni tarjetas ni listas): luz arriba, sombra de contacto y caída suave */
@@ -261,3 +263,20 @@ html:not(.dark):not(.solid) .m3-subtab.is-on { box-shadow: inset 0 1.5px 0 #fff,
 .tag-tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tag-tab-dot { width: 7px; height: 7px; border-radius: 999px; flex: none; }
 .tag-strip-label { flex: none; padding: 0 6px 0 10px; font-size: 12px; font-weight: 600; color: var(--color-slate-500); white-space: nowrap; }
+
+/*
+ * 2.1.2 · Etiqueta elegida en la banda de Contactos: la píldora toma el tono del color de la etiqueta (--tk).
+ */
+.tk-slate { --tk: var(--color-slate-400); } .tk-red { --tk: var(--color-red-500); } .tk-orange { --tk: var(--color-orange-500); }
+.tk-amber { --tk: var(--color-amber-500); } .tk-green { --tk: var(--color-green-500); } .tk-teal { --tk: var(--color-indigo-500); }
+.tk-sky { --tk: var(--color-sky-500); } .tk-blue { --tk: var(--color-blue-500); } .tk-violet { --tk: var(--color-violet-500); } .tk-pink { --tk: var(--color-pink-500); }
+.tk-navy { --tk: #1e40af; } .tk-lime { --tk: #84cc16; } .tk-forest { --tk: #166534; } .tk-turquoise { --tk: #14b8a6; } .tk-cyan { --tk: #06b6d4; }
+.tk-eggplant { --tk: #6b21a8; } .tk-fuchsia { --tk: #d946ef; } .tk-maroon { --tk: #9f1239; } .tk-brown { --tk: #7c4a1e; } .tk-black { --tk: #111111; }
+.dark .tk-navy { --tk: #7b9cf2; } .dark .tk-lime { --tk: #a3e635; } .dark .tk-forest { --tk: #4fb37a; } .dark .tk-turquoise { --tk: #2dd4bf; } .dark .tk-cyan { --tk: #22d3ee; }
+.dark .tk-eggplant { --tk: #b583e8; } .dark .tk-fuchsia { --tk: #e879f9; } .dark .tk-maroon { --tk: #e66a8a; } .dark .tk-brown { --tk: #c9925f; } .dark .tk-black { --tk: #d4d4d8; }
+html .m3-subtab.tag-tab.is-on[class*="tk-"] {
+  background-color: color-mix(in oklab, var(--tk) 26%, var(--glass-on));
+  color: color-mix(in oklab, var(--tk) 58%, #000);
+  box-shadow: inset 0 1.5px 0 var(--glass-shine), inset 0 -3px 6px -3px color-mix(in oklab, var(--tk) 40%, transparent), inset 0 0 0 1px color-mix(in oklab, var(--tk) 42%, transparent), 0 3px 4px rgb(30 27 100 / .12), 0 6px 12px -3px color-mix(in oklab, var(--tk) 30%, transparent);
+}
+html.dark .m3-subtab.tag-tab.is-on[class*="tk-"] { color: color-mix(in oklab, var(--tk) 52%, #fff); background-color: color-mix(in oklab, var(--tk) 30%, var(--glass-on)); }
