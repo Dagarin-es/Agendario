@@ -1,0 +1,73 @@
+<h1>Sincronización: móvil, Mac, Fastmail, Gmail y Todoist</h1>
+<table>
+<tr><th style="width:36%">Quiero…</th><th>Usa</th></tr>
+<tr><td>Ver mis contactos en el móvil, el iPhone o el Mac</td><td>El <b>servidor CardDAV</b> de Agendario.</td></tr>
+<tr><td>Tenerlos también en Fastmail u otro servicio CardDAV</td><td><b>Sincronización</b> (en los dos sentidos).</td></tr>
+<tr><td>Verlos en Gmail y en el nuevo Outlook</td><td><b>Gmail</b> (solo de Agendario hacia Google).</td></tr>
+<tr><td>Ver mis fechas en otro calendario</td><td><b>Calendario para suscribirse</b> (.ics).</td></tr>
+<tr><td>Tener los avisos como tareas</td><td><b>Todoist</b>.</td></tr>
+</table>
+
+<h2>La agenda del móvil y del Mac (CardDAV)</h2>
+<p>En <b>Ajustes → Sincronización → Contactos en el móvil</b> eliges las libretas (lo normal, solo «Agendario», con todo) y ves la dirección del servidor.</p>
+<figure class="w alto"><img src="img/web-carddav.jpg" alt=""><figcaption>Libretas, datos de conexión y contraseñas de aplicación.</figcaption></figure>
+<h3>Contraseñas de aplicación</h3>
+<p>No pongas en otros programas la contraseña de tu cuenta: crea una <b>contraseña de aplicación</b> para cada dispositivo. Se muestra una sola vez, solo sirve para los contactos y puedes quitarla sin afectar a las demás. En cuanto creas la primera, CardDAV deja de aceptar la de tu cuenta.</p>
+<table>
+<tr><th style="width:20%">Dispositivo</th><th>Cómo añadir la cuenta</th></tr>
+<tr><td><b>Android</b></td><td>Instala <b>DAVx⁵</b> → Añadir cuenta → con URL y usuario → <code>https://agendario.midominio.es/dav/</code>, tu email y la contraseña de aplicación. Marca las libretas.</td></tr>
+<tr><td><b>iPhone / iPad</b></td><td>Ajustes → Contactos → Cuentas → Añadir cuenta → Otra → cuenta CardDAV: servidor <code>agendario.midominio.es</code>, email y contraseña de aplicación.</td></tr>
+<tr><td><b>Mac</b></td><td>Contactos → Ajustes → Cuentas → + → Otra cuenta → CardDAV, manual, con la dirección <code>…/dav/</code>.</td></tr>
+</table>
+<h3>Grupos y favoritos en el móvil</h3>
+<p>Las etiquetas viajan como categorías. En DAVx⁵ elige el método de grupos «<b>Los grupos son categorías de los contactos</b>»: aparecerán como grupos, y los cambios de grupo vuelven a Agendario. El grupo <b>Favoritos</b> marca y desmarca favoritos.</p>
+
+<h2>Fastmail u otro CardDAV</h2>
+<ol class="pasos">
+<li>En Fastmail, crea una <b>contraseña de app</b> con acceso a contactos.</li>
+<li>En <b>Ajustes → Sincronización → + Añadir sincronización</b>, elige Fastmail (u «Otro servidor CardDAV»: Nextcloud, Radicale, iCloud…) y conecta.</li>
+<li>Elige las <b>etiquetas</b> que viajan y cada cuánto.</li>
+<li>Revisa la <b>vista previa</b> y empieza.</li>
+</ol>
+<p>Solo viajan los contactos de esas etiquetas; quitar la etiqueta lo borra del servicio (no de Agendario); lo creado allí llega con la etiqueta, y lo borrado allí va a la papelera.</p>
+<p>Si un contacto cambia a la vez en los dos sitios, gana lo más reciente y se guardan las dos versiones 60 días: en el <b>historial</b> de la sincronización, <b>Revisar</b> las compara y deja quedarte con la que quieras.</p>
+
+<h2>Gmail (y el nuevo Outlook)</h2>
+<p>Envía a una o varias cuentas de Google los contactos de las etiquetas que elijas. Va <b>solo hacia Google</b>: edita siempre en Agendario. Solo toca los contactos que él mismo creó.</p>
+<h3>Preparar la app de Google (una vez) <span class="et admin">ADMIN</span></h3>
+<ol class="pasos">
+<li>En <code>console.cloud.google.com</code>, elige o crea un proyecto.</li>
+<li>En <b>APIs y servicios → Biblioteca</b>, habilita <b>People API</b>.</li>
+<li>En <b>Google Auth Platform → Público</b>: tipo Externo y estado <b>En producción</b> (en pruebas, el permiso caduca cada 7 días).</li>
+<li>En <b>Clientes → Crear cliente</b>: tipo <b>Aplicación web</b>, con la URI de redirección <code>https://agendario.midominio.es/api/gmail/callback</code>.</li>
+<li>Pega el ID y el secreto en <b>Ajustes → Aplicaciones externas → Gmail</b>.</li>
+</ol>
+<h3>Conectar y elegir etiquetas</h3>
+<ol class="pasos">
+<li>Desde la <b>web</b>, <b>Conectar cuenta de Google</b>. Si avisa de que la app no está verificada: Configuración avanzada → continuar (la app es tuya).</li>
+<li>En <b>Etiquetas</b>, marca en cada una a qué cuentas va.</li>
+<li>Para el nuevo Outlook, añade esa cuenta de Gmail y muestra en Personas solo sus contactos.</li>
+</ol>
+<figure class="w alto"><img src="img/web-gmail.jpg" alt=""><figcaption>Una cuenta de Google conectada.</figcaption></figure>
+<ul>
+<li>Sincroniza cada 15 minutos y tras cada cambio. Los favoritos salen como <b>Destacados</b>.</li>
+<li><b>Fotos desde Google</b>: a un contacto sin foto le pone la que haya en Google, si el email o el teléfono coinciden sin duda. Nunca sustituye una.</li>
+<li><b>Pasar etiquetas a otra cuenta</b> la sustituye sin duplicados. No copies los contactos con herramientas de Google o Microsoft.</li>
+</ul>
+
+<h2>Calendario para suscribirse (.ics)</h2>
+<p>En <b>Ajustes → Sincronización → Calendario para suscribirse</b>, elige Eventos, Efemérides o ambos, crea el enlace y añádelo en tu calendario («Desde URL», «Calendario suscrito»…). Google y Apple solo leen enlaces <b>https</b> accesibles desde internet.</p>
+<figure class="w bajo"><img src="img/web-calendario.jpg" alt=""><figcaption>El enlace de suscripción.</figcaption></figure>
+<div class="warn">⚠️ El enlace es privado: quien lo tenga ve tus fechas. <b>Cambiar el enlace</b> anula el anterior.</div>
+
+<h2>Todoist</h2>
+<p>Cada aviso crea una tarea con el contacto y un enlace a su ficha. Completar, cambiar o borrar en un lado se refleja en el otro.</p>
+<ol class="pasos">
+<li>En Todoist: Ajustes → Integraciones → Desarrollador → copia la <b>clave de API</b>.</li>
+<li>En <b>Ajustes → Aplicaciones externas → Todoist</b>, pégala y conecta.</li>
+<li>Elige proyecto y etiqueta, y si el móvil sigue avisando además de Todoist.</li>
+</ol>
+<figure class="w bajo"><img src="img/web-todoist.jpg" alt=""><figcaption>Todoist conectado.</figcaption></figure>
+
+<h2>Importar y exportar .vcf</h2>
+<p>En <b>Ajustes → Sincronización</b>: <b>Importar .vcf</b> (capítulo 2), <b>Exportar .vcf</b> con todos tus contactos y fotos, y <b>Exportar .vcf con regalos</b>, que incluye tus ideas.</p>

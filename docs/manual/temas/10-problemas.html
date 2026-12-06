@@ -1,0 +1,31 @@
+<h1>Problemas frecuentes</h1>
+<table class="densa">
+<tr><th style="width:38%">Síntoma</th><th>Causa probable y solución</th></tr>
+<tr><td>«Demasiados intentos fallidos»</td><td>El bloqueo de seguridad: espera unos 15 minutos.</td></tr>
+<tr><td>Inicias sesión y vuelve a pedirla</td><td><code>SECURE_COOKIES=true</code> entrando por <code>http://</code>. Entra por https o ponlo en <code>false</code>.</td></tr>
+<tr><td>Error 413 al subir una foto o un adjunto</td><td>Límite de Nginx Proxy Manager: <code>client_max_body_size 30m;</code> en Advanced.</td></tr>
+<tr><td>No sale la opción de instalar la web</td><td>Hace falta HTTPS.</td></tr>
+<tr><td>La app conecta con datos pero no en casa</td><td>Aislamiento de clientes o VLAN en la wifi. Revisa también <code>http://</code> o <code>https://</code> y el puerto.</td></tr>
+<tr><td>Play Protect bloquea la instalación</td><td>Más detalles → Instalar de todos modos.</td></tr>
+<tr><td>Android dice que el paquete entra en conflicto</td><td>La APK anterior está firmada con otra clave: desinstálala e instala la nueva (los datos están en el servidor).</td></tr>
+<tr><td>La app se ve como antes tras actualizar</td><td>Instala la APK de la misma versión que el servidor.</td></tr>
+<tr><td>Las llamadas tardan en aparecer</td><td>Quita Agendario de la optimización de batería.</td></tr>
+<tr><td>No llegan los avisos al móvil</td><td>Permite las notificaciones de Agendario en Android.</td></tr>
+<tr><td>DAVx⁵ deja de sincronizar (error 401)</td><td>Has creado una contraseña de aplicación: ponla en DAVx⁵.</td></tr>
+<tr><td>No veo los grupos en el móvil</td><td>En DAVx⁵, método de grupos «categorías», y sincroniza.</td></tr>
+<tr><td>Gmail: «Google ha retirado el permiso»</td><td>La app de Google sigue «En pruebas»: publícala y vuelve a conectar.</td></tr>
+<tr><td>Gmail: <code>redirect_uri_mismatch</code></td><td>La URI de redirección no coincide con la dirección que usas en el navegador.</td></tr>
+<tr><td>Los enlaces de las listas no abren</td><td>En Ajustes → Sincronización → Listas de deseos, pulsa <b>Comprobar</b> y revisa DNS y proxy.</td></tr>
+<tr><td>La copia a NFS da «permiso denegado»</td><td>Autoriza en el NAS la IP del servidor de Agendario con lectura y escritura.</td></tr>
+<tr><td>Error <code>EACCES</code> en los registros</td><td>Has forzado <code>user:</code> en el compose: quítalo.</td></tr>
+</table>
+<h2>Comandos útiles</h2>
+<pre>cd /opt/agendario
+docker compose ps                  <i># estado de los contenedores</i>
+docker compose logs --tail=50 app  <i># últimas líneas del registro</i>
+docker compose restart app         <i># reiniciar la aplicación</i>
+docker compose up -d               <i># aplicar cambios y arrancar</i>
+ls data/app/backups                <i># copias locales</i></pre>
+<h2>Saber qué versión tienes</h2>
+<p>Está en la pantalla de inicio de sesión, en <b>Acerca de Agendario</b> (con la lista de cambios y este manual) y, en la web de ordenador, abajo a la derecha.</p>
+<div class="info" style="margin-top:6pt">¿Un fallo o una sugerencia? <b>agendario@dagarin.com</b> · <b>dagarin.es/agendario</b><br>Los nombres y datos de las capturas son inventados; las de Gmail, Todoist y el buscador de direcciones usan datos simulados.</div>

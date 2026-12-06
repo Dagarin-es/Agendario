@@ -1,0 +1,59 @@
+<h1>Ajustes, usuarios y copias de seguridad</h1>
+<p><b>Ajustes</b> se organiza en pestañas: <b>Cuentas</b>, <b>Aplicaciones externas</b>, <b>Sincronización</b>, <b>Apariencia</b>, <b>Gestos</b> <span class="et app">APP</span> y <b>Copias</b> <span class="et admin">ADMIN</span>.</p>
+<h2>Cuentas</h2>
+<figure class="w alto"><img src="img/web-cuentas.jpg" alt=""><figcaption>Tu cuenta y los usuarios.</figcaption></figure>
+<ul>
+<li><b>Foto de perfil</b>: sube una o marca tu propia ficha como «mi ficha».</li>
+<li><b>Contraseña</b>: al cambiarla se cierran las demás sesiones. <b>Cerrar sesión en los demás dispositivos</b> lo hace cuando quieras.</li>
+<li><span class="et admin">ADMIN</span> <b>Usuarios</b> y registro desde la web (capítulo 2).</li>
+</ul>
+<h2>Aplicaciones externas</h2>
+<p>App de correo, app de mensajería (WhatsApp, WhatsApp Business, Telegram, Signal o SMS) y prefijo para los números sin él. Aquí están también Todoist y Gmail.</p>
+<h2 class="junto">Apariencia</h2>
+<div class="al-lado">
+<div>
+<ul>
+<li><b>Modo</b>: claro, oscuro o automático. Se guarda en cada dispositivo.</li>
+<li><b>Reducir transparencia</b>: quita el efecto de cristal de barras y menús, en ese dispositivo.</li>
+<li><b>Tema de color</b>: Índigo, Océano, Laguna, Lavanda, Arcilla o Grafito; cambia también el icono de la app. En Android, además, el de tu fondo de pantalla (Material You).</li>
+<li><b>Calendario</b>: santos automáticos por el nombre.</li>
+</ul>
+</div>
+<figure class="m"><img src="img/app-apariencia.jpg" alt=""><figcaption>Apariencia en la app.</figcaption></figure>
+</div>
+
+<h2>Copias de seguridad <span class="et admin">ADMIN</span></h2>
+<p>Cada copia es un único fichero <code>agendario-AAAA-MM-DD_HHMM.tar.gz.age</code> con toda la base de datos (todos los usuarios, historial incluido), las fotos y los adjuntos, <b>cifrado con tu contraseña</b>.</p>
+<figure class="w alto"><img src="img/web-copias.jpg" alt=""><figcaption>Ajustes → Copias.</figcaption></figure>
+<p>Puedes tener <b>varias copias</b> (una al NAS y otra a Drive, por ejemplo), cada una con su destino, contraseña, programación y registro.</p>
+<table>
+<tr><th style="width:20%">Destino</th><th>Configuración</th></tr>
+<tr><td><b>Carpeta local</b></td><td>En <code>/opt/agendario/data/app/backups</code>. Útil, pero ten otra fuera del servidor.</td></tr>
+<tr><td><b>NFS</b></td><td>Escribe el servidor y elige la carpeta de la lista; no hay que montar nada. En el NAS, da lectura y escritura a la IP del servidor de Agendario (en Synology: Carpeta compartida → Editar → Permisos NFS).</td></tr>
+<tr><td><b>SMB</b></td><td>Servidor, recurso compartido, usuario y contraseña.</td></tr>
+<tr><td><b>Google Drive</b></td><td>Pulsa <b>Conectar</b>, abre <code>google.com/device</code>, escribe el código y acepta. Agendario solo ve los ficheros que crea él.</td></tr>
+</table>
+<ol class="pasos">
+<li>Elige el destino y pulsa <b>Probar conexión</b>.</li>
+<li>Elige cuándo (cada día, semana o mes, y la hora), cuántas copias guardar y la <b>contraseña de cifrado</b>.</li>
+<li>Guarda y pulsa <b>Hacer copia ahora</b> para comprobar que funciona.</li>
+</ol>
+<div class="warn">⚠️ Guarda la contraseña de cifrado en un sitio seguro (Vaultwarden, por ejemplo). Sin ella no se puede abrir ninguna copia.</div>
+<h3>Restaurar</h3>
+<ol class="pasos">
+<li>En la copia, <b>Restaurar una copia</b>: elige una del destino o sube el fichero.</li>
+<li>Escribe su contraseña y pulsa <b>Comprobar</b>.</li>
+<li><b>Restaurar ahora</b> sustituye todos los datos. Antes se guarda el estado actual en <code>data/app/backups</code>. Después hay que volver a entrar.</li>
+</ol>
+<p>También se pueden abrir sin Agendario, con la herramienta <b>age</b>:</p>
+<pre>age -d agendario-2026-11-15_0330.tar.gz.age | tar xz     <i># pide la contraseña</i></pre>
+
+<h2>Seguridad y privacidad</h2>
+<ul>
+<li>Tus datos no salen de tu servidor salvo por lo que tú actives (sincronizaciones, Gmail, Todoist, copias, calendario, listas de deseos). El buscador de direcciones y los mapas consultan OpenStreetMap.</li>
+<li>Contraseñas guardadas con argon2; las sesiones, solo como huella.</li>
+<li>Bloqueo temporal tras varios intentos de acceso fallidos.</li>
+<li>Contraseñas de aplicación revocables para CardDAV.</li>
+<li>Copias cifradas y código abierto.</li>
+</ul>
+<div class="tip">💡 Publica Agendario solo por https o detrás de tu VPN, usa una contraseña larga y una contraseña de aplicación por dispositivo.</div>

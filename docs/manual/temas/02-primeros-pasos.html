@@ -1,0 +1,54 @@
+<h1>Primeros pasos</h1>
+<h2>Crear la cuenta de administrador</h2>
+<p>La primera vez que abres Agendario en el navegador te pide crear la cuenta de administrador: nombre, email y una contraseña de al menos 10 caracteres. Esa cuenta gestiona los usuarios, las copias de seguridad y el registro.</p>
+<figure class="w" style="width:66%;margin-left:auto;margin-right:auto"><img src="img/web-primer-arranque.jpg" alt=""><figcaption>Primer arranque.</figcaption></figure>
+<div class="warn">⚠️ Configura una <b>copia de seguridad automática</b> desde el primer día (capítulo 9).</div>
+
+<h2>La pantalla principal <span class="et web">WEB</span></h2>
+<p>La barra de arriba tiene a la izquierda tu foto y <b>Menú</b>, y a la derecha las secciones: <b>Contactos</b>, <b>Regalos</b>, <b>Fechas</b>, <b>Avisos</b> y, solo cuando los hay, <b>Duplicados</b>. Los números de colores avisan de lo que requiere tu atención.</p>
+<figure class="w alto"><img src="img/web-lista.jpg" alt=""><figcaption>La lista de contactos en la web.</figcaption></figure>
+<p>El <b>Menú</b> reúne el modo claro, oscuro o automático, <b>Últimas notas</b>, <b>Etiquetas</b>, <b>Papelera</b>, <b>Ajustes</b>, <b>Acerca de Agendario</b> (con el manual y la lista de cambios) y <b>Salir</b>.</p>
+<figure class="w medio"><img src="img/web-menu.jpg" alt=""><figcaption>El menú.</figcaption></figure>
+
+<h2>Traer tus contactos</h2>
+<p>Lo más rápido es importar un fichero <b>.vcf</b> exportado de Google Contacts, iCloud, Android, Outlook o Nextcloud. Ve a <b>Ajustes → Sincronización → Importar .vcf</b>.</p>
+<figure class="w bajo"><img src="img/web-importar.jpg" alt=""><figcaption>Importar contactos.</figcaption></figure>
+<ol class="pasos">
+<li>Elige <b>uno o varios ficheros</b> o una <b>carpeta entera</b> con sus subcarpetas (en el móvil, ficheros).</li>
+<li>En <b>Opciones</b>: una etiqueta para todo lo importado (puedes decir de cuál cuelga), convertir las categorías del fichero en etiquetas y qué hacer si un contacto ya existe (saltarlo, actualizarlo o importarlo duplicado).</li>
+<li>Pulsa <b>Importar</b> y revisa el resumen.</li>
+</ol>
+<div class="tip">💡 En las primeras pruebas, importa siempre con una etiqueta propia. Si no te convence, en <b>Etiquetas</b> puedes borrarla <b>con sus contactos</b>.</div>
+
+<h2>Añadir más usuarios <span class="et admin">ADMIN</span></h2>
+<p>Cada usuario tiene <b>su propia agenda, separada del todo</b>: nadie ve los contactos de los demás.</p>
+<ol class="pasos">
+<li>En <b>Ajustes → Cuentas → Usuarios</b>, crea el usuario con una contraseña provisional. Al entrar por primera vez tendrá que cambiarla.</li>
+<li>Desde ahí puedes cambiarle la contraseña, hacerlo administrador o desactivarlo.</li>
+<li><b>Registro desde la web</b> decide si puede crearse una cuenta cualquiera, solo el primero o nadie.</li>
+</ol>
+
+<h2 class="junto">Instalar la app Android <span class="et app">APP</span></h2>
+<div class="al-lado">
+<div>
+<ol class="pasos">
+<li>Descarga <code>agendario-X.Y.Z.apk</code> de la <i>Release</i> de la versión en GitHub (<code>github.com/Dagarin-es/Agendario/releases</code>) y ábrela en el móvil.</li>
+<li>Permite <b>instalar apps desconocidas</b> a la aplicación con la que la abres.</li>
+<li>Si Play Protect avisa, pulsa <b>Más detalles → Instalar de todos modos</b>. Pasa porque pide leer el registro de llamadas.</li>
+<li>Al abrirla, escribe la <b>dirección de tu servidor</b>: la misma que usas en el navegador. En casa también vale <code>http://IP:3002</code>.</li>
+<li>Entra con tu email y contraseña.</li>
+</ol>
+<div class="info">Las versiones nuevas se instalan encima, sin perder nada. Actualiza la app a la vez que el servidor.</div>
+<div class="warn">⚠️ Si conecta con datos móviles pero no con la wifi, revisa el <i>aislamiento de clientes</i> o la VLAN de la red.</div>
+</div>
+<figure class="m"><img src="img/app-servidor.jpg" alt=""><figcaption>La dirección del servidor.</figcaption></figure>
+</div>
+<p><b>Cambiar de servidor</b> está en el menú de la app: viene con la dirección actual y un botón Cancelar; solo cierra la sesión si confirmas otro servidor.</p>
+
+<h2>Instalar la web como app (PWA) <span class="et web">WEB</span></h2>
+<p>Donde no uses la APK puedes instalar la web (requiere HTTPS):</p>
+<ul>
+<li><b>iPhone o iPad</b> (Safari): Compartir → <b>Añadir a pantalla de inicio</b>.</li>
+<li><b>Mac</b> (Edge): menú … → Aplicaciones → <b>Instalar este sitio como una aplicación</b>.</li>
+<li><b>Windows</b> (Edge o Chrome): icono de instalar en la barra de direcciones.</li>
+</ul>

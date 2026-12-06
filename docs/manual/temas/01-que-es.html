@@ -1,0 +1,114 @@
+<h1>Qué es Agendario e instalación</h1>
+<p><b>Agendario</b> es una agenda de contactos <b>autoalojada</b>: tus contactos viven en tu propio servidor (un contenedor Docker en tu homelab, por ejemplo) y no en la nube de un tercero. Además de teléfonos, correos y direcciones, te ayuda a recordar lo que importa de cada persona: fechas, regalos, llamadas, apuntes y cosas pendientes. Es software libre (GNU AGPL v3 o posterior).</p>
+
+<h2>Las tres piezas</h2>
+<table>
+<tr><th style="width:22%">Pieza</th><th>Qué es</th><th style="width:27%">Dónde se usa</th></tr>
+<tr><td><b>Servidor</b></td><td>La aplicación y su base de datos PostgreSQL, en Docker. Guarda todo: contactos, fotos, historial y copias.</td><td>Homelab, NAS o cualquier máquina con Docker</td></tr>
+<tr><td><b>Web</b> <span class="et web">WEB</span></td><td>La aplicación en el navegador. Se puede instalar como app (PWA).</td><td>Ordenador, iPhone, Android</td></tr>
+<tr><td><b>App Android</b> <span class="et app">APP</span></td><td>Una APK que añade registro de llamadas, avisos en el móvil, compartir desde otras apps, gestos y modo sin conexión.</td><td>Móviles, plegables y tabletas</td></tr>
+</table>
+<p>En el manual, las etiquetas <span class="et web">WEB</span> y <span class="et app">APP</span> señalan lo que solo existe en una de las dos, y <span class="et admin">ADMIN</span> lo que solo ve el administrador. Lo demás funciona igual en las dos.</p>
+
+<h2>Requisitos</h2>
+<ul>
+<li>Una máquina Linux con <b>Docker</b> y <b>Docker Compose</b>: sirve una máquina virtual o un contenedor LXC con Docker en Proxmox, un NAS o un mini PC.</li>
+<li>Procesador x86-64 (amd64) o ARM64, y unos 300 MB de disco más lo que ocupen las fotos y las copias.</li>
+<li>Acceso como <b>root</b> por SSH.</li>
+<li>Recomendado para usarlo fuera de casa: un dominio y <b>Nginx Proxy Manager</b> (o similar) para servirlo por HTTPS.</li>
+</ul>
+
+<h2>Instalación con la imagen de Docker Hub (recomendada)</h2>
+<p>La imagen oficial es <code>dagarines/agendario</code>. Crea la carpeta y el fichero de configuración, con una contraseña aleatoria para la base de datos:</p>
+<pre>mkdir -p /opt/agendario &amp;&amp; cd /opt/agendario
+cat &gt; .env &lt;&lt;FIN
+POSTGRES_PASSWORD=$(openssl rand -base64 24 | tr -d '/+=')
+APP_PORT=3002
+TZ=Europe/Madrid
+FIN
+nano docker-compose.yml</pre>
+<p>Pega esto en <code>docker-compose.yml</code>, guarda (Ctrl+O, Intro) y sal (Ctrl+X):</p>
+<pre>services:
+  app:
+    image: dagarines/agendario:latest
+    container_name: agendario
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"   <i># para las copias por NFS</i>
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://agendario:${POSTGRES_PASSWORD}@db:5432/agendario
+      TZ: ${TZ:-Europe/Madrid}
+    ports:
+      - "${APP_PORT:-3002}:3002"
+    volumes:
+      - ./data/app:/data
+
+  db:
+    image: postgres:17-alpine
+    container_name: agendario-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agendario
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: agendario
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agendario -d agendario"]
+      interval: 5s
+      timeout: 5s
+      retries: 10</pre>
+<p>Arranca y comprueba el registro:</p>
+<pre>docker compose up -d
+docker compose logs -f app      <i># espera a «Agendario escuchando en…» y sal con Ctrl+C</i></pre>
+<p>Para actualizar más adelante: <code>cd /opt/agendario &amp;&amp; docker compose pull &amp;&amp; docker compose up -d</code></p>
+
+<h2>Instalación con el zip y el script</h2>
+<p>Si prefieres construir la imagen en tu servidor, usa el zip de la versión. El script <code>actualizar-agendario.sh</code>, que va dentro, instala la primera vez y actualiza las siguientes.</p>
+<ol class="pasos">
+<li>Desde tu ordenador, sube el zip a <code>/opt</code> del servidor:<pre>scp agendario-X.Y.Z.zip root@IP_DEL_SERVIDOR:/opt/</pre></li>
+<li>La primera vez, saca el script del zip y ejecútalo en el servidor:<pre>cd /opt
+apt install -y unzip curl
+unzip -j -o agendario-*.zip agendario/scripts/actualizar-agendario.sh -d /opt
+bash /opt/actualizar-agendario.sh</pre></li>
+<li>Las siguientes veces basta con subir el zip nuevo y ejecutar <code>bash /opt/actualizar-agendario.sh</code>.</li>
+</ol>
+<div class="info">El script exige que haya un único <code>agendario-*.zip</code> en <code>/opt</code>. No toca tu <code>.env</code> ni la carpeta <code>data</code>; si el <code>docker-compose.yml</code> cambia, guarda una copia del anterior. Si algo falla, conserva el zip para repetir. Subir el código a GitHub es opcional y solo se ofrece si existe <code>actualizar.conf</code>.</div>
+
+<h2>Qué queda instalado</h2>
+<table>
+<tr><th style="width:42%">Ruta</th><th>Contenido</th></tr>
+<tr><td><code>/opt/agendario/docker-compose.yml</code></td><td>Los dos servicios: la app (puerto 3002) y PostgreSQL 17.</td></tr>
+<tr><td><code>/opt/agendario/.env</code></td><td>Tu configuración. Nunca se sobrescribe al actualizar.</td></tr>
+<tr><td><code>/opt/agendario/data/postgres</code></td><td>La base de datos.</td></tr>
+<tr><td><code>/opt/agendario/data/app</code></td><td>Fotos, adjuntos y copias locales (<code>backups/</code>).</td></tr>
+</table>
+
+<h2>Opciones del fichero .env</h2>
+<table>
+<tr><th style="width:31%">Variable</th><th style="width:17%">Por defecto</th><th>Para qué sirve</th></tr>
+<tr><td><code>POSTGRES_PASSWORD</code></td><td>—</td><td><b>Obligatoria.</b> Contraseña de la base de datos.</td></tr>
+<tr><td><code>APP_PORT</code></td><td>3002</td><td>Puerto del host donde se publica la app.</td></tr>
+<tr><td><code>REGISTRATION</code></td><td>first</td><td><code>first</code>: solo se registra el primer usuario · <code>open</code>: cualquiera · <code>closed</code>: nadie. Se puede cambiar desde Ajustes.</td></tr>
+<tr><td><code>SECURE_COOKIES</code></td><td>false</td><td><code>true</code> cuando entres por HTTPS.</td></tr>
+<tr><td><code>SESSION_DAYS</code></td><td>30</td><td>Días que dura la sesión.</td></tr>
+<tr><td><code>TZ</code></td><td>Europe/Madrid</td><td>Zona horaria (hora de las copias automáticas).</td></tr>
+<tr><td><code>GEOCODER_URL</code></td><td>Photon público</td><td>Buscador de direcciones propio (Photon/OpenStreetMap). <code>GEOCODER=off</code> lo apaga.</td></tr>
+<tr><td><code>GEOCODER_BIAS</code></td><td>centro de España</td><td>Prioriza resultados cerca de un punto <code>lat,lon</code>.</td></tr>
+<tr><td><code>GOOGLE_CLIENT_ID</code> / <code>_SECRET</code></td><td>—</td><td>Solo si construyes tú la imagen y quieres copias en Google Drive.</td></tr>
+</table>
+<p>Tras cambiar el <code>.env</code>: <code>cd /opt/agendario &amp;&amp; docker compose up -d</code></p>
+
+<h2>Publicarlo por HTTPS con Nginx Proxy Manager</h2>
+<p>El HTTPS hace falta para instalar la web como app, para la agenda del móvil (CardDAV) y para usar la app fuera de casa con seguridad.</p>
+<ol class="pasos">
+<li><b>Hosts → Proxy Hosts → Add Proxy Host</b>. Dominio, por ejemplo <code>agendario.midominio.es</code>; esquema <code>http</code>; IP del host Docker; puerto <code>3002</code>; activa <i>Block Common Exploits</i>.</li>
+<li>Pestaña <b>SSL</b>: certificado de Let's Encrypt con <i>Force SSL</i> y <i>HTTP/2</i>.</li>
+<li>Pestaña <b>Advanced</b>, para subir fotos y adjuntos grandes:<pre>client_max_body_size 30m;</pre></li>
+<li>En el <code>.env</code> pon <code>SECURE_COOKIES=true</code> y aplica con <code>docker compose up -d</code>.</li>
+</ol>
+<div class="tip">💡 Si solo lo usas en casa o por tu VPN (WireGuard, Tailscale), puedes hacer lo mismo con un dominio interno y un certificado por DNS-01.</div>

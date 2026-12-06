@@ -1,0 +1,61 @@
+/* Estilo del manual: A4, tipografía Inter, índigo. Los saltos de página son automáticos. */
+@page { size: A4; margin: 17mm 17mm 20mm 17mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: "Inter Display", Inter, "Noto Color Emoji", sans-serif; color: #1e293b; font-size: 10.2pt; line-height: 1.55; letter-spacing: .1pt; }
+a { color: #3730a3; text-decoration: none; }
+.tema { break-before: page; }
+h1 { font-size: 21pt; color: #3730a3; margin: 0 0 10pt; font-weight: 700; padding-bottom: 8pt; border-bottom: 1px solid #1e293b; line-height: 1.25; }
+h1 .n { color: #a5b4fc; margin-right: 7pt; }
+h2 { font-size: 12.8pt; color: #1e1b4b; margin: 15pt 0 4pt; font-weight: 700; break-after: avoid; }
+h3 { font-size: 10.6pt; color: #3730a3; margin: 10pt 0 2pt; font-weight: 700; break-after: avoid; }
+p { margin: 4pt 0; orphans: 3; widows: 3; }
+ul { margin: 4pt 0; padding-left: 15pt; }
+li { margin: 2pt 0; break-inside: avoid; }
+b { color: #1e1b4b; }
+.entradilla { font-size: 11pt; color: #475569; }
+.tip, .warn, .info { border-radius: 6pt; padding: 7pt 10pt; margin: 8pt 0; font-size: 9.5pt; break-inside: avoid; border-left: 3px solid; }
+.tip { background: #ecfdf5; border-color: #10b981; }
+.warn { background: #fffbeb; border-color: #f59e0b; }
+.info { background: #eef2ff; border-color: #6366f1; }
+code { font-family: "DejaVu Sans Mono", monospace; background: #eef2ff; color: #3730a3; padding: 0 3pt; border-radius: 3pt; font-size: 8.2pt; overflow-wrap: anywhere; }
+pre { font-family: "DejaVu Sans Mono", monospace; background: #1e1b3a; color: #f1f2ff; border-radius: 6pt; padding: 8pt 10pt; margin: 6pt 0; font-size: 7.9pt; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; letter-spacing: 0; }
+pre i { color: #a5a8d6; font-style: normal; }
+ol.pasos { list-style: none; padding: 0; margin: 6pt 0; counter-reset: paso; }
+ol.pasos > li { counter-increment: paso; position: relative; padding-left: 22pt; margin: 5pt 0; }
+ol.pasos > li::before { content: counter(paso); position: absolute; left: 0; top: 1pt; width: 14pt; height: 14pt; border-radius: 50%; background: #4338ca; color: #fff; font-size: 7.8pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+table { width: 100%; border-collapse: collapse; margin: 6pt 0; font-size: 9pt; }
+th { text-align: left; background: #eef2ff; color: #3730a3; padding: 4pt 6pt; }
+td { padding: 5pt 6pt; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+tr { break-inside: avoid; }
+table.densa { font-size: 8.5pt; line-height: 1.4; } table.densa td { padding: 2.6pt 6pt; }
+.et { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 4pt; padding: 0 4pt; vertical-align: 1pt; letter-spacing: .4pt; }
+.et.web { background: #e0f2fe; color: #0369a1; } .et.app { background: #dcfce7; color: #15803d; } .et.admin { background: #fee2e2; color: #b91c1c; }
+
+/* Capturas */
+figure { margin: 0; break-inside: avoid; }
+figcaption { font-size: 8.3pt; color: #64748b; text-align: center; margin-top: 4pt; line-height: 1.35; }
+figure img { display: block; width: 100%; border: 1px solid #dbe0ee; }
+.fotos { display: flex; gap: 13pt; justify-content: center; align-items: flex-start; margin: 10pt 0; break-inside: avoid; }
+figure.m { width: 142pt; flex: none; }
+.fotos figure.m { width: 134pt; }
+figure.m img { border-radius: 13pt; box-shadow: 0 3pt 9pt rgb(30 27 75 / .12); }
+figure.w { width: 100%; margin: 10pt 0; }
+figure.w img { border-radius: 8pt; object-fit: cover; object-position: top; }
+figure.w.alto img { aspect-ratio: 1180 / 760; }
+figure.w.medio img { aspect-ratio: 1180 / 560; }
+figure.w.bajo img { aspect-ratio: 1180 / 420; }
+.al-lado { display: flex; gap: 15pt; align-items: flex-start; break-inside: avoid; margin: 4pt 0; }
+.al-lado > div { flex: 1; min-width: 0; }
+.al-lado > div > h2:first-child, .al-lado > div > h3:first-child { margin-top: 0; }
+.al-lado > figure.m { margin-top: 3pt; }
+h2.junto { margin-bottom: 8pt; }
+
+/* Índice */
+.indice h1 { margin-bottom: 6pt; }
+.indice .t { display: flex; align-items: baseline; gap: 5pt; margin-top: 9pt; font-weight: 700; font-size: 11pt; color: #3730a3; }
+.indice .s { display: flex; align-items: baseline; gap: 5pt; margin-left: 16pt; font-size: 9pt; line-height: 1.5; }
+.indice .s a { color: #1e293b; }
+.indice i { flex: 1; border-bottom: 1px dotted #cbd5e1; transform: translateY(-2pt); }
+.indice .col { columns: 2; column-gap: 22pt; }
+.indice .bloque { break-inside: avoid; }
