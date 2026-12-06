@@ -6,6 +6,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 - (Nada pendiente de la 2.1.1: todo hecho.)
 - **Ficha en la web: cabecera fija** (Daniel, 06-12-2026): al subir la pantalla de la ficha de un contacto en la web, toda la parte de arriba (portada, foto, nombre y favorito, etiquetas, Llamar/WhatsApp/Compartir y la fila Historial·Portada·Borrar, más «Editar») se queda fija arriba y el resto de la ficha pasa por debajo. Hoy en la web `useFichaScroll` no hace nada (nombre grande, sin cápsula). Ojo: ocupa unos 330 px de alto; a concretar si se deja entera o se recoge algo.
+- **Flechas y etiqueta elegida en las bandas de pestañas/etiquetas** (Daniel, 06-12-2026, con captura de Contactos en la app): (1) el círculo de la flecha (`.subtabs-more`) con la **misma altura que la banda** de cristal donde están las etiquetas; (2) la **flecha interior algo más grande**; (3) efecto de que **las etiquetas pasan por debajo** de la flecha (cristal con desenfoque y degradado en el borde, no un corte seco); (4) la píldora de la **etiqueta elegida con el tono del color de esa etiqueta** (hoy es siempre blanca/índigo). Revisar en Contactos (etiquetas y subetiquetas), Regalos y Fechas, en app y web, claro y oscuro.
 - **Manual**: sin regenerar en la 2.1.1; las capturas de la ficha, las etiquetas de Contactos y las flechas de pestañas han cambiado un poco y se rehacen en la próxima versión que toque el manual.
 
 ## Versión aparte (2.2.0): citas, calendario y avisos (acordado el 6-12-2026)
