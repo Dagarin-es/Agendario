@@ -4,6 +4,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Diseño · más profundidad en los botones** (app y web, sobre todo en modo claro): reforzar un poco el relieve de cristal de los botones (sombra inferior algo más marcada, brillo superior y canto interior), en `glass.css` (`--glass-drop`, `--glass-shine`, `.lg-*`). Ha mejorado con la 2.0.1 pero un punto más. Solo botones y controles; no tocar tarjetas ni listas. Enseñar capturas antes/después.
+
 - **App · hoja de usuario (menú): número de versión junto a «Acerca de Agendario»** (p. ej. «Acerca de Agendario · 2.0.1», con `APP_VERSION`, en gris y a la derecha de la fila).
 
 - **App · Contactos: etiquetas pegadas a la cabecera y más grandes.** Ahora la fila de etiquetas (Favoritos, Todos, Personales…) queda muy separada de la cabecera y más pequeña que las pestañas de Regalos. Ponerla igual que Regalos: pegada a la cabecera, dentro de la misma lámina de cristal (`banda-fija`), con botones del mismo tamaño (referencia: capturas de Daniel, 6 dic).
