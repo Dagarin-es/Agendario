@@ -4,6 +4,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **App · hoja de usuario (menú): número de versión junto a «Acerca de Agendario»** (p. ej. «Acerca de Agendario · 2.0.1», con `APP_VERSION`, en gris y a la derecha de la fila).
+
 - **App · Contactos: etiquetas pegadas a la cabecera y más grandes.** Ahora la fila de etiquetas (Favoritos, Todos, Personales…) queda muy separada de la cabecera y más pequeña que las pestañas de Regalos. Ponerla igual que Regalos: pegada a la cabecera, dentro de la misma lámina de cristal (`banda-fija`), con botones del mismo tamaño (referencia: capturas de Daniel, 6 dic).
 - **App · Regalos (y pestañas con desplazamiento): quitar la banda azul de abajo.** Esa barra azul es la barra de desplazamiento y queda fea. Sustituirla por **flechas en los laterales, en píldora semitransparente de cristal**, que avisen de que se puede desplazar (‹ a la izquierda si hay pestañas ocultas por ese lado, › a la derecha). Ya existe `.subtabs-more` con flechas ‹ ›: reaprovecharlo, darle el estilo de cristal y ocultar la barra (`scrollbar-width: none`). Mismo comportamiento en Fechas y en la fila de etiquetas de Contactos si desborda.
 
