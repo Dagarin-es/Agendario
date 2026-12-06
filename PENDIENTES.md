@@ -4,6 +4,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Ficha (móvil) · transición continua entre la cabecera grande y la cápsula de arriba.** Hoy el nombre grande se desvanece y sube con `--p` (`useFichaScroll`), pero la foto y el nombre de la cápsula superior aparecen de golpe al cruzar un umbral. Hacer que la cápsula aparezca de forma gradual, ligada al mismo `--p` (opacidad y desplazamiento/escala proporcionales, empezando cuando el grande ya se va y terminando a la vez que él), o que la foto y el nombre grandes se encojan hasta ocupar su sitio en la cápsula. Empezar por lo simple (fundido cruzado con `--p`) y enseñarlo en vídeo o capturas por tramos.
+
 - **Diseño · más profundidad en los botones** (app y web, sobre todo en modo claro): reforzar un poco el relieve de cristal de los botones (sombra inferior algo más marcada, brillo superior y canto interior), en `glass.css` (`--glass-drop`, `--glass-shine`, `.lg-*`). Ha mejorado con la 2.0.1 pero un punto más. Solo botones y controles; no tocar tarjetas ni listas. Enseñar capturas antes/después.
 
 - **App · hoja de usuario (menú): número de versión junto a «Acerca de Agendario»** (p. ej. «Acerca de Agendario · 2.0.1», con `APP_VERSION`, en gris y a la derecha de la fila).
