@@ -4,7 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-(Nada apuntado.)
+- **Manual: recuadros grises y capturas «descentradas»** (visto en el PDF 2.0.1 en el visor de Daniel; en Poppler y en PDFium se ve bien, así que no se puede reproducir aquí). Causa probable: las **sombras difuminadas** (`box-shadow` en `figure.m img` de `estilo.css`, y en `.movil`, `.cristal` y el `filter: drop-shadow` del logo en `portada.html`) se guardan en el PDF como imágenes con máscara, y algunos visores (Vista Previa de Mac, Edge…) las pintan como un **rectángulo gris opaco** más grande que la captura y desplazado por el desfase de la sombra. Arreglo: quitar toda sombra difuminada y todo `filter` del manual; dejar solo bordes finos y fondos lisos (si se quiere relieve, hornear la sombra en el PNG de la captura). Comprobar el PDF con Vista Previa/Edge además de con pdftoppm. Revisar de paso la página 9, casi vacía por un salto de página antes del tema siguiente. **No regenerar el manual hasta la próxima versión.**
 
 ## Para el próximo PDF de comprobaciones
 
