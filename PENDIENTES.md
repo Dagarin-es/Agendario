@@ -29,6 +29,28 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **Mostrar el error**: en `SyncBadge` poner el texto del error visible (debajo del chip o al tocarlo) y un botón «Reintentar» que lance `syncAppointment`.
   - **Mensaje real (Daniel, 07-12-2026)**: «Google no ha aceptado el evento (respuesta 400): invalid start time». Confirma el sospechoso (1): el `PATCH` mezcla el `start`/`end` nuevo con el que ya tiene el evento (`date` + `dateTime`/`timeZone`) y Google lo rechaza. **Arreglo**: en `toGoogle` (`lib/gcal.ts`) mandar siempre el campo contrario a `null` (`start: {date, dateTime: null, timeZone: null}` y al revés) y lo mismo en `end`; probar también el caso de que Google ya tenga el evento con zona horaria propia.
   - **Otros sospechosos (menos probables)**: (1) `PATCH` de Google **fusiona** los objetos `start`/`end`: si la cita pasa de hora a «todo el día» (o al revés) se queda con `date` y `dateTime` a la vez y Google lo rechaza (400); arreglo: enviar `start`/`end` con el campo contrario a `null`, o usar `PUT` con el evento completo; (2) la cabecera `If-Match` con el ETag guardado; (3) el evento recreado en el calendario tras un 404. Probar con el Google simulado (`/tmp/pw/mockgoogle.mjs`) los cambios hora↔todo el día, título, lugar y aviso.
+- **2.3.1: coherencia de toda la interfaz** (Daniel, 07-12-2026). La próxima versión es la **2.3.1** e incluye todo lo pendiente de arriba.
+  - **General**
+    - **Botones de borrar**: siempre a la **derecha**, siempre en **tonos rojos**, con **confirmación** y el **icono de la papelera**. Revisar todas las pantallas y ventanas (hoy hay botones de borrar de distinto aspecto y sitio).
+    - **Estilo de iconos: «Minimalista» y «Colorido»** (Ajustes › Apariencia; **arranca en Minimalista**, decidido por Daniel por verse más claro en claro y oscuro). Minimalista: todos los iconos en **un solo color, el del tema elegido**, sin emojis de colores. Colorido: **todos los iconos con colores**, incluidos los que hoy son monocromos (hay que dar color a los que ahora no lo tienen). Hoy es incoherente: las pestañas Teléfono/Mail son monocromas y los iconos de llamadas y citas van en color (Daniel mencionó una «captura 1» que no llegó al chat). Implica sustituir los emojis por el juego de iconos propio (`Icon`) o teñirlos según el estilo; afecta a pestañas (Contactos, Regalos, Fechas, Ajustes), ficha, menús y botones.
+  - **Ficha del contacto**
+    - «Llamadas y apuntes» sin el efecto Glass que sí tiene «Teléfonos/Mails»: darle el mismo.
+    - «Teléfonos/Mails»: hay una **banda que separa los botones de los cuadros que se abren abajo**. Que aparezcan juntos, como en «Llamadas», **manteniendo el Glass**.
+    - **Botones de arriba de la ficha sin Glass**; los de abajo ni sombreado. Darles Glass y sombra.
+    - **Web, pantalla poco alta**: la cabecera de la ficha es demasiado grande. Reducirla y **alinear Historial y Portada con los botones de llamada**.
+    - Botones de **llamada y apunte**: no se entiende que sirven para **añadir**. Poner **«+ Añadir…»** (o «+» delante).
+    - **Ningún botón de añadir de la ficha** tiene Glass: ponerlo en todos.
+    - **Formulario de edición del contacto**: casi ningún botón tiene Glass; ponerlo.
+  - **Regalos**
+    - Pestañas con su opción minimalista/colorido (el mismo estilo de iconos de arriba).
+    - Pestaña **«Regalar»**: algo más de Glass en los botones.
+    - **«Ideas»**: algo de Glass en la barra **Todas / Sin asignar / Asignados** y **añadir «Comprados»** a esa barra.
+    - **Nuevo código de color de las fichas de regalo**: 🔴 rojo = idea sin asignar · 🟡 amarillo = idea asignada · 🟢 verde = comprado · 🔵 azul = regalado / recibido. Aplicar en todas las listas y fichas de regalo, claro y oscuro.
+    - Pestaña **«Regalados»**: si el regalo tiene enlace, que salga el **botón de ir a la tienda** (el mismo `StoreLink` de las ideas) en lugar del enlace suelto.
+    - **«Ideas»**: el contacto se ve demasiado pequeño. Que ocupe **una línea completa bajo el regalo, justo encima de la barra de estado** (comprado, regalado…).
+  - **Ajustes: espacio en disco** (nuevo)
+    - Mostrar el **tamaño total del disco** donde está `/opt/agendario/data` y el **espacio libre** (en el contenedor: `statfs` sobre el volumen de datos). Desglose de lo que ocupa Agendario: **base de datos/contactos, fotos de contacto, adjuntos de citas, fotos de regalos**, copias de seguridad locales y resto. Solo administrador.
+    - **Alerta cuando quede menos del 10 % libre**: **notificación en la app Android** y **aviso dentro de Agendario** (tarjeta visible en Ajustes y en la pantalla principal para el administrador). Comprobación periódica en el servidor (p. ej. cada hora), un solo aviso hasta que se recupere por encima del 10 % (con algo de margen, p. ej. 12 %, para no repetir), y quitar el aviso cuando se resuelva. No se cubre correo ni Home Assistant (descartados por Daniel).
 - Ideas ya comentadas para citas/calendario: **Outlook directo** como cuenta de calendario (cuando la oficina pase a Outlook, 2027) y **repetición** de citas (no pedida).
 - Pendiente de rehacer: las **capturas del manual** de Ajustes (la banda de pestañas cambió) y de las citas.
 
