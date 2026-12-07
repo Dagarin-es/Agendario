@@ -156,14 +156,14 @@ def resto(br):
     foto(p, A, "app-seleccion", "/", mantener)
     foto(p, A, "app-ficha", ficha)
     foto(p, A, "app-ficha-bajada", ficha, lambda pg: pg.evaluate("window.scrollTo(0,430)"))
-    foto(p, A, "app-ficha-regalos", ficha, bajar("🎁 Regalos"))
+    foto(p, A, "app-ficha-regalos", ficha, lambda pg: pg.get_by_role("heading", name="Regalos").first.evaluate("e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)"))
     def llamadas(pg):
         bajar("Llamadas y apuntes")(pg); pg.wait_for_timeout(300); pg.get_by_text("Llamadas y apuntes").first.click(); pg.wait_for_timeout(500); bajar("Llamadas y apuntes")(pg)
     foto(p, A, "app-ficha-llamadas", ficha, llamadas)
     foto(p, A, "app-antes-llamar", ficha, lambda pg: pg.locator("main").get_by_text("Llamar", exact=True).first.click())
     foto(p, A, "app-compartir-contacto", ficha, lambda pg: pg.locator("main").get_by_role("button", name="Compartir").first.click())
     def direccion(pg):
-        pg.get_by_role("button", name="+ Añadir dirección").first.click(); pg.wait_for_timeout(600)
+        pg.get_by_role("button", name="Añadir dirección").first.click(); pg.wait_for_timeout(600)
         pg.locator("[role=dialog] input").first.fill("calle larios 5 malaga"); pg.locator("[role=dialog]").get_by_role("button", name="Buscar").click(); pg.wait_for_timeout(900)
     foto(p, A, "app-direccion", ficha, direccion)
     foto(p, A, "app-editar", ficha + "/edit")
@@ -192,6 +192,21 @@ def resto(br):
     foto(p, A, "app-apariencia", "/settings?tab=apariencia")
     foto(p, A, "app-registro-llamadas", "/call-log")
     foto(p, A, "app-duplicados", "/duplicates")
+    # 2.4.2: selector de etiqueta de un dato, formulario de cita y aviso «Sin conexión»
+    foto(p, A, "app-ficha-etiqueta-dato", ficha, lambda pg: pg.get_by_role("button", name="Etiqueta de este dato").first.click())
+    foto(p, A, "app-cita-nueva", "/upcoming?vista=citas", pulsar("Nueva cita"))
+    off = movil(br, ids=ids); po = off.new_page()
+    def sin_conexion(pg):
+        pg.wait_for_timeout(800)
+        off.route("**/api/**", lambda r: r.abort())
+        pg.get_by_text("Ana Ruiz", exact=True).first.click(); pg.wait_for_timeout(1500)
+        pg.evaluate("document.querySelectorAll('img').forEach(i=>{if(i.complete&&!i.naturalWidth)i.style.visibility='hidden'})")
+        try:
+            pg.get_by_role("button", name=__import__("re").compile("favoritos")).first.click(timeout=3000); pg.wait_for_timeout(800)
+        except Exception:
+            pass
+    foto(po, A, "app-sin-conexion", "/", sin_conexion)
+    foto(po, A, "app-sin-conexion-ventana", None, lambda pg: pg.get_by_role("status").first.click())
     o = movil(br, tema="dark", ids=ids)
     foto(o.new_page(), A, "app-oscuro", ficha)
     foto(o.new_page(), A, "app-oscuro-lista", "/")

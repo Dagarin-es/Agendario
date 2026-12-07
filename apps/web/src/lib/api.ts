@@ -1,6 +1,6 @@
 /** Cliente mínimo de la API. En la web usa la cookie de sesión; en la app de Android, un token. */
 import { apiBase, apiUrl, getToken, isApp } from "./platform";
-import { enqueue, flushQueue, getOfflineState, offlineGet, queueLabel, saveSnapshot, saveTagsCache, setOffline, snapshotAge, type QueuedChange } from "./offline";
+import { enqueue, flushQueue, getOfflineState, offlineGet, queueLabel, saveSnapshot, saveTagsCache, setOffline, snapshotAge, upsertDetail, type QueuedChange } from "./offline";
 
 function headers(json: boolean): Record<string, string> {
   const h: Record<string, string> = {};
@@ -93,6 +93,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   }
   // Tus etiquetas se guardan para poder elegirlas sin conexión
   if (method === "GET" && path === "/tags") void saveTagsCache(data);
+  if (method === "GET" && /^\/contacts\/[0-9a-f-]{36}$/.test(path)) void upsertDetail(data as import("@agendario/shared").ContactDetail);
   return data as T;
 }
 

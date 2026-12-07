@@ -161,6 +161,7 @@ export function Layout() {
             </span>
           )}
         </Link>
+        <OfflineBanner />
         <span className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900 sm:hidden">{title}</span>
         <span className="w-11 shrink-0 sm:hidden" aria-hidden="true" />
         <nav className="lg-webnav ml-auto hidden min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 sm:flex">
@@ -190,7 +191,6 @@ export function Layout() {
       </header>
       <DiskAlertBanner />
       </div>
-      <OfflineBanner />
       <main className={`flex-1 p-4 pt-2.5 sm:pb-10 ${showDupBand ? "pb-40" : "pb-28"}`}>
         {me?.mustChangePassword ? <ForcedPasswordChange me={me} /> : <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>}
       </main>

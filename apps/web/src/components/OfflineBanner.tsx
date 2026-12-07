@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { api, flushOfflineQueue, refreshOfflineSnapshot } from "../lib/api";
 import { dismissFailed, getFailed, getOfflineState, getQueue, initOfflineState, onOfflineState, type FailedChange, type QueuedChange } from "../lib/offline";
 import { Modal } from "./Dialogs";
-import { Emo } from "./Icon";
 
 function ago(iso: string | null) {
   if (!iso) return "nunca";
@@ -14,8 +13,9 @@ function ago(iso: string | null) {
 }
 
 /**
- * Modo sin conexión: guarda una copia de las fichas, avisa (arriba, bajo la cabecera, en pequeño) cuando el servidor no responde,
- * explica lo que pasa al pulsarlo y envía los cambios pendientes al volver la conexión.
+ * Modo sin conexión: guarda una copia de las fichas, avisa con una píldora en la cabecera (a la izquierda, junto a la foto del usuario)
+ * cuando el servidor no responde, explica lo que pasa y cuántos cambios hay sin enviar al pulsarla, y envía los pendientes al volver la conexión.
+ * Va dentro de la cabecera (AppShell y Layout), siempre montado: la sincronización vive aquí.
  */
 export function OfflineBanner() {
   const qc = useQueryClient();
@@ -58,11 +58,8 @@ export function OfflineBanner() {
   }
 
   if (!s.offline && !s.pending && !s.failed) return null;
-  const text = s.offline
-    ? "No se ha podido conectar con el servidor, trabajando en local"
-    : s.pending
-      ? "Enviando cambios hechos sin conexión…"
-      : `${s.failed} ${s.failed === 1 ? "cambio no se pudo enviar" : "cambios no se pudieron enviar"}`;
+  const kind = s.offline ? "offline" : s.pending ? "sending" : "failed";
+  const text = kind === "offline" ? "Sin\nconexión" : kind === "sending" ? "Enviando\ncambios" : "Cambios\nfallidos";
   const warn = !s.offline && !s.pending && s.failed > 0;
 
   return (
@@ -71,17 +68,15 @@ export function OfflineBanner() {
         type="button"
         role="status"
         onClick={() => setOpen(true)}
-        className={`offline-pill glass glass-btn ${warn ? "is-warn" : ""}`}
+        className={`offline-chip is-${kind}`}
         title="Toca para ver qué pasa"
       >
-        <Emo e={s.offline ? "📴" : warn ? "⚠️" : "⏳"} size="1em" />
-        <span className="min-w-0 truncate">{text}</span>
-        {s.pending > 0 && s.offline && <b className="shrink-0">· {s.pending}</b>}
+        {text}
       </button>}
 
       {open && (
         <Modal
-          title={s.offline ? "Trabajando en local" : warn ? "Cambios que no se pudieron enviar" : "Enviando cambios"}
+          title={s.offline ? "Sin conexión" : warn ? "Cambios que no se pudieron enviar" : "Enviando cambios"}
           onClose={() => setOpen(false)}
           footer={
             <>
@@ -91,6 +86,11 @@ export function OfflineBanner() {
           }
         >
           <div className="space-y-3 px-4 py-3 text-sm text-slate-700">
+            {(s.offline || s.pending > 0) && (
+              <p className={`rounded-xl px-3 py-2 text-center text-base font-semibold ${s.pending > 0 ? "bg-red-50 text-red-800" : "bg-slate-100 text-slate-700"}`}>
+                {s.pending === 0 ? "No hay cambios sin enviar" : s.pending === 1 ? "1 cambio sin enviar al servidor" : `${s.pending} cambios sin enviar al servidor`}
+              </p>
+            )}
             {s.offline && (
               <>
                 <p>La app no ha podido conectar con tu servidor. Mientras tanto ves la <b>copia guardada en este dispositivo</b> (de {ago(s.snapshotAt)}) y puedes seguir trabajando con ella.</p>

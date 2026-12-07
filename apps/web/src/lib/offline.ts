@@ -70,6 +70,19 @@ export async function saveSnapshot(snap: { at: string; details: ContactDetail[] 
   emit();
 }
 
+/** Una ficha recién descargada con conexión se pone al día en la copia local (así una ficha nueva o cambiada ya se puede editar sin conexión). */
+let persistTimer: ReturnType<typeof setTimeout> | undefined;
+export async function upsertDetail(detail: ContactDetail) {
+  if (!detail || typeof detail.id !== "string") return;
+  const d = await loadDetails();
+  d.set(detail.id, detail);
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(async () => {
+    const snap = await get<{ at: string; details: ContactDetail[] }>("snapshot", store).catch(() => undefined);
+    await set("snapshot", { at: snap?.at ?? new Date().toISOString(), details: [...d.values()] }, store).catch(() => undefined);
+  }, 3000);
+}
+
 export async function snapshotAge(): Promise<number> {
   await loadDetails();
   return state.snapshotAt ? Date.now() - new Date(state.snapshotAt).getTime() : Infinity;

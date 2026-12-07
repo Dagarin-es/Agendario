@@ -58,6 +58,8 @@ final class ReminderStore {
         scheduleAll(ctx);
         schedulePeriodic(ctx);
         AppBadges.refreshOverdue(ctx);
+        // 2.4.2 · Las fotos se guardan ya, con red, para que el aviso (que sale a su hora, quizá sin red) las tenga
+        ContactPhotos.prefetch(ctx, list.toString());
         AppBadges.scheduleDaily(ctx);
     }
 
@@ -318,17 +320,24 @@ final class ReminderStore {
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
             .setShowsUserInterface(false)
             .build();
+        // 2.4.2 · Foto (o iniciales) del contacto, como en las citas
+        android.graphics.Bitmap photo = null;
+        if (!cid.isEmpty()) {
+            String first = who.contains(", ") ? who.substring(0, who.indexOf(", ")) : who;
+            try { photo = ContactPhotos.round(ctx, cid, first, false); } catch (Exception ignored) { /* sin foto */ }
+        }
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_note)
             .setContentTitle(title)
             .setContentText(text.isEmpty() ? "Aviso de Agendario" : text)
-            .setStyle(CallNotify.carStyle(who.isEmpty() ? "Agendario" : who, spoken))
+            .setStyle(CallNotify.carStyle(who.isEmpty() ? "Agendario" : who, spoken, photo != null ? androidx.core.graphics.drawable.IconCompat.createWithBitmap(photo) : null))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .addAction(doneAction)
             .addAction(new NotificationCompat.Action(0, "+1 hora", PendingIntent.getBroadcast(ctx, nid + 3, later, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)));
+        if (photo != null) b.setLargeIcon(photo);
         if (!cid.isEmpty()) {
             // Responder (en el coche, dictando): lo dicho se guarda como apunte en la ficha del contacto
             Intent ri = new Intent(ctx, NoteReplyReceiver.class).putExtra("target", "contact").putExtra("id", cid)

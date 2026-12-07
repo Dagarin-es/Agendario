@@ -18,15 +18,31 @@ public class ReminderReceiver extends BroadcastReceiver {
             return;
         }
         ReminderStore.markNotified(ctx, r);
-        try {
-            ReminderStore.notify(ctx, r);
-        } catch (Exception ignored) {
-            // el aviso no debe tumbar la app
-        }
-        try {
-            AppBadges.refreshOverdue(ctx); // ya está pasado de fecha: sube la bola
-        } catch (Exception ignored) {
-            // nada
-        }
+        // 2.4.2 · Si la foto del contacto no está guardada (o ha caducado), se intenta bajar justo ahora (máx. unos segundos)
+        final PendingResult pr = goAsync();
+        final Context app = ctx.getApplicationContext();
+        final JSONObject item = r;
+        new Thread(() -> {
+            try {
+                String cid = item.optString("contactId");
+                if (!cid.isEmpty()) {
+                    String who = item.optString("contactName");
+                    ContactPhotos.round(app, cid, who.contains(", ") ? who.substring(0, who.indexOf(", ")) : who, true);
+                }
+            } catch (Exception ignored) {
+                // sin red: sale con lo que haya (foto guardada o iniciales)
+            }
+            try {
+                ReminderStore.notify(app, item);
+            } catch (Exception ignored) {
+                // el aviso no debe tumbar la app
+            }
+            try {
+                AppBadges.refreshOverdue(app); // ya está pasado de fecha: sube la bola
+            } catch (Exception ignored) {
+                // nada
+            }
+            pr.finish();
+        }).start();
     }
 }

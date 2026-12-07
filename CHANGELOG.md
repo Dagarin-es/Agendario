@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## 2.4.2 — foto en todos los avisos, «Sin conexión» en la cabecera y varios arreglos
+- **Foto del contacto en las notificaciones (app)**: los **avisos** (llamar, escribir, etc.) no llevaban foto nunca y las **citas** solo la llevaban si ya se había guardado antes. Ahora la app baja la foto de cada contacto con avisos o citas **en cuanto recibe la lista**, y vuelve a intentarlo justo antes de mostrar el aviso. Si el contacto no tiene foto, salen sus iniciales.
+- **«Sin conexión» pasa a la cabecera**: el aviso ya no tapa la fila de etiquetas. Es una **píldora roja con «Sin conexión» en dos líneas**, a la izquierda de la cabecera (entre tu foto y el nombre de la sección; también en la web). Al pulsarla sale la ventana de siempre y, arriba, **cuántos cambios hay sin enviar**. Mientras se envían sale en ámbar («Enviando cambios»); si el servidor rechaza alguno, en rojo («Cambios fallidos»).
+- **Etiqueta de un dato** (teléfono, email, dirección): la lista «Asociar a la etiqueta» salía **cortada y no se podía desplazar**. Ahora se abre por encima de todo, con su propio desplazamiento, y no queda tapada por la barra inferior.
+- **Regalos regalados**: ahora se puede **cambiar el nombre** al editarlos (por si te equivocaste).
+- **Citas**: «Avisarme» y «¿En qué calendario se guarda?» van justo **debajo de Empieza/Acaba**, antes de «Con quién».
+- **Editar teléfonos, emails y webs sin conexión**: la ficha guarda ahora también la copia local del contacto al cargarlo y actualiza la caché al instante, para que lo editado sin conexión se vea y llegue al servidor al volver.
+- **Manual y landings** rehechos con las pantallas actuales.
+- Dependencias: tar 8.1.5; `npm audit --omit=dev` limpio; versiones mayores (Capacitor 9, react-router 8, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Sin migraciones nuevas. La APK de esta versión es **recomendable** (la foto de los avisos es de la app); el servidor funciona con la anterior.
+
 ## 2.4.1 — retoques de la ficha, Regalados en dos columnas y modo sin conexión más completo
 - **Título de cada pestaña en la app (móvil)**: Contactos, Regalos, Fechas y Avisos salen siempre arriba, **centrados y en tamaño grande**, dentro de la cabecera (ya no hay un título aparte ni uno pequeño que aparece al subir).
 - **Ficha del contacto**: textos más grandes y con más espacio entre filas en Teléfonos, Emails, Otros y Webs; los botones de **Editar y Borrar** quedan bien alineados con su dato y separados entre sí.

@@ -195,11 +195,13 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
 }) {
   const alert = useAlert();
   const confirm = useConfirm();
+  const qc = useQueryClient();
   const items = c[kind === "urls" ? "urls" : kind] as LabeledValue[];
   const [open, setOpen] = useState<number | "new" | null>(null);
   const save = useMutation({
     mutationFn: (next: LabeledValue[]) => api.patch(`/contacts/${c.id}`, { [kind]: next }),
-    onSuccess: () => { setOpen(null); onChange(); },
+    // Se ve al momento (también sin conexión, donde no hay respuesta del servidor que refresque la ficha)
+    onSuccess: (_r, next) => { qc.setQueryData(["contact", c.id], (o: ContactDetail | undefined) => (o ? { ...o, [kind]: next } : o)); setOpen(null); onChange(); },
     onError: (e) => alert(`No se ha podido guardar`, (e as Error).message),
   });
   const sort = useSortable(items.length, (from, to) => {

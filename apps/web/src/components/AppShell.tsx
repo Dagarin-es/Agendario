@@ -216,6 +216,7 @@ export function AppShell() {
         ) : (
           <button type="button" className="glass glass-btn" onClick={() => nav(-1)} aria-label="Atrás">{icons.back()}</button>
         )}
+        <OfflineBanner />
         {menuPage ? (
           <span className="flex min-w-0 flex-1 items-center gap-2 text-[19px] font-semibold tracking-tight text-slate-900">
             <button className="-mx-1 shrink-0 rounded-full px-1 active:bg-indigo-100" onClick={openMenu} aria-label="Volver al menú">{APP_NAME}</button>
@@ -244,8 +245,6 @@ export function AppShell() {
       </div>
       <DiskAlertBanner />
       </header>
-
-      <OfflineBanner />
 
       {me?.mustChangePassword ? (
         <main className="flex-1 px-4 py-4">

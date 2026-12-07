@@ -52,6 +52,26 @@ final class ContactPhotos {
         return src != null ? circle(src) : initials(contactId, name);
     }
 
+    /** Baja (en segundo plano) la foto de cada contacto de una lista de avisos/citas (JSON con contactId y contactName). */
+    static void prefetch(final Context ctx, final String json) {
+        final Context app = ctx.getApplicationContext();
+        new Thread(() -> {
+            try {
+                org.json.JSONArray list = new org.json.JSONArray(json);
+                java.util.HashSet<String> seen = new java.util.HashSet<>();
+                for (int i = 0; i < list.length(); i++) {
+                    org.json.JSONObject o = list.optJSONObject(i);
+                    String cid = o == null ? "" : o.optString("contactId");
+                    if (cid.isEmpty() || !seen.add(cid)) continue;
+                    String who = o.optString("contactName");
+                    round(app, cid, who.contains(", ") ? who.substring(0, who.indexOf(", ")) : who, true);
+                }
+            } catch (Exception ignored) {
+                // sin red: se intentará al llegar el aviso
+            }
+        }).start();
+    }
+
     static IconCompat icon(Context ctx, String contactId, String name, boolean network) {
         return IconCompat.createWithBitmap(round(ctx, contactId, name, network));
     }

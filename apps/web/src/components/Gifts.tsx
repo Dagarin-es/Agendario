@@ -297,14 +297,14 @@ export function GivenGifts({ contactId, ideas }: { contactId: string; ideas: Gif
 /** Editar un regalo ya hecho: día, valoración, anotación, foto (y cambiar su estado). */
 export function GivenEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; onClose: () => void; onSaved: () => void }) {
   const todayIso = today();
-  const [d, setD] = useState({ givenAt: idea.givenAt ?? todayIso, rating: idea.rating ?? null, givenNote: idea.givenNote ?? "" });
+  const [d, setD] = useState({ title: idea.title, givenAt: idea.givenAt ?? todayIso, rating: idea.rating ?? null, givenNote: idea.givenNote ?? "" });
   const [image, setImage] = useState<File | null>(null);
   const [dropImage, setDropImage] = useState(false);
   const [error, setError] = useState("");
   const current = dropImage ? null : givenImage(idea);
   const save = useMutation({
     mutationFn: async () => {
-      await api.patch(`/gift-ideas/${idea.id}`, { givenAt: d.givenAt, rating: d.rating, givenNote: d.givenNote });
+      await api.patch(`/gift-ideas/${idea.id}`, { title: d.title.trim(), givenAt: d.givenAt, rating: d.rating, givenNote: d.givenNote });
       if (image) await uploadIdeaImage(idea.id, image);
       else if (dropImage && idea.imageKey) await api.del(`/gift-ideas/${idea.id}/image`);
     },
@@ -313,7 +313,10 @@ export function GivenEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; on
   });
   return (
     <Modal title={`🎁 ${idea.title}`} onClose={onClose}>
-      <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (d.givenAt) save.mutate(); }}>
+      <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (d.givenAt && d.title.trim()) save.mutate(); }}>
+        <label className="block"><span className="label">Nombre del regalo</span>
+          <input className="input" maxLength={200} value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} required />
+        </label>
         <label className="block"><span className="label">¿Qué día lo regalaste?</span>
           <input className="input" type="date" value={d.givenAt} max={todayIso} onChange={(e) => setD({ ...d, givenAt: e.target.value })} required />
         </label>
@@ -329,7 +332,7 @@ export function GivenEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; on
           <GiftStatusButton idea={idea} onChanged={() => { onSaved(); onClose(); }} />
           <div className="flex gap-2">
             <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
-            <button className="btn-primary" disabled={save.isPending || !d.givenAt}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+            <button className="btn-primary" disabled={save.isPending || !d.givenAt || !d.title.trim()}>{save.isPending ? "Guardando…" : "Guardar"}</button>
           </div>
         </div>
       </form>

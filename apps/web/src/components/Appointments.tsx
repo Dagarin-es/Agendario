@@ -209,6 +209,36 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
           )}
         </div>
 
+        {/* Aviso y calendario */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">Avisarme</span>
+            <select className="input" value={reminder === null ? "" : String(reminder)} onChange={(e) => setReminder(e.target.value === "" ? null : Number(e.target.value))}>
+              <option value="">Sin aviso</option>
+              {appointmentReminderOptions.map((m) => <option key={m} value={m}>{appointmentReminderLabel(m)}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">¿En qué calendario se guarda?</span>
+            <select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
+              <option value="">Solo en Agendario</option>
+              {calChoice && !options.some((o) => o.value === calChoice.value) && <option value={calChoice.value}>{calChoice.group} · {calChoice.name || "Calendario"}</option>}
+              {cals.map((g) => g.calendars.length > 0 && (
+                <optgroup key={g.account.id} label={g.account.name}>
+                  {g.calendars.map((c) => <option key={c.url} value={`${g.account.id}|${c.url}`}>{c.name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        </div>
+        {cals.some((g) => g.error) && <p className="text-xs text-amber-700"><Emo e="⚠️" /> No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
+        {accounts.length === 0 && <p className="text-xs text-slate-500">Para guardar las citas en tu calendario, añade una cuenta en Ajustes › Sincronización › Calendarios.</p>}
+        {initial?.calendar && calChoice?.value !== `${initial.calendar.accountId}|${initial.calendar.url}` && <p className="text-xs text-indigo-700">Al guardar, la cita se moverá de calendario.</p>}
+        <p className="text-xs text-slate-500">
+          📱 {reminder === null ? "Sin aviso." : `Te avisarán ${appointmentReminderLabel(reminder).toLowerCase()}: ${calChoice ? "en el calendario y, " : ""}en la app de Android, con una notificación (también en el coche).`}
+          {people.length > 0 && " Las personas van en la descripción del evento; no se envía ninguna invitación."}
+        </p>
+
         {/* Con quién */}
         <div>
           <span className="label">Con quién</span>
@@ -284,35 +314,6 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
           {pendingFiles.length > 0 && <div className="mt-2"><PendingFiles files={pendingFiles} onRemove={(i) => setPendingFiles(pendingFiles.filter((_, k) => k !== i))} /><p className="mt-1 text-xs text-slate-500">Se subirán al guardar la cita.</p></div>}
         </div>
 
-        {/* Aviso y calendario */}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="label">Avisarme</span>
-            <select className="input" value={reminder === null ? "" : String(reminder)} onChange={(e) => setReminder(e.target.value === "" ? null : Number(e.target.value))}>
-              <option value="">Sin aviso</option>
-              {appointmentReminderOptions.map((m) => <option key={m} value={m}>{appointmentReminderLabel(m)}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="label">¿En qué calendario se guarda?</span>
-            <select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
-              <option value="">Solo en Agendario</option>
-              {calChoice && !options.some((o) => o.value === calChoice.value) && <option value={calChoice.value}>{calChoice.group} · {calChoice.name || "Calendario"}</option>}
-              {cals.map((g) => g.calendars.length > 0 && (
-                <optgroup key={g.account.id} label={g.account.name}>
-                  {g.calendars.map((c) => <option key={c.url} value={`${g.account.id}|${c.url}`}>{c.name}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-        </div>
-        {cals.some((g) => g.error) && <p className="text-xs text-amber-700"><Emo e="⚠️" /> No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
-        {accounts.length === 0 && <p className="text-xs text-slate-500">Para guardar las citas en tu calendario, añade una cuenta en Ajustes › Sincronización › Calendarios.</p>}
-        {initial?.calendar && calChoice?.value !== `${initial.calendar.accountId}|${initial.calendar.url}` && <p className="text-xs text-indigo-700">Al guardar, la cita se moverá de calendario.</p>}
-        <p className="text-xs text-slate-500">
-          📱 {reminder === null ? "Sin aviso." : `Te avisarán ${appointmentReminderLabel(reminder).toLowerCase()}: ${calChoice ? "en el calendario y, " : ""}en la app de Android, con una notificación (también en el coche).`}
-          {people.length > 0 && " Las personas van en la descripción del evento; no se envía ninguna invitación."}
-        </p>
 
         <div className="flex flex-wrap justify-end gap-2">
           {initial && <button type="button" className="glass glass-btn gb gb-danger order-last ml-2" onClick={async () => { if (await confirm({ title: "¿Borrar la cita?", message: initial.calendar ? "También se borrará del calendario." : undefined, confirmText: "Borrar", danger: true })) del.mutate(); }}>Borrar</button>}
