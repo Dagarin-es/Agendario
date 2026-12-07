@@ -4,6 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Modo Colorido: «Compartir» con el icono de los 3 puntos** en azul claro (`#0ea5e9`, ya en `COLORS`) en vez de 📤: quitar `share` de `ICON_EMOJI` (`components/Icon.tsx`) y revisar que no quede ningún 📤 de «compartir» pintado como emoji (`Emo`/`EmoText` y textos sueltos). 📤 se queda solo para «subir».
 - **Citas: aviso con tiempo personalizado** (p. ej. 45 minutos): en «Avisarme», añadir «Personalizado…» con un número y la unidad (minutos, horas o días; máximo 30 días). Solo es cambio en la web/app (`components/Appointments.tsx`): el servidor ya admite cualquier número de minutos. De paso: `appointmentReminderLabel` (shared) debe escribir bien los valores no redondos (90 → «1 hora y 30 minutos antes», no «1.5 horas») y el desplegable debe mostrar los valores que no estén en la lista (p. ej. traídos del calendario).
 - (La 2.4.2 ya entregada incluye todo lo anterior. Falta comprobarlo en el PDF.)
 - **Editar teléfono/email/web sin conexión** (❌ en la 2.4.1): no se pudo reproducir en pruebas; en la 2.4.2 se reforzó (copia local del contacto al cargarlo y caché actualizada al instante). Si sigue fallando, pedir a Daniel qué hizo y qué dice la ventana de la píldora.
