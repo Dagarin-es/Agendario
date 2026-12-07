@@ -5,6 +5,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 ## Para la próxima versión
 
 - (La 2.4.1 ya entregada incluye todo lo anterior. Falta comprobarlo en el PDF.)
+- **Selector «Asociar a la etiqueta» cortado y sin desplazamiento** (Daniel, 07-12-2026): en la ficha, al tocar el icono de etiqueta de un teléfono, el panel de `ItemTag.tsx` quedaba recortado por la tarjeta (`overflow` de `.ficha-join glass`) y no se podía desplazar. Solución preparada: panel en `<body>` con `createPortal` + `position: fixed` (mismo patrón que `LabelInput floating`), `maxHeight` según el hueco libre (deja 96 px para la barra inferior), `overflow-y-auto` + `overscroll-contain` en todo el panel, se recoloca al desplazar/redimensionar. Typecheck OK. Falta probarlo en el móvil.
 - **Manual**: sin regenerar desde la 2.3.2 (en la 2.4.0/2.4.1 cambian la ficha —Editar, asas, Añadir siempre visible, Webs y redes aparte—, la pantalla Editar, Regalos en dos columnas, el aviso «trabajando en local» y los botones de tipo de dirección). Se rehace en la próxima versión que toque el manual.
 - **Tabla de emoji del modo Colorido**: Daniel pidió verla (está en `ICON_EMOJI`, `components/Icon.tsx`). Enseñársela en el siguiente mensaje y cambiar lo que no le guste.
 
