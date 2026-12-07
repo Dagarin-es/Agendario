@@ -20,6 +20,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **Solo perfiles**: reels, publicaciones, historias, anuncios o búsquedas no tienen usuario en la ruta: avisar de que no es un perfil y dejar elegir entre guardarlo como web normal (también limpio) o cancelar.
   - **Sin salir a internet** salvo el enlace corto de TikTok y las redirecciones de Facebook (`fb.me`, `facebook.com/share/…`) si hicieran falta; el resto se resuelve leyendo la dirección. No se comprueba que el perfil exista.
   - La limpieza vive en `packages/shared` (para poder usarla también al pegar a mano una URL en una web del contacto) y el reparto del texto compartido es el mismo que el de Google Maps/regalos: un único receptor que decide por el dominio. Pruebas con enlaces reales de cada red.
+- **Corregir la ruta en los textos de Gmail/Google** (Daniel, 07-12-2026): la cuenta de Gmail y su botón «📆 Añadir permiso del calendario» están en **Ajustes › Aplicaciones externas** (`GmailSettings` va en la pestaña `apps`), no en Sincronización. Textos a cambiar:
+  - `Appointments.tsx` (`AddCalendarDialog`): el aviso amarillo «Esta cuenta se conectó antes de que Agendario usara el calendario…» y el de «Primero conecta tu cuenta de Google en Ajustes › Sincronización (Gmail)…».
+  - `apps/server/src/lib/gcal.ts` (líneas 50 y 124): los errores dicen «En Ajustes → Sincronización pulsa «Volver a conectar»…»; además el botón se llama «📆 Añadir permiso del calendario», no «Volver a conectar».
+  - `CHANGELOG.md` 2.3.0 (y manual si lo menciona): «En Ajustes → Sincronización, en cada cuenta, aparece «📆 Añadir permiso del calendario»».
+  - Solo cambia la ruta y el nombre del botón; el resto del texto de los avisos se queda como está.
 - Ideas ya comentadas para citas/calendario: **Outlook directo** como cuenta de calendario (cuando la oficina pase a Outlook, 2027) y **repetición** de citas (no pedida).
 - Pendiente de rehacer: las **capturas del manual** de Ajustes (la banda de pestañas cambió) y de las citas.
 
