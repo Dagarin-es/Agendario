@@ -220,6 +220,9 @@ type IdeaFilter = "all" | "free" | "assigned" | "bought";
 function IdeasList() {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["gifts-ideas"], queryFn: () => api.get<IdeaListItem[]>("/gifts/ideas") });
+  // Próxima fecha con regalo de cada persona (la misma consulta que la pestaña «Regalar»)
+  const overview = useQuery({ queryKey: ["gifts-overview"], queryFn: () => api.get<GiftOverviewItem[]>("/gifts/overview") });
+  const nextOf = new Map((overview.data ?? []).map((o) => [o.contactId, o.next]));
   const [filter, setFilter] = useState<IdeaFilter>("all");
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
@@ -267,12 +270,7 @@ function IdeasList() {
                 onChanged={() => refresh(i.contactId)}
                 onEdit={() => setEditing(i)}
                 onDelete={() => void actions.remove(i)}
-                contactLine={i.contactId ? (
-                  <Link to={`/contacts/${i.contactId}`} className="flex w-full min-w-0 items-center gap-2 text-sm font-medium text-indigo-700 hover:underline">
-                    <Avatar id={i.contactId} name={i.contactName ?? ""} hasPhoto={i.hasPhoto} version={i.photoVersion} size={26} />
-                    <span className="min-w-0 flex-1 truncate">{i.contactName}</span>
-                  </Link>
-                ) : undefined}
+                person={i.contactId ? { id: i.contactId, name: i.contactName ?? "", hasPhoto: i.hasPhoto, photoVersion: i.photoVersion, next: nextOf.get(i.contactId) ?? null } : undefined}
                 moreActions={!i.contactId ? <button type="button" className="gchip" onClick={() => actions.assign(i)}>Asignar a…</button> : undefined}
               />
             </SwipeRow>

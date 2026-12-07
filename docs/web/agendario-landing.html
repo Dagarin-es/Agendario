@@ -43,6 +43,7 @@
 #agendario .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--ink)}
 #agendario .brand svg{width:34px;height:34px}
 #agendario .nav-links{display:flex;gap:22px;margin-left:auto;font-size:15px;font-weight:600;white-space:nowrap}
+#agendario .nav-links a.nav-regalario{color:var(--ind);font-weight:700}#agendario .nav-links a.nav-regalario::before{content:"🎁 ";font-size:.9em}
 #agendario .nav-links a{color:var(--mut)}#agendario .nav-links a.on,#agendario .nav-links a:hover{color:var(--ind)}
 /* Botón Instalar: colores forzados para que el tema de WordPress no lo deje en blanco */
 #agendario .nav a.btn.btn-p,#agendario .nav a.btn.btn-p:visited{flex-shrink:0;padding:9px 16px;font-size:14px;background:var(--ind)!important;background-image:none!important;color:#fff!important;border:0!important;opacity:1!important;text-decoration:none!important;box-shadow:0 8px 22px -10px rgba(67,56,202,.7)!important}
@@ -328,6 +329,7 @@
       <a href="#porque">Por qué</a>
       <a href="#funciones">Funciones</a>
       <a href="#regalos">Regalos</a>
+      <a href="https://dagarin.es/regalario" class="nav-regalario">Regalario</a>
       <a href="#capturas">Capturas</a>
       <a href="#instalar">Instalar</a>
       <a href="#android">Android</a>
@@ -538,7 +540,7 @@
           <li><span class="ico g">👥</span><span><b>«Lo regalo yo» o entre varios</b>Cada uno marca lo que va a regalar y nadie lo repite. Los invitados ven quién regala qué.</span></li>
           <li><span class="ico p">🤫</span><span><b>Tú no te enteras</b>Hasta el día siguiente: entonces se revela quién te regaló cada cosa y pasa sola a tus regalos recibidos.</span></li>
         </ul>
-        <p style="margin-top:14px"><a class="btn btn-g" href="https://dagarin.es/regalario">Así funcionan las listas →</a></p>
+        <p style="margin-top:14px"><a class="btn btn-p" href="https://dagarin.es/regalario">Conoce Regalario →</a> <a class="btn btn-g" href="https://dagarin.es/regalario">Así funcionan las listas</a></p>
       </div>
     </div>
     <p class="thanks">Mi reconocimiento a <a href="https://emilcar.fm" target="_blank" rel="noopener">Emilcar</a> y su <a href="https://danaus.app" target="_blank" rel="noopener">Danaus</a> por haber inspirado esta sección de regalos.</p>
@@ -778,6 +780,7 @@ EOF</div>
     <div style="display:flex;flex-wrap:wrap;gap:22px">
       <a data-gh-link href="https://github.com/Dagarin-es/agendario" target="_blank" rel="noopener">GitHub</a>
       <a data-manual-link href="#" target="_blank" rel="noopener">Manual (PDF)</a>
+      <a href="https://dagarin.es/regalario">Regalario</a>
       <a href="https://dagarin.es/agendario/privacidad">Política de privacidad</a>
       <a data-mail href="#">¿Un fallo o una idea? <span data-email></span></a>
     </div>

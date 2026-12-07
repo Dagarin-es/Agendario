@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 // ---------- Modal genérico ----------
@@ -31,7 +32,8 @@ export function Modal({
   }, [onClose]);
 
   const width = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" }[size];
-  return (
+  // Se pinta en <body>: un recuadro de cristal (backdrop-filter) o con overflow oculto lo recortaría
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4" onMouseDown={onClose} role="presentation">
       <div
         role="dialog"
@@ -52,7 +54,8 @@ export function Modal({
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

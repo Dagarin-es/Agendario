@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## 2.3.2 — arreglos de ventanas y mapa, aviso sin conexión y retoques de diseño
+- **Arreglo**: al **editar o añadir una cita** (y cualquier otra ventana abierta desde el recuadro de la ficha) la ventana salía recortada dentro del recuadro y no se podía usar. Ahora todas las ventanas se abren a pantalla completa, por encima de todo.
+- **Arreglo del mapa «Ubicar en el mapa»** en la app: el mapa seguía sin verse (el recuadro del mapa se quedaba sin alto por una regla de cristal) y «Estoy aquí» no mostraba nada. Corregido, y el mapa se ajusta solo si cambia el tamaño de la ventana.
+- **Trabajando en local**: si no se puede conectar con el servidor, sale un aviso pequeño abajo, «No se ha podido conectar con el servidor, trabajando en local». Al tocarlo explica qué pasa, qué se puede hacer sin conexión, que los cambios se envían solos al volver y que, si alguien cambia lo mismo mientras tanto, puede haber conflictos. Tiene «Reintentar ahora» y la lista de cambios pendientes. Los cambios que el servidor rechace ya no se pierden en silencio: quedan en una lista «No se pudieron enviar», con el motivo.
+- **Regalos**: la tarjeta de cada idea (pestaña Ideas) pasa a **dos columnas**: el regalo a la izquierda y la persona a la derecha, cada uno con su imagen. Bajo la persona sale su **próxima fecha con regalo** («Cumpleaños · 29 ago, dentro de 265 días») o «Sin fechas con regalo». Al tocarla se abre su ficha.
+- **Botón de regalo de las fechas importantes**: ahora dice **«Regalar» / «No regalar»**. En Minimalista usa el color del tema y un icono de línea; el ámbar y el 🎁 de color quedan para Colorido.
+- **Modo Colorido**: los iconos de botones y pestañas (llamar, WhatsApp, compartir, historial, portada, borrar, correo…) salen como **emoji**, no como siluetas con color; en modo oscuro llevan un halo claro para que se vean. En Minimalista no cambia nada.
+- **Cabecera de la web**: en la sección de Regalos muestra el icono de **Regalario** y «Regalario · by Agendario».
+- **Direcciones**: los botones de tipo (Casa, Trabajo, Particular…) y «Otro tipo…» son de cristal; en la web «Otro tipo…» va en la misma fila si cabe y en el móvil, si no cabe, baja a todo el ancho. Además, en la web puedes **reordenar las direcciones** de la ficha arrastrándolas o con los botones subir y bajar.
+- **Retoques**: más margen lateral en las tarjetas «Minimalista / Colorido» de Ajustes, y la flecha de plegar de «Llamadas y apuntes · Citas» es un botón de cristal.
+- **Web de Agendario**: enlace visible a **Regalario** en el menú, en el bloque de listas de deseos y en el pie.
+- Sin migraciones nuevas. La APK de esta versión es **recomendable** (el mapa y el aviso sin conexión son de la app), pero el servidor funciona con la anterior.
+
 ## 2.3.1 — coherencia de la interfaz, direcciones y perfiles desde otras apps, espacio en disco
 - **Estilo de los iconos** (Ajustes → Apariencia): **Minimalista** (por defecto: todos los iconos de línea, en el color del tema) o **Colorido** (cada icono con su color, también los que ahora son de línea). Se guarda en cada dispositivo.
 - **Botones de borrar** iguales en toda la app: icono de papelera, tonos rojos, a la derecha y siempre con confirmación.

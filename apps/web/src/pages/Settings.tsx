@@ -660,7 +660,7 @@ function Appearance() {
         <div className="seg-iconos flex max-w-sm gap-2" role="radiogroup" aria-label="Estilo de los iconos">
           {([["mono", "Minimalista", "Todos de línea, en el color del tema"], ["color", "Colorido", "Cada icono con su color"]] as const).map(([k, t, d]) => (
             <button key={k} type="button" role="radio" aria-checked={iconStyle === k} onClick={() => setIconStyle(k)}
-              className={`glass glass-btn gb flex-1 !h-auto !flex-col !items-start !justify-start gap-0.5 !px-3 !py-2.5 text-left ${iconStyle === k ? "gb-primary" : ""}`}>
+              className={`glass glass-btn gb flex-1 !h-auto !flex-col !items-start !justify-start gap-0.5 !px-5 !py-2.5 text-left ${iconStyle === k ? "gb-primary" : ""}`}>
               <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon name={k === "mono" ? "user" : "palette"} size={16} />{t}{iconStyle === k && <Icon name="check" size={14} />}</span>
               <span className="text-xs font-normal opacity-80">{d}</span>
             </button>

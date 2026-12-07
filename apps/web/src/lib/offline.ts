@@ -16,13 +16,20 @@ export interface QueuedChange {
   label: string;
 }
 
-interface State {
+/** Cambio hecho sin conexión que el servidor no ha aceptado al volver (se guarda para avisar, no se pierde en silencio). */
+export interface FailedChange extends QueuedChange {
+  reason: string;
+  failedAt: string;
+}
+
+export interface State {
   offline: boolean;
   pending: number;
+  failed: number;
   snapshotAt: string | null;
 }
 
-let state: State = { offline: typeof navigator !== "undefined" && !navigator.onLine, pending: 0, snapshotAt: null };
+let state: State = { offline: typeof navigator !== "undefined" && !navigator.onLine, pending: 0, failed: 0, snapshotAt: null };
 const listeners = new Set<(s: State) => void>();
 const emit = () => listeners.forEach((l) => l(state));
 export const getOfflineState = () => state;
@@ -137,22 +144,38 @@ export async function enqueue(method: string, path: string, body: unknown, label
   await applyLocally(c);
 }
 
-/** Envía la cola en orden; se para en el primer fallo de red. Devuelve cuántos se enviaron. */
-export async function flushQueue(send: (c: QueuedChange) => Promise<"ok" | "network" | "rejected">): Promise<number> {
+/** Envía la cola en orden; se para en el primer fallo de red. Devuelve cuántos se enviaron.
+ *  Lo que el servidor rechaza no bloquea la cola ni se pierde: pasa a la lista de «no enviados» con su motivo. */
+export async function flushQueue(send: (c: QueuedChange) => Promise<"ok" | "network" | { rejected: string }>): Promise<number> {
   let q = await getQueue();
   let sent = 0;
   while (q.length) {
-    const r = await send(q[0]!);
+    const c = q[0]!;
+    const r = await send(c);
     if (r === "network") break;
-    q = q.slice(1); // enviado, o rechazado por el servidor (no se reintenta para no bloquear la cola)
+    if (typeof r === "object") await saveFailed([...(await getFailed()), { ...c, reason: r.rejected, failedAt: new Date().toISOString() }]);
+    q = q.slice(1);
     sent++;
     await saveQueue(q);
   }
   return sent;
 }
 
+export async function getFailed(): Promise<FailedChange[]> {
+  return (await get<FailedChange[]>("failed", store).catch(() => undefined)) ?? [];
+}
+async function saveFailed(f: FailedChange[]) {
+  await set("failed", f, store);
+  state = { ...state, failed: f.length };
+  emit();
+}
+/** Quita de la lista de «no enviados» uno (por id) o todos. */
+export async function dismissFailed(id?: string) {
+  await saveFailed(id ? (await getFailed()).filter((c) => c.id !== id) : []);
+}
+
 export async function initOfflineState() {
   const q = await getQueue();
-  state = { ...state, pending: q.length };
+  state = { ...state, pending: q.length, failed: (await getFailed()).length };
   await loadDetails();
 }

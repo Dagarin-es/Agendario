@@ -20,6 +20,9 @@ import { StoreLink } from "./StoreLink";
 import { SwipeRow } from "./SwipeRow";
 import { useIdeaActions } from "./IdeaActions";
 import { Icon, Emo, EmoText } from "./Icon";
+import { Link } from "react-router";
+import { Avatar } from "./Avatar";
+import type { UpcomingEvent } from "@agendario/shared";
 
 /** Sube la imagen elegida al crear o regalar (multipart «photo»). */
 async function uploadIdeaImage(id: string, f: File) {
@@ -96,27 +99,71 @@ export function useGiftRefresh(contactId: string) {
 
 
 /** Tarjeta de una idea de regalo (diseño de la 2.1.0): franja de color por estado, foto, título, precio, estado y acciones. */
-export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, contactLine, moreActions, late = false }: {
-  idea: GiftIdea; onEdit: () => void; onDelete: () => void; onChanged: () => void; top?: ReactNode; contactLine?: ReactNode; moreActions?: ReactNode; late?: boolean;
+/** Persona de una tarjeta en dos columnas: foto, nombre y su próxima fecha con regalo. */
+export interface IdeaPerson { id: string; name: string; hasPhoto: boolean; photoVersion: string; next: UpcomingEvent | null }
+
+function daysText(n: number) {
+  return n === 0 ? "hoy" : n === 1 ? "mañana" : n < 0 ? `hace ${-n} días` : `dentro de ${n} días`;
+}
+
+/** Columna del contacto: lleva a su ficha. Con el próximo evento para regalar, o «Sin fechas con regalo». */
+function PersonColumn({ person }: { person: IdeaPerson }) {
+  const ev = person.next;
+  const short = ev ? new Date(`${ev.date}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "") : "";
+  return (
+    <Link to={`/contacts/${person.id}`} className="gperson flex min-w-0 flex-col items-center text-center" title={`Abrir la ficha de ${person.name}`}>
+      <span className="gpic overflow-hidden rounded-2xl">
+        <Avatar id={person.id} name={person.name} hasPhoto={person.hasPhoto} version={person.photoVersion} size={96} />
+      </span>
+      <span className="gname mt-2 line-clamp-2 break-words">{person.name}</span>
+      {ev ? (
+        <span className="gnext mt-0.5 text-xs text-slate-500">
+          <Emo e={ev.kind === "birthday" ? "🎂" : "📅"} size="1em" /> {ev.label} · {short}
+          <br /><span className="text-slate-400">{daysText(ev.daysLeft)}</span>
+        </span>
+      ) : (
+        <span className="gnext mt-0.5 text-xs text-slate-400">Sin fechas con regalo</span>
+      )}
+    </Link>
+  );
+}
+
+export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, contactLine, person, moreActions, late = false }: {
+  idea: GiftIdea; onEdit: () => void; onDelete: () => void; onChanged: () => void; top?: ReactNode; contactLine?: ReactNode; person?: IdeaPerson; moreActions?: ReactNode; late?: boolean;
 }) {
   const bought = idea.status === "bought";
+  const details = (
+    <>
+      <div className="gtitle break-words">{idea.title}</div>
+      {bought && (
+        <div className="gprice">
+          Para <strong>{idea.eventLabel || (idea.occasion ? occasionLabels[idea.occasion] : "una fecha")}</strong> · {formatDate(idea.givenAt)}
+          {late && <span className="text-amber-800"> · ¿ya lo has regalado?</span>}
+        </div>
+      )}
+      {idea.priceCents != null && <div className="gprice">{euros(idea.priceCents)}</div>}
+      {idea.notes && <div className="gnote break-words">{idea.notes}</div>}
+    </>
+  );
   return (
     <div className={`gcard ${late ? "is-late" : ""}`} data-st={idea.status === "idea" && !idea.contactId ? "unassigned" : idea.status}>
-      <div className="flex items-center gap-3">
-        <GiftThumb idea={idea} size={60} onChanged={onChanged} />
-        <div className="min-w-0 flex-1">
-          <div className="gtitle break-words">{idea.title}</div>
-          {bought && (
-            <div className="gprice">
-              Para <strong>{idea.eventLabel || (idea.occasion ? occasionLabels[idea.occasion] : "una fecha")}</strong> · {formatDate(idea.givenAt)}
-              {late && <span className="text-amber-800"> · ¿ya lo has regalado?</span>}
-            </div>
-          )}
-          {idea.priceCents != null && <div className="gprice">{euros(idea.priceCents)}</div>}
-          {idea.notes && <div className="gnote break-words">{idea.notes}</div>}
+      {person ? (
+        // Dos columnas: a la izquierda el regalo y a la derecha la persona (cada una con su imagen)
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex min-w-0 flex-col items-center text-center">
+            <GiftThumb idea={idea} size={96} onChanged={onChanged} />
+            <div className="mt-2 min-w-0">{details}</div>
+            {top}
+          </div>
+          <PersonColumn person={person} />
         </div>
-        {top}
-      </div>
+      ) : (
+        <div className="flex items-center gap-3">
+          <GiftThumb idea={idea} size={60} onChanged={onChanged} />
+          <div className="min-w-0 flex-1">{details}</div>
+          {top}
+        </div>
+      )}
       {contactLine && <div className="mt-2.5 min-w-0">{contactLine}</div>}
       {idea.contactId && <div className="mt-3"><GiftStatusButton idea={idea} onChanged={onChanged} segmented /></div>}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">

@@ -20,6 +20,7 @@ import { UserAvatar } from "./UserAvatar";
 import { AboutModal } from "./About";
 import { ChangelogModal } from "./Changelog";
 import { OfflineBanner } from "./OfflineBanner";
+import { RegalarioIcon } from "./RegalarioIcon";
 
 /** Cada sección con su tono: Contactos índigo, Fechas ámbar, Duplicados lila. */
 const tones = {
@@ -110,6 +111,7 @@ export function Layout() {
   const dupCount = useDuplicateCount();
   useColorThemeFromPrefs();
   const icon = useThemeIcon();
+  const inGifts = useLocation().pathname.startsWith("/gifts");
   useTrackHistory();
   const location = useLocation();
   // Altura real de la cabecera: las barras fijas de cada página se pegan justo debajo
@@ -145,12 +147,19 @@ export function Layout() {
       <header className="relative isolate flex h-15 items-center gap-2 rounded-full px-2">
         <span className="glass absolute inset-0 -z-10 rounded-full" aria-hidden="true" />
         <MoreMenu />
-        <Link to="/" className="flex shrink-0 items-center gap-2" title={APP_NAME}>
-          <img src={icon} alt="" className="h-9 w-9" />
-          <span className="hidden flex-col items-start leading-none lg:flex">
-            <span className="text-[17px] font-semibold tracking-tight text-indigo-900">{APP_NAME}</span>
-            <BetaBadge size="xs" />
-          </span>
+        <Link to="/" className="flex shrink-0 items-center gap-2" title={inGifts ? `Regalario · by ${APP_NAME}` : APP_NAME}>
+          {inGifts ? <RegalarioIcon className="h-9 w-9" /> : <img src={icon} alt="" className="h-9 w-9" />}
+          {inGifts ? (
+            <span className="hidden flex-col items-start leading-[1.05] lg:flex">
+              <span className="text-[17px] font-bold tracking-tight text-indigo-950">Regalario</span>
+              <span className="text-[11px] font-semibold text-slate-500">by {APP_NAME}</span>
+            </span>
+          ) : (
+            <span className="hidden flex-col items-start leading-none lg:flex">
+              <span className="text-[17px] font-semibold tracking-tight text-indigo-900">{APP_NAME}</span>
+              <BetaBadge size="xs" />
+            </span>
+          )}
         </Link>
         <span className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900 sm:hidden">{title}</span>
         <span className="w-11 shrink-0 sm:hidden" aria-hidden="true" />

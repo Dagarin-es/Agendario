@@ -160,16 +160,44 @@ function Addresses({ c, tag, onChange }: { c: ContactDetail; tag: (itemId?: stri
   });
   const replace = (i: number, a: Address) => c.addresses.map((x, j) => (j === i ? a : x));
   const current = open === "new" ? blankAddress() : open !== null ? c.addresses[open] : undefined;
+  // Reordenar (solo en la web): arrastrando el asa o con los botones Subir / Bajar. El orden es el de la lista que se guarda.
+  const canSort = !isApp && c.canEdit && c.addresses.length > 1;
+  const [drag, setDrag] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const move = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= c.addresses.length) return;
+    const next = [...c.addresses];
+    next.splice(to, 0, next.splice(from, 1)[0]!);
+    save.mutate(next);
+  };
 
   return (
     <Block icon="🏠" title="Direcciones">
       <div className="grid gap-3 pt-1 md:grid-cols-2">
         {c.addresses.map((a, i) => (
-          <div key={a.id ?? `a${i}`} className="flex flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 sm:flex-row">
+          <div
+            key={a.id ?? `a${i}`}
+            className={`flex flex-col gap-3 rounded-xl border bg-slate-50/50 p-3 sm:flex-row ${over === i && drag !== null && drag !== i ? "border-indigo-500 ring-2 ring-indigo-300" : "border-slate-100"} ${drag === i ? "opacity-50" : ""}`}
+            onDragOver={canSort ? (e) => { if (drag !== null) { e.preventDefault(); setOver(i); } } : undefined}
+            onDrop={canSort ? (e) => { e.preventDefault(); if (drag !== null) move(drag, i); setDrag(null); setOver(null); } : undefined}
+          >
             <div className="min-w-0 flex-1 text-sm">
               <div className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
                 {capLabel(a.label ?? "") || "Dirección"}
                 {isGeolocated(a) && <span title="Dirección geolocalizada">📍</span>}
+                {canSort && (
+                  <span className="ml-auto flex items-center gap-0.5 normal-case">
+                    <button type="button" className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30" disabled={i === 0 || save.isPending} onClick={() => move(i, i - 1)} aria-label="Subir esta dirección" title="Subir"><Chevron open className="h-4 w-4" /></button>
+                    <button type="button" className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30" disabled={i === c.addresses.length - 1 || save.isPending} onClick={() => move(i, i + 1)} aria-label="Bajar esta dirección" title="Bajar"><Chevron className="h-4 w-4" /></button>
+                    <span
+                      draggable
+                      onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); const card = (e.currentTarget as HTMLElement).closest("[class*='rounded-xl']"); if (card) e.dataTransfer.setDragImage(card, 12, 12); }}
+                      onDragEnd={() => { setDrag(null); setOver(null); }}
+                      className="cursor-grab select-none rounded p-1 text-base leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing"
+                      title="Arrastra para cambiar el orden" aria-hidden="true"
+                    >⠿</span>
+                  </span>
+                )}
               </div>
               <Copyable value={oneLineAddress(a)} block><span>{addressLine(a)}</span></Copyable>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -561,7 +589,7 @@ export function ContactDetailPage() {
                 <span className="truncate">{label}{n > 0 && <span className="opacity-70"> ({n})</span>}</span>
               </button>
             ))}
-            <button type="button" className="m3-subtab is-compact !flex-none !px-2" onClick={() => setShowLog(!showLog)} aria-expanded={showLog} aria-label={showLog ? "Plegar" : "Desplegar"}>
+            <button type="button" className="glass glass-btn !h-9 !w-9 !min-w-0 shrink-0 !rounded-full !p-0 self-center mr-1" onClick={() => setShowLog(!showLog)} aria-expanded={showLog} aria-label={showLog ? "Plegar" : "Desplegar"}>
               <Chevron open={showLog} className="h-5 w-5" />
             </button>
           </div>
@@ -748,9 +776,9 @@ function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetai
         className={`gift-toggle ${gift ? "is-on" : ""}`}
         role="switch"
         aria-checked={gift}
-        title={gift ? "Lleva regalo (toca para quitarlo)" : "Sin regalo (toca para que lo lleve)"}
+        title={gift ? "Se le regala (toca para no regalar)" : "No se le regala (toca para regalar)"}
       >
-        <span aria-hidden="true" className="gift-emoji">🎁</span>{gift ? "Regalo" : "Sin regalo"}
+        <span aria-hidden="true" className="gift-emoji"><Emo e="🎁" size="1.05em" /></span>{gift ? "Regalar" : "No regalar"}
       </button>
       <button type="button" onClick={() => setOpen(!open)} className="rounded-full px-1.5 py-0.5 text-sm ring-1 ring-slate-200 hover:bg-slate-50" title="Emoji para el calendario">
         {cur.emoji ?? <span className="text-xs text-slate-400">☺︎+</span>}

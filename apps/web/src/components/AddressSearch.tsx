@@ -49,19 +49,26 @@ export const addressTypes = ["casa", "trabajo", "particular", "facturación", "e
 export function AddressTypeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const known = addressTypes.includes(value.toLowerCase());
   const custom = !known && !!value;
-  // En el móvil, rejilla de botones grandes; en la web con sitio, del tamaño de su texto
-  const cell = `min-h-11 w-full min-w-0 rounded-xl px-1 text-sm font-medium ring-1 ${isApp ? "sm:text-[15px]" : "sm:min-h-8 sm:w-auto sm:rounded-lg sm:px-3"}`;
-  const on = "bg-indigo-700 text-white ring-indigo-700";
-  const off = "bg-white text-slate-700 ring-slate-200 hover:ring-indigo-400";
-  // Tres columnas y dos filas: los cinco tipos y «Otro tipo…» en el sexto hueco
+  // App: rejilla de tres columnas (los cinco tipos y «Otro tipo…» en el sexto hueco; en pantallas muy estrechas baja a su línea, a todo el ancho).
+  // Web: en fila, del tamaño de su texto; «Otro tipo…» ocupa el hueco que quede en la última fila o baja a una línea entera.
+  const cell = `glass glass-btn gb !h-auto min-w-0 text-sm font-medium ${isApp ? "!min-h-11 w-full !px-1" : "!min-h-9 !px-3.5"}`;
   return (
-    <div className={`grid grid-cols-3 gap-1.5 ${isApp ? "" : "sm:flex sm:flex-wrap"}`}>
-      {addressTypes.map((t) => (
-        <button key={t} type="button" aria-pressed={value.toLowerCase() === t} className={`${cell} ${value.toLowerCase() === t ? on : off}`} onClick={() => onChange(t)}>
-          {capLabel(t)}
-        </button>
-      ))}
-      <input className={`${cell} ${isApp ? "" : "sm:!w-32"} text-center outline-none focus:ring-2 focus:ring-indigo-500 ${custom ? "bg-indigo-50 text-indigo-900 ring-2 ring-indigo-700" : "bg-white text-slate-700 ring-slate-200"}`} placeholder="Otro tipo…" value={known ? "" : value} onChange={(e) => onChange(e.target.value.slice(0, 40))} aria-label="Otro tipo de dirección" />
+    <div className={isApp ? "grid grid-cols-3 gap-1.5" : "flex flex-wrap gap-1.5"} role="group" aria-label="Tipo de dirección">
+      {addressTypes.map((t) => {
+        const on = value.toLowerCase() === t;
+        return (
+          <button key={t} type="button" aria-pressed={on} className={`${cell} ${on ? "gb-primary" : ""}`} onClick={() => onChange(t)}>
+            {capLabel(t)}
+          </button>
+        );
+      })}
+      <input
+        className={`${cell} text-center outline-none ${custom ? "gb-primary" : ""} ${isApp ? "max-[359px]:col-span-3" : "!min-w-[8rem] flex-[1_1_8rem]"} placeholder:font-normal placeholder:opacity-70 focus-visible:ring-2 focus-visible:ring-indigo-500`}
+        placeholder="Otro tipo…"
+        value={known ? "" : value}
+        onChange={(e) => onChange(e.target.value.slice(0, 40))}
+        aria-label="Otro tipo de dirección"
+      />
     </div>
   );
 }
@@ -210,7 +217,7 @@ export function AddressDialog({
       <Modal
         title={step === "search" ? "Buscar dirección" : "Confirma la dirección"}
         onClose={() => !map && onClose()}
-        size="md"
+        size="lg"
         full
         footer={
           step === "confirm" ? (

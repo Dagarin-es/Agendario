@@ -65,10 +65,34 @@ const COLORS: Partial<Record<IconName, string>> = {
   eye: "#4f46e5", box: "#b45309", ban: "#dc2626", repeat: "#0ea5e9", music: "#7c3aed", dice: "#4f46e5", food: "#ea580c", sprout: "#16a34a",
 };
 
+/**
+ * Modo «Colorido»: cada icono sale como un emoji propio (más «icono» que una silueta con color).
+ * Los que no tienen un emoji que lo represente bien (más, cerrar, check, enlace externo, arroba…) conservan
+ * su icono de línea, con su color.
+ */
+export const ICON_EMOJI: Partial<Record<IconName, string>> = {
+  phone: "📞", call: "📲", mobile: "📱", camera: "📷", trash: "🗑️", edit: "✏️", attach: "📎", mail: "✉️", send: "📨", chat: "💬", link: "🔗", web: "🌐",
+  alarm: "⏰", lock: "🔒", user: "👤", map: "📍", share: "📤", image: "🖼️", clock: "🕘", note: "📝", gift: "🎁", warn: "⚠️", calendar: "📅", calendar2: "📆",
+  refresh: "🔄", bulb: "💡", users: "👥", party: "🎉", tag: "🏷️", done: "✅", bag: "🛍️", cart: "🛒", settings: "⚙️", sparkles: "✨", scroll: "📜", book: "📒",
+  file: "📄", home: "🏠", tree: "🎄", lifebuoy: "🛟", exit: "🚪", hand: "🙋", mapfull: "🗺️", key: "🔑", search: "🔍", mailbox: "📬", list: "📋",
+  palette: "🎨", cake: "🎂", heart: "❤️", secret: "🤫", handshake: "🤝", folder: "🗂️", bell: "🔔", upload: "📤", download: "📥", briefcase: "💼",
+  pointer: "👆", star: "⭐", disk: "💾", eye: "👁️", box: "📦", ban: "🚫", repeat: "🔁", music: "🎵", dice: "🎲", food: "🍽️", sprout: "🌱",
+};
+
 export function Icon({ name, size = 18, className = "", label }: { name: IconName; size?: number | string; className?: string; label?: string }) {
   const C = ICONS[name];
-  const color = useIconStyle() === "color" ? COLORS[name] : undefined;
-  return <C size={size} strokeWidth={2} color={color} className={`inline-block shrink-0 align-[-0.2em] ${className}`} aria-hidden={label ? undefined : true} aria-label={label} role={label ? "img" : undefined} />;
+  const color = useIconStyle() === "color";
+  const emoji = color ? ICON_EMOJI[name] : undefined;
+  if (emoji) {
+    return (
+      <span
+        className={`icon-emoji inline-block shrink-0 text-center align-[-0.15em] ${className}`}
+        style={{ fontSize: typeof size === "number" ? Math.round(size * 0.95) : size, lineHeight: 1, width: "1.15em" }}
+        aria-hidden={label ? undefined : true} aria-label={label} role={label ? "img" : undefined}
+      >{emoji}</span>
+    );
+  }
+  return <C size={size} strokeWidth={2} color={color ? COLORS[name] : undefined} className={`inline-block shrink-0 align-[-0.2em] ${className}`} aria-hidden={label ? undefined : true} aria-label={label} role={label ? "img" : undefined} />;
 }
 
 /** Emoji → icono. En «Minimalista» sale el icono de línea; en «Colorido», el emoji de siempre. Los emojis sin equivalente se quedan. */

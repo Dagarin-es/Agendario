@@ -221,7 +221,8 @@ html:not(.dark):not(.solid) .card, html:not(.dark):not(.solid) .ficha-tile {
 }
 
 /* El mapa no se cuela por encima de las barras de cristal */
-.leaflet-container { position: relative; isolation: isolate; z-index: 0; }
+/* (sin position: el contenedor ya es absoluto o relativo; fijarlo aquí lo dejaba sin alto y el mapa no se veía) */
+.leaflet-container { isolation: isolate; z-index: 0; }
 
 /* 2.1.0 · Flechas de «hay más» (pestañas de Regalos, etiquetas de Contactos): píldoras de cristal en los lados, sin barra de desplazamiento */
 .no-bar { scrollbar-width: none; }

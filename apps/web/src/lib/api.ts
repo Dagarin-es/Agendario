@@ -158,9 +158,14 @@ export async function flushOfflineQueue() {
   return flushQueue(async (c: QueuedChange) => {
     try {
       const res = await send(c.method, c.path, c.body);
-      return res.ok || res.status === 404 ? "ok" : "rejected";
+      if (res.ok || res.status === 404) return "ok";
+      // 404: lo que se cambió ya no existe (se da por hecho). Otros códigos: se guarda con su motivo
+      const data = await res.json().catch(() => ({}));
+      const why = res.status === 409 ? "alguien lo cambió mientras tanto" : res.status === 403 ? "ya no tienes permiso para ese cambio" : res.status === 400 || res.status === 422 ? "los datos ya no eran válidos" : `el servidor lo rechazó (código ${res.status})`;
+      const extra = errorText(data, res.status);
+      return { rejected: extra && extra !== why ? `${why}: ${extra}` : why };
     } catch (e) {
-      return e instanceof OfflineError ? "network" : "rejected";
+      return e instanceof OfflineError ? "network" : { rejected: "error inesperado al enviarlo" };
     }
   });
 }

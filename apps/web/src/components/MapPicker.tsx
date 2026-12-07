@@ -178,8 +178,12 @@ export function MapPicker({
     // Si no tiene coordenadas, se busca lo escrito para acercarse a la zona (solo «España» no dice nada)
     else if (!center && [address.street, address.city, address.postalCode].some((v) => v.trim())) void search(q, true);
     const t = window.setTimeout(() => m.invalidateSize(), 120);
+    // Si el recuadro cambia de tamaño (animación de entrada, giro del móvil), Leaflet se entera
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => m.invalidateSize()) : null;
+    ro?.observe(box.current);
     return () => {
       window.clearTimeout(t);
+      ro?.disconnect();
       m.remove();
       map.current = null;
       marker.current = null;
