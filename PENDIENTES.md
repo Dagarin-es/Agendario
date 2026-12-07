@@ -8,7 +8,6 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Modo Colorido: «Compartir» con el icono de los 3 puntos** en azul claro (`#0ea5e9`, ya en `COLORS`) en vez de 📤: quitar `share` de `ICON_EMOJI` (`components/Icon.tsx`) y revisar que no quede ningún 📤 de «compartir» pintado como emoji (`Emo`/`EmoText` y textos sueltos). 📤 se queda solo para «subir».
 - **Citas: aviso con tiempo personalizado** (p. ej. 45 minutos): en «Avisarme», añadir «Personalizado…» con un número y la unidad (minutos, horas o días; máximo 30 días). Solo es cambio en la web/app (`components/Appointments.tsx`): el servidor ya admite cualquier número de minutos. De paso: `appointmentReminderLabel` (shared) debe escribir bien los valores no redondos (90 → «1 hora y 30 minutos antes», no «1.5 horas») y el desplegable debe mostrar los valores que no estén en la lista (p. ej. traídos del calendario).
 - (La 2.4.2 ya entregada incluye todo lo anterior. Falta comprobarlo en el PDF.)
-- **Editar teléfono/email/web sin conexión** (❌ en la 2.4.1): no se pudo reproducir en pruebas; en la 2.4.2 se reforzó (copia local del contacto al cargarlo y caché actualizada al instante). Si sigue fallando, pedir a Daniel qué hizo y qué dice la ventana de la píldora.
 - **Tabla de emoji del modo Colorido**: Daniel pidió verla (está en `ICON_EMOJI`, `components/Icon.tsx`). Enseñada el 07-12-2026; cambiar solo lo que él diga.
 
 ## Para el próximo PDF de comprobaciones
@@ -17,7 +16,7 @@ El PDF de la 2.4.2 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se 
 
 - **De la 2.4.1, 2.4.0 y 2.3.2**: ver el PDF de comprobaciones de la 2.4.1 (lo no confirmado pasa a la siguiente lista).
 - **De la 2.3.1 (pendiente)**: «Ubicar en el mapa» en la app (se ve el mapa; «Estoy aquí» pide permiso y centra). Las otras pruebas de «Mapa y direcciones» ya están confirmadas.
-- **De la 2.4.2**: ver el PDF de comprobaciones de la 2.4.2 (foto en notificaciones de citas y avisos, píldora «Sin conexión», edición sin conexión; lo demás ya confirmado de la 2.4.1).
+- **De la 2.4.2**: ya confirmado por Daniel (foto en las notificaciones, píldora y mensaje «Sin conexión»). La edición sin conexión se da por cerrada: no volver a ponerla en la lista.
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
   - «Crear aviso» desde la llamada: queda en el contacto y enlazado a la llamada.
