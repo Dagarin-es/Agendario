@@ -34,8 +34,17 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para el próximo PDF de comprobaciones
 
-El PDF de la 2.3.0 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
+El PDF de la 2.3.0 ya está revisado por Daniel (07-12-2026): lo que marcó OK se da por bueno y lo demás pasa a la lista, con casillas ☐. El PDF de la siguiente versión incluye lo nuevo y lo de abajo.
 
+- **De la 2.3.0 (fallaron o sin confirmar)**: Google Calendar, con las correcciones de esta versión:
+  - Editar la cita en Agendario → cambia en Google (hasta un minuto) y, al revés, editar el evento en Google → cambia en Agendario (hasta 5 minutos o «Revisar ahora»). *(Falló: «invalid start time».)*
+  - Una cita de **todo el día de varios días** sale bien en Google. *(Falló.)*
+  - Cambiar una cita entre **hora y todo el día** (y al revés) y volver a editarla: se actualiza sin error.
+  - Mover la cita a otro calendario de Google → desaparece del antiguo y sale en el nuevo (y también al volver al primero). *(Falló.)*
+  - Borrar la cita borra el evento; borrar el evento en Google deja la cita en Agendario sin calendario. *(Falló.)*
+  - Lo que añadas al evento en Google (p. ej. un enlace de videollamada) **no se pierde** al editar la cita en Agendario. *(Falló.)*
+  - Ajustes → Sincronización → Calendarios muestra la cuenta de Google **con su estado** (y el chip rojo de la cita enseña el error y tiene «Reintentar»). *(Falló; Daniel anotó «Está en aplicaciones externas, no en sincronización»: la ruta de Gmail se corrige en los textos, ver arriba. Pendiente de confirmar con Daniel a cuál de las dos casillas se refería.)*
+- **De la próxima versión (comprobaciones nuevas)**: se añaden al generar, una por cada cambio de «Para la próxima versión»: desplegable «Tipo de cuenta» del calendario (Gmail, Fastmail, CalDAV y sus opciones); mapa de «Ubicar en el mapa» visible en la app y «Estoy aquí» (pide permiso de ubicación); compartir desde Google Maps y pegar enlace de Google Maps; compartir perfiles de Instagram, Facebook, LinkedIn, X y TikTok sin código de seguimiento; rutas de Gmail en los avisos («Ajustes › Aplicaciones externas»).
 - **De la 2.2.0 (sin confirmar)**: Fastmail: editar la cita en Agendario → cambia en Fastmail; editar en Fastmail → cambia en Agendario; cambiar de calendario; borrar cita ↔ evento. Avisos: notificación de Agendario con foto, hora, lugar y personas (a veces fallaba; en la 2.2.1 hay un aviso de respaldo).
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
