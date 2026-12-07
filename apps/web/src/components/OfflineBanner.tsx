@@ -67,7 +67,7 @@ export function OfflineBanner() {
 
   return (
     <>
-      <button
+      {!open && <button
         type="button"
         role="status"
         onClick={() => setOpen(true)}
@@ -77,7 +77,7 @@ export function OfflineBanner() {
         <Emo e={s.offline ? "📴" : warn ? "⚠️" : "⏳"} size="1em" />
         <span className="min-w-0 truncate">{text}</span>
         {s.pending > 0 && s.offline && <b className="shrink-0">· {s.pending}</b>}
-      </button>
+      </button>}
 
       {open && (
         <Modal

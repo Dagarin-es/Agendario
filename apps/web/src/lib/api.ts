@@ -82,8 +82,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     }
     const label = !(body instanceof FormData) ? queueLabel(method, path) : null;
     if (label) {
-      await enqueue(method, path, body, label);
-      return {} as T;
+      return (await enqueue(method, path, body, label)) as T;
     }
     throw new OfflineError("Sin conexión: esto necesita conexión con el servidor");
   }

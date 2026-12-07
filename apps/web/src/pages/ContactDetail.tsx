@@ -15,6 +15,8 @@ import {
   oneLineAddress,
   emptyTastes,
   type Address,
+  type LabeledValue,
+  mobileNameLabels,
   dateTypes,
   relationshipLabels,
   relationshipTypes,
@@ -54,6 +56,8 @@ import { formatPartialDate } from "../lib/format";
 import { StarIcon } from "../components/StarIcon";
 import { haptic } from "../lib/native";
 import { Icon, Emo } from "../components/Icon";
+import { LabelInput, useItemLabels, type LabelKind } from "../components/LabelInput";
+import { DragHandle, useSortable } from "../components/Sortable";
 
 function PencilIcon({ className }: { className?: string }) {
   return (
@@ -148,6 +152,184 @@ function WebRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Ventana para poner o cambiar un teléfono, email o web/red (con su etiqueta). */
+function ItemDialog({ kind, initial, title, saving, onSave, onClose }: {
+  kind: LabelKind; initial: LabeledValue; title: string; saving?: boolean; onSave: (v: LabeledValue) => void; onClose: () => void;
+}) {
+  const { labels } = useItemLabels(kind);
+  const [d, setD] = useState<LabeledValue>(initial);
+  const ph = kind === "phones" ? "+34 600 000 000" : kind === "emails" ? "nombre@ejemplo.com" : "https://…";
+  const ok = d.value.trim().length > 0;
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
+          <button type="button" className="glass glass-btn gb gb-primary" disabled={!ok || saving} onClick={() => onSave({ ...d, label: d.label || labels[0] || "", value: d.value.trim() })}>{saving ? "Guardando…" : "Guardar"}</button>
+        </>
+      }
+    >
+      <form className="space-y-3 px-4 py-3" onSubmit={(e) => { e.preventDefault(); if (ok && !saving) onSave({ ...d, label: d.label || labels[0] || "", value: d.value.trim() }); }}>
+        <div>
+          <label className="label">Tipo</label>
+          <LabelInput kind={kind} value={d.label} onChange={(v) => setD({ ...d, label: v })} />
+        </div>
+        <div>
+          <label className="label">{kind === "phones" ? "Teléfono" : kind === "emails" ? "Email" : "Web o red"}</label>
+          <input className="input" autoFocus type={kind === "phones" ? "tel" : kind === "emails" ? "email" : "text"} inputMode={kind === "urls" ? "url" : undefined} placeholder={ph} value={d.value} onChange={(e) => setD({ ...d, value: e.target.value })} />
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/**
+ * Lista de teléfonos, emails o webs de la ficha: cada dato con su asa (arrastrar para ordenar), Editar y Borrar,
+ * y un botón «Añadir» siempre visible (también cuando no hay ninguno).
+ */
+function DataList({ c, kind, noun, emptyText, onChange, children }: {
+  c: ContactDetail; kind: LabelKind; noun: string; emptyText: string; onChange: () => void;
+  children: (it: LabeledValue, i: number) => ReactNode;
+}) {
+  const alert = useAlert();
+  const confirm = useConfirm();
+  const items = c[kind === "urls" ? "urls" : kind] as LabeledValue[];
+  const [open, setOpen] = useState<number | "new" | null>(null);
+  const save = useMutation({
+    mutationFn: (next: LabeledValue[]) => api.patch(`/contacts/${c.id}`, { [kind]: next }),
+    onSuccess: () => { setOpen(null); onChange(); },
+    onError: (e) => alert(`No se ha podido guardar`, (e as Error).message),
+  });
+  const sort = useSortable(items.length, (from, to) => {
+    const next = [...items];
+    next.splice(to, 0, next.splice(from, 1)[0]!);
+    save.mutate(next);
+  });
+  const edit = c.canEdit;
+  const iconBtn = "glass glass-btn !h-8 !w-8 !min-w-0 !rounded-full !p-0";
+  return (
+    <>
+      {items.length === 0 && <p className="py-1.5 text-sm text-slate-400">{emptyText}</p>}
+      <div ref={sort.rootRef as React.Ref<HTMLDivElement>}>
+        {items.map((it, i) => {
+          const ip = sort.itemProps(i);
+          return (
+            <div key={it.id ?? `${kind}${i}`} data-sort-item={ip["data-sort-item"]} style={ip.style} className={`flex items-start gap-1.5 rounded-lg ${ip.className}`}>
+              {edit && items.length > 1 && <DragHandle {...sort.handleProps(i)} className="mt-1.5 shrink-0" />}
+              <div className="min-w-0 flex-1">{children(it, i)}</div>
+              {edit && (
+                <div className="flex shrink-0 items-center gap-1 pt-0.5">
+                  <button type="button" className={iconBtn} title="Editar" aria-label={`Editar ${noun}`} onClick={() => setOpen(i)}><Icon name="edit" size={14} /></button>
+                  <button
+                    type="button"
+                    className={`${iconBtn} gb-danger`}
+                    title="Borrar"
+                    aria-label={`Borrar ${noun}`}
+                    onClick={async () => (await confirm({ title: `¿Borrar este ${noun}?`, message: it.value, confirmText: "Borrar", danger: true })) && save.mutate(items.filter((_, j) => j !== i))}
+                  ><Icon name="trash" size={14} /></button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {edit && (
+        <div className="pt-1.5">
+          <button type="button" className="glass glass-btn add-btn" onClick={() => setOpen("new")}><Icon name="plus" size={16} /> Añadir</button>
+        </div>
+      )}
+      {open !== null && (
+        <ItemDialog
+          kind={kind}
+          title={open === "new" ? `Añadir ${noun}` : `Editar ${noun}`}
+          initial={open === "new" ? { label: "", value: "" } : { ...items[open]! }}
+          saving={save.isPending}
+          onClose={() => setOpen(null)}
+          onSave={(v) => save.mutate(open === "new" ? [...items, v] : items.map((x, j) => (j === open ? v : x)))}
+        />
+      )}
+    </>
+  );
+}
+
+/** Ventana para cambiar un solo dato suelto (apodo). */
+function TextDialog({ title, label, initial, placeholder, saving, onSave, onClose }: { title: string; label: string; initial: string; placeholder?: string; saving?: boolean; onSave: (v: string) => void; onClose: () => void }) {
+  const [v, setV] = useState(initial);
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
+          <button type="button" className="glass glass-btn gb gb-primary" disabled={saving} onClick={() => onSave(v.trim())}>{saving ? "Guardando…" : "Guardar"}</button>
+        </>
+      }
+    >
+      <form className="px-4 py-3" onSubmit={(e) => { e.preventDefault(); if (!saving) onSave(v.trim()); }}>
+        <label className="label">{label}</label>
+        <input className="input" autoFocus value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} />
+      </form>
+    </Modal>
+  );
+}
+
+/** Pestaña «Otros»: apodo y nombre en el móvil, editables en el sitio. */
+function OtherData({ c, onChange }: { c: ContactDetail; onChange: () => void }) {
+  const alert = useAlert();
+  const [open, setOpen] = useState<"nick" | "mobile" | null>(null);
+  const [mobile, setMobile] = useState(c.mobileName ?? "full");
+  const save = useMutation({
+    mutationFn: (patch: Record<string, string>) => api.patch(`/contacts/${c.id}`, patch),
+    onSuccess: () => { setOpen(null); onChange(); },
+    onError: (e) => alert("No se ha podido guardar", (e as Error).message),
+  });
+  const mobileAlias = c.mobileName === "nickname" ? c.nickname.trim() : c.mobileName === "display" ? c.displayName : "";
+  const iconBtn = "glass glass-btn !h-8 !w-8 !min-w-0 !rounded-full !p-0";
+  return (
+    <>
+      <div className="flex items-start gap-1.5">
+        <div className="min-w-0 flex-1">
+          <Row label="Apodo">{c.nickname ? <Copyable value={c.nickname}>{c.nickname}</Copyable> : <span className="text-slate-400">Sin apodo</span>}</Row>
+        </div>
+        {c.canEdit && <button type="button" className={`${iconBtn} mt-0.5`} title="Editar" aria-label="Editar apodo" onClick={() => setOpen("nick")}><Icon name="edit" size={14} /></button>}
+      </div>
+      <div className="flex items-start gap-1.5">
+        <div className="min-w-0 flex-1">
+          <Row label="En el móvil">
+            {mobileAlias ? <Copyable value={mobileAlias}>{mobileAlias}</Copyable> : <span className="text-slate-500">Nombre y apellidos</span>}{" "}
+            <span className="text-xs text-slate-400">(nombre que ven la agenda del móvil y WhatsApp)</span>
+          </Row>
+        </div>
+        {c.canEdit && <button type="button" className={`${iconBtn} mt-0.5`} title="Editar" aria-label="Editar nombre en el móvil" onClick={() => { setMobile(c.mobileName ?? "full"); setOpen("mobile"); }}><Icon name="edit" size={14} /></button>}
+      </div>
+      {open === "nick" && <TextDialog title="Apodo" label="Apodo" initial={c.nickname} saving={save.isPending} onClose={() => setOpen(null)} onSave={(v) => save.mutate({ nickname: v })} />}
+      {open === "mobile" && (
+        <Modal
+          title="Nombre en el móvil"
+          onClose={() => setOpen(null)}
+          footer={
+            <>
+              <button type="button" className="glass glass-btn gb" onClick={() => setOpen(null)}>Cancelar</button>
+              <button type="button" className="glass glass-btn gb gb-primary" disabled={save.isPending} onClick={() => save.mutate({ mobileName: mobile })}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+            </>
+          }
+        >
+          <div className="px-4 py-3">
+            <label className="label">Nombre en el móvil <span className="font-normal text-slate-400">(el que verán la agenda del móvil y WhatsApp)</span></label>
+            <select className="input" value={mobile} onChange={(e) => setMobile(e.target.value as ContactDetail["mobileName"])}>
+              {(Object.keys(mobileNameLabels) as ContactDetail["mobileName"][]).map((k) => <option key={k} value={k}>{mobileNameLabels[k]}{k === "full" ? " (por defecto)" : ""}</option>)}
+            </select>
+            {mobile === "nickname" && !c.nickname.trim() && <p className="mt-1 text-xs text-amber-700">Sin apodo: el móvil seguirá mostrando el nombre y apellidos.</p>}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 /** Direcciones de la ficha: ver, copiar, añadir, cambiar y enlazar con la de la empresa. */
 function Addresses({ c, tag, onChange }: { c: ContactDetail; tag: (itemId?: string) => ReactNode; onChange: () => void }) {
   const alert = useAlert();
@@ -160,44 +342,29 @@ function Addresses({ c, tag, onChange }: { c: ContactDetail; tag: (itemId?: stri
   });
   const replace = (i: number, a: Address) => c.addresses.map((x, j) => (j === i ? a : x));
   const current = open === "new" ? blankAddress() : open !== null ? c.addresses[open] : undefined;
-  // Reordenar (solo en la web): arrastrando el asa o con los botones Subir / Bajar. El orden es el de la lista que se guarda.
-  const canSort = !isApp && c.canEdit && c.addresses.length > 1;
-  const [drag, setDrag] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
-  const move = (from: number, to: number) => {
-    if (from === to || to < 0 || to >= c.addresses.length) return;
+  // Reordenar arrastrando el asa (ratón o dedo). El orden es el de la lista que se guarda.
+  const canSort = c.canEdit && c.addresses.length > 1;
+  const sort = useSortable(c.addresses.length, (from, to) => {
     const next = [...c.addresses];
     next.splice(to, 0, next.splice(from, 1)[0]!);
     save.mutate(next);
-  };
+  });
 
   return (
     <Block icon="🏠" title="Direcciones">
-      <div className="grid gap-3 pt-1 md:grid-cols-2">
-        {c.addresses.map((a, i) => (
+      <div ref={sort.rootRef as React.Ref<HTMLDivElement>} className="grid gap-3 pt-1 md:grid-cols-2">
+        {c.addresses.map((a, i) => { const ip = sort.itemProps(i); return (
           <div
             key={a.id ?? `a${i}`}
-            className={`flex flex-col gap-3 rounded-xl border bg-slate-50/50 p-3 sm:flex-row ${over === i && drag !== null && drag !== i ? "border-indigo-500 ring-2 ring-indigo-300" : "border-slate-100"} ${drag === i ? "opacity-50" : ""}`}
-            onDragOver={canSort ? (e) => { if (drag !== null) { e.preventDefault(); setOver(i); } } : undefined}
-            onDrop={canSort ? (e) => { e.preventDefault(); if (drag !== null) move(drag, i); setDrag(null); setOver(null); } : undefined}
+            data-sort-item=""
+            style={ip.style}
+            className={`flex flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 sm:flex-row ${ip.className}`}
           >
             <div className="min-w-0 flex-1 text-sm">
               <div className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+                {canSort && <DragHandle {...sort.handleProps(i)} className="-ml-1" />}
                 {capLabel(a.label ?? "") || "Dirección"}
                 {isGeolocated(a) && <span title="Dirección geolocalizada">📍</span>}
-                {canSort && (
-                  <span className="ml-auto flex items-center gap-0.5 normal-case">
-                    <button type="button" className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30" disabled={i === 0 || save.isPending} onClick={() => move(i, i - 1)} aria-label="Subir esta dirección" title="Subir"><Chevron open className="h-4 w-4" /></button>
-                    <button type="button" className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30" disabled={i === c.addresses.length - 1 || save.isPending} onClick={() => move(i, i + 1)} aria-label="Bajar esta dirección" title="Bajar"><Chevron className="h-4 w-4" /></button>
-                    <span
-                      draggable
-                      onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); const card = (e.currentTarget as HTMLElement).closest("[class*='rounded-xl']"); if (card) e.dataTransfer.setDragImage(card, 12, 12); }}
-                      onDragEnd={() => { setDrag(null); setOver(null); }}
-                      className="cursor-grab select-none rounded p-1 text-base leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing"
-                      title="Arrastra para cambiar el orden" aria-hidden="true"
-                    >⠿</span>
-                  </span>
-                )}
               </div>
               <Copyable value={oneLineAddress(a)} block><span>{addressLine(a)}</span></Copyable>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -225,7 +392,7 @@ function Addresses({ c, tag, onChange }: { c: ContactDetail; tag: (itemId?: stri
             </div>
             {isGeolocated(a) && <MiniMap address={a} className="h-36 w-full shrink-0 sm:h-32 sm:w-40" />}
           </div>
-        ))}
+        ); })}
       </div>
       {c.canEdit && (
         <div className="flex flex-wrap gap-2 pt-2">
@@ -350,9 +517,6 @@ export function ContactDetailPage() {
           <span className="truncate">{c.displayName}</span>
           {c.favorite && <StarIcon filled className="ficha-capsule-star" />}
         </button>
-        {c.canEdit && (
-          <Link to={`/contacts/${c.id}/edit`} className="ficha-edit glass glass-btn px-4" title="Editar contacto">Editar</Link>
-        )}
       </div>
       {/* 2.1.2 · En la web, toda esta parte (foto, nombre, etiquetas, acciones, historial) se queda fija arriba y el resto pasa por debajo */}
       <div className={`ficha-fixed -mx-4 space-y-4 px-4 ${isApp ? "" : "banda-fija"}`}>
@@ -514,6 +678,11 @@ export function ContactDetailPage() {
 
       {/* Historial, portada y borrar: entre los botones de acción y los datos. «Borrar» va aparte, a la derecha; la fila mide lo mismo que la de Llamar…Compartir */}
       <div className="ficha-subactions flex items-center gap-2">
+        {c.canEdit && (
+          <Link to={`/contacts/${c.id}/edit`} className="chip-btn glass glass-btn !flex-none" title="Editar nombre, empresa, cumpleaños y notas">
+            <Icon name="edit" size={16} /> Editar
+          </Link>
+        )}
         <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios">
           <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
         </Link>
@@ -546,38 +715,30 @@ export function ContactDetailPage() {
           </div>
           <div role="tabpanel" className="ficha-join-body min-h-[4.5rem]">
           {ctab === "tel" && (
-            <>
-              {c.phones.length === 0 && <p className="py-1.5 text-sm text-slate-400">Sin teléfonos.</p>}
-              {c.phones.map((p, i) => (
-                <Row key={`p${i}`} label={p.label}>
+            <DataList c={c} kind="phones" noun="teléfono" emptyText="Sin teléfonos." onChange={refresh}>
+              {(p) => (
+                <Row label={p.label}>
                   <span className="inline-flex flex-wrap items-center gap-1.5">
                     <Copyable value={p.value}><a className="text-indigo-700" href={telLink(p.value)} onClick={(e) => startCall(p.value, e)}>{p.value}</a></Copyable>
                     {tag(p.id)}
                   </span>
                 </Row>
-              ))}
-            </>
+              )}
+            </DataList>
           )}
           {ctab === "mail" && (
-            <>
-              {c.emails.length === 0 && <p className="py-1.5 text-sm text-slate-400">Sin emails.</p>}
-              {c.emails.map((e, i) => (
-                <Row key={`e${i}`} label={e.label}>
+            <DataList c={c} kind="emails" noun="email" emptyText="Sin emails." onChange={refresh}>
+              {(e) => (
+                <Row label={e.label}>
                   <span className="inline-flex flex-wrap items-center gap-1.5">
                     <Copyable value={e.value}><a className="break-all text-indigo-700" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer">{e.value}</a></Copyable>
                     {tag(e.id)}
                   </span>
                 </Row>
-              ))}
-            </>
+              )}
+            </DataList>
           )}
-          {ctab === "otros" && (
-            <>
-              {!hasOther && <p className="py-1.5 text-sm text-slate-400">Sin otros datos.</p>}
-              {c.nickname && <Row label="Apodo"><Copyable value={c.nickname}>{c.nickname}</Copyable></Row>}
-              {mobileAlias && <Row label="En el móvil"><Copyable value={mobileAlias}>{mobileAlias}</Copyable> <span className="text-xs text-slate-400">(nombre que ven la agenda del móvil y WhatsApp)</span></Row>}
-            </>
-          )}
+          {ctab === "otros" && <OtherData c={c} onChange={refresh} />}
           </div>
         </div>
         <div className="ficha-join glass">
@@ -611,9 +772,11 @@ export function ContactDetailPage() {
         <section className="card">
           <div className="space-y-2.5">
             {(c.addresses.length > 0 || c.canEdit) && <Addresses c={c} tag={tag} onChange={refresh} />}
-            {c.urls.length > 0 && (
+            {(c.urls.length > 0 || c.canEdit) && (
               <Block icon="🌐" title="Webs y redes">
-                {c.urls.map((u, i) => <WebRow key={`u${i}`} label={u.label} value={u.value} />)}
+                <DataList c={c} kind="urls" noun="web o red" emptyText="Sin webs ni redes." onChange={refresh}>
+                  {(u) => <WebRow label={u.label} value={u.value} />}
+                </DataList>
               </Block>
             )}
             {c.notes && (

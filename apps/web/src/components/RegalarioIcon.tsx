@@ -1,8 +1,8 @@
-/** Icono de Regalario («la libreta envuelta»): el fondo toma el color del tema, como el de Agendario. */
+/** Icono de Regalario («la libreta envuelta»): fondo índigo fijo (igual en claro y oscuro, como el icono de Agendario). */
 export function RegalarioIcon({ className = "h-9 w-9" }: { className?: string }) {
   return (
     <svg viewBox="0 0 96 96" className={className} aria-hidden="true">
-      <rect width="96" height="96" rx="22" fill="var(--color-indigo-700, #4338CA)" />
+      <rect width="96" height="96" rx="22" fill="#4338CA" />
       <rect x="22" y="16" width="44" height="64" rx="6" fill="#fff" />
       <rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D" />
       <rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC" />

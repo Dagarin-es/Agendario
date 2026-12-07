@@ -1,5 +1,17 @@
 # Historial de cambios
 
+## 2.4.0 — ficha y «Editar» rehechas, modo sin conexión que guarda de verdad
+- **Ficha del contacto**: casi todo se cambia ya desde la propia ficha. **Teléfonos, Emails y Webs y redes** llevan junto a cada dato **Editar**, **Borrar** y un **asa ⠿** para subirlo o bajarlo arrastrando, y un botón **Añadir** que sale siempre (también cuando no hay ninguno). «Webs y redes» se ve siempre.
+- **Pestaña «Otros»**: apodo y nombre en el móvil se editan ahí mismo, con su botón de editar.
+- **Asa para ordenar** (también en las **direcciones**): arrastre propio que funciona igual con ratón y con el dedo, **en la web y en la app** (antes en la app no se podían reordenar las direcciones). Mientras arrastras, la tarjeta te sigue y la de destino se marca; sin flechas. Con el teclado: flecha arriba/abajo sobre el asa.
+- **Botón «Editar»** de la ficha: ahora está en la fila de abajo, justo antes de **Historial**. En pantallas estrechas la fila pasa a dos líneas.
+- **Pantalla «Editar contacto» (y «Nuevo contacto»)**, más corta: nombre, apellidos, nombre a mostrar, apodo, cumpleaños, empresa (con buscador) y cargo; después **«Nombre en el móvil»** y **«Notas»**. Teléfonos, emails, webs, direcciones, etiquetas y foto se cambian en la ficha (la foto, pulsándola). Al crear un contacto, al guardar entras en su ficha para añadir esos datos.
+- **Modo sin conexión**: lo que guardas sin conexión **se ve al momento** (llamadas y apuntes, favorito, preferencias, ideas de regalo, regalos recibidos) y ya no da error al guardar. Editar o borrar algo creado sin conexión cambia el alta pendiente. Si se sube un archivo sin conexión se guarda el texto y se avisa de que los archivos necesitan conexión.
+- **Arreglo**: al volver la conexión, el envío de los cambios pendientes podía ejecutarse dos veces a la vez y **duplicar apuntes**.
+- **Aviso «trabajando en local»**: ya no tapa su propia ventana (se oculta mientras está abierta) y queda por debajo de cualquier otra.
+- **Icono de Regalario**: fondo índigo fijo (en modo oscuro quedaba lavanda).
+- Sin migraciones nuevas. La APK de esta versión es **recomendable** (todo lo anterior también vale en la app), pero el servidor funciona con la anterior.
+
 ## 2.3.2 — arreglos de ventanas y mapa, aviso sin conexión y retoques de diseño
 - **Arreglo**: al **editar o añadir una cita** (y cualquier otra ventana abierta desde el recuadro de la ficha) la ventana salía recortada dentro del recuadro y no se podía usar. Ahora todas las ventanas se abren a pantalla completa, por encima de todo.
 - **Arreglo del mapa «Ubicar en el mapa»** en la app: el mapa seguía sin verse (el recuadro del mapa se quedaba sin alto por una regla de cristal) y «Estoy aquí» no mostraba nada. Corregido, y el mapa se ajusta solo si cambia el tamaño de la ventana.

@@ -4,15 +4,15 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- (Nada pendiente: la 2.3.2 incluye todo lo apuntado. Falta comprobarlo en el PDF.)
-- **Manual**: sin regenerar en la 2.3.2. Han cambiado las capturas de Regalos (tarjeta de idea en dos columnas), el aviso «trabajando en local» y los botones de tipo de dirección; se rehacen en la próxima versión que toque el manual.
+- (Nada pendiente: la 2.4.0 incluye todo lo apuntado. Falta comprobarlo en el PDF.)
+- **Manual**: sin regenerar desde la 2.3.2 (en la 2.4.0 cambian además la ficha: Editar, asas, Añadir siempre visible, y la pantalla Editar). Han cambiado las capturas de Regalos (tarjeta de idea en dos columnas), el aviso «trabajando en local» y los botones de tipo de dirección; se rehacen en la próxima versión que toque el manual.
 - **Tabla de emoji del modo Colorido**: Daniel pidió verla (está en `ICON_EMOJI`, `components/Icon.tsx`). Enseñársela en el siguiente mensaje y cambiar lo que no le guste.
 
 ## Para el próximo PDF de comprobaciones
 
-El PDF de la 2.3.2 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
+El PDF de la 2.4.0 incluye lo nuevo y lo de abajo; lo que Daniel no confirme se mantiene en la siguiente lista, con casillas ☐.
 
-- **De la 2.3.2**: ver el PDF de comprobaciones.
+- **De la 2.4.0 y 2.3.2**: ver el PDF de comprobaciones.
 - **De la 2.3.1 (pendiente)**: «Ubicar en el mapa» en la app (se ve el mapa; «Estoy aquí» pide permiso y centra). Las otras pruebas de «Mapa y direcciones» ya están confirmadas.
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).

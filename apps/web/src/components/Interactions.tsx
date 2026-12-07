@@ -9,7 +9,7 @@ import {
   type InteractionInput,
   type InteractionKind,
 } from "@agendario/shared";
-import { api } from "../lib/api";
+import { api, OfflineError } from "../lib/api";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { useAlert, useConfirm } from "./Dialogs";
 import { fmtDuration } from "../lib/duration";
@@ -59,9 +59,16 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
       };
       const saved = editing ? await api.patch<Interaction>(`/interactions/${editing}`, body) : await api.post<Interaction>(`/contacts/${c.id}/interactions`, body);
       const id = editing ?? saved?.id;
-      if (files.length && id) await uploadAttachments(`/interactions/${id}/attachments`, files);
+      if (files.length && id) {
+        try { await uploadAttachments(`/interactions/${id}/attachments`, files); }
+        catch (e) { if (e instanceof OfflineError) return "sin-adjuntos" as const; throw e; }
+      }
+      return "ok" as const;
     },
-    onSuccess: onDone,
+    onSuccess: (r) => {
+      if (r === "sin-adjuntos") showAlert("Guardado sin los archivos", "Sin conexión no se pueden subir archivos. El texto sí se ha guardado; añade los archivos cuando vuelva la conexión.");
+      onDone();
+    },
     onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
   });
   return (

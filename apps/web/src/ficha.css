@@ -109,3 +109,5 @@
 }
 /* Historial / Portada / Borrar: ocupan exactamente el ancho de la fila de botones de acción */
 .ficha-subactions, .ficha-tiles { width: 100%; }
+/* 2.4.0 · con «Editar» la fila lleva cuatro botones: en pantallas estrechas pasan a la línea siguiente en vez de salirse */
+.ficha-subactions { flex-wrap: wrap; }
