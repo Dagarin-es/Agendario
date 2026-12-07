@@ -2,13 +2,15 @@
   ============================================================================
   REGALARIO · Landing para dagarin.es/regalario (WordPress + Elementor)
   ----------------------------------------------------------------------------
-  Para quien llega desde una lista de deseos de Agendario (el botón «Añadir a
-  mi Agendario» de la página de la lista y su enlace «¿Qué es Agendario?").
+  El diario de los regalos: ideas, comprados, regalados y recibidos. Y, para
+  quien llega desde una lista de deseos de Agendario (botón «Añadir a mi
+  Agendario» y enlace «¿Qué es Agendario?»), el botón de la portada que baja a
+  su explicación (#lista).
   Cómo usarla (igual que la de Agendario):
    1. Página «Regalario» con la plantilla «Elementor Canvas».
    2. Widget «HTML» y pega TODO este fichero dentro.
-   3. Sube por SFTP las imágenes regalario_*-v160.webp a la carpeta fija
-      wp-content/uploads/agendario/ (la misma que las de Agendario).
+   3. Sube por SFTP las imágenes regalario_*-v242.webp y app_deseos-v242.webp a la
+      carpeta fija wp-content/uploads/agendario/ (la misma que las de Agendario).
       Mientras falte una imagen se ve un recuadro con su nombre.
    Todo el CSS va dentro de #regalario: no toca el resto del blog.
   ============================================================================
@@ -65,6 +67,13 @@
 #regalario .phones figcaption b{display:block;color:var(--ink);font-size:16px}
 @media(max-width:1000px){#regalario .phones{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){#regalario .phones{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding-bottom:8px;margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px}#regalario .phones figure{flex:0 0 72%;scroll-snap-align:center}}
+#regalario .phones.tres{grid-template-columns:repeat(3,minmax(0,300px));justify-content:center;gap:36px}
+@media(max-width:900px){#regalario .phones.tres{grid-template-columns:repeat(3,1fr);gap:18px}}
+@media(max-width:560px){#regalario .phones.tres{justify-content:flex-start;gap:16px}}
+/* Ancla bajo la barra fija */
+#regalario section[id]{scroll-margin-top:62px}
+/* Botón de la portada para quien llega con una lista */
+#regalario .hero .btn-lista{font-size:18px;padding:17px 26px;box-shadow:0 0 0 5px rgba(252,211,77,.25),0 14px 30px -12px rgba(0,0,0,.6)}
 /* Dos columnas */
 #regalario .grid2{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
 @media(max-width:900px){#regalario .grid2{grid-template-columns:1fr;gap:32px}}
@@ -140,29 +149,85 @@
   </div>
 </nav>
 
-<!-- ======================= PORTADA ======================= -->
+<!-- ======================= 1 · PORTADA ======================= -->
 <header class="hero" id="inicio">
   <div class="wrap">
     <div class="rv">
-      <div class="top"><span class="big" aria-hidden="true"><svg viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><rect x="38" y="24" width="10" height="56" fill="#FCD34D"/><rect x="22" y="45" width="44" height="10" fill="#FCD34D"/><g transform="translate(43 29) scale(1.15)" fill="#FCD34D" stroke="#312E81" stroke-width="1.6" stroke-linejoin="round"><path d="M0 0 C-4 -12 -18 -13 -17 -5 C-16 1 -7 1 0 0 Z"/><path d="M0 0 C4 -12 18 -13 17 -5 C16 1 7 1 0 0 Z"/><circle cx="0" cy="-1" r="4"/></g></svg></span><span class="eyebrow">Te han mandado una lista de deseos</span></div>
-      <h1>Regala lo que de verdad quiere.<span>Sin repetir.<br>Sin chivatazos.</span></h1>
-      <p class="lead">Abre tu enlace personal en el navegador, <b>sin instalar nada ni crear cuenta</b>, marca lo que vas a regalar y coordínate con el resto. Quien hizo la lista no se entera hasta después.</p>
+      <div class="top"><span class="big" aria-hidden="true"><svg viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><rect x="38" y="24" width="10" height="56" fill="#FCD34D"/><rect x="22" y="45" width="44" height="10" fill="#FCD34D"/><g transform="translate(43 29) scale(1.15)" fill="#FCD34D" stroke="#312E81" stroke-width="1.6" stroke-linejoin="round"><path d="M0 0 C-4 -12 -18 -13 -17 -5 C-16 1 -7 1 0 0 Z"/><path d="M0 0 C4 -12 18 -13 17 -5 C16 1 7 1 0 0 Z"/><circle cx="0" cy="-1" r="4"/></g></svg></span><span class="eyebrow">El diario de tus regalos</span></div>
+      <h1>Todo lo que regalas<span>y te regalan,<br>guardado.</span></h1>
+      <p class="lead">Regalario es la parte de Agendario que lleva el <b>diario de tus regalos</b>: las ideas que se te ocurren, lo que compras, lo que das y lo que recibes. Cada cosa en la ficha de su persona.</p>
       <div class="cta">
-        <a class="btn btn-y" href="#como">Así funciona ↓</a>
-        <a class="btn btn-o" href="#agendario">¿Y si quiero mi propia lista?</a>
+        <a class="btn btn-y btn-lista" href="#lista">🔗 ¿Te han enviado una lista?</a>
+        <a class="btn btn-o" href="#diario">Cómo es el diario ↓</a>
       </div>
     </div>
-    <div class="rv"><div class="phone tilt"><span data-shot="regalario_lista"></span></div></div>
+    <div class="rv"><div class="phone tilt"><span data-shot="regalario_ficha"></span></div></div>
   </div>
 </header>
 
-<!-- ======================= CÓMO FUNCIONA ======================= -->
-<section id="como">
+<!-- ======================= 2 · EL DIARIO ======================= -->
+<section id="diario">
   <div class="wrap">
     <div class="center rv">
-      <span class="eyebrow">Cómo funciona</span>
-      <h2 class="h2">Cuatro pasos y ni un regalo repetido</h2>
-      <p class="lead">Funciona en cualquier móvil (iPhone o Android) y en el ordenador. Solo necesitas el enlace que te mandaron.</p>
+      <span class="eyebrow">El diario</span>
+      <h2 class="h2">De la idea al recuerdo</h2>
+      <p class="lead">Un regalo empieza mucho antes de envolverlo y no termina al entregarlo. Aquí queda escrito todo el camino, año tras año.</p>
+    </div>
+    <div class="steps">
+      <div class="card rv"><div class="ico y">💡</div><h3>Se te ocurre</h3><p>Apunta la idea cuando surge, con foto, precio y enlace. Para alguien concreto o sin asignar todavía.</p></div>
+      <div class="card rv"><div class="ico g">🛍️</div><h3>Lo compras</h3><p>Márcalo como comprado para su cumpleaños, su santo o Navidad. De un vistazo sabes a quién te falta.</p></div>
+      <div class="card rv"><div class="ico">🎁</div><h3>Lo regalas</h3><p>Queda a quién, qué día y por qué ocasión, con su foto, tus estrellas y una nota: «le encantó».</p></div>
+      <div class="card rv"><div class="ico p">🎀</div><h3>Te regalan</h3><p>Apunta lo que recibes y de quién, aunque sea de varios a la vez. Nunca más «¿esto quién me lo trajo?».</p></div>
+    </div>
+    <div class="phones">
+      <figure class="rv"><div class="phone"><span data-shot="regalario_ideas"></span></div><figcaption><b>Ideas</b>Las asignadas y las que aún no tienen dueño.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_fechas"></span></div><figcaption><b>Por regalar</b>Quién cumple pronto y qué tienes ya.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_regalados"></span></div><figcaption><b>Regalados</b>Con estrellas, foto y nota.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_recibidos"></span></div><figcaption><b>Recibidos</b>Qué, cuándo y de quién.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 3 · PARA QUÉ SIRVE ======================= -->
+<section id="para-que" style="background:linear-gradient(180deg,var(--bg),#f1f3ff)">
+  <div class="wrap grid2">
+    <div class="rv">
+      <span class="eyebrow">Para qué sirve</span>
+      <h2 class="h2">Para acertar sin hacer memoria</h2>
+      <ul class="ticks">
+        <li><span class="ico">🔁</span><span><b>No repetir regalo</b>Antes de comprar miras su ficha: ahí está lo que ya le diste y qué tal sentó.</span></li>
+        <li><span class="ico y">⏰</span><span><b>No quedarte sin ideas la víspera</b>Lo que se te ocurrió en mayo lo tienes delante en diciembre. Y si se acerca un cumpleaños sin nada comprado, la app de Android te avisa.</span></li>
+        <li><span class="ico p">🤔</span><span><b>Recordar quién te regaló qué</b>Para dar las gracias, para corresponder o simplemente para acordarte.</span></li>
+        <li><span class="ico g">📤</span><span><b>Apuntarlo en dos toques</b>Desde la app de la tienda o el navegador de tu Android, comparte la página con Agendario y elige para quién es.</span></li>
+      </ul>
+    </div>
+    <div class="rv"><div class="phone tilt"><span data-shot="regalario_compartir"></span></div></div>
+  </div>
+</section>
+
+<!-- ======================= 4 · MIS DESEOS Y LISTAS ======================= -->
+<section id="deseos">
+  <div class="wrap">
+    <div class="center rv">
+      <span class="eyebrow"><span class="genio">🧞</span> Mis deseos</span>
+      <h2 class="h2">Y lo que tú quieres, en una lista</h2>
+      <p class="lead">Guarda tus deseos y haz listas para tu cumpleaños, para Navidad o siempre abiertas, con un enlace personal para cada invitado. Con la sorpresa activada no ves quién regala qué hasta que llega el momento; después se apunta solo en tus recibidos.</p>
+    </div>
+    <div class="phones tres">
+      <figure class="rv"><div class="phone"><span data-shot="regalario_app_ocasion"></span></div><figcaption><b>Tu lista</b>Invitas a quien quieras.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_app_enviar"></span></div><figcaption><b>Un enlace para cada uno</b>Por WhatsApp, correo o como prefieras.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_app_revelado"></span></div><figcaption><b>La sorpresa, revelada</b>Quién te regaló qué, ya apuntado.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= TE HAN ENVIADO UNA LISTA ======================= -->
+<section id="lista">
+  <div class="wrap">
+    <div class="center rv">
+      <span class="eyebrow">¿Te han enviado una lista?</span>
+      <h2 class="h2">Regala lo que de verdad quiere, sin chivatazos</h2>
+      <p class="lead">Abre tu enlace en cualquier móvil (iPhone o Android) o en el ordenador, <b>sin instalar nada ni crear cuenta</b>. Cuatro pasos y ni un regalo repetido.</p>
     </div>
     <div class="steps">
       <div class="card rv"><div class="ico">🔗</div><span class="num">PASO 1</span><h3>Abre tu enlace</h3><p>Es personal: la lista ya sabe quién eres y te saluda por tu nombre. No hace falta app, ni cuenta, ni contraseña.</p></div>
@@ -183,7 +248,7 @@
 <section class="dark" id="tranquilidad">
   <div class="wrap">
     <div class="center rv">
-      <span class="eyebrow">Tranquilo</span>
+      <span class="eyebrow">Privacidad</span>
       <h2 class="h2">Un enlace que no pide nada</h2>
       <p class="lead">Agendario es software libre que cada persona instala en su propio servidor. La lista que has abierto vive en el servidor de quien te la mandó, no en una gran plataforma.</p>
     </div>
@@ -195,29 +260,8 @@
   </div>
 </section>
 
-<!-- ======================= AGENDARIO ======================= -->
-<section id="agendario">
-  <div class="wrap grid2">
-    <div class="rv">
-      <span class="eyebrow">¿Y tu lista?</span>
-      <h2 class="h2">Las listas son solo el principio</h2>
-      <p class="lead">Agendario es una agenda de contactos con memoria: además de teléfonos y direcciones, recuerda todo lo que tiene que ver con los regalos de tu gente.</p>
-      <ul class="ticks">
-        <li><span class="ico y">💡</span><span><b>Ideas de regalo en la ficha de cada persona</b>Se te ocurre en mayo, la tienes delante en diciembre. Con foto y enlace, compartiendo desde cualquier tienda.</span></li>
-        <li><span class="ico">✅</span><span><b>Lo que regalaste, con estrellas</b>Año a año, con foto y una nota: nunca repites y sabes qué acertaste.</span></li>
-        <li><span class="ico p">🎀</span><span><b>Lo que te regalan</b>De quién, cuándo y con su foto. Las listas de deseos lo apuntan solas al revelarse.</span></li>
-        <li><span class="ico g"><span class="genio">🧞</span></span><span><b>Mis deseos y tus listas</b>Tu propia lista para Navidad, tu cumpleaños o siempre abierta, con un enlace para cada invitado.</span></li>
-      </ul>
-    </div>
-    <div class="rv" style="display:flex;justify-content:center;gap:18px">
-      <div class="phone" style="width:48%;transform:rotate(-3deg)"><span data-shot="regalario_app_ocasion"></span></div>
-      <div class="phone" style="width:48%;transform:rotate(3deg) translateY(28px)"><span data-shot="regalario_app_revelado"></span></div>
-    </div>
-  </div>
-</section>
-
 <!-- ======================= YA USAS AGENDARIO ======================= -->
-<section id="ya-lo-uso" style="background:linear-gradient(180deg,var(--bg),#f1f3ff);padding-top:40px">
+<section id="ya-lo-uso" style="padding-top:56px;padding-bottom:56px">
   <div class="wrap">
     <div class="card rv" style="display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center">
       <div class="ico" style="width:64px;height:64px;font-size:32px">📲</div>
@@ -229,7 +273,7 @@
   </div>
 </section>
 
-<!-- ======================= LITE ======================= -->
+<!-- ======================= 5 · AGENDARIO Y LITE ======================= -->
 <section class="lite" id="lite">
   <div class="wrap grid2">
     <div class="rv">
@@ -246,7 +290,7 @@
         <small>Se abrirá tu programa de correo con el mensaje preparado para <span data-email></span>.</small>
       </form>
     </div>
-    <div class="rv"><div class="phone tilt"><span data-shot="regalario_app_enviar"></span></div></div>
+    <div class="rv"><div class="phone tilt"><span data-shot="app_deseos"></span></div></div>
   </div>
 </section>
 
@@ -274,17 +318,14 @@
 <script>
 window.REGALARIO_CONFIG = {
   email: "agendario@dagarin.com",
-  // Carpeta fija donde están las capturas regalario_*.webp (acaba en /)
+  // Carpeta fija donde están las capturas *.webp (acaba en /)
   shotsBase: "https://dagarin.es/wp-content/uploads/agendario/",
-  suffix: "-v160",
-  // Capturas rehechas después, con su propio sufijo
-  suffixFor: { regalario_app_ocasion: "-v200", regalario_app_revelado: "-v200", regalario_app_enviar: "-v200" },
+  suffix: "-v242",
+  // Para alguna captura rehecha después, con su propio sufijo
+  suffixFor: {},
   ext: ".webp",
   // URL sueltas para alguna imagen concreta (tienen prioridad)
-  shots: {
-    regalario_lista: "", regalario_varios: "", regalario_apuntado: "", regalario_falta: "",
-    regalario_app_ocasion: "", regalario_app_revelado: "", regalario_app_enviar: ""
-  }
+  shots: {}
 };
 (function () {
   var root = document.getElementById("regalario"); if (!root) return;
