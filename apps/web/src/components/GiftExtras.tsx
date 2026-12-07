@@ -143,6 +143,40 @@ export function GivenGiftRow({ g, extra, actions, onPhoto }: { g: GiftIdea; extr
   );
 }
 
+/** Tarjeta de un regalo hecho en dos columnas (regalo | persona con la fecha a la que corresponde el regalo); estrellas y anotaciones debajo, a todo el ancho. */
+export function GivenGiftCard({ g, person, onPhoto, onEdit }: { g: GiftIdea; person: (line: ReactNode) => ReactNode; onPhoto?: () => void; onEdit: () => void }) {
+  const ev = eventText(g);
+  const day = g.eventDate ?? g.givenAt;
+  const short = day ? new Date(`${day}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }).replace(".", "") : "";
+  // Bajo la persona: a qué fecha corresponde este regalo
+  const line = ev || short ? (
+    <span className="gnext mt-0.5 text-xs text-slate-500">
+      <Emo e={g.occasion === "birthday" ? "🎂" : "📅"} size="1em" /> {[ev, short].filter(Boolean).join(" · ")}
+    </span>
+  ) : null;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex min-w-0 flex-col items-center text-center">
+          <GiftPhoto src={givenImage(g)} id={g.id} size={96} onClick={onPhoto} />
+          <p className="mt-2 break-words text-[16px] font-semibold leading-snug text-slate-900">{g.title}</p>
+          {g.priceCents != null && <p className="text-sm font-semibold text-slate-700">{euros(g.priceCents)}</p>}
+        </div>
+        {person(line)}
+      </div>
+      <div className="mt-3 min-w-0">
+        {g.rating != null && <div><StarRating value={g.rating} size={18} /></div>}
+        {g.givenNote && <p className="mt-2 whitespace-pre-line rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm text-slate-700">{g.givenNote}</p>}
+        {g.notes && <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-600">{g.notes}</p>}
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        {g.url && /^https?:\/\//i.test(g.url) && <span className="gchip"><StoreLink url={g.url} /></span>}
+        <button type="button" className="gchip" onClick={onEdit}><Icon name="edit" size={16} />Editar</button>
+      </div>
+    </>
+  );
+}
+
 /** Tarjeta de un regalo recibido: foto, qué, motivo, fecha, de quién, estrellas y notas. */
 export function ReceivedGiftRow({ g, from, actions, onPhoto }: { g: GiftReceived; from?: ReactNode; actions?: ReactNode; onPhoto?: () => void }) {
   return (

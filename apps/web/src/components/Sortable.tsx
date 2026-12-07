@@ -11,12 +11,15 @@ export function useSortable(count: number, onMove: (from: number, to: number) =>
   const start = useRef({ x: 0, y: 0 });
 
   const items = () => (root.current ? [...root.current.querySelectorAll<HTMLElement>(":scope > [data-sort-item]")] : []);
-  const target = (x: number, y: number, from: number) => {
+  const target = (x: number, y: number, from: number, dx: number, dy: number) => {
     const els = items();
     let best = from;
     let bestD = Infinity;
     els.forEach((el, i) => {
-      const r = el.getBoundingClientRect();
+      const rr = el.getBoundingClientRect();
+      // la tarjeta arrastrada se ha movido con el puntero: se usa su sitio original para no tapar a las demás
+      const ox = i === from ? dx : 0, oy = i === from ? dy : 0;
+      const r = { left: rr.left - ox, right: rr.right - ox, top: rr.top - oy, bottom: rr.bottom - oy, width: rr.width, height: rr.height };
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { best = i; bestD = -1; return; }
       if (bestD < 0) return;
       const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
@@ -40,7 +43,8 @@ export function useSortable(count: number, onMove: (from: number, to: number) =>
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       if (!st) return;
-      setSt({ from: st.from, over: target(e.clientX, e.clientY, st.from), dx: e.clientX - start.current.x, dy: e.clientY - start.current.y });
+      const dx = e.clientX - start.current.x, dy = e.clientY - start.current.y;
+      setSt({ from: st.from, over: target(e.clientX, e.clientY, st.from, st.dx, st.dy), dx, dy });
     },
     onPointerUp: () => {
       if (st && st.over !== st.from) onMove(st.from, st.over);
@@ -71,6 +75,8 @@ export function useSortable(count: number, onMove: (from: number, to: number) =>
 /** Asa ⠿ para arrastrar (el componente que la use le pasa handleProps). */
 export function DragHandle(props: React.HTMLAttributes<HTMLSpanElement>) {
   return (
-    <span {...props} className={`select-none rounded px-1 text-base leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700 ${props.className ?? ""}`} aria-hidden={undefined}>⠿</span>
+    <span {...props} className={`inline-flex h-10 w-9 shrink-0 select-none items-center justify-center rounded-lg normal-case leading-none tracking-normal text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:bg-slate-100 ${props.className ?? ""}`} aria-hidden={undefined}>
+      <svg viewBox="0 0 16 24" className="h-6 w-4" fill="currentColor" aria-hidden="true">{[5, 12, 19].map((y) => [4, 12].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.9" />))}</svg>
+    </span>
   );
 }

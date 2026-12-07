@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../lib/api";
 import { capLabel } from "../lib/text";
 export { capLabel };
@@ -43,7 +44,7 @@ export function useItemLabels(kind: LabelKind) {
  * Campo de etiqueta con desplegable propio: al tocarlo sale la lista completa, al escribir se filtra
  * y, si no existe, ofrece «+ Crear». Si sales escribiendo una nueva sin elegir, pregunta si se crea.
  */
-export function LabelInput({ kind, value, onChange, className = "" }: { kind: LabelKind; value: string; onChange: (v: string) => void; className?: string }) {
+export function LabelInput({ kind, value, onChange, className = "", floating = false }: { kind: LabelKind; value: string; onChange: (v: string) => void; className?: string; floating?: boolean }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
   const { labels, prefs } = useItemLabels(kind);
@@ -53,10 +54,24 @@ export function LabelInput({ kind, value, onChange, className = "" }: { kind: La
   const before = useRef(value);
   const picking = useRef(false);
   const root = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; maxH: number } | null>(null);
+  // «floating»: la lista sale por encima de la ventana (en <body>) para que el cuerpo con scroll de un diálogo no la recorte
+  useEffect(() => {
+    if (!floating || !open || !root.current) { setPos(null); return; }
+    const place = () => {
+      const r = root.current!.getBoundingClientRect();
+      const below = window.innerHeight - r.bottom - 12, above = r.top - 12;
+      if (below >= 180 || below >= above) setPos({ left: r.left, top: r.bottom + 4, maxH: Math.min(256, Math.max(120, below)) });
+      else setPos({ left: r.left, bottom: window.innerHeight - r.top + 4, maxH: Math.min(256, Math.max(120, above)) });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [floating, open]);
   // Abierta con la flecha el campo no tiene el foco: se cierra al pulsar fuera
   useEffect(() => {
     if (!open) return;
-    const outside = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const outside = (e: PointerEvent) => { const t = e.target as Node; if (!root.current?.contains(t) && !(t instanceof Element && t.closest("[data-label-list]"))) setOpen(false); };
     document.addEventListener("pointerdown", outside, true);
     return () => document.removeEventListener("pointerdown", outside, true);
   }, [open]);
@@ -140,11 +155,40 @@ export function LabelInput({ kind, value, onChange, className = "" }: { kind: La
       >
         <svg viewBox="0 0 20 20" className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z" /></svg>
       </button>
-      {open && options.length > 0 && (
+      {open && options.length > 0 && (floating ? (pos ? createPortal(
         <span
-          ref={keepInView}
+          ref={floating ? undefined : keepInView}
+          data-label-list=""
           role="listbox"
-          className="absolute left-0 top-full z-30 mt-1 block max-h-64 w-48 overflow-y-auto rounded-xl menu-glass py-1 text-sm"
+          className={floating ? "fixed z-[80] block w-48 overflow-y-auto rounded-xl menu-glass py-1 text-sm" : "absolute left-0 top-full z-30 mt-1 block max-h-64 w-48 overflow-y-auto rounded-xl menu-glass py-1 text-sm"}
+          style={floating && pos ? { left: pos.left, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxH } : undefined}
+          onPointerDown={() => { picking.current = true; }}
+          onPointerUp={() => setTimeout(() => { picking.current = false; }, 200)}
+        >
+          {options.map((o, i) => {
+            const isNew = canCreate && i === options.length - 1;
+            return (
+              <button
+                key={o}
+                type="button"
+                role="option"
+                aria-selected={i === hi}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(i)}
+                className={`block w-full px-3 py-2 text-left ${i === hi ? "bg-indigo-50" : ""} ${isNew ? "border-t border-slate-100 font-medium text-indigo-700" : same(o, value) ? "font-semibold text-slate-900" : "text-slate-700"} hover:bg-indigo-50`}
+              >
+                {isNew ? `+ Crear «${t}»` : o}
+              </button>
+            );
+          })}
+        </span>,
+        document.body) : null) : (
+        <span
+          ref={floating ? undefined : keepInView}
+          data-label-list=""
+          role="listbox"
+          className={floating ? "fixed z-[80] block w-48 overflow-y-auto rounded-xl menu-glass py-1 text-sm" : "absolute left-0 top-full z-30 mt-1 block max-h-64 w-48 overflow-y-auto rounded-xl menu-glass py-1 text-sm"}
+          style={floating && pos ? { left: pos.left, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxH } : undefined}
           onPointerDown={() => { picking.current = true; }}
           onPointerUp={() => setTimeout(() => { picking.current = false; }, 200)}
         >
@@ -165,7 +209,7 @@ export function LabelInput({ kind, value, onChange, className = "" }: { kind: La
             );
           })}
         </span>
-      )}
+      ))}
     </span>
   );
 }

@@ -1,5 +1,17 @@
 # Historial de cambios
 
+## 2.4.1 — retoques de la ficha, Regalados en dos columnas y modo sin conexión más completo
+- **Título de cada pestaña en la app (móvil)**: Contactos, Regalos, Fechas y Avisos salen siempre arriba, **centrados y en tamaño grande**, dentro de la cabecera (ya no hay un título aparte ni uno pequeño que aparece al subir).
+- **Ficha del contacto**: textos más grandes y con más espacio entre filas en Teléfonos, Emails, Otros y Webs; los botones de **Editar y Borrar** quedan bien alineados con su dato y separados entre sí.
+- **Webs y redes**: pasa a ser un **recuadro aparte**, justo debajo del de teléfonos, emails y otros (ya no va dentro del de Direcciones).
+- **Asa para ordenar**: ahora **se puede mover también hacia arriba** (antes solo hacia abajo) en teléfonos, emails, webs y direcciones. Además es **más grande** y está alineada con el nombre del dato, para no pillar el texto al cogerla con el dedo.
+- **Ventana de añadir o editar teléfono, email o web**: el desplegable de «Tipo» se cortaba y solo enseñaba un par de opciones; ahora se ve entero. Lo mismo para el selector de cuentas de Gmail al editar una etiqueta.
+- **Regalos → Regalados**: la tarjeta pasa a **dos columnas**, como Ideas (el regalo con su foto a la izquierda y la persona a la derecha, que lleva a su ficha). Bajo la persona sale **a qué fecha corresponde el regalo** («Cumpleaños 2026 · 29 ago 2026»); el precio va bajo el título y los textos, estrellas y notas ocupan todo el ancho debajo.
+- **Notificaciones de citas (app)**: ahora llevan la **foto del contacto**. La app guarda las fotos de los contactos con avisos y citas cada vez que sincroniza.
+- **Modo sin conexión**: el aviso «trabajando en local» pasa **arriba, bajo la cabecera**, y ya no estorba; se arregla el **error al guardar un dato de la ficha sin conexión** (se guardaba, pero salía un error); y ahora se pueden **poner y quitar etiquetas de un contacto sin conexión** (con las etiquetas que ya existen; crear una nueva sigue necesitando conexión).
+- **Desplegables** (por ejemplo el mes del cumpleaños): en modo claro se veían planos; ahora tienen borde, degradado y sombra.
+- Sin migraciones nuevas. La APK de esta versión es **recomendable** (título de pestañas, foto en las citas y arrastre son de la app), pero el servidor funciona con la anterior.
+
 ## 2.4.0 — ficha y «Editar» rehechas, modo sin conexión que guarda de verdad
 - **Ficha del contacto**: casi todo se cambia ya desde la propia ficha. **Teléfonos, Emails y Webs y redes** llevan junto a cada dato **Editar**, **Borrar** y un **asa ⠿** para subirlo o bajarlo arrastrando, y un botón **Añadir** que sale siempre (también cuando no hay ninguno). «Webs y redes» se ve siempre.
 - **Pestaña «Otros»**: apodo y nombre en el móvil se editan ahí mismo, con su botón de editar.

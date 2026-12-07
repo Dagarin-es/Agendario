@@ -14,7 +14,7 @@ function ago(iso: string | null) {
 }
 
 /**
- * Modo sin conexión: guarda una copia de las fichas, avisa (abajo, en pequeño) cuando el servidor no responde,
+ * Modo sin conexión: guarda una copia de las fichas, avisa (arriba, bajo la cabecera, en pequeño) cuando el servidor no responde,
  * explica lo que pasa al pulsarlo y envía los cambios pendientes al volver la conexión.
  */
 export function OfflineBanner() {
@@ -95,7 +95,7 @@ export function OfflineBanner() {
               <>
                 <p>La app no ha podido conectar con tu servidor. Mientras tanto ves la <b>copia guardada en este dispositivo</b> (de {ago(s.snapshotAt)}) y puedes seguir trabajando con ella.</p>
                 <p>
-                  Sin conexión puedes <b>editar los contactos que ya tienes</b>, marcar favoritos, apuntar llamadas y notas, y guardar ideas de regalo, gustos y regalos recibidos. Lo demás (crear contactos nuevos, citas, listas de deseos, ajustes…) necesita conexión.
+                  Sin conexión puedes <b>editar los contactos que ya tienes</b>, marcar favoritos, poner o quitar etiquetas (las que ya existen), apuntar llamadas y notas, y guardar ideas de regalo, gustos y regalos recibidos. Lo demás (crear contactos nuevos, citas, listas de deseos, ajustes…) necesita conexión.
                 </p>
                 <p>Los cambios se guardan aquí y <b>se envían solos</b> cuando el servidor vuelva a responder (se prueba cada 20 segundos).</p>
                 <p className="rounded-xl bg-amber-50 px-3 py-2 text-amber-900">

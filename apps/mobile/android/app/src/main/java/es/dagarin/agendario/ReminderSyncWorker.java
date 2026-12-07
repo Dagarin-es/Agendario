@@ -57,6 +57,17 @@ public class ReminderSyncWorker extends Worker {
             } catch (Exception ignored) {
                 // sin citas esta vez: se queda con las que hubiera
             }
+            // Fotos de los contactos de avisos y citas: se bajan aquí (con red) para que la notificación, que se
+            // muestra sin red, las tenga guardadas. Se renuevan solas cada 7 días.
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            for (int i = 0; i < out.length(); i++) {
+                JSONObject o = out.optJSONObject(i);
+                String cid = o == null ? "" : o.optString("contactId");
+                if (cid.isEmpty() || !seen.add(cid)) continue;
+                String who = o.optString("contactName");
+                String first = who.contains(", ") ? who.substring(0, who.indexOf(", ")) : who;
+                try { ContactPhotos.round(ctx, cid, first, true); } catch (Exception ignored) { /* sin foto */ }
+            }
             ReminderStore.set(ctx, out.toString());
             // Próximas fechas: el aviso de cumpleaños sin regalo se actualiza (sin sonar)
             try {

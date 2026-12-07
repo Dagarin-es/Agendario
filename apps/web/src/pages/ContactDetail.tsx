@@ -106,7 +106,7 @@ function Employees({ c }: { c: ContactDetail }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-3 py-1.5 text-sm">
+    <div className="flex gap-3 py-2.5 text-[16px] leading-snug">
       <span className="w-24 shrink-0 pt-0.5 text-slate-500">{capLabel(label) || "—"}</span>
       <div className="min-w-0 flex-1 break-words">{children}</div>
     </div>
@@ -135,10 +135,10 @@ function WebRow({ label, value }: { label: string; value: string }) {
   };
   return (
     // Icono, etiqueta encima del enlace (así cabe en móviles estrechos) y botón para abrir
-    <div className="flex items-center gap-3 py-1.5 text-sm">
+    <div className="flex items-center gap-3 py-2 text-[16px] leading-snug">
       <SiteIcon href={href} />
       <div className="min-w-0 flex-1">
-        <div className="text-xs text-slate-500">{capLabel(label) || "Web"}</div>
+        <div className="text-sm text-slate-500">{capLabel(label) || "Web"}</div>
         <Copyable value={value}>
           {href ? <a className="break-all text-indigo-700" href={href} target="_blank" rel="noopener noreferrer" onClick={open}>{value}</a> : <span className="break-all">{value}</span>}
         </Copyable>
@@ -174,7 +174,7 @@ function ItemDialog({ kind, initial, title, saving, onSave, onClose }: {
       <form className="space-y-3 px-4 py-3" onSubmit={(e) => { e.preventDefault(); if (ok && !saving) onSave({ ...d, label: d.label || labels[0] || "", value: d.value.trim() }); }}>
         <div>
           <label className="label">Tipo</label>
-          <LabelInput kind={kind} value={d.label} onChange={(v) => setD({ ...d, label: v })} />
+          <LabelInput floating kind={kind} value={d.label} onChange={(v) => setD({ ...d, label: v })} />
         </div>
         <div>
           <label className="label">{kind === "phones" ? "Teléfono" : kind === "emails" ? "Email" : "Web o red"}</label>
@@ -208,19 +208,19 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
     save.mutate(next);
   });
   const edit = c.canEdit;
-  const iconBtn = "glass glass-btn !h-8 !w-8 !min-w-0 !rounded-full !p-0";
+  const iconBtn = "glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0";
   return (
     <>
-      {items.length === 0 && <p className="py-1.5 text-sm text-slate-400">{emptyText}</p>}
+      {items.length === 0 && <p className="py-2 text-[16px] text-slate-400">{emptyText}</p>}
       <div ref={sort.rootRef as React.Ref<HTMLDivElement>}>
         {items.map((it, i) => {
           const ip = sort.itemProps(i);
           return (
-            <div key={it.id ?? `${kind}${i}`} data-sort-item={ip["data-sort-item"]} style={ip.style} className={`flex items-start gap-1.5 rounded-lg ${ip.className}`}>
-              {edit && items.length > 1 && <DragHandle {...sort.handleProps(i)} className="mt-1.5 shrink-0" />}
+            <div key={it.id ?? `${kind}${i}`} data-sort-item={ip["data-sort-item"]} style={ip.style} className={`flex items-center gap-2 rounded-lg ${ip.className}`}>
+              {edit && items.length > 1 && <DragHandle {...sort.handleProps(i)} className="-mr-1 self-start" />}
               <div className="min-w-0 flex-1">{children(it, i)}</div>
               {edit && (
-                <div className="flex shrink-0 items-center gap-1 pt-0.5">
+                <div className="flex shrink-0 items-center gap-2">
                   <button type="button" className={iconBtn} title="Editar" aria-label={`Editar ${noun}`} onClick={() => setOpen(i)}><Icon name="edit" size={14} /></button>
                   <button
                     type="button"
@@ -236,7 +236,7 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
         })}
       </div>
       {edit && (
-        <div className="pt-1.5">
+        <div className="pt-2 pb-1">
           <button type="button" className="glass glass-btn add-btn" onClick={() => setOpen("new")}><Icon name="plus" size={16} /> Añadir</button>
         </div>
       )}
@@ -287,23 +287,23 @@ function OtherData({ c, onChange }: { c: ContactDetail; onChange: () => void }) 
     onError: (e) => alert("No se ha podido guardar", (e as Error).message),
   });
   const mobileAlias = c.mobileName === "nickname" ? c.nickname.trim() : c.mobileName === "display" ? c.displayName : "";
-  const iconBtn = "glass glass-btn !h-8 !w-8 !min-w-0 !rounded-full !p-0";
+  const iconBtn = "glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0";
   return (
     <>
-      <div className="flex items-start gap-1.5">
+      <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <Row label="Apodo">{c.nickname ? <Copyable value={c.nickname}>{c.nickname}</Copyable> : <span className="text-slate-400">Sin apodo</span>}</Row>
         </div>
-        {c.canEdit && <button type="button" className={`${iconBtn} mt-0.5`} title="Editar" aria-label="Editar apodo" onClick={() => setOpen("nick")}><Icon name="edit" size={14} /></button>}
+        {c.canEdit && <button type="button" className={iconBtn} title="Editar" aria-label="Editar apodo" onClick={() => setOpen("nick")}><Icon name="edit" size={14} /></button>}
       </div>
-      <div className="flex items-start gap-1.5">
+      <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <Row label="En el móvil">
             {mobileAlias ? <Copyable value={mobileAlias}>{mobileAlias}</Copyable> : <span className="text-slate-500">Nombre y apellidos</span>}{" "}
-            <span className="text-xs text-slate-400">(nombre que ven la agenda del móvil y WhatsApp)</span>
+            <span className="text-sm text-slate-400">(nombre que ven la agenda del móvil y WhatsApp)</span>
           </Row>
         </div>
-        {c.canEdit && <button type="button" className={`${iconBtn} mt-0.5`} title="Editar" aria-label="Editar nombre en el móvil" onClick={() => { setMobile(c.mobileName ?? "full"); setOpen("mobile"); }}><Icon name="edit" size={14} /></button>}
+        {c.canEdit && <button type="button" className={iconBtn} title="Editar" aria-label="Editar nombre en el móvil" onClick={() => { setMobile(c.mobileName ?? "full"); setOpen("mobile"); }}><Icon name="edit" size={14} /></button>}
       </div>
       {open === "nick" && <TextDialog title="Apodo" label="Apodo" initial={c.nickname} saving={save.isPending} onClose={() => setOpen(null)} onSave={(v) => save.mutate({ nickname: v })} />}
       {open === "mobile" && (
@@ -362,7 +362,7 @@ function Addresses({ c, tag, onChange }: { c: ContactDetail; tag: (itemId?: stri
           >
             <div className="min-w-0 flex-1 text-sm">
               <div className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
-                {canSort && <DragHandle {...sort.handleProps(i)} className="-ml-1" />}
+                {canSort && <DragHandle {...sort.handleProps(i)} className="-my-2 -ml-2" />}
                 {capLabel(a.label ?? "") || "Dirección"}
                 {isGeolocated(a) && <span title="Dirección geolocalizada">📍</span>}
               </div>
@@ -741,6 +741,15 @@ export function ContactDetailPage() {
           {ctab === "otros" && <OtherData c={c} onChange={refresh} />}
           </div>
         </div>
+        {(c.urls.length > 0 || c.canEdit) && (
+          <section className="card">
+            <Block icon="🌐" title="Webs y redes">
+              <DataList c={c} kind="urls" noun="web o red" emptyText="Sin webs ni redes." onChange={refresh}>
+                {(u) => <WebRow label={u.label} value={u.value} />}
+              </DataList>
+            </Block>
+          </section>
+        )}
         <div className="ficha-join glass">
           <div className="lg-seg" role="tablist" aria-label="Llamadas, apuntes y citas">
             {([["apuntes", <><Emo e="📒" /> Llamadas y apuntes</>, c.interactions.length], ["citas", <><Emo e="📅" /> Citas</>, nextAppointments.data?.length ?? 0]] as const).map(([k, label, n]) => (
@@ -768,17 +777,10 @@ export function ContactDetailPage() {
       </div>
 
       {/* Resto de datos */}
-      {(c.addresses.length > 0 || c.urls.length > 0 || c.notes || c.canEdit) && (
+      {(c.addresses.length > 0 || c.notes || c.canEdit) && (
         <section className="card">
           <div className="space-y-2.5">
             {(c.addresses.length > 0 || c.canEdit) && <Addresses c={c} tag={tag} onChange={refresh} />}
-            {(c.urls.length > 0 || c.canEdit) && (
-              <Block icon="🌐" title="Webs y redes">
-                <DataList c={c} kind="urls" noun="web o red" emptyText="Sin webs ni redes." onChange={refresh}>
-                  {(u) => <WebRow label={u.label} value={u.value} />}
-                </DataList>
-              </Block>
-            )}
             {c.notes && (
               <Block icon="📝" title="Notas">
                 <Copyable value={c.notes} block><p className="whitespace-pre-wrap py-1.5 text-sm">{c.notes}</p></Copyable>

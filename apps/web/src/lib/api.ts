@@ -1,6 +1,6 @@
 /** Cliente mínimo de la API. En la web usa la cookie de sesión; en la app de Android, un token. */
 import { apiBase, apiUrl, getToken, isApp } from "./platform";
-import { enqueue, flushQueue, getOfflineState, offlineGet, queueLabel, saveSnapshot, setOffline, snapshotAge, type QueuedChange } from "./offline";
+import { enqueue, flushQueue, getOfflineState, offlineGet, queueLabel, saveSnapshot, saveTagsCache, setOffline, snapshotAge, type QueuedChange } from "./offline";
 
 function headers(json: boolean): Record<string, string> {
   const h: Record<string, string> = {};
@@ -91,6 +91,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!res.ok) {
     throw new ApiError(res.status, errorText(data, res.status));
   }
+  // Tus etiquetas se guardan para poder elegirlas sin conexión
+  if (method === "GET" && path === "/tags") void saveTagsCache(data);
   return data as T;
 }
 
@@ -150,6 +152,7 @@ export async function refreshOfflineSnapshot(force = false) {
   if (!force && (await snapshotAge()) < 6 * 3600_000) return;
   const snap = await request<{ at: string; details: import("@agendario/shared").ContactDetail[] }>("GET", "/contacts/offline-snapshot");
   if (snap?.details) await saveSnapshot(snap);
+  await request("GET", "/tags").catch(() => undefined);
 }
 
 /** Envía los cambios hechos sin conexión. Devuelve cuántos se han enviado. */

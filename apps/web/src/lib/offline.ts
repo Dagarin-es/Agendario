@@ -78,8 +78,14 @@ export async function snapshotAge(): Promise<number> {
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /** Respuesta guardada para una petición GET, si la hay. */
+/** Lista de tus etiquetas (para elegirlas sin conexión). Se guarda cada vez que se descarga con conexión. */
+export async function saveTagsCache(tags: unknown) {
+  await set("tags", tags, store).catch(() => undefined);
+}
+
 export async function offlineGet(path: string): Promise<unknown> {
   const [p, qs] = path.split("?");
+  if (p === "/tags") return get("tags", store).catch(() => undefined);
   const m = p!.match(/^\/contacts\/([0-9a-f-]{36})$/);
   const d = await loadDetails();
   if (m) return d.get(m[1]!);
@@ -110,6 +116,14 @@ async function applyLocally(c: QueuedChange, localId?: string): Promise<unknown>
   let made: unknown = {};
   let m: RegExpMatchArray | null;
   if ((m = c.path.match(/^\/contacts\/([0-9a-f-]{36})$/)) && c.method === "PATCH") upd(m[1]!, () => body as Partial<ContactDetail>);
+  else if ((m = c.path.match(/^\/contacts\/([0-9a-f-]{36})\/tags$/)) && c.method === "PUT") {
+    // Etiquetas del contacto: se buscan en la lista guardada y en las de las demás fichas
+    const known = new Map<string, any>();
+    for (const x of d.values()) for (const t of x.tags) known.set(t.id, t);
+    for (const t of ((await get<any[]>("tags", store).catch(() => undefined)) ?? [])) known.set(t.id, { id: t.id, name: t.name, color: t.color });
+    const ids = (body.tagIds ?? []) as string[];
+    upd(m[1]!, () => ({ tags: ids.map((id) => known.get(id)).filter(Boolean) as ContactDetail["tags"] }));
+  }
   else if ((m = c.path.match(/^\/contacts\/([0-9a-f-]{36})\/tastes$/))) upd(m[1]!, () => ({ tastes: c.body as ContactDetail["tastes"] }));
   else if ((m = c.path.match(/^\/contacts\/([0-9a-f-]{36})\/favorite$/))) { upd(m[1]!, () => ({ favorite: !!body.favorite })); made = { favorite: !!body.favorite }; }
   else if ((m = c.path.match(/^\/contacts\/([0-9a-f-]{36})\/prefs$/))) upd(m[1]!, () => ({ prefs: body as ContactDetail["prefs"] }));
@@ -145,12 +159,27 @@ async function applyLocally(c: QueuedChange, localId?: string): Promise<unknown>
 
 // ---------- Cola de cambios ----------
 
+/** Identificador único; crypto.randomUUID solo existe en contextos seguros (https), y la app puede no serlo. */
+function uuid(): string {
+  const c = globalThis.crypto as Crypto | undefined;
+  if (c && typeof c.randomUUID === "function") return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === "function") c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+
 /** Cambios que se pueden guardar sin conexión (los demás piden conexión). */
 const QUEUEABLE: [string, RegExp, string][] = [
   ["PATCH", /^\/contacts\/[0-9a-f-]{36}$/, "Cambios en un contacto"],
   ["PUT", /^\/contacts\/[0-9a-f-]{36}\/prefs$/, "Preferencias de un contacto"],
   ["PUT", /^\/contacts\/[0-9a-f-]{36}\/favorite$/, "Favorito"],
   ["PUT", /^\/contacts\/[0-9a-f-]{36}\/tastes$/, "Gustos"],
+  ["PUT", /^\/contacts\/[0-9a-f-]{36}\/tags$/, "Etiquetas de un contacto"],
   ["POST", /^\/contacts\/[0-9a-f-]{36}\/interactions$/, "Llamada o apunte"],
   ["PATCH", /^\/interactions\/[0-9a-f-]{36}$/, "Llamada o apunte"],
   ["DELETE", /^\/interactions\/[0-9a-f-]{36}$/, "Borrar una llamada o apunte"],
@@ -180,14 +209,14 @@ export async function enqueue(method: string, path: string, body: unknown, label
   const own = target ? q.find((x) => x.localId === target) : undefined;
   if (own) {
     // Se edita o borra algo creado sin conexión que aún no se ha enviado: se cambia el alta, no se añade otro cambio
-    const c: QueuedChange = { id: crypto.randomUUID(), method, path, body, at: own.at, label };
+    const c: QueuedChange = { id: uuid(), method, path, body, at: own.at, label };
     if (method === "DELETE") await saveQueue(q.filter((x) => x !== own));
     else await saveQueue(q.map((x) => (x === own ? { ...x, body: { ...(x.body as object), ...(body as object) } } : x)));
     return applyLocally(c);
   }
   const creates = method === "POST" && /\/(interactions|gift-ideas|gifts-received)$/.test(path);
-  const localId = creates ? crypto.randomUUID() : undefined;
-  const c: QueuedChange = { id: crypto.randomUUID(), method, path, body, at: new Date().toISOString(), label, ...(localId ? { localId } : {}) };
+  const localId = creates ? uuid() : undefined;
+  const c: QueuedChange = { id: uuid(), method, path, body, at: new Date().toISOString(), label, ...(localId ? { localId } : {}) };
   await saveQueue([...q, c]);
   return applyLocally(c, localId);
 }

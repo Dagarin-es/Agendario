@@ -107,7 +107,7 @@ function daysText(n: number) {
 }
 
 /** Columna del contacto: lleva a su ficha. Con el próximo evento para regalar, o «Sin fechas con regalo». */
-function PersonColumn({ person }: { person: IdeaPerson }) {
+export function PersonColumn({ person, line }: { person: IdeaPerson; line?: ReactNode }) {
   const ev = person.next;
   const short = ev ? new Date(`${ev.date}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "") : "";
   return (
@@ -116,7 +116,9 @@ function PersonColumn({ person }: { person: IdeaPerson }) {
         <Avatar id={person.id} name={person.name} hasPhoto={person.hasPhoto} version={person.photoVersion} size={96} />
       </span>
       <span className="gname mt-2 line-clamp-2 break-words">{person.name}</span>
-      {ev ? (
+      {line !== undefined ? (
+        line
+      ) : ev ? (
         <span className="gnext mt-0.5 text-xs text-slate-500">
           <Emo e={ev.kind === "birthday" ? "🎂" : "📅"} size="1em" /> {ev.label} · {short}
           <br /><span className="text-slate-400">{daysText(ev.daysLeft)}</span>

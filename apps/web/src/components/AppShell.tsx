@@ -198,6 +198,12 @@ export function AppShell() {
   useEffect(() => { document.documentElement.classList.toggle("has-dup-band", showDupBand && !wide); }, [showDupBand, wide]);
   const onContacts = location.pathname === "/";
 
+  // Botones de la derecha de la cabecera (para centrar el título de las pestañas en el móvil)
+  const showSort = (onContacts || (twoPane && location.pathname.startsWith("/contacts/"))) && !wide;
+  const showGiftSort = location.pathname === "/gifts" && !params.get("vista") && !wide;
+  const showAdd = onContacts || twoPane;
+  const showSpacer = isTab && !wide && !onContacts && location.pathname !== "/gifts";
+  const rightCount = Number(showSort) + Number(showGiftSort) + Number(showAdd) + Number(showSpacer);
   return (
     <div className={`m3 flex min-h-dvh flex-col ${wide ? "pl-[calc(88px+var(--sal,0px))]" : ""}`}>
       {/* Cabecera sin barra: tu foto (menú) o «atrás» y, a la derecha, los botones de cristal de cada sección */}
@@ -219,17 +225,21 @@ export function AppShell() {
             <span className="min-w-0 truncate"><span aria-hidden="true"><Emo e={menuPage[1]} /></span> {menuPage[2]}</span>
           </span>
         ) : isTab && !twoPane ? (
-          /* Pestañas: el título grande va en la página; al desplazar aparece aquí en pequeño */
-          <span className="lg-header-title min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900">{tabTitle}</span>
+          /* Pestañas (móvil): el título va siempre aquí, centrado y en grande. Los huecos de la izquierda igualan los botones de la derecha para que quede centrado de verdad */
+          <>
+            {Array.from({ length: Math.max(0, rightCount - 1) }, (_, i) => <span key={i} className="w-11 shrink-0" aria-hidden="true" />)}
+            <span className="lg-header-title is-fixed min-w-0 flex-1 truncate text-center text-[34px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-900">{tabTitle}</span>
+            {rightCount === 0 && <span className="w-11 shrink-0" aria-hidden="true" />}
+          </>
         ) : (
           <span className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900">{twoPane ? APP_NAME : /^\/contacts\/(?!new$)[^/]+$/.test(location.pathname) ? "" : title}</span>
         )}
-        {(onContacts || (twoPane && location.pathname.startsWith("/contacts/"))) && !wide && <SortMenu />}
-        {location.pathname === "/gifts" && !params.get("vista") && !wide && <GiftSortMenu />}
-        {(onContacts || twoPane) && (
+        {showSort && <SortMenu />}
+        {showGiftSort && <GiftSortMenu />}
+        {showAdd && (
           <Link to="/contacts/new" onClick={() => void haptic()} className="glass glass-btn" aria-label="Nuevo contacto">{icons.add()}</Link>
         )}
-        {isTab && !wide && !onContacts && location.pathname !== "/gifts" && <span className="w-11 shrink-0" aria-hidden="true" />}
+        {showSpacer && <span className="w-11 shrink-0" aria-hidden="true" />}
         <h1 className="sr-only">{title}</h1>
       </div>
       <DiskAlertBanner />
@@ -259,7 +269,6 @@ export function AppShell() {
         </main>
       ) : (
         <main className={`flex-1 px-4 pt-1 ${wide ? "pb-8" : showDupBand ? "pb-[calc(156px+var(--sab))]" : "pb-[calc(100px+var(--sab))]"}`}>
-          {isTab && !wide && <p className="lg-large-title" aria-hidden="true">{tabTitle}</p>}
           <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
         </main>
       )}

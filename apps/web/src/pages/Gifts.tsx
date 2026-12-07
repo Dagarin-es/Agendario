@@ -5,8 +5,8 @@ import { Link, useSearchParams } from "react-router";
 import type { GiftIdea, GiftOverviewItem, GivenGift, IdeaListItem } from "@agendario/shared";
 import { Avatar } from "../components/Avatar";
 import { Modal } from "../components/Dialogs";
-import { GiftEditDialog, GiftStatusButton, GiftThumb, GivenEditDialog, IdeaCard, QuickIdeaForm } from "../components/Gifts";
-import { givenImage, GivenGiftRow } from "../components/GiftExtras";
+import { GiftEditDialog, GiftStatusButton, GiftThumb, GivenEditDialog, IdeaCard, PersonColumn, QuickIdeaForm } from "../components/Gifts";
+import { givenImage, GivenGiftCard } from "../components/GiftExtras";
 import { ReceivedGiftsList } from "../components/GiftsReceived";
 import { WishesView } from "../components/Wishes";
 import { api } from "../lib/api";
@@ -190,16 +190,11 @@ function GivenList() {
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {list.map((g) => (
           <li key={g.id} className="gcard" data-st="given">
-            <GivenGiftRow
+            <GivenGiftCard
               g={g}
               onPhoto={g.imageKey ? () => setViewing(g) : () => setEditing(g)}
-              extra={
-                <Link to={`/contacts/${g.contactId}`} className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-indigo-700 hover:underline">
-                  <Avatar id={g.contactId} name={g.contactName} hasPhoto={g.hasPhoto} version={g.photoVersion} size={20} />
-                  {g.contactName}
-                </Link>
-              }
-              actions={<button className="btn-ghost -mr-1 -mt-1 shrink-0 px-2 py-1 text-sm" onClick={() => setEditing(g)} aria-label={`Editar ${g.title}`} title="Editar"><Icon name="edit" /></button>}
+              onEdit={() => setEditing(g)}
+              person={(line) => <PersonColumn line={line} person={{ id: g.contactId, name: g.contactName, hasPhoto: g.hasPhoto, photoVersion: g.photoVersion, next: null }} />}
             />
           </li>
         ))}

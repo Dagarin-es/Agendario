@@ -538,7 +538,7 @@ function GmailMultiSelect({ model, tag }: { model: Model; tag: Tag }) {
       </button>
       {open && <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />}
       {open && (
-        <div ref={keepInView} className="absolute inset-x-0 top-full z-20 mt-2 rounded-2xl bg-white p-2 shadow-[0_12px_40px_rgba(30,27,75,.18)] ring-1 ring-black/5">
+        <div ref={keepInView} className="relative z-20 mt-2 rounded-2xl bg-white p-2 shadow-[0_12px_40px_rgba(30,27,75,.18)] ring-1 ring-black/5">
           {rows.map(({ a, via, on }) => (
             <label key={a.id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${via ? "opacity-70" : "cursor-pointer hover:bg-indigo-50"}`} title={via ? `Ya entra por «${via.name}»` : `Envía sus contactos a ${a.email ?? "esta cuenta"} (para verlos en Outlook)`}>
               <input type="checkbox" className="h-[18px] w-[18px] accent-indigo-700" checked={on} disabled={!!via || model.setGmailPending} onChange={(e) => model.toggleGmail(tag.id, a.id, e.target.checked)} />
