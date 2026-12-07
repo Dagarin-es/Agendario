@@ -8,7 +8,7 @@ import { api } from "../lib/api";
 import { useConfirm } from "../components/Dialogs";
 import { FullCardsModal, PreviewModal } from "../components/DuplicateModals";
 import { formatPartialDate } from "../lib/format";
-import { Icon } from "../components/Icon";
+import { Icon, Emo } from "../components/Icon";
 
 function Lines({ icon, items, max = 2 }: { icon: ReactNode; items: string[]; max?: number }) {
   if (!items.length) return null;
@@ -170,10 +170,10 @@ function GroupCard({ g, onDone }: { g: DuplicateGroup; onDone: (msg: string) => 
           <Icon name="trash" /> Borrar
         </button>
         <button className={`${action} border-indigo-700 bg-indigo-700 text-white hover:bg-indigo-800`} disabled={busy} onClick={() => merge.mutate()}>{merge.isPending ? "Combinando…" : "⚡ Combinar"}</button>
-        <button className={`${action} border-indigo-200 text-indigo-800 hover:bg-indigo-50`} disabled={busy} onClick={() => setModal("preview")}>👁️ Vista previa</button>
+        <button className={`${action} border-indigo-200 text-indigo-800 hover:bg-indigo-50`} disabled={busy} onClick={() => setModal("preview")}><Emo e="👁️" /> Vista previa</button>
         <Link to={`/duplicates/merge?a=${pair[0]!.id}&b=${pair[1]!.id}&p=${keep.id}`} className={`${action} border-indigo-200 text-indigo-800 hover:bg-indigo-50`}>✋ Combinar manualmente</Link>
-        <button className={`${action} border-slate-200 text-slate-700 hover:bg-slate-50`} disabled={busy} onClick={() => setModal("full")}>📄 Ver fichas completas</button>
-        <button className={`${action} border-slate-300 text-slate-700 hover:bg-slate-50`} disabled={busy} onClick={() => dismiss.mutate()}>🚫 No son duplicados</button>
+        <button className={`${action} border-slate-200 text-slate-700 hover:bg-slate-50`} disabled={busy} onClick={() => setModal("full")}><Emo e="📄" /> Ver fichas completas</button>
+        <button className={`${action} border-slate-300 text-slate-700 hover:bg-slate-50`} disabled={busy} onClick={() => dismiss.mutate()}><Emo e="🚫" /> No son duplicados</button>
       </div>
       {error && <p className="text-xs text-red-600">{error}</p>}
 
@@ -263,7 +263,7 @@ export function DuplicatesPage() {
         </div>
       )}
       {isLoading && <p className="text-slate-500">Buscando duplicados…</p>}
-      {groups && groups.length === 0 && <div className="card text-center text-slate-500">🎉 No hay posibles duplicados.</div>}
+      {groups && groups.length === 0 && <div className="card text-center text-slate-500"><Emo e="🎉" /> No hay posibles duplicados.</div>}
 
       <ul className="space-y-3">
         {groups?.map((g) => <GroupCard key={`${g.contacts[0]!.id}|${g.contacts[1]!.id}`} g={g} onDone={done} />)}

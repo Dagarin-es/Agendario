@@ -1,4 +1,5 @@
 import { FastmailLogo } from "./BrandIcons";
+import { Emo } from "./Icon";
 import { Chevron } from "./Chevron";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
@@ -107,7 +108,7 @@ export function SyncSettings({ Section }: { Section: (p: { title: string; icon: 
                 <p className="text-sm text-indigo-800">⏳ Sincronizando…</p>
               ) : blocked ? (
                 <div className="space-y-2 rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900 ring-1 ring-amber-200">
-                  <p>⚠️ {a.lastError}</p>
+                  <p><Emo e="⚠️" /> {a.lastError}</p>
                   <p className="text-xs">Si es lo que querías, aplícalo. Si no, revisa la etiqueta o el servicio: la sincronización automática queda en pausa hasta que decidas.</p>
                   <button className="btn-primary px-3 py-1.5" onClick={() => run.mutate({ id: a.id, force: true })}>Aplicar igualmente</button>
                 </div>
@@ -122,7 +123,7 @@ export function SyncSettings({ Section }: { Section: (p: { title: string; icon: 
                     {a.lastStatus === "error" ? `❌ ${a.lastError}` : `✅ ${ago(a.lastSyncAt)} · ${summaryText(a.lastSummary)}`}
                     <span className="text-slate-400"> · {a.linkedCount} contactos</span>
                   </span>
-                  <button className="btn-ghost px-3 py-1.5" onClick={() => run.mutate({ id: a.id })}>🔄 Sincronizar ahora</button>
+                  <button className="btn-ghost px-3 py-1.5" onClick={() => run.mutate({ id: a.id })}><Emo e="🔄" /> Sincronizar ahora</button>
                 </div>
               )}
             </div>
@@ -521,7 +522,7 @@ function SyncLogDialog({ account, onClose }: { account: SyncAccount; onClose: ()
                   const info = actionInfo[e.action] ?? { icon: "•", label: e.action, group: "change" };
                   return (
                     <li key={e.id} className="flex items-start gap-2 px-3 py-2 text-sm">
-                      <span aria-hidden="true">{info.icon}</span>
+                      <span aria-hidden="true"><Emo e={info.icon} /></span>
                       <div className="min-w-0 flex-1">
                         <div>
                           {e.contactId ? <Link className="font-medium text-indigo-800 hover:underline" to={`/contacts/${e.contactId}`}>{e.contactName || "Contacto"}</Link> : <span className="font-medium">{e.contactName || info.label}</span>}

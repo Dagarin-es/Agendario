@@ -4,7 +4,7 @@ import type { BulkResult, Tag, TagLite } from "@agendario/shared";
 import { api, downloadPost } from "../lib/api";
 import { useConfirm } from "./Dialogs";
 import { TagChip, tagTree, useTags } from "./Tags";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 
 type Panel = null | "export" | "add" | "remove";
 
@@ -104,8 +104,8 @@ export function useBulkActions({
         </button>
       )}
       <button className={btn(panel === "export")} disabled={busy} onClick={() => toggle("export")}><span className="text-base leading-none">⤒</span>Exportar</button>
-      <button className={btn(panel === "add")} disabled={busy} onClick={() => toggle("add")}><span className="text-base leading-none">🏷️</span>+ Etiqueta</button>
-      <button className={btn(panel === "remove")} disabled={busy} onClick={() => toggle("remove")}><span className="text-base leading-none">🏷️</span>− Etiqueta</button>
+      <button className={btn(panel === "add")} disabled={busy} onClick={() => toggle("add")}><span className="text-base leading-none"><Emo e="🏷️" /></span>+ Etiqueta</button>
+      <button className={btn(panel === "remove")} disabled={busy} onClick={() => toggle("remove")}><span className="text-base leading-none"><Emo e="🏷️" /></span>− Etiqueta</button>
       <button className={`${btn(false)} text-red-700 hover:bg-red-50`} disabled={busy} onClick={askDelete}><Icon name="trash" />Borrar</button>
     </div>
   );

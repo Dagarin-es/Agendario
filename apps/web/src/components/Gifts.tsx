@@ -19,7 +19,7 @@ import { useLinkImage } from "../lib/linkRead";
 import { StoreLink } from "./StoreLink";
 import { SwipeRow } from "./SwipeRow";
 import { useIdeaActions } from "./IdeaActions";
-import { Icon } from "./Icon";
+import { Icon, Emo, EmoText } from "./Icon";
 
 /** Sube la imagen elegida al crear o regalar (multipart «photo»). */
 async function uploadIdeaImage(id: string, f: File) {
@@ -96,8 +96,8 @@ export function useGiftRefresh(contactId: string) {
 
 
 /** Tarjeta de una idea de regalo (diseño de la 2.1.0): franja de color por estado, foto, título, precio, estado y acciones. */
-export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, moreActions, late = false }: {
-  idea: GiftIdea; onEdit: () => void; onDelete: () => void; onChanged: () => void; top?: ReactNode; moreActions?: ReactNode; late?: boolean;
+export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, contactLine, moreActions, late = false }: {
+  idea: GiftIdea; onEdit: () => void; onDelete: () => void; onChanged: () => void; top?: ReactNode; contactLine?: ReactNode; moreActions?: ReactNode; late?: boolean;
 }) {
   const bought = idea.status === "bought";
   return (
@@ -117,6 +117,7 @@ export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, moreActions, 
         </div>
         {top}
       </div>
+      {contactLine && <div className="mt-2.5 min-w-0">{contactLine}</div>}
       {idea.contactId && <div className="mt-3"><GiftStatusButton idea={idea} onChanged={onChanged} segmented /></div>}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         {idea.url && /^https?:\/\//i.test(idea.url) && <span className="gchip"><StoreLink url={idea.url} /></span>}
@@ -351,7 +352,7 @@ export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftId
         {extra && <div className="sm:col-span-2">{extra}</div>}
         {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
         <div className="flex justify-end gap-2 pt-1 sm:col-span-2">
-          <button type="button" className="btn-danger mr-auto" disabled={del.isPending} onClick={async () => (await confirm({ title: "¿Borrar esta idea de regalo?", message: idea.title, confirmText: "Borrar", danger: true })) && del.mutate()}><Icon name="trash" /> Borrar</button>
+          <button type="button" className="btn-danger order-last ml-2" disabled={del.isPending} onClick={async () => (await confirm({ title: "¿Borrar esta idea de regalo?", message: idea.title, confirmText: "Borrar", danger: true })) && del.mutate()}><Icon name="trash" /> Borrar</button>
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn-primary" disabled={save.isPending || !d.title.trim() || badPrice}>{save.isPending ? "Guardando…" : "Guardar"}</button>
         </div>
@@ -508,7 +509,7 @@ export function GiftStatusButton({ idea, onChanged, className = "", segmented = 
               className={idea.status === k ? "on" : ""}
               disabled={patch.isPending}
               onClick={() => (k === "idea" ? idea.status !== "idea" && patch.mutate({ body: { status: "idea" } }) : (setStep(k), setOpen(true)))}
-            >{label}</button>
+            ><EmoText text={label} /></button>
           ))}
         </div>
       ) : (
@@ -519,7 +520,7 @@ export function GiftStatusButton({ idea, onChanged, className = "", segmented = 
           aria-haspopup="dialog"
           title="Cambiar el estado"
         >
-          {chip.label} <Chevron className="h-3.5 w-3.5 opacity-70" />
+          <EmoText text={chip.label} /> <Chevron className="h-3.5 w-3.5 opacity-70" />
         </button>
       )}
       {open && (
@@ -537,7 +538,7 @@ export function GiftStatusButton({ idea, onChanged, className = "", segmented = 
                     onClick={() => (o.id === "idea" ? idea.status !== "idea" && patch.mutate({ body: { status: "idea" } }) : setStep(o.id))}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{o.title}</span>
+                      <span className="block font-semibold"><EmoText text={o.title} /></span>
                       <span className="block text-sm text-slate-500">{o.desc}</span>
                     </span>
                     {idea.status === o.id && <span className="text-indigo-700" aria-label="Estado actual">✓</span>}
@@ -615,7 +616,7 @@ export function QuickIdeaForm({ contactId, initial, onDone, onCancel, share }: {
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="radiogroup" aria-label="Tipo">
           {kinds.map(([k, label]) => (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
-              className={`whitespace-nowrap rounded-lg px-1 py-2 text-[13px] font-semibold ${kind === k ? "bg-white text-indigo-800 shadow" : "text-slate-600"}`}>{label}</button>
+              className={`whitespace-nowrap rounded-lg px-1 py-2 text-[13px] font-semibold ${kind === k ? "bg-white text-indigo-800 shadow" : "text-slate-600"}`}><EmoText text={label} /></button>
           ))}
         </div>
       )}

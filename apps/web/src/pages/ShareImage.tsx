@@ -1,3 +1,4 @@
+import { Emo } from "../components/Icon";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -38,7 +39,7 @@ export function ShareImagePage() {
   if (!dataUrl || !file) return <p className="p-4 text-slate-500">No hay ninguna imagen compartida. Desde la galería, pulsa Compartir → «Poner en un contacto».</p>;
   return (
     <div className="mx-auto max-w-lg space-y-3">
-      <h1 className="text-xl font-semibold">🖼️ Poner en un contacto</h1>
+      <h1 className="text-xl font-semibold"><Emo e="🖼️" /> Poner en un contacto</h1>
       <img src={dataUrl} alt="" className="max-h-72 w-full rounded-2xl bg-slate-100 object-contain" />
       {contact ? (
         <div className="card space-y-3">
@@ -49,8 +50,8 @@ export function ShareImagePage() {
           </div>
           <p className="text-sm text-slate-600">¿Cómo la quieres usar?</p>
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn-primary" disabled={upload.isPending} onClick={() => setTarget("photo")}>👤 Foto de perfil</button>
-            <button className="btn-ghost border border-slate-200" disabled={upload.isPending} onClick={() => setTarget("cover")}>🏞️ Portada</button>
+            <button className="btn-primary" disabled={upload.isPending} onClick={() => setTarget("photo")}><Emo e="👤" /> Foto de perfil</button>
+            <button className="btn-ghost border border-slate-200" disabled={upload.isPending} onClick={() => setTarget("cover")}><Emo e="🏞️" /> Portada</button>
           </div>
           {upload.isPending && <p className="text-sm text-slate-500">Guardando…</p>}
         </div>

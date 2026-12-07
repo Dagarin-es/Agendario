@@ -1,4 +1,5 @@
 import { ErrorBoundary } from "./ErrorBoundary";
+import { Emo } from "./Icon";
 import { useTrackHistory } from "../lib/nav";
 import { useOverdueCount } from "./Reminders";
 import { ForcedPasswordChange } from "./UsersSettings";
@@ -11,6 +12,7 @@ import { useStuckBands } from "../lib/glass";
 import { APP_NAME, APP_VERSION, type DuplicateGroup } from "@agendario/shared";
 import { api } from "../lib/api";
 import { useLogout, useMe } from "../lib/auth";
+import { DiskAlertBanner } from "./StorageSettings";
 import { BetaBadge } from "./BetaBadge";
 import { useGiftsToBuy, usePendingGifts } from "../lib/gifts";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
@@ -88,13 +90,13 @@ function MoreMenu() {
           </Link>
           <div className="px-3 pb-2"><ModeSelector compact /></div>
           <div className="my-1 border-t border-slate-100" />
-          <Link to="/notes" className={item}>📝 Últimas notas</Link>
-          <Link to="/tags" className={item}>🏷️ Etiquetas</Link>
-          <Link to="/trash" className={item}>🗑️ Papelera</Link>
-          <Link to="/settings" className={item}>⚙️ Ajustes</Link>
+          <Link to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>
+          <Link to="/tags" className={item}><Emo e="🏷️" /> Etiquetas</Link>
+          <Link to="/trash" className={item}><Emo e="🗑️" /> Papelera</Link>
+          <Link to="/settings" className={item}><Emo e="⚙️" /> Ajustes</Link>
           <div className="my-1 border-t border-slate-100" />
-          <button className={item} onClick={() => { setOpen(false); setAbout(true); }}>📒 <span className="min-w-0 flex-1">Acerca de Agendario</span><span className="shrink-0 text-xs text-slate-500">· {APP_VERSION}</span></button>
-          <button className={`${item} text-red-700`} onClick={logout}>🚪 Salir</button>
+          <button className={item} onClick={() => { setOpen(false); setAbout(true); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de Agendario</span><span className="shrink-0 text-xs text-slate-500">· {APP_VERSION}</span></button>
+          <button className={`${item} text-red-700`} onClick={logout}><Emo e="🚪" /> Salir</button>
           <p className="px-4 pb-1.5 pt-1 text-xs text-slate-500 sm:hidden">{APP_NAME} v{APP_VERSION}</p>
         </div>
       )}
@@ -177,6 +179,7 @@ export function Layout() {
           )}
         </nav>
       </header>
+      <DiskAlertBanner />
       </div>
       <OfflineBanner />
       <main className={`flex-1 p-4 pt-2.5 sm:pb-10 ${showDupBand ? "pb-40" : "pb-28"}`}>

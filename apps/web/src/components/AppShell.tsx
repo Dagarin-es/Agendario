@@ -1,3 +1,4 @@
+import { Emo } from "./Icon";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useTrackHistory } from "../lib/nav";
 import { ForcedPasswordChange } from "./UsersSettings";
@@ -10,9 +11,10 @@ import { keepInView } from "../lib/keepInView";
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
-import { APP_NAME, APP_VERSION } from "@agendario/shared";
+import { APP_NAME, APP_VERSION, classifyShare } from "@agendario/shared";
 import { useDuplicateCount } from "./Layout";
 import { useLogout, useMe } from "../lib/auth";
+import { DiskAlertBanner } from "./StorageSettings";
 import { Dock, DupAccessory } from "./Dock";
 import { useStuckBands } from "../lib/glass";
 import { getServer, isApp } from "../lib/platform";
@@ -67,6 +69,8 @@ const titles: [RegExp, string][] = [
   [/^\/gifts\/remote/, "Lista de otra persona"],
   [/^\/gifts/, "Regalos"],
   [/^\/share-gift/, "Añadir idea de regalo"],
+  [/^\/share-place/, "Guardar dirección"],
+  [/^\/share-profile/, "Guardar enlace"],
   [/^\/upcoming/, "Fechas"],
   [/^\/reminders/, "Avisos"],
   [/^\/menu/, "Menú"],
@@ -174,7 +178,10 @@ export function AppShell() {
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ text?: string; title?: string }>).detail;
-      nav(`/share-gift?${new URLSearchParams({ text: d.text ?? "", title: d.title ?? "" })}`);
+      // Google Maps → dirección; perfil de una red social → web del contacto; lo demás → idea de regalo
+      const kind = classifyShare(d.text, d.title);
+      const ruta = kind === "maps" ? "share-place" : kind === "social" ? "share-profile" : "share-gift";
+      nav(`/${ruta}?${new URLSearchParams({ text: d.text ?? "", title: d.title ?? "" })}`);
     };
     // «Compartir» una imagen desde la galería → foto o portada de un contacto
     const img = () => nav("/share-image");
@@ -194,7 +201,8 @@ export function AppShell() {
   return (
     <div className={`m3 flex min-h-dvh flex-col ${wide ? "pl-[calc(88px+var(--sal,0px))]" : ""}`}>
       {/* Cabecera sin barra: tu foto (menú) o «atrás» y, a la derecha, los botones de cristal de cada sección */}
-      <header ref={headerRef} className="lg-header sticky top-0 z-20 flex h-[calc(4rem+var(--sat))] items-center gap-2 px-3.5 pt-[var(--sat)]">
+      <header ref={headerRef} className="lg-header sticky top-0 z-20 px-3.5 pt-[var(--sat)]">
+      <div className="flex h-16 items-center gap-2">
         {isTab || twoPane ? (
           <button type="button" className="glass glass-btn" onClick={openMenu} aria-label="Tu cuenta y más opciones" aria-haspopup="dialog">
             <UserAvatar me={me} size={32} />
@@ -208,7 +216,7 @@ export function AppShell() {
             <span className="crumb-arrow" aria-hidden="true">
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
             </span>
-            <span className="min-w-0 truncate"><span aria-hidden="true">{menuPage[1]}</span> {menuPage[2]}</span>
+            <span className="min-w-0 truncate"><span aria-hidden="true"><Emo e={menuPage[1]} /></span> {menuPage[2]}</span>
           </span>
         ) : isTab && !twoPane ? (
           /* Pestañas: el título grande va en la página; al desplazar aparece aquí en pequeño */
@@ -223,6 +231,8 @@ export function AppShell() {
         )}
         {isTab && !wide && !onContacts && location.pathname !== "/gifts" && <span className="w-11 shrink-0" aria-hidden="true" />}
         <h1 className="sr-only">{title}</h1>
+      </div>
+      <DiskAlertBanner />
       </header>
 
       <OfflineBanner />
@@ -320,15 +330,15 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
         </span>
       </Link>
       <div className="mb-2 px-2"><ModeSelector /></div>
-      <Link replace to="/notes" className={item}>📝 Últimas notas</Link>
-      {isApp && <Link replace to="/call-log" className={item}>📞 Registro de llamadas</Link>}
-      <Link replace to="/tags" className={item}>🏷️ Etiquetas</Link>
-      <Link replace to="/trash" className={item}>🗑️ Papelera</Link>
-      <Link replace to="/settings" className={item}>⚙️ Ajustes</Link>
+      <Link replace to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>
+      {isApp && <Link replace to="/call-log" className={item}><Emo e="📞" /> Registro de llamadas</Link>}
+      <Link replace to="/tags" className={item}><Emo e="🏷️" /> Etiquetas</Link>
+      <Link replace to="/trash" className={item}><Emo e="🗑️" /> Papelera</Link>
+      <Link replace to="/settings" className={item}><Emo e="⚙️" /> Ajustes</Link>
       <div className="my-1 h-px bg-slate-200" />
-      {isApp && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}>🔁 Cambiar de servidor</button>}
-      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}>📒 <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {APP_VERSION}</span></button>
-      <button className={`${item} text-red-700`} onClick={() => void logout()}>🚪 Salir</button>
+      {isApp && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}><Emo e="🔁" /> Cambiar de servidor</button>}
+      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {APP_VERSION}</span></button>
+      <button className={`${item} text-red-700`} onClick={() => void logout()}><Emo e="🚪" /> Salir</button>
       </div>
     </>
   );

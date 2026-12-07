@@ -45,6 +45,8 @@ import { exportRoutes, upcomingRoutes } from "./routes/misc.js";
 import { wishPublicRoutes, wishRoutes } from "./routes/wishes.js";
 import { hostName, publicHost, startWishScheduler } from "./lib/wishes.js";
 import { WISH_FAVICON, wishPageHeaders, wishPageHtml } from "./lib/wishPage.js";
+import { storageRoutes } from "./routes/storage.js";
+import { startStorageMonitor } from "./lib/storage.js";
 import { randomBytes } from "node:crypto";
 
 const app = new Hono();
@@ -141,6 +143,7 @@ const api = new Hono()
   .route("/duplicates", duplicateRoutes)
   .route("/geo", geoRoutes)
   .route("/backup", backupRoutes)
+  .route("/storage", storageRoutes)
   .route("/sync", syncRoutes)
   // Vuelta de Google al conectar Gmail (sin sesión; antes que las rutas con sesión)
   .route("/gmail", gmailPublicRoutes)
@@ -205,6 +208,7 @@ startBackupScheduler();
 startSyncScheduler();
 startCalendarScheduler();
 startWishScheduler();
+startStorageMonitor();
 
 const shutdown = async () => {
   console.log("Cerrando…");

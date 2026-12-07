@@ -1,4 +1,5 @@
 import { TodoistLogo } from "./BrandIcons";
+import { Emo } from "./Icon";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import type { TodoistStatus } from "@agendario/shared";
@@ -97,7 +98,7 @@ export function TodoistSettings({ Section }: { Section: SectionT }) {
           <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
             ✓ Conectado · última revisión: {when(st.lastSyncAt)}
           </p>
-          {st.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">⚠️ {st.lastError}</p>}
+          {st.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"><Emo e="⚠️" /> {st.lastError}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="td-project">Proyecto donde van las tareas</label>
@@ -128,7 +129,7 @@ export function TodoistSettings({ Section }: { Section: SectionT }) {
             <button type="button" className="btn-ghost border border-slate-200" onClick={async () => {
               const r = await api.post<{ sent: number }>("/todoist/push-existing").catch((e) => { showAlert("No se han podido mandar", (e as Error).message); return null; });
               if (r) { showAlert("Listo", r.sent ? `${r.sent} enviados a Todoist.` : "Todos los pendientes ya estaban en Todoist."); refresh(); }
-            }}>📤 Mandar los pendientes</button>
+            }}><Emo e="📤" /> Mandar los pendientes</button>
             <button type="button" className="btn-danger" onClick={async () => {
               if (await confirm({ title: "¿Desconectar Todoist?", message: "Las tareas se quedan en Todoist y los avisos en Agendario, pero dejan de estar enlazados.", confirmText: "Desconectar", danger: true })) disconnect.mutate();
             }}>Desconectar</button>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { TagLite } from "@agendario/shared";
 import { api } from "../lib/api";
 import { TagChip, useTags, useTagPath } from "./Tags";
+import { Emo } from "./Icon";
 
 /**
  * Etiqueta de un dato concreto (teléfono, email o dirección).
@@ -38,7 +39,7 @@ export function ItemTag({ contactId, itemId, current, contactTags }: { contactId
         title={current ? "Cambiar la etiqueta de este dato" : "Asociar este dato a una etiqueta"}
         aria-label="Etiqueta de este dato"
       >
-        <span className="text-[15px] leading-none">🏷️</span>
+        <span className="text-[15px] leading-none"><Emo e="🏷️" /></span>
         {!current && <span className="text-base font-medium leading-none">+</span>}
       </button>
       {open && <span className="fixed inset-0 z-10" onClick={() => setOpen(false)} />}

@@ -1,3 +1,4 @@
+import { Emo } from "./Icon";
 /**
  * Aviso de «Agendario es autoalojado» (solo en la app): primera pantalla y pantalla de inicio de sesión.
  * Pensado también para la revisión de Google Play: si el móvil está en inglés, sale en inglés.
@@ -48,7 +49,7 @@ export function SelfHostedNotice({ compact }: { compact?: boolean }) {
   }
   return (
     <div className="rounded-3xl bg-indigo-50 p-4 text-sm text-slate-700 ring-1 ring-indigo-100">
-      <p className="mb-1.5 text-base font-semibold text-indigo-950">🏠 {T.title}</p>
+      <p className="mb-1.5 text-base font-semibold text-indigo-950"><Emo e="🏠" /> {T.title}</p>
       <p className="mb-1.5">{T.p1}</p>
       <p>{T.p2}</p>
       <Links />

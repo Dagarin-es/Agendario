@@ -13,7 +13,7 @@ import { api } from "../lib/api";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { useAlert, useConfirm } from "./Dialogs";
 import { fmtDuration } from "../lib/duration";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 import { useNavigate } from "react-router";
 import { telLink } from "../lib/links";
 import { useListSwipe } from "../lib/swipePrefs";
@@ -148,9 +148,9 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
       <div className="mb-3 flex items-center justify-between gap-2">
         {embedded ? <span /> : <h2 className="section-title mb-0">Llamadas y apuntes</h2>}
         {!adding && (
-          <div className="flex gap-1">
-            <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(emptyDraft({ kind: "call_out", channel: c.phones[0]?.value }))}><Icon name="phone" /> Llamada</button>
-            <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(emptyDraft({ kind: "note" }))}>📝 Apunte</button>
+          <div className="flex flex-wrap gap-2">
+            <button className="glass glass-btn add-btn" onClick={() => setAdding(emptyDraft({ kind: "call_out", channel: c.phones[0]?.value }))}><Icon name="plus" size={16} /> Añadir llamada</button>
+            <button className="glass glass-btn add-btn" onClick={() => setAdding(emptyDraft({ kind: "note" }))}><Icon name="plus" size={16} /> Añadir apunte</button>
           </div>
         )}
       </div>

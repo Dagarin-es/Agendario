@@ -1,3 +1,4 @@
+import { Emo } from "../components/Icon";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -62,7 +63,7 @@ export function ShareGiftPage() {
   const imgSrc = preview?.image ? apiUrl(`/link-preview/image?url=${encodeURIComponent(preview.image)}`) : null;
   return (
     <div className="mx-auto max-w-lg space-y-3">
-      <h1 className="text-xl font-semibold">🎁 Añadir idea de regalo</h1>
+      <h1 className="text-xl font-semibold"><Emo e="🎁" /> Añadir idea de regalo</h1>
       <div className="card flex items-center gap-3">
         {imgSrc && !imgFailed ? <img src={imgSrc} alt="" onError={() => setImgFailed(true)} className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl" aria-hidden="true">🎁</span>}
         <div className="min-w-0">
@@ -99,11 +100,11 @@ export function ShareGiftPage() {
             </div>
           )}
           <button className="btn-primary w-full" onClick={() => setPicking(true)}>{recent.length ? "Buscar a otra persona" : "¿Para quién es?"}</button>
-          <button className="btn-ghost w-full border border-slate-200" onClick={() => setUnassigned(true)}>💡 Sin asignar: la apunto como idea</button>
+          <button className="btn-ghost w-full border border-slate-200" onClick={() => setUnassigned(true)}><Emo e="💡" /> Sin asignar: la apunto como idea</button>
         </div>
       )}
       <div className="card space-y-2">
-        <p className="text-sm font-semibold text-slate-700">🧞 Es para mí</p>
+        <p className="text-sm font-semibold text-slate-700"><Emo e="🧞" /> Es para mí</p>
         {myLists.length > 0 && (
           <>
             <p className="text-xs text-slate-500">Se guarda en Mis deseos. Si quieres, ponlo también en alguna de tus listas:</p>

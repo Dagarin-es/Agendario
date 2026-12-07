@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Emo } from "./Icon";
 import { useState, type ReactNode } from "react";
 import type { AdminUser, RegistrationMode, User } from "@agendario/shared";
 import { api } from "../lib/api";
@@ -130,7 +131,7 @@ export function UsersSettings({ Section, me }: { Section: SectionT; me: User }) 
               </p>
               <p className="truncate text-xs text-slate-500">{u.email} · {u.contactCount} contactos · desde {new Date(u.createdAt).toLocaleDateString("es-ES")}</p>
             </div>
-            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setPwFor(u)}>🔑 Contraseña</button>
+            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setPwFor(u)}><Emo e="🔑" /> Contraseña</button>
             {u.id !== me.id && (
               <>
                 <button className="btn-ghost px-2 py-1 text-xs" onClick={() => patch.mutate({ id: u.id, body: { isAdmin: !u.isAdmin } })}>{u.isAdmin ? "Quitar admin" : "Hacer admin"}</button>

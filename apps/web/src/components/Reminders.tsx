@@ -15,7 +15,7 @@ import { syncNativeReminders } from "../lib/native";
 import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 import { SwipeRow } from "./SwipeRow";
 import { useListSwipe } from "../lib/swipePrefs";
 
@@ -131,7 +131,7 @@ export function ReminderDialog({ contact, initial, onClose, interactionId }: { c
               onPick={(x) => { setWho({ id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }); setPicking(false); }} />
           )}
         </div>
-        <p className="text-xs text-slate-500">📱 En la app de Android te llegará una notificación a esa hora.</p>
+        <p className="text-xs text-slate-500"><Emo e="📱" /> En la app de Android te llegará una notificación a esa hora.</p>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
@@ -215,7 +215,7 @@ export function ContactReminders({ contact, reminders, autoOpen = false, onAutoO
   return (
     <section className="card">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="section-title mb-0">⏰ Avisos</h2>
+        <h2 className="section-title mb-0"><Emo e="⏰" /> Avisos</h2>
         <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Añadir</button>
       </div>
       {reminders.length === 0 ? (
@@ -300,7 +300,7 @@ function UnknownCallRow({ x, onDiscard }: { x: UnknownCall; onDiscard: () => voi
       <div className="min-w-0 flex-1">
         <div className="text-sm font-medium"><Icon name="phone" /> {x.type === "out" ? "↗" : "↙"} {x.number}</div>
         <div className="text-xs text-slate-500">{new Date(x.occurredAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {minutes(x.durationSec)}</div>
-        {x.notes && <p className="line-clamp-2 text-sm text-slate-700">📝 {x.notes}</p>}
+        {x.notes && <p className="line-clamp-2 text-sm text-slate-700"><Emo e="📝" /> {x.notes}</p>}
       </div>
       <Link to={`/unknown-call/${x.id}`} className="btn-ghost shrink-0 border border-slate-200 text-sm">Guardar…</Link>
       <button type="button" className="btn-ghost shrink-0 border border-slate-200 text-sm text-slate-600" onClick={onDiscard}>Descartar</button>

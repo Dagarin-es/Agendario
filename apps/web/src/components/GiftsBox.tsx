@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Emo } from "./Icon";
 import { useEffect, useState } from "react";
 import type { GiftIdea, GiftReceived, Tastes } from "@agendario/shared";
 import { api } from "../lib/api";
@@ -17,7 +18,7 @@ export function GiftsBox({ contactId, contactName, ideas, received, tastes }: { 
   const given = ideas.length - open;
   return (
     <section className="card">
-      <h2 className="section-title">🎁 Regalos</h2>
+      <h2 className="section-title"><Emo e="🎁" /> Regalos</h2>
       <MiniTabs<Tab>
         label="Regalos"
         value={tab}

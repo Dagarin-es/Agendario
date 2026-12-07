@@ -7,7 +7,7 @@ import { appointmentInputSchema, appointmentPatchSchema, calendarAccountInputSch
 import { db, schema } from "../db/index.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import {
-  alarmsOf, createAppointment, deleteAppointment, driverOf, getAppointment, listAppointments, syncAllCalendars, syncCalendarAccount, toAccount, updateAppointment,
+  alarmsOf, createAppointment, deleteAppointment, driverOf, getAppointment, listAppointments, syncAllCalendars, syncAppointment, syncCalendarAccount, toAccount, updateAppointment,
 } from "../lib/appointments.js";
 import { calendarCapable, GmailError } from "../lib/gmail.js";
 import { DavError } from "../lib/carddav.js";
@@ -53,6 +53,14 @@ export const appointmentRoutes = new Hono<AppEnv>()
     const { id } = ctx.req.valid("param");
     await getAppointment(user.id, id); // 404 si no es suya
     return ctx.json(await storeAttachment(ctx, { userId: user.id, appointmentId: id }), 201);
+  })
+  // Reintentar el envío al calendario (chip rojo de la cita)
+  .post("/appointments/:id/sync", idParam, async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    await getAppointment(user.id, id); // 404 si no es suya
+    await syncAppointment(id);
+    return ctx.json(await getAppointment(user.id, id));
   })
   .delete("/appointments/:id", idParam, async (ctx) => {
     await deleteAppointment(ctx.get("user").id, ctx.req.valid("param").id);

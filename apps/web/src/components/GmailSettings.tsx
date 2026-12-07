@@ -1,4 +1,4 @@
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 import { GmailLogo } from "./BrandIcons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
@@ -15,7 +15,7 @@ type SectionT = (p: { icon: ReactNode; title: string; desc?: string; children: R
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "todavía no";
 
-/** Ajustes → Sincronización → Gmail: los contactos de las etiquetas marcadas, a una o varias cuentas de Google Contactos (para Outlook). */
+/** Ajustes → Aplicaciones externas → Gmail: los contactos de las etiquetas marcadas, a una o varias cuentas de Google Contactos (para Outlook). */
 export function GmailSettings({ Section }: { Section: SectionT }) {
   const qc = useQueryClient();
   const showAlert = useAlert();
@@ -157,13 +157,13 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
                 ) : (
                   <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Sin permiso de Google: vuelve a conectarla{isApp ? " desde la web de Agendario" : ""}.</p>
                 )}
-                {a.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">⚠️ {a.lastError}</p>}
+                {a.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"><Emo e="⚠️" /> {a.lastError}</p>}
                 {a.connected && (
                   <p className="text-xs text-slate-500">
                     📷 Fotos desde Google: {a.photosAt ? `última búsqueda ${when(a.photosAt)}${a.photosAdded ? ` · ${a.photosAdded} ${a.photosAdded === 1 ? "añadida" : "añadidas"}` : ""}` : "todavía no se han buscado"}
                   </p>
                 )}
-                {a.photosError && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">⚠️ Fotos: {a.photosError}</p>}
+                {a.photosError && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800"><Emo e="⚠️" /> Fotos: {a.photosError}</p>}
                 <div>
                   <p className="text-xs font-medium text-slate-600">Etiquetas que van a esta cuenta</p>
                   {chosen.length ? (
@@ -180,7 +180,7 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
                     </>
                   )}
                   {a.connected && !a.calendar && !isApp && st.appConfigured && (
-                    <button type="button" className="glass glass-btn gb" onClick={() => connect.mutate(a.id)} disabled={connect.isPending} title="Para usar esta cuenta como calendario de las citas">📆 Añadir permiso del calendario</button>
+                    <button type="button" className="glass glass-btn gb" onClick={() => connect.mutate(a.id)} disabled={connect.isPending} title="Para usar esta cuenta como calendario de las citas"><Emo e="📆" /> Añadir permiso del calendario</button>
                   )}
                   {!a.connected && !isApp && st.appConfigured && (
                     <button type="button" className="btn-primary" onClick={() => connect.mutate(a.id)} disabled={connect.isPending}>Volver a conectar</button>
@@ -191,7 +191,7 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
                       {others.map((o) => <option key={o.id} value={o.id}>{label(o)}</option>)}
                     </select>
                   )}
-                  <button type="button" className="btn-danger" onClick={() => void askRemove(a)}>Quitar cuenta</button>
+                  <button type="button" className="btn-danger" onClick={() => void askRemove(a)}><Icon name="trash" size={16} /> Quitar cuenta</button>
                 </div>
               </div>
             );
@@ -201,7 +201,7 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
             isApp ? (
               <div className="space-y-2 rounded-lg bg-indigo-50 px-3 py-2.5 text-sm text-slate-700 ring-1 ring-indigo-100">
                 <p>{accounts.length ? "Para añadir otra cuenta de Google" : "Para conectar una cuenta de Google"}, entra en la web de Agendario: <strong>Ajustes → Aplicaciones externas → Gmail</strong>. Google solo deja conectarlas desde el navegador.</p>
-                <a className="btn-ghost inline-flex border border-indigo-200 bg-white" href={`${getServer()}/settings?tab=apps`} target="_blank" rel="noopener">🌐 Abrir en el navegador</a>
+                <a className="btn-ghost inline-flex border border-indigo-200 bg-white" href={`${getServer()}/settings?tab=apps`} target="_blank" rel="noopener"><Emo e="🌐" /> Abrir en el navegador</a>
               </div>
             ) : (
               <div className="space-y-2">

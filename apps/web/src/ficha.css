@@ -95,3 +95,17 @@
  */
 .web .ficha-fixed { position: sticky; top: calc(var(--header-h, 0px) - var(--fixed-off, 0px)); z-index: 8; padding-bottom: 12px; }
 .web .ficha-fixed.banda-fija::before { top: calc(var(--fixed-off, 0px) - var(--header-h, 64px) - 2px); }
+
+/* 2.3.1 · Web con pantalla baja: la parte fija de la ficha ocupa menos para dejar sitio a los datos */
+@media (min-width: 640px) and (max-height: 820px) {
+  .web .ficha-fixed { padding-bottom: 6px; }
+  .web .ficha-fixed.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
+  .web .ficha-head { gap: 8px; }
+  .web .ficha-photo > :first-child { width: 68px !important; height: 68px !important; font-size: 24px !important; }
+  .web .ficha:not(.has-cover) .ficha-head { padding-top: 34px; }
+  .web .ficha-tile.glass { height: 50px; border-radius: 18px; gap: 2px; }
+  .web .ficha-tile-icon svg { height: 20px; width: 20px; }
+  .web .ficha-name h1 { font-size: 1.35rem; line-height: 1.2; }
+}
+/* Historial / Portada / Borrar: ocupan exactamente el ancho de la fila de botones de acción */
+.ficha-subactions, .ficha-tiles { width: 100%; }

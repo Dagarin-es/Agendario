@@ -235,6 +235,15 @@ export async function syncNativeReminders() {
       id: a.id, kind: a.kind, text: a.text, dueAt: new Date(a.dueAt).getTime(), contactId: a.contactId, contactName: a.contactName,
       startAt: new Date(a.startAt).getTime(), place: a.place, allDay: a.allDay, path: a.path,
     })));
+    // Poco espacio en disco (solo administrador): una notificación por cada vez que salta la alerta
+    const disk = await api.get<{ alert: boolean; alertSince: string | null; freePct: number }>("/storage").catch(() => null);
+    if (disk?.alert && disk.alertSince) {
+      items.push({
+        id: `storage-${new Date(disk.alertSince).getTime()}`, kind: "storage",
+        text: `Queda poco espacio en el disco del servidor: ${disk.freePct.toFixed(1).replace(".", ",")} % libre.`,
+        dueAt: new Date(disk.alertSince).getTime(), contactId: "", contactName: "", path: "/settings?tab=copias",
+      });
+    }
     await p.setReminders({ items: JSON.stringify(items) });
     // Próximas fechas para el aviso de las 9:00 (cumpleaños de esta semana sin regalo comprado)
     if (p.setUpcoming) {

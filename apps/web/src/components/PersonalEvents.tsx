@@ -10,7 +10,7 @@ import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { EmojiPicker } from "./EmojiPicker";
 import { PhotoViewer } from "./PhotoViewer";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -102,7 +102,7 @@ export function PersonalEventsView({ openId, onOpen }: { openId: string | null; 
           <option value="next">Próximo aniversario</option>
           <option value="recent">Más recientes</option>
         </select>
-        <button className="btn-primary" onClick={() => setEditing("new")}>+ Efeméride</button>
+        <button className="glass glass-btn gb gb-primary" onClick={() => setEditing("new")}><Icon name="plus" size={16} /> Efeméride</button>
       </div>
       {isLoading && <p className="text-slate-500">Cargando…</p>}
       {!isLoading && list.length === 0 && (
@@ -174,14 +174,14 @@ function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => 
           </button>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-          <span className="font-medium text-slate-800">📅 {formatPartialDate(e.date)}</span>
+          <span className="font-medium text-slate-800"><Emo e="📅" /> {formatPartialDate(e.date)}</span>
           {ago(e.date) && <span>{ago(e.date)}</span>}
           {e.yearly && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-800">Cada año · {nx.daysLeft === 0 ? "¡hoy!" : `próximo en ${nx.daysLeft} días`}{nx.years ? ` (${nx.years} ${nx.years === 1 ? "año" : "años"})` : ""}</span>}
         </div>
         {e.description && <p className="font-medium text-slate-700">{e.description}</p>}
         {e.contacts.length > 0 && (
           <div>
-            <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">👥 Personas</div>
+            <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"><Emo e="👥" /> Personas</div>
             <div className="flex flex-wrap gap-2">
               {e.contacts.map((p) => (
                 <Link key={p.id} to={`/contacts/${p.id}`} onClick={onClose} className="flex items-center gap-2 rounded-full bg-slate-100 py-1 pl-1 pr-3 text-sm hover:bg-indigo-50">
@@ -194,7 +194,7 @@ function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => 
         )}
         {e.comment && (
           <div className="rounded-2xl bg-amber-50/70 p-4 text-[15px] leading-relaxed text-slate-800 ring-1 ring-amber-100">
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-amber-800">🔒 Comentario personal</div>
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-amber-800"><Emo e="🔒" /> Comentario personal</div>
             <p className="whitespace-pre-wrap">{e.comment}</p>
           </div>
         )}
@@ -294,10 +294,10 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
         <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción breve (opcional)" maxLength={500} />
         <div>
           <textarea className="input min-h-36 py-2 leading-relaxed" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comentario personal: cómo fue, qué sentiste, a quién se lo contaste primero…" maxLength={20000} />
-          <p className="mt-1 text-xs text-slate-500">🔒 Solo lo ves tú: no sale en el calendario suscrito.</p>
+          <p className="mt-1 text-xs text-slate-500"><Emo e="🔒" /> Solo lo ves tú: no sale en el calendario suscrito.</p>
         </div>
         <div>
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">👥 Personas relacionadas</span>
+          <span className="mb-1.5 block text-sm font-medium text-slate-700"><Emo e="👥" /> Personas relacionadas</span>
           <div className="flex flex-wrap items-center gap-2">
             {people.map((p) => (
               <span key={p.id} className="flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-1 pr-1.5 text-sm">

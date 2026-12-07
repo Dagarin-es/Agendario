@@ -12,7 +12,7 @@ const kindNames: Record<LabelKind, string> = { phones: "teléfonos", emails: "em
 const defaults: Record<LabelKind, string[]> = {
   phones: ["Móvil", "Casa", "Trabajo", "Fax", "Otro"],
   emails: ["Personal", "Trabajo", "Otro"],
-  urls: ["Web", "Instagram", "LinkedIn", "Facebook", "X"],
+  urls: ["Web", "Instagram", "LinkedIn", "Facebook", "X", "TikTok"],
 };
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 

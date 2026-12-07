@@ -16,7 +16,7 @@ import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { GmailLogo } from "../components/BrandIcons";
 import { haptic } from "../lib/native";
 import { keepInView } from "../lib/keepInView";
-import { Icon } from "../components/Icon";
+import { Icon, Emo } from "../components/Icon";
 
 type Drop = { id: string; zone: "before" | "after" | "inside" } | { root: true } | null;
 
@@ -492,7 +492,7 @@ function TagEditor({ model, tag, onDone }: { model: Model; tag: Tag | null; onDo
       <div className="flex flex-wrap items-center gap-2 pt-2">
         {tag && (
           <>
-            <Link to={`/?tag=${tag.id}`} className="btn-ghost rounded-xl bg-slate-100 px-4 py-2.5">👥 Ver contactos</Link>
+            <Link to={`/?tag=${tag.id}`} className="btn-ghost rounded-xl bg-slate-100 px-4 py-2.5"><Emo e="👥" /> Ver contactos</Link>
             {tag.contactCount > 0 && <a className="btn-ghost rounded-xl bg-slate-100 px-4 py-2.5" href={apiUrl(`/export/contacts.vcf?tag=${tag.id}`)} title="Exporta sus contactos con los teléfonos, emails y direcciones de esta etiqueta">⤒ Exportar .vcf</a>}
             <div className="relative ml-auto">
               <button type="button" className="btn-danger rounded-xl bg-red-50 px-4 py-2.5" onClick={() => setDelMenu(!delMenu)} aria-expanded={delMenu}><Icon name="trash" /> Borrar…</button>
@@ -547,7 +547,7 @@ function GmailMultiSelect({ model, tag }: { model: Model; tag: Tag }) {
             </label>
           ))}
           <div className="my-1.5 h-px bg-slate-100" />
-          <Link to="/settings?tab=sync" className="block rounded-xl px-3 py-2.5 text-[15px] font-semibold text-indigo-700 hover:bg-indigo-50">⚙️ Gestionar cuentas en Ajustes</Link>
+          <Link to="/settings?tab=sync" className="block rounded-xl px-3 py-2.5 text-[15px] font-semibold text-indigo-700 hover:bg-indigo-50"><Emo e="⚙️" /> Gestionar cuentas en Ajustes</Link>
         </div>
       )}
     </div>
@@ -653,8 +653,8 @@ function TagSheet({ model, tag, onClose, onEdit, onMove }: { model: Model; tag: 
           </div>
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full text-xl active:bg-indigo-100" onClick={onEdit} aria-label="Cambiar nombre y color"><Icon name="edit" /></button>
         </div>
-        <Link to={`/?tag=${tag.id}`} className={row} onClick={onClose}>👥 Ver sus contactos</Link>
-        <Item onClick={onMove}>📂 Mover dentro de…</Item>
+        <Link to={`/?tag=${tag.id}`} className={row} onClick={onClose}><Emo e="👥" /> Ver sus contactos</Link>
+        <Item onClick={onMove}><Emo e="📂" /> Mover dentro de…</Item>
         {tag.contactCount > 0 && <a className={row} href={apiUrl(`/export/contacts.vcf?tag=${tag.id}`)} onClick={onClose}>⤒ Exportar .vcf</a>}
         {model.accounts.length > 0 && (
           <>

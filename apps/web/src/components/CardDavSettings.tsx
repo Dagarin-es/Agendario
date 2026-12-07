@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Emo } from "./Icon";
 import { useState, type ReactNode } from "react";
 import type { AppPassword, User, UserPrefs } from "@agendario/shared";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
@@ -71,7 +72,7 @@ export function CardDavSettings({ Section, me }: { Section: SectionT; me: User }
       <div className="space-y-1.5 rounded-lg bg-slate-50 p-3 text-sm">
         <p><span className="text-slate-500">Servidor:</span> <code className="break-all">{url}</code> <button className="ml-1 text-xs text-indigo-700 hover:underline" onClick={() => copyText(url)}>Copiar</button></p>
         <p><span className="text-slate-500">Usuario:</span> {me.email} · <span className="text-slate-500">Contraseña:</span> una contraseña de aplicación (abajo)</p>
-        {!https && <p className="text-xs text-amber-800">⚠️ Estás entrando por http. Para el móvil (sobre todo el iPhone) usa la dirección https de Nginx Proxy Manager.</p>}
+        {!https && <p className="text-xs text-amber-800"><Emo e="⚠️" /> Estás entrando por http. Para el móvil (sobre todo el iPhone) usa la dirección https de Nginx Proxy Manager.</p>}
       </div>
       <AppPasswords />
       <details className="text-sm">
@@ -108,7 +109,7 @@ function AppPasswords() {
   return (
     <div className="space-y-2.5 rounded-xl border border-slate-200 p-3">
       <div>
-        <span className="label">🔑 Contraseñas de aplicación</span>
+        <span className="label"><Emo e="🔑" /> Contraseñas de aplicación</span>
         <p className="text-xs text-slate-500">
           Crea una para cada dispositivo o programa (DAVx⁵, el Mac, Outlook…). Solo valen para sincronizar contactos y puedes quitarlas una a una sin tocar tu contraseña.
           {list && list.length === 0 && " Mientras no tengas ninguna, CardDAV acepta también la contraseña de tu cuenta; en cuanto crees la primera, solo las de aplicación."}

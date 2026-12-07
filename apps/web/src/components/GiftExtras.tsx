@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { occasionLabels, type GiftIdea, type GiftReceived } from "@agendario/shared";
 import { apiUrl } from "../lib/api";
 import { euros, formatDate } from "../lib/format";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 import { StoreLink } from "./StoreLink";
 
 /**
@@ -137,7 +137,7 @@ export function GivenGiftRow({ g, extra, actions, onPhoto }: { g: GiftIdea; extr
         </p>
         {g.rating != null && <div className="mt-1"><StarRating value={g.rating} size={17} /></div>}
         {g.givenNote && <p className="mt-1.5 whitespace-pre-line rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm text-slate-700">{g.givenNote}</p>}
-        <StoreLink url={g.url} className="mt-2" />
+        {g.url && /^https?:\/\//i.test(g.url) && <span className="gchip mt-2 inline-flex"><StoreLink url={g.url} /></span>}
       </div>
     </div>
   );
@@ -178,7 +178,7 @@ export function MiniTabs<T extends string>({ tabs, value, onChange, label }: { t
           onClick={() => onChange(t.id)}
           className={`m3-subtab is-compact inline-flex items-center justify-center gap-1 ${value === t.id ? "is-on" : ""}`}
         >
-          <span aria-hidden="true">{t.emoji}</span>{t.label}
+          <span aria-hidden="true"><Emo e={t.emoji} /></span>{t.label}
           {!!t.count && <span className="ml-0.5 opacity-75">{t.count}</span>}
         </button>
       ))}

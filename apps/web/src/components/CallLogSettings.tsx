@@ -1,3 +1,4 @@
+import { Emo } from "./Icon";
 import { useEffect, useState } from "react";
 import { getCallLog, type CallLogStatus } from "../lib/native";
 import { Modal, useAlert } from "./Dialogs";
@@ -47,7 +48,7 @@ export function CallLogSettings({ Section }: { Section: (p: { icon: React.ReactN
       {st.enabled ? (
         <div className="space-y-2 text-sm">
           <p className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">✅ Activado</span>
+            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"><Emo e="✅" /> Activado</span>
             <span className="text-slate-600">Última revisión: {fmt(st.lastSyncAt)}</span>
           </p>
           <p className="text-xs text-slate-500">
@@ -55,7 +56,7 @@ export function CallLogSettings({ Section }: { Section: (p: { icon: React.ReactN
             {st.since ? ` · se leen las posteriores al ${fmt(st.since)}` : ""}
           </p>
           {!st.permission && <p className="text-red-700">Falta el permiso de registro de llamadas: desactívalo y vuelve a activarlo.</p>}
-          {st.lastError && <p className="text-amber-800">⚠️ {st.lastError}</p>}
+          {st.lastError && <p className="text-amber-800"><Emo e="⚠️" /> {st.lastError}</p>}
           {st.batteryOptimized && (
             <div className="rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
               Android puede retrasar los envíos para ahorrar batería. Si ves que las llamadas tardan en aparecer, quita a Agendario de la optimización de batería.
@@ -114,7 +115,7 @@ export function CallLogSettings({ Section }: { Section: (p: { icon: React.ReactN
             </span>
           </label>
           <div className="flex flex-wrap gap-2">
-            <button className="btn-ghost border border-slate-200" onClick={() => void getCallLog()?.syncNow().then(refresh)}>🔄 Enviar ahora</button>
+            <button className="btn-ghost border border-slate-200" onClick={() => void getCallLog()?.syncNow().then(refresh)}><Emo e="🔄" /> Enviar ahora</button>
             <button className="btn-ghost text-red-700" onClick={() => void getCallLog()?.disable().then(setSt)}>Desactivar</button>
           </div>
         </div>

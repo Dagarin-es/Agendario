@@ -1,6 +1,6 @@
 import { isGeolocated } from "@agendario/shared";
 import { useLeaveTo } from "../lib/nav";
-import { Icon } from "../components/Icon";
+import { Icon, Emo } from "../components/Icon";
 import { LabelInput, useItemLabels, type LabelKind } from "../components/LabelInput";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,7 +72,7 @@ function ListEditor({
               value={it.value}
               onChange={(e) => setAt(i, { value: e.target.value })}
             />
-            <button type="button" className="btn-danger" onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>
+            <button type="button" aria-label="Borrar" className="btn-danger" onClick={() => onChange(items.filter((_, j) => j !== i))}><Icon name="trash" size={16} /></button>
           </div>
         ))}
         <button type="button" className="btn-ghost" onClick={() => onChange([...items, { label: labels[0] ?? "", value: "" }])}>
@@ -189,7 +189,7 @@ export function ContactFormPage() {
     set("addresses", form.addresses.map((a, j) => (j === i ? { ...a, ...patch } : a)));
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="form-glass space-y-4">
       <h1 className="text-lg font-semibold">{editing ? "Editar contacto" : "Nuevo contacto"}</h1>
 
       <div className="card flex flex-col items-center gap-3 sm:flex-row sm:items-start">
@@ -273,7 +273,7 @@ export function ContactFormPage() {
               <div className="space-y-1.5 p-3 text-sm">
                 <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{a.label || "Dirección"}</div>
                 <p>{addressLine(a)}</p>
-                <p className="text-xs text-indigo-800">🔗 De <strong>{a.from.name || "la empresa"}</strong> · se cambia en la ficha de la empresa</p>
+                <p className="text-xs text-indigo-800"><Emo e="🔗" /> De <strong>{a.from.name || "la empresa"}</strong> · se cambia en la ficha de la empresa</p>
                 {isGeolocated(a) ? <MiniMap address={a} className="h-40 w-full" /> : <p className="text-xs text-slate-500">Sin punto en el mapa: ponlo en la ficha de la empresa.</p>}
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button type="button" className="btn-ghost border border-slate-200" onClick={() => setAddr(i, { from: null })}>Desenlazar</button>

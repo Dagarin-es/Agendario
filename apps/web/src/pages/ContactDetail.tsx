@@ -53,7 +53,7 @@ import { noteDial } from "../lib/native";
 import { formatPartialDate } from "../lib/format";
 import { StarIcon } from "../components/StarIcon";
 import { haptic } from "../lib/native";
-import { Icon } from "../components/Icon";
+import { Icon, Emo } from "../components/Icon";
 
 function PencilIcon({ className }: { className?: string }) {
   return (
@@ -79,7 +79,7 @@ function Employees({ c }: { c: ContactDetail }) {
     <section className="card">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="section-title mb-0"><span aria-hidden="true">👥</span> Trabajadores ({c.employees.length})</h2>
-        {c.canEdit && <Link className="btn-ghost px-2 py-1 text-sm" to={`/contacts/new?org=${c.id}&orgName=${encodeURIComponent(c.displayName)}`}>+ Añadir trabajador</Link>}
+        {c.canEdit && <Link className="glass glass-btn add-btn" to={`/contacts/new?org=${c.id}&orgName=${encodeURIComponent(c.displayName)}`}><Icon name="plus" size={16} /> Añadir trabajador</Link>}
       </div>
       <ul className="divide-y divide-slate-100">
         {c.employees.map((e) => (
@@ -114,7 +114,7 @@ function Block({ icon, title, children }: { icon: string; title: string; childre
   return (
     <div className="border-t border-slate-100 pt-2.5 first:border-t-0 first:pt-0">
       <h3 className="mb-1 flex items-center gap-2 text-[16px] font-semibold text-indigo-950">
-        <span aria-hidden="true">{icon}</span> {title}
+        <span aria-hidden="true"><Emo e={icon} /></span> {title}
       </h3>
       {children}
     </div>
@@ -201,7 +201,7 @@ function Addresses({ c, tag, onChange }: { c: ContactDetail; tag: (itemId?: stri
       </div>
       {c.canEdit && (
         <div className="flex flex-wrap gap-2 pt-2">
-          <button type="button" className="btn-ghost border border-slate-200 text-sm" disabled={c.addresses.length >= 10} onClick={() => setOpen("new")}>+ Añadir dirección</button>
+          <button type="button" className="glass glass-btn add-btn" disabled={c.addresses.length >= 10} onClick={() => setOpen("new")}><Icon name="plus" size={16} /> Añadir dirección</button>
           {c.organizationContact && <UseCompanyAddress className="text-sm" companyId={c.organizationContact.id} addresses={c.addresses} onApply={(next) => save.mutate(next)} />}
         </div>
       )}
@@ -297,7 +297,7 @@ export function ContactDetailPage() {
   const tag = (itemId?: string) => <ItemTag contactId={c.id} itemId={itemId} current={itemId ? c.itemTags[itemId] : undefined} contactTags={c.tags} />;
   const mobileAlias = c.mobileName === "nickname" ? c.nickname.trim() : c.mobileName === "display" ? c.displayName : "";
   const hasOther = !!c.nickname || !!mobileAlias; // el cumpleaños se ve en Celebraciones → Fechas importantes
-  const contactTabs = [["tel", <><Icon name="phone" /> Teléfonos</>, c.phones.length], ["mail", <><Icon name="mail" /> Emails</>, c.emails.length], ["otros", "🗂️ Otros", (c.nickname ? 1 : 0) + (mobileAlias ? 1 : 0)]] as const;
+  const contactTabs = [["tel", <><Icon name="phone" /> Teléfonos</>, c.phones.length], ["mail", <><Icon name="mail" /> Emails</>, c.emails.length], ["otros", <><Emo e="🗂️" /> Otros</>, (c.nickname ? 1 : 0) + (mobileAlias ? 1 : 0)]] as const;
   const dueNow = c.reminders.some((r) => new Date(r.dueAt).getTime() <= Date.now());
   // Notas y recordatorios que se enseñan antes de llamar
   const lastNotes = c.interactions.filter((x) => x.notes.trim()).slice(0, 3);
@@ -376,7 +376,7 @@ export function ContactDetailPage() {
             onClose={() => setViewer(null)}
             actions={c.canEdit && (
               <>
-                <button className={viewerBtn} onClick={() => coverRef.current?.click()}>🖼️ Cambiar portada</button>
+                <button className={viewerBtn} onClick={() => coverRef.current?.click()}><Emo e="🖼️" /> Cambiar portada</button>
                 <button className={viewerBtn} onClick={() => removeCover.mutate()}><Icon name="trash" /> Quitar portada</button>
               </>
             )}
@@ -411,7 +411,7 @@ export function ContactDetailPage() {
                   </Copyable>
                 )}
                 {!c.organization && c.organizationContact && (
-                  <Link to={`/contacts/${c.organizationContact.id}`} className="text-indigo-700 hover:underline" title="Ver la ficha de la empresa">🔗 {c.organizationContact.displayName}</Link>
+                  <Link to={`/contacts/${c.organizationContact.id}`} className="text-indigo-700 hover:underline" title="Ver la ficha de la empresa"><Emo e="🔗" /> {c.organizationContact.displayName}</Link>
                 )}
               </p>
             )}
@@ -421,7 +421,7 @@ export function ContactDetailPage() {
           <ContactTags contactId={c.id} tags={c.tags} align="start" />
           <QuickActions c={c} onCall={startCall} extra={
             <span className="ficha-tile-wrap">
-              <button type="button" className="ficha-tile" onClick={() => setSharing(true)}>
+              <button type="button" className="ficha-tile glass glass-btn" onClick={() => setSharing(true)}>
                 <span aria-hidden="true" className="ficha-tile-icon"><Icon name="share" /></span>
                 <span>Compartir</span>
               </button>
@@ -454,7 +454,7 @@ export function ContactDetailPage() {
               <div className="space-y-4 p-4">
                 {c.reminders.length > 0 && (
                   <div>
-                    <h3 className="mb-1 text-sm font-semibold text-slate-700">⏰ Pendiente</h3>
+                    <h3 className="mb-1 text-sm font-semibold text-slate-700"><Emo e="⏰" /> Pendiente</h3>
                     <ul className="space-y-1.5">
                       {c.reminders.slice(0, 3).map((r) => (
                         <li key={r.id} className="rounded-xl bg-amber-50 px-3 py-2 text-sm ring-1 ring-amber-200">
@@ -466,7 +466,7 @@ export function ContactDetailPage() {
                 )}
                 {lastNotes.length > 0 && (
                   <div>
-                    <h3 className="mb-1 text-sm font-semibold text-slate-700">📝 Últimas anotaciones</h3>
+                    <h3 className="mb-1 text-sm font-semibold text-slate-700"><Emo e="📝" /> Últimas anotaciones</h3>
                     <ul className="space-y-1.5">
                       {lastNotes.map((x) => (
                         <li key={x.id} className="rounded-xl bg-slate-50 px-3 py-2 text-sm">
@@ -486,18 +486,18 @@ export function ContactDetailPage() {
 
       {/* Historial, portada y borrar: entre los botones de acción y los datos. «Borrar» va aparte, a la derecha; la fila mide lo mismo que la de Llamar…Compartir */}
       <div className="ficha-subactions flex items-center gap-2">
-        <Link to={`/contacts/${c.id}/history`} className="chip-btn !flex-none" title="Historial de cambios">
+        <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios">
           <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
         </Link>
         {c.canEdit && !c.hasCover && (
-          <button type="button" className="chip-btn !flex-none" onClick={() => coverRef.current?.click()} title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
+          <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => coverRef.current?.click()} title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
             <Icon name="image" size={16} /> {uploadCover.isPending ? "Subiendo…" : "Portada"}
           </button>
         )}
         {c.isMine && (
           <button
             type="button"
-            className="chip-btn is-danger !flex-none ml-auto"
+            className="chip-btn glass glass-btn gb-danger !flex-none ml-auto"
             onClick={async () => (await confirm({ title: `¿Borrar a «${c.displayName}»?`, message: "Irá a la papelera: podrás restaurarlo durante 60 días, con su foto, fechas e ideas de regalo.", confirmText: "Borrar", danger: true })) && remove.mutate()}
           >
             <TrashIcon className="h-4 w-4" /> Borrar
@@ -507,16 +507,16 @@ export function ContactDetailPage() {
       </div>
 
       {/* Contacto: teléfonos, emails y otros datos en pestañas; debajo, llamadas y apuntes */}
-      <div className="space-y-2.5" id="interactions">
-        <div className="lg-seg glass" role="tablist" aria-label="Datos de contacto">
-          {contactTabs.map(([k, label, n]) => (
-            <button key={k} type="button" role="tab" aria-selected={ctab === k} className={`m3-subtab is-compact ${ctab === k ? "is-on" : ""}`} onClick={() => setCtab(k)}>
-              {label}{n > 0 && <span className="ml-1 opacity-70">{n}</span>}
-            </button>
-          ))}
-        </div>
-        <section className="card">
-        <div role="tabpanel" className="min-h-[4.5rem]">
+      <div className="space-y-3" id="interactions">
+        <div className="ficha-join glass">
+          <div className="lg-seg" role="tablist" aria-label="Datos de contacto">
+            {contactTabs.map(([k, label, n]) => (
+              <button key={k} type="button" role="tab" aria-selected={ctab === k} className={`m3-subtab is-compact ${ctab === k ? "is-on" : ""}`} onClick={() => setCtab(k)}>
+                {label}{n > 0 && <span className="ml-1 opacity-70">{n}</span>}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" className="ficha-join-body min-h-[4.5rem]">
           {ctab === "tel" && (
             <>
               {c.phones.length === 0 && <p className="py-1.5 text-sm text-slate-400">Sin teléfonos.</p>}
@@ -550,32 +550,32 @@ export function ContactDetailPage() {
               {mobileAlias && <Row label="En el móvil"><Copyable value={mobileAlias}>{mobileAlias}</Copyable> <span className="text-xs text-slate-400">(nombre que ven la agenda del móvil y WhatsApp)</span></Row>}
             </>
           )}
+          </div>
         </div>
-        </section>
-        <section className="card !py-2">
-          <div className="flex items-center gap-1">
-            {([["apuntes", "📒 Llamadas y apuntes", c.interactions.length], ["citas", "📅 Citas", nextAppointments.data?.length ?? 0]] as const).map(([k, label, n]) => (
+        <div className="ficha-join glass">
+          <div className="lg-seg" role="tablist" aria-label="Llamadas, apuntes y citas">
+            {([["apuntes", <><Emo e="📒" /> Llamadas y apuntes</>, c.interactions.length], ["citas", <><Emo e="📅" /> Citas</>, nextAppointments.data?.length ?? 0]] as const).map(([k, label, n]) => (
               <button key={k} type="button" role="tab" aria-selected={showLog && logTab === k}
-                className={`btn-ghost min-w-0 flex-1 justify-center px-2 py-2 text-[15px] font-medium ${showLog && logTab === k ? "bg-indigo-50 text-indigo-800" : ""}`}
+                className={`m3-subtab is-compact ${showLog && logTab === k ? "is-on" : ""}`}
                 onClick={() => { if (showLog && logTab === k) setShowLog(false); else { setLogTab(k); setShowLog(true); } }}>
-                <span className="truncate">{label}{n > 0 && <span className="text-slate-400"> ({n})</span>}</span>
+                <span className="truncate">{label}{n > 0 && <span className="opacity-70"> ({n})</span>}</span>
               </button>
             ))}
-            <button type="button" className="btn-ghost px-1 text-slate-500" onClick={() => setShowLog(!showLog)} aria-expanded={showLog} aria-label={showLog ? "Plegar" : "Desplegar"}>
-              <Chevron open={showLog} className="h-6 w-6" />
+            <button type="button" className="m3-subtab is-compact !flex-none !px-2" onClick={() => setShowLog(!showLog)} aria-expanded={showLog} aria-label={showLog ? "Plegar" : "Desplegar"}>
+              <Chevron open={showLog} className="h-5 w-5" />
             </button>
           </div>
           {showLog && logTab === "apuntes" && (
-            <div className="mt-2">
+            <div className="ficha-join-body">
               <Interactions c={c} embedded prefill={prefill} onPrefillUsed={() => setPrefill(null)} openId={openCall} />
             </div>
           )}
           {showLog && logTab === "citas" && (
-            <div className="mt-2">
+            <div className="ficha-join-body">
               <ContactAppointments contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }} />
             </div>
           )}
-        </section>
+        </div>
       </div>
 
       {/* Resto de datos */}
@@ -797,8 +797,8 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
   return (
     <section className="card">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="section-title mb-0">📅 Fechas importantes</h2>
-        {c.canEdit && !adding && <button className="btn-ghost" onClick={() => setAdding(true)}>+ Añadir</button>}
+        <h2 className="section-title mb-0"><Emo e="📅" /> Fechas importantes</h2>
+        {c.canEdit && !adding && <button className="glass glass-btn add-btn" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Añadir</button>}
       </div>
       {adding && (
         <form onSubmit={(e) => { e.preventDefault(); if (draft.date) add.mutate(); }} className="mb-3 grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
@@ -840,7 +840,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
             <span className="flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
             <EventControls c={c} eventKey={`date:${d.id}`} defaultGift={["anniversary", "saint_day"].includes(d.type)} onChange={onChange} />
             {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(d.id)}><Icon name="edit" /></button>}
-            {c.canEdit && <button className="btn-danger text-xs" onClick={() => remove.mutate(d.id)}>✕</button>}
+            {c.canEdit && <button aria-label="Borrar" className="btn-danger text-xs" onClick={() => remove.mutate(d.id)}><Icon name="trash" size={16} /></button>}
           </li>
         ))}
       </ul>
@@ -896,8 +896,8 @@ function Relationships({ c, onChange }: { c: ContactDetail; onChange: () => void
   return (
     <section className="card">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="section-title mb-0">👪 Relaciones</h2>
-        {c.canEdit && !adding && <button className="btn-ghost" onClick={() => setAdding(true)}>+ Añadir</button>}
+        <h2 className="section-title mb-0"><Emo e="👪" /> Relaciones</h2>
+        {c.canEdit && !adding && <button className="glass glass-btn add-btn" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Añadir</button>}
       </div>
       {adding && (
         <form onSubmit={(e) => { e.preventDefault(); if (draft.relatedContactId) add.mutate(); }} className="mb-3 grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
@@ -912,7 +912,7 @@ function Relationships({ c, onChange }: { c: ContactDetail; onChange: () => void
                 <span className="text-xs text-indigo-700">Cambiar</span>
               </>
             ) : (
-              <span className="flex-1 text-slate-500">🔎 Buscar a la persona…</span>
+              <span className="flex-1 text-slate-500"><Emo e="🔎" /> Buscar a la persona…</span>
             )}
           </button>
           {picking && (
@@ -937,7 +937,7 @@ function Relationships({ c, onChange }: { c: ContactDetail; onChange: () => void
               {c.displayName} es <span className="lowercase">{relationshipLabels[r.type]}</span>{" "}
               <Link className="font-medium text-indigo-700" to={`/contacts/${r.relatedContactId}`}>{r.relatedName}</Link>
             </span>
-            {c.canEdit && <button className="btn-danger text-xs" onClick={() => remove.mutate(r.id)}>✕</button>}
+            {c.canEdit && <button aria-label="Borrar" className="btn-danger text-xs" onClick={() => remove.mutate(r.id)}><Icon name="trash" size={16} /></button>}
           </li>
         ))}
       </ul>
@@ -953,7 +953,7 @@ function LinkedPersonalEvents({ contactId }: { contactId: string }) {
   if (!list.length) return null;
   return (
     <section className="card">
-      <h2 className="section-title">📜 Efemérides</h2>
+      <h2 className="section-title"><Emo e="📜" /> Efemérides</h2>
       <ul className="space-y-1.5">
         {list.map((e) => (
           <li key={e.id}>

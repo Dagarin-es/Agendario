@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.3.0";
+export const APP_VERSION = "2.3.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -668,7 +668,7 @@ export interface Appointment extends Omit<AppointmentInput, "contactIds" | "cale
 
 export const calendarProviders = ["fastmail", "google", "caldav"] as const;
 export type CalendarProvider = (typeof calendarProviders)[number];
-export const calendarProviderLabels: Record<CalendarProvider, string> = { fastmail: "Fastmail", google: "Google Calendar", caldav: "Otro calendario (CalDAV)" };
+export const calendarProviderLabels: Record<CalendarProvider, string> = { fastmail: "Fastmail", google: "Gmail (Google Calendar)", caldav: "Otro calendario (CalDAV)" };
 export const calendarAccountInputSchema = z.object({
   provider: z.enum(calendarProviders),
   name: z.string().trim().min(1, "Pon un nombre").max(100),
@@ -1683,4 +1683,159 @@ export function shareText(c: ContactDetail, keys: Iterable<string>) {
     if (lines.length) out.push(...(out.length ? [""] : []), ...lines);
   }
   return out.join("\n").trim();
+}
+
+// ---------- Compartir desde otras apps (2.3.1): Google Maps y perfiles de redes sociales ----------
+
+/** Primer enlace de un texto compartido («Mira esto https://…»). */
+export function firstUrlIn(s: string | null | undefined): string | null {
+  return s?.match(/https?:\/\/[^\s<>"']+/i)?.[0].replace(/[).,;]+$/, "") ?? null;
+}
+
+export const socialNetworks = ["instagram", "facebook", "linkedin", "x", "tiktok"] as const;
+export type SocialNetwork = (typeof socialNetworks)[number];
+/** Etiqueta con la que se guarda la web del contacto */
+export const socialLabels: Record<SocialNetwork, string> = { instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn", x: "X", tiktok: "TikTok" };
+
+export interface SocialLink {
+  network: SocialNetwork;
+  /** Enlace limpio y en forma canónica (sin códigos de seguimiento) */
+  url: string;
+  /** Nombre de usuario (vacío si el enlace no es de un perfil) */
+  username: string;
+  /** ¿Es el enlace de un perfil? (los reels, publicaciones, etc. no lo son) */
+  isProfile: boolean;
+  /** Enlace corto que hay que seguir para saber a dónde lleva (vm.tiktok.com, fb.me…) */
+  needsResolve?: boolean;
+}
+
+const hostIs = (host: string, ...names: string[]) => names.some((n) => host === n || host.endsWith(`.${n}`));
+
+/**
+ * Reconoce un enlace de Instagram, Facebook, LinkedIn, X o TikTok y lo deja limpio: sin lo que va detrás de «?» y «#»
+ * (códigos de seguimiento: igsh, utm_*, fbclid, s, t, si, trk…), salvo lo que identifica el perfil (facebook.com/profile.php?id=…).
+ */
+export function socialLink(raw: string | null | undefined): SocialLink | null {
+  let u: URL;
+  try { u = new URL((raw ?? "").trim()); } catch { return null; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const host = u.hostname.toLowerCase().replace(/^(www|m|mobile|web|mbasic)\./, "");
+  const seg = u.pathname.split("/").filter(Boolean).map((x) => decodeURIComponent(x));
+  const first = (seg[0] ?? "").toLowerCase();
+
+  if (hostIs(host, "instagram.com", "instagr.am")) {
+    const parts = first === "_u" ? seg.slice(1) : seg;
+    const user = parts[0] ?? "";
+    const notProfile = !user || ["p", "reel", "reels", "tv", "stories", "explore", "accounts", "s", "direct", "share", "about", "web"].includes(user.toLowerCase()) || parts.length > 1 && !["tagged", "reels"].includes((parts[1] ?? "").toLowerCase());
+    const clean = `https://www.instagram.com/${notProfile ? seg.join("/") : user}${notProfile ? "" : "/"}`;
+    return { network: "instagram", url: notProfile ? `https://www.instagram.com/${seg.join("/")}${seg.length ? "/" : ""}` : clean, username: notProfile ? "" : user, isProfile: !notProfile };
+  }
+  if (hostIs(host, "facebook.com", "fb.com", "fb.me", "fb.watch")) {
+    if (hostIs(host, "fb.me", "fb.watch") || first === "share") return { network: "facebook", url: u.origin + u.pathname, username: "", isProfile: false, needsResolve: true };
+    if (first === "profile.php") {
+      const id = u.searchParams.get("id") ?? "";
+      return id ? { network: "facebook", url: `https://www.facebook.com/profile.php?id=${encodeURIComponent(id)}`, username: id, isProfile: true } : { network: "facebook", url: "https://www.facebook.com/", username: "", isProfile: false };
+    }
+    const notProfile = !first || ["sharer", "sharer.php", "watch", "groups", "events", "photo", "photo.php", "photos", "posts", "reel", "reels", "story.php", "permalink.php", "marketplace", "hashtag", "stories", "login", "dialog", "plugins", "l.php"].includes(first) || seg[1]?.toLowerCase() === "posts" || seg[1]?.toLowerCase() === "videos";
+    if (notProfile) return { network: "facebook", url: `https://www.facebook.com/${seg.join("/")}`, username: "", isProfile: false };
+    const keep = first === "people" ? seg.slice(0, 3) : first === "pages" ? seg.slice(0, 3) : seg.slice(0, 1);
+    return { network: "facebook", url: `https://www.facebook.com/${keep.join("/")}${first === "people" || first === "pages" ? "/" : ""}`, username: keep[first === "people" || first === "pages" ? 1 : 0] ?? "", isProfile: true };
+  }
+  if (hostIs(host, "linkedin.com", "lnkd.in")) {
+    if (host === "lnkd.in") return { network: "linkedin", url: u.origin + u.pathname, username: "", isProfile: false, needsResolve: true };
+    if ((first === "in" || first === "company" || first === "school") && seg[1]) return { network: "linkedin", url: `https://www.linkedin.com/${first}/${seg[1]}/`, username: seg[1], isProfile: true };
+    return { network: "linkedin", url: `https://www.linkedin.com/${seg.join("/")}`, username: "", isProfile: false };
+  }
+  if (hostIs(host, "x.com", "twitter.com", "t.co")) {
+    if (host === "t.co") return { network: "x", url: u.origin + u.pathname, username: "", isProfile: false, needsResolve: true };
+    const notProfile = !first || ["i", "home", "search", "explore", "hashtag", "share", "intent", "settings", "notifications", "messages", "compose", "login", "tos", "privacy"].includes(first) || seg[1]?.toLowerCase() === "status";
+    return notProfile ? { network: "x", url: `https://x.com/${seg.join("/")}`, username: "", isProfile: false } : { network: "x", url: `https://x.com/${seg[0]}`, username: seg[0]!, isProfile: true };
+  }
+  if (hostIs(host, "tiktok.com")) {
+    if (host === "vm.tiktok.com" || host === "vt.tiktok.com" || first === "t") return { network: "tiktok", url: u.origin + u.pathname, username: "", isProfile: false, needsResolve: true };
+    if (first.startsWith("@")) {
+      const user = seg[0]!.slice(1);
+      return seg.length === 1 ? { network: "tiktok", url: `https://www.tiktok.com/@${user}`, username: user, isProfile: true } : { network: "tiktok", url: `https://www.tiktok.com/${seg.join("/")}`, username: "", isProfile: false };
+    }
+    return { network: "tiktok", url: `https://www.tiktok.com/${seg.join("/")}`, username: "", isProfile: false };
+  }
+  return null;
+}
+
+/** Cualquier otro enlace web, sin lo que va detrás de «?» que parezca seguimiento (utm_*, fbclid, gclid, igsh…). */
+export function stripTracking(raw: string): string {
+  try {
+    const u = new URL(raw);
+    for (const k of [...u.searchParams.keys()]) if (/^(utm_|fbclid|gclid|igsh|igshid|mc_|ref$|si$|feature$)/i.test(k)) u.searchParams.delete(k);
+    return u.toString();
+  } catch { return raw; }
+}
+
+export function isGoogleMapsHost(host: string) {
+  const h = host.toLowerCase().replace(/^www\./, "");
+  return h === "maps.app.goo.gl" || h === "goo.gl" || h === "maps.google.com" || /^(?:maps\.)?google\.[a-z.]{2,6}$/.test(h) || h === "g.co" || h === "share.google";
+}
+/** ¿Es un enlace (o un texto con un enlace) de Google Maps? */
+export function isGoogleMapsLink(text: string | null | undefined): boolean {
+  const url = firstUrlIn(text);
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    const h = u.hostname.toLowerCase().replace(/^www\./, "");
+    if (h === "maps.app.goo.gl" || h === "maps.google.com") return true;
+    if (h === "goo.gl") return u.pathname.startsWith("/maps");
+    return isGoogleMapsHost(h) && (u.pathname.startsWith("/maps") || h === "g.co" || h === "share.google");
+  } catch { return false; }
+}
+
+export interface MapsInfo { name: string; lat: number | null; lon: number | null; query: string }
+/** Saca nombre y coordenadas del enlace largo de Google Maps (el corto hay que seguirlo antes). */
+export function parseGoogleMapsUrl(raw: string): MapsInfo {
+  let name = "";
+  let lat: number | null = null;
+  let lon: number | null = null;
+  let query = "";
+  try {
+    const u = new URL(raw);
+    const path = decodeURIComponent(u.pathname.replace(/\+/g, " "));
+    const place = /\/maps\/place\/([^/@]+)/.exec(path);
+    if (place) name = place[1]!.replace(/\s+/g, " ").trim();
+    const data = raw;
+    const d = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(data);
+    const at = /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(path);
+    const q = u.searchParams.get("q") ?? u.searchParams.get("query") ?? u.searchParams.get("destination") ?? "";
+    const ll = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(q) ?? /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(u.searchParams.get("ll") ?? "");
+    const m = d ?? ll ?? at;
+    if (m) { lat = Number(m[1]); lon = Number(m[2]); }
+    if (q && !/^\s*-?\d+(?:\.\d+)?\s*,/.test(q)) query = q.trim();
+    if (!name && query) name = query;
+  } catch { /* enlace no válido */ }
+  if (lat != null && (lat < -90 || lat > 90)) lat = null;
+  if (lon != null && (lon < -180 || lon > 180)) lon = null;
+  if (lat == null || lon == null) { lat = null; lon = null; }
+  return { name, lat, lon, query };
+}
+
+/** ¿Qué es lo compartido? */
+export function classifyShare(text: string | null | undefined, title?: string | null): "maps" | "social" | "other" {
+  const t = [text, title].filter(Boolean).join(" ");
+  if (isGoogleMapsLink(t)) return "maps";
+  const url = firstUrlIn(t);
+  if (url && socialLink(url)) return "social";
+  return "other";
+}
+
+// ---------- Espacio en disco (2.3.1) ----------
+export interface StorageItem { key: string; label: string; bytes: number }
+export interface StorageStatus {
+  totalBytes: number;
+  freeBytes: number;
+  usedBytes: number;
+  freePct: number;
+  /** Límite del aviso: porcentaje de espacio libre por debajo del cual salta la alerta */
+  alertPct: number;
+  alert: boolean;
+  alertSince: string | null;
+  items: StorageItem[];
+  checkedAt: string;
 }

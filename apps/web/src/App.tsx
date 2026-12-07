@@ -23,6 +23,8 @@ import { UpcomingPage } from "./pages/Upcoming";
 import { GiftsPage } from "./pages/Gifts";
 import { RemoteListPage, WishListFormPage, WishListPage } from "./components/Wishes";
 import { ShareGiftPage } from "./pages/ShareGift";
+import { ShareMapsPage } from "./pages/ShareMaps";
+import { ShareProfilePage } from "./pages/ShareProfile";
 import { CallNotePage } from "./pages/CallNote";
 import { ShareImagePage } from "./pages/ShareImage";
 import { UnknownCallPage } from "./pages/UnknownCall";
@@ -70,6 +72,8 @@ export function App() {
         <Route path="notes" element={<NotesPage />} />
         {isApp && <Route path="call-log" element={<CallLogPage />} />}
         <Route path="share-gift" element={<ShareGiftPage />} />
+        <Route path="share-place" element={<ShareMapsPage />} />
+        <Route path="share-profile" element={<ShareProfilePage />} />
         <Route path="share-image" element={<ShareImagePage />} />
         <Route path="unknown-call/:id" element={<UnknownCallPage />} />
         <Route path="tags" element={<TagsPage />} />

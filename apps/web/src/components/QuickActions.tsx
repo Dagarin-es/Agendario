@@ -46,7 +46,7 @@ function Split({ href, label, icon, children, onMain, disabled }: { href: string
   if (disabled) return null;
   return (
     <span className={`ficha-tile-wrap ${open ? "z-20" : ""}`}>
-      <a href={href} {...(isWebLink(href) ? { target: "_blank", rel: "noreferrer" } : {})} onClick={onMain} className="ficha-tile">
+      <a href={href} {...(isWebLink(href) ? { target: "_blank", rel: "noreferrer" } : {})} onClick={onMain} className="ficha-tile glass glass-btn">
         <span aria-hidden="true" className="ficha-tile-icon">{icon}</span>
         <span className="max-w-full truncate px-1">{label}</span>
       </a>

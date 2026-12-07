@@ -16,6 +16,7 @@ import "./glass.css";
 import "./ficha.css";
 import "./regalos.css";
 import { applyTransparency } from "./lib/glass";
+import { applyIconStyle } from "./lib/iconStyle";
 import { isApp } from "./lib/platform";
 import { initTheme } from "./lib/theme";
 import { initNative } from "./lib/native";
@@ -25,6 +26,7 @@ import { reloadOnce } from "./lib/lazyRetry";
 
 initTheme();
 applyTransparency();
+applyIconStyle();
 document.documentElement.classList.toggle("web", !isApp);
 void initNative();
 // Un trozo de la web que ya no existe (recién actualizada): se recarga una vez

@@ -1,3 +1,4 @@
+import { Emo } from "../components/Icon";
 import { CallLogSettings } from "../components/CallLogSettings";
 import { Section } from "../components/Section";
 
@@ -5,7 +6,7 @@ import { Section } from "../components/Section";
 export function CallLogPage() {
   return (
     <div className="space-y-4">
-      <h1 className="page-title text-xl font-semibold">📞 Registro de llamadas</h1>
+      <h1 className="page-title text-xl font-semibold"><Emo e="📞" /> Registro de llamadas</h1>
       <CallLogSettings Section={Section} />
     </div>
   );

@@ -7,7 +7,7 @@ import { api } from "../lib/api";
 import { ContactPicker } from "../components/ContactPicker";
 import { useAlert } from "../components/Dialogs";
 import { AttachButton, AttachmentList, uploadAttachments } from "../components/Attachments";
-import { Icon } from "../components/Icon";
+import { Icon, Emo } from "../components/Icon";
 
 /** Llamada de un número que no es contacto: guardar el número (nuevo o en un contacto) y apuntar algo. */
 export function UnknownCallPage() {
@@ -66,7 +66,7 @@ export function UnknownCallPage() {
         <p className="text-sm text-slate-600">Este número no está en tu agenda.</p>
       </div>
       <div className="card space-y-2">
-        <label className="label" htmlFor="uc-notes">📝 Nota de la llamada</label>
+        <label className="label" htmlFor="uc-notes"><Emo e="📝" /> Nota de la llamada</label>
         <textarea id="uc-notes" className="input min-h-28" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="¿De qué habéis hablado?" maxLength={20000} />
         <AttachmentList items={call.attachments ?? []} onChanged={refreshCall} />
         <div className="flex items-center justify-between gap-2">
@@ -76,8 +76,8 @@ export function UnknownCallPage() {
         <p className="text-xs text-slate-500">Si guardas el número en un contacto, la llamada, esta nota y sus adjuntos pasan a su ficha.</p>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <button className="btn-primary" onClick={async () => { await saveNote().catch(() => undefined); nav(`/contacts/new?phone=${encodeURIComponent(call.number)}`); }}>👤 Nuevo contacto</button>
-        <button className="btn-ghost border border-slate-200" onClick={() => setPicking(true)} disabled={addTo.isPending}>➕ Añadir a un contacto</button>
+        <button className="btn-primary" onClick={async () => { await saveNote().catch(() => undefined); nav(`/contacts/new?phone=${encodeURIComponent(call.number)}`); }}><Emo e="👤" /> Nuevo contacto</button>
+        <button className="btn-ghost border border-slate-200" onClick={() => setPicking(true)} disabled={addTo.isPending}><Emo e="➕" /> Añadir a un contacto</button>
       </div>
       <div className="text-center">
         <button className="btn-ghost text-sm text-slate-500" onClick={() => discard.mutate()}>No guardar este número</button>

@@ -174,7 +174,7 @@ export function GiftsReceived({ contactId, contactName, gifts }: { contactId: st
                 actions={
                   <span className="-mr-1 -mt-1 flex shrink-0">
                     <button className="btn-ghost px-2 py-1" onClick={() => setEditing(g)} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
-                    <button className="btn-danger text-xs" onClick={() => void remove(g)} aria-label="Borrar">✕</button>
+                    <button className="btn-danger text-xs" onClick={() => void remove(g)} aria-label="Borrar"><Icon name="trash" size={16} /></button>
                   </span>
                 }
               />
@@ -254,7 +254,7 @@ export function ReceivedGiftsList() {
               actions={
                 <span className="-mr-1 -mt-1 flex shrink-0">
                   <button className="btn-ghost px-2 py-1 text-sm" onClick={() => setEditing(g)} aria-label={`Editar ${g.description}`} title="Editar"><Icon name="edit" /></button>
-                  <button className="btn-danger text-xs" onClick={() => void remove(g)} aria-label="Borrar">✕</button>
+                  <button className="btn-danger text-xs" onClick={() => void remove(g)} aria-label="Borrar"><Icon name="trash" size={16} /></button>
                 </span>
               }
             />

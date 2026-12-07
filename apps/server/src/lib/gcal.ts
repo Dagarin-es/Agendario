@@ -47,7 +47,7 @@ function check(res: { status: number; json: any }, what: string) {
   if (res.status < 300) return;
   const msg: string = res.json?.error?.message ?? "";
   if (res.status === 403 && /insufficient|scope/i.test(`${msg} ${JSON.stringify(res.json?.error?.errors ?? "")}`))
-    throw new DavError("Google no ha dado permiso para el calendario. En Ajustes → Sincronización pulsa «Volver a conectar» en esa cuenta de Google y acepta el calendario.", 401);
+    throw new DavError("Google no ha dado permiso para el calendario. En Ajustes › Aplicaciones externas pulsa «📆 Añadir permiso del calendario» en esa cuenta de Google y acepta el calendario.", 401);
   if (res.status === 403 && /has not been used|is disabled|accessNotConfigured/i.test(msg))
     throw new DavError("La API de Google Calendar no está activada en tu proyecto de Google Cloud (APIs y servicios → Biblioteca → Google Calendar API → Habilitar).", 403);
   if (res.status === 401) throw new DavError("Google ha retirado el permiso: vuelve a conectar la cuenta de Google.", 401);
@@ -59,7 +59,7 @@ function check(res: { status: number; json: any }, what: string) {
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 /** iCalendar de Agendario → cuerpo de un evento de Google. */
-function toGoogle(ics: string, uid: string) {
+function toGoogle(ics: string, uid: string, patch = false) {
   const p = parseEvent(ics);
   if (!p) throw new DavError("No se ha podido preparar el evento para Google.");
   const body: Record<string, unknown> = {
@@ -72,11 +72,13 @@ function toGoogle(ics: string, uid: string) {
   };
   if (p.allDay) {
     const end = p.endsAt.getTime() > p.startsAt.getTime() ? p.endsAt : new Date(p.startsAt.getTime() + 86400000);
-    body.start = { date: ymd(p.startsAt) };
-    body.end = { date: ymd(end) };
+    // En un PATCH Google mezcla start/end con lo que ya tiene el evento: el campo contrario va a null
+    // (si no, queda «date» y «dateTime» a la vez y responde 400 «invalid start time»)
+    body.start = patch ? { date: ymd(p.startsAt), dateTime: null, timeZone: null } : { date: ymd(p.startsAt) };
+    body.end = patch ? { date: ymd(end), dateTime: null, timeZone: null } : { date: ymd(end) };
   } else {
-    body.start = { dateTime: p.startsAt.toISOString(), timeZone: "UTC" };
-    body.end = { dateTime: p.endsAt.toISOString(), timeZone: "UTC" };
+    body.start = patch ? { dateTime: p.startsAt.toISOString(), timeZone: "UTC", date: null } : { dateTime: p.startsAt.toISOString(), timeZone: "UTC" };
+    body.end = patch ? { dateTime: p.endsAt.toISOString(), timeZone: "UTC", date: null } : { dateTime: p.endsAt.toISOString(), timeZone: "UTC" };
   }
   return body;
 }
@@ -121,7 +123,7 @@ export async function discoverCalendars(r: AccountRef): Promise<CalendarInfo[]> 
   const caps = (await calendarCapable(r.userId)).find((x) => x.id === r.accId);
   if (!caps) throw new DavError("Esa cuenta de Google ya no está en Agendario.", 404);
   if (!caps.calendar)
-    throw new DavError(`Esta cuenta de Google se conectó antes de que existiera el calendario. En Ajustes → Sincronización pulsa «Volver a conectar» en ${caps.email ?? "la cuenta"} y acepta el permiso del calendario.`, 401);
+    throw new DavError(`Esta cuenta de Google se conectó antes de que existiera el calendario. En Ajustes › Aplicaciones externas pulsa «📆 Añadir permiso del calendario» en ${caps.email ?? "la cuenta"} y acepta el permiso del calendario.`, 401);
   const out: CalendarInfo[] = [];
   let page = "";
   do {
@@ -179,6 +181,7 @@ export async function putEvent(href: string, r: AccountRef, ics: string, match: 
   const calUrl = href.replace(/\/[^/]+$/, "");
   const uid = uidOfHref(href);
   const body = toGoogle(ics, uid);
+  const patchBody = toGoogle(ics, uid, true);
   const base = `${API}/calendars/${encodeURIComponent(calendarIdOf(calUrl))}/events`;
   if (match.create) {
     let res = await googleRequest(r, "POST", base, { ...body, id: eventId(uid) });
@@ -191,7 +194,7 @@ export async function putEvent(href: string, r: AccountRef, ics: string, match: 
   }
   // Se actualiza solo lo que gestiona Agendario (PATCH): lo demás que tenga el evento en Google se respeta
   const url = `${base}/${eventId(uid)}`;
-  const res = await googleRequest(r, "PATCH", url, body, match.etag ? { "If-Match": match.etag } : {});
+  const res = await googleRequest(r, "PATCH", url, patchBody, match.etag ? { "If-Match": match.etag } : {});
   if (res.status === 404 || res.status === 410) {
     const again = await googleRequest(r, "POST", base, { ...body, id: eventId(uid) });
     check(again, "Google no ha aceptado el evento");

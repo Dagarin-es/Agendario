@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { APP_VERSION, type GeoSuggestion } from "@agendario/shared";
+import { APP_VERSION, firstUrlIn, isGoogleMapsLink, parseGoogleMapsUrl, socialLink, type GeoSuggestion, type SocialLink } from "@agendario/shared";
 import { config } from "../config.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 
@@ -144,10 +144,107 @@ export async function searchAddress(q: string): Promise<GeoSuggestion[]> {
   return [];
 }
 
+// ---------- Enlaces compartidos (Google Maps y redes sociales) ----------
+
+/** Búsqueda inversa de Photon: la dirección que corresponde a unas coordenadas. */
+async function photonReverse(lat: number, lon: number): Promise<GeoSuggestion | null> {
+  const key = `rev:${lat.toFixed(5)},${lon.toFixed(5)}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data[0] ?? null;
+  const wait = Math.max(0, lastCall + 1000 - Date.now());
+  lastCall = Date.now() + wait;
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  const url = new URL(`${config.geocoderUrl}/reverse`);
+  url.searchParams.set("lat", String(lat));
+  url.searchParams.set("lon", String(lon));
+  url.searchParams.set("limit", "1");
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": `Agendario/${APP_VERSION} (autoalojado)`, Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const f = ((await res.json()) as { features?: PhotonFeature[] }).features?.[0];
+    const sug = f ? toSuggestion(f) : null;
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
+    cache.set(key, { at: Date.now(), data: sug ? [sug] : [] });
+    return sug;
+  } catch (e) {
+    console.warn("Búsqueda inversa de direcciones:", (e as Error).message);
+    return null;
+  }
+}
+
+/**
+ * Sitios a los que se puede ir al seguir un enlace corto. Es una lista cerrada: el servidor no abre nada más
+ * (así no se puede usar para llegar a la red interna). Solo se leen las cabeceras de redirección.
+ */
+const FOLLOW_HOSTS = [
+  "maps.app.goo.gl", "goo.gl", "g.co", "share.google", "google.com", "google.es", "maps.google.com", "consent.google.com",
+  "vm.tiktok.com", "vt.tiktok.com", "tiktok.com", "fb.me", "facebook.com", "lnkd.in", "linkedin.com", "t.co", "x.com", "twitter.com", "instagram.com",
+];
+const followable = (host: string) => { const h = host.toLowerCase(); return FOLLOW_HOSTS.some((d) => h === d || h.endsWith(`.${d}`)) || /^(www\.|maps\.|consent\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(h); };
+
+/** Sigue un enlace corto (como mucho 6 saltos) y devuelve la dirección final. Si algo falla, devuelve la de partida. */
+export async function followShortLink(start: string): Promise<string> {
+  let cur = start;
+  for (let i = 0; i < 6; i++) {
+    let u: URL;
+    try { u = new URL(cur); } catch { return cur; }
+    if (u.protocol !== "https:" || !followable(u.hostname)) return cur;
+    // La pantalla de consentimiento de Google lleva la dirección buscada en «continue»
+    if (u.hostname.startsWith("consent.google.")) {
+      const next = u.searchParams.get("continue");
+      if (!next) return cur;
+      cur = next;
+      continue;
+    }
+    try {
+      const res = await fetch(u, { redirect: "manual", method: "GET", headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36", "Accept-Language": "es-ES,es;q=0.9" }, signal: AbortSignal.timeout(6000) });
+      void res.body?.cancel().catch(() => undefined);
+      const loc = res.headers.get("location");
+      if (res.status < 300 || res.status >= 400 || !loc) return cur;
+      cur = new URL(loc, u).toString();
+    } catch {
+      return cur;
+    }
+  }
+  return cur;
+}
+
 export const geoRoutes = new Hono<AppEnv>()
   .use(requireAuth)
   .get("/config", (ctx) => ctx.json({ enabled: config.geocoderEnabled }))
   .get("/search", zValidator("query", z.object({ q: z.string().trim().min(3).max(200) })), async (ctx) => {
     if (!config.geocoderEnabled) throw new HTTPException(404, { message: "El buscador de direcciones está desactivado" });
     return ctx.json(await searchAddress(ctx.req.valid("query").q));
+  })
+  // Compartir desde Google Maps: nombre, coordenadas y dirección de un enlace (corto o largo)
+  .post("/from-link", zValidator("json", z.object({ text: z.string().trim().min(5).max(2000) })), async (ctx) => {
+    const { text } = ctx.req.valid("json");
+    if (!isGoogleMapsLink(text)) throw new HTTPException(400, { message: "Eso no parece un enlace de Google Maps." });
+    const link = firstUrlIn(text)!;
+    const full = await followShortLink(link);
+    const info = parseGoogleMapsUrl(full);
+    // Lo que acompaña al enlace en el texto compartido (suele ser el nombre y la dirección escritos)
+    const hint = text.replace(link, "").replace(/\s*\n\s*/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "").slice(0, 200);
+    let suggestion: GeoSuggestion | null = null;
+    if (config.geocoderEnabled) {
+      if (info.lat != null && info.lon != null) suggestion = await photonReverse(info.lat, info.lon);
+      if (!suggestion && (hint || info.query || info.name)) suggestion = (await searchAddress(hint || info.query || info.name))[0] ?? null;
+    }
+    // Las coordenadas del enlace mandan; si no hay, las de la dirección encontrada
+    const lat = info.lat ?? suggestion?.lat ?? null;
+    const lon = info.lon ?? suggestion?.lon ?? null;
+    if (suggestion && info.lat != null && info.lon != null) { suggestion = { ...suggestion, lat: info.lat, lon: info.lon }; }
+    return ctx.json({ name: info.name || hint.split(",")[0]?.trim() || "", lat, lon, hint, suggestion, link: full });
+  })
+  // Compartir un perfil de red social: enlace limpio (si es corto, se sigue antes)
+  .post("/social", zValidator("json", z.object({ text: z.string().trim().min(5).max(2000) })), async (ctx) => {
+    const { text } = ctx.req.valid("json");
+    const link = firstUrlIn(text);
+    let sl: SocialLink | null = link ? socialLink(link) : null;
+    if (!sl) throw new HTTPException(400, { message: "Eso no parece un enlace de Instagram, Facebook, LinkedIn, X o TikTok." });
+    if (sl.needsResolve) {
+      const full = await followShortLink(link!);
+      sl = socialLink(full) ?? sl;
+    }
+    return ctx.json(sl);
   });

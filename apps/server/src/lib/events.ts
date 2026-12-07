@@ -192,13 +192,13 @@ export async function giftOverview(userId: string): Promise<GiftOverviewItem[]> 
   });
 }
 
-/** Pestaña Regalos → Ideas: todas las ideas (estado «idea») del usuario, asignadas o no, de la más reciente a la más antigua. */
+/** Pestaña Regalos → Ideas: todas las ideas (estado «idea» o «comprado») del usuario, asignadas o no, de la más reciente a la más antigua. */
 export async function ideaList(userId: string): Promise<IdeaListItem[]> {
   const rows = await db
     .select({ g: gi, contactName: ct.displayName, photoKey: ct.photoKey, updatedAt: ct.updatedAt })
     .from(gi)
     .leftJoin(ct, and(eq(ct.id, gi.contactId), isNull(ct.deletedAt)))
-    .where(and(eq(gi.userId, userId), eq(gi.status, "idea")))
+    .where(and(eq(gi.userId, userId), inArray(gi.status, ["idea", "bought"])))
     .orderBy(desc(gi.createdAt));
   return rows
     // Idea de un contacto que ya no está (papelera): no se enseña

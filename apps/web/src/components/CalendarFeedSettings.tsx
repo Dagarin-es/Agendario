@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import { copyText } from "../lib/clipboard";
 import { apiUrl, getServer, isApp } from "../lib/platform";
 import { useConfirm } from "./Dialogs";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 
 type SectionT = (p: { title: string; icon: ReactNode; desc?: string; children: ReactNode }) => ReactNode;
 
@@ -37,11 +37,11 @@ export function CalendarFeedSettings({ Section }: { Section: SectionT }) {
         <span className="font-medium">Qué incluye</span>
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-0.5 h-4 w-4" checked={feed.events} onChange={(e) => opts.mutate({ events: e.target.checked, personal: feed.personal })} />
-          <span>🎉 <b>Eventos</b> · cumpleaños, aniversarios y demás fechas de tus contactos</span>
+          <span><Emo e="🎉" /> <b>Eventos</b> · cumpleaños, aniversarios y demás fechas de tus contactos</span>
         </label>
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-0.5 h-4 w-4" checked={feed.personal} onChange={(e) => opts.mutate({ events: feed.events, personal: e.target.checked })} />
-          <span>📜 <b>Efemérides</b> · tus fechas personales (solo título y descripción: el comentario y la foto no salen de Agendario)</span>
+          <span><Emo e="📜" /> <b>Efemérides</b> · tus fechas personales (solo título y descripción: el comentario y la foto no salen de Agendario)</span>
         </label>
       </div>
 
@@ -53,7 +53,7 @@ export function CalendarFeedSettings({ Section }: { Section: SectionT }) {
               {copied ? "✓ Copiado" : "Copiar"}
             </button>
           </div>
-          <p className="text-xs text-amber-800">🔐 Es un enlace privado: quien lo tenga ve tus fechas. Si lo compartiste sin querer, cámbialo.</p>
+          <p className="text-xs text-amber-800"><Emo e="🔐" /> Es un enlace privado: quien lo tenga ve tus fechas. Si lo compartiste sin querer, cámbialo.</p>
           <div className="flex flex-wrap gap-2">
             <button
               className="btn-ghost border border-slate-200 text-sm"

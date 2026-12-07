@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIconStyle, setIconStyle } from "../lib/iconStyle";
 import { WishPublicUrlSettings } from "../components/Wishes";
 import { Chevron } from "../components/Chevron";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -36,11 +37,12 @@ import { AccountSettings, UsersSettings } from "../components/UsersSettings";
 import { ColorThemePicker, ModeSelector } from "../components/Personalize";
 import { reducedTransparency, setReducedTransparency } from "../lib/glass";
 import { GestureSettings } from "../components/GestureSettings";
+import { StorageSettings } from "../components/StorageSettings";
 import { isApp } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
-import { Icon } from "../components/Icon";
+import { Icon, Emo } from "../components/Icon";
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 const size = (n: number | null) => (n == null ? "" : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -604,7 +606,7 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
           <span className="label">Contraseña de cifrado {cfg.hasEncryptionPassword && <span className="font-normal text-slate-400">(guardada; escribe otra solo para cambiarla)</span>}</span>
           <input className="input" type="password" autoComplete="new-password" minLength={8} placeholder="Mínimo 8 caracteres" value={cfg.encryptionPassword ?? ""} onChange={(e) => set({ encryptionPassword: e.target.value || undefined })} />
         </label>
-        <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">⚠️ Apúntala en un sitio seguro (por ejemplo, en Vaultwarden). <b>Sin ella no se puede abrir ninguna copia.</b> Si la cambias, las copias anteriores siguen necesitando la antigua. Las copias se pueden abrir también fuera de la app con <code>age -d</code>.</p>
+        <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900"><Emo e="⚠️" /> Apúntala en un sitio seguro (por ejemplo, en Vaultwarden). <b>Sin ella no se puede abrir ninguna copia.</b> Si la cambias, las copias anteriores siguen necesitando la antigua. Las copias se pueden abrir también fuera de la app con <code>age -d</code>.</p>
       </Sub>
 
       <div className="flex justify-end gap-2">
@@ -639,6 +641,7 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
 
 function Appearance() {
   const [solid, setSolid] = useState(reducedTransparency);
+  const iconStyle = useIconStyle();
   return (
     <Section icon="🎨" title="Apariencia" desc="El tema de color se guarda en tu cuenta y te sigue en todos tus dispositivos; el modo claro u oscuro, en cada dispositivo.">
       <div className="space-y-1.5">
@@ -652,6 +655,18 @@ function Appearance() {
         </span>
         <input type="checkbox" className="m3-switch" checked={solid} onChange={(e) => { setSolid(e.target.checked); setReducedTransparency(e.target.checked); }} />
       </label>
+      <div className="space-y-1.5">
+        <span className="label">Estilo de los iconos</span>
+        <div className="seg-iconos flex max-w-sm gap-2" role="radiogroup" aria-label="Estilo de los iconos">
+          {([["mono", "Minimalista", "Todos de línea, en el color del tema"], ["color", "Colorido", "Cada icono con su color"]] as const).map(([k, t, d]) => (
+            <button key={k} type="button" role="radio" aria-checked={iconStyle === k} onClick={() => setIconStyle(k)}
+              className={`glass glass-btn gb flex-1 !h-auto !flex-col !items-start !justify-start gap-0.5 !px-3 !py-2.5 text-left ${iconStyle === k ? "gb-primary" : ""}`}>
+              <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon name={k === "mono" ? "user" : "palette"} size={16} />{t}{iconStyle === k && <Icon name="check" size={14} />}</span>
+              <span className="text-xs font-normal opacity-80">{d}</span>
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="space-y-1.5">
         <span className="label">Tema de color</span>
         <ColorThemePicker />
@@ -681,7 +696,7 @@ export function SettingsPage() {
   const { more, slide } = useScrollMore(navRef);
   return (
     <div className="space-y-4">
-      <h1 className="page-title text-xl font-semibold">⚙️ Ajustes</h1>
+      <h1 className="page-title text-xl font-semibold"><Emo e="⚙️" /> Ajustes</h1>
       <div className="m3-subtabs-wrap banda-fija">
         <nav ref={navRef} className="m3-subtabs" role="tablist" aria-label="Secciones de ajustes">
           {tabs.map((t) => (
@@ -692,7 +707,7 @@ export function SettingsPage() {
               onClick={() => setParams(t.id === "cuentas" ? {} : { tab: t.id }, { replace: true })}
               className={`m3-subtab ${tab === t.id ? "is-on" : ""}`}
             >
-              <span className="sub-emoji" aria-hidden="true">{t.icon}</span>{t.label}
+              <span className="sub-emoji" aria-hidden="true"><Emo e={t.icon} /></span>{t.label}
             </button>
           ))}
         </nav>
@@ -721,9 +736,9 @@ export function SettingsPage() {
           {me?.isAdmin && <WishPublicUrlSettings Section={Section} />}
           <Section icon="📇" title="Importar y exportar .vcf" desc="Para traer contactos de otra agenda o sacar una copia que abre cualquier programa de contactos.">
             <div className="flex flex-wrap gap-2">
-              <Link to="/import" className="btn-ghost border border-slate-200">📥 Importar .vcf</Link>
-              <a href={apiUrl("/export/contacts.vcf")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200">📤 Exportar .vcf</a>
-              <a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200">🎁 Exportar .vcf con regalos</a>
+              <Link to="/import" className="btn-ghost border border-slate-200"><Emo e="📥" /> Importar .vcf</Link>
+              <a href={apiUrl("/export/contacts.vcf")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="📤" /> Exportar .vcf</a>
+              <a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="🎁" /> Exportar .vcf con regalos</a>
             </div>
           </Section>
         </>
@@ -735,7 +750,7 @@ export function SettingsPage() {
         </>
       )}
       {tab === "gestos" && isApp && <GestureSettings />}
-      {tab === "copias" && me?.isAdmin && <BackupJobs />}
+      {tab === "copias" && me?.isAdmin && <><StorageSettings /><BackupJobs /></>}
     </div>
   );
 }

@@ -3,11 +3,11 @@ import { capLabel } from "../lib/text";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { isGeolocated, type Address, type GeoSuggestion } from "@agendario/shared";
+import { firstUrlIn, isGeolocated, isGoogleMapsLink, type Address, type GeoSuggestion } from "@agendario/shared";
 import { api, OfflineError } from "../lib/api";
 import { lazyRetry } from "../lib/lazyRetry";
 import { Modal } from "./Dialogs";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 import { addressLine, MiniMap } from "./MapLinks";
 
 const MapPicker = lazyRetry(() => import("./MapPicker"));
@@ -86,6 +86,17 @@ type Status = "idle" | "loading" | "done" | "error" | "offline";
  * buscar → tocar el resultado → confirmar los campos (y la chincheta) → guardar.
  * Si el buscador no da con ella: ponerla en el mapa o escribirla a mano.
  */
+/** Respuesta de /geo/from-link (enlace de Google Maps) */
+export type MapsLinkResult = { name: string; lat: number | null; lon: number | null; hint: string; suggestion: GeoSuggestion | null; link: string };
+
+/** Pasa un enlace de Google Maps a una dirección (con nombre del sitio delante si lo hay). */
+export function addressFromMapsLink(r: MapsLinkResult, label: string, id?: string): Address {
+  const s = r.suggestion;
+  const place = r.name && s && !s.street.toLowerCase().includes(r.name.toLowerCase()) && !/^-?\d/.test(r.name) ? r.name : "";
+  const street = s ? [place, s.street].filter(Boolean).join(", ") : r.name || r.hint;
+  return { id, label, street: street.slice(0, 200), city: s?.city ?? "", region: s?.region ?? "", postalCode: s?.postalCode ?? "", country: s?.country ?? "", lat: r.lat ?? s?.lat ?? null, lon: r.lon ?? s?.lon ?? null };
+}
+
 export function AddressDialog({
   address, onClose, onSave, onRemove, saving,
 }: {
@@ -104,12 +115,35 @@ export function AddressDialog({
   const [results, setResults] = useState<GeoSuggestion[]>([]);
   const [status, setStatus] = useState<Status>("idle");
   const [map, setMap] = useState<{ center?: { lat: number; lon: number }; base: Address } | null>(null);
+  const runLinkRef = useRef<(t: string) => Promise<void>>(async () => undefined);
   const seq = useRef(0);
   const lastRun = useRef("");
+  const [linkText, setLinkText] = useState("");
+  const [linkState, setLinkState] = useState<"idle" | "loading" | "error">("idle");
+  const [linkError, setLinkError] = useState("");
+
+  /** Enlace de Google Maps (pegado aquí o en el buscador) → dirección con la chincheta puesta */
+  async function runLink(text: string) {
+    if (!isGoogleMapsLink(text)) { setLinkState("error"); setLinkError("Eso no parece un enlace de Google Maps. En Google Maps pulsa Compartir › Copiar enlace."); return; }
+    setLinkState("loading");
+    setLinkError("");
+    try {
+      const r = await api.post<MapsLinkResult>("/geo/from-link", { text });
+      if (r.lat == null && !r.suggestion && !r.name) throw new Error("No he podido sacar la dirección de ese enlace. Prueba a buscarla escribiendo la calle.");
+      setDraft(addressFromMapsLink(r, draft.label, draft.id));
+      setFlat("");
+      setLinkState("idle");
+      setStep("confirm");
+    } catch (e) {
+      setLinkState("error");
+      setLinkError(e instanceof OfflineError ? "Sin conexión con tu servidor." : (e as Error).message);
+    }
+  }
 
   const run = useCallback(async (text: string) => {
     const t = text.trim();
     if (t.length < 3) return;
+    if (isGoogleMapsLink(t) && firstUrlIn(t)) { setLinkText(t); void runLinkRef.current(t); return; }
     lastRun.current = t;
     const id = ++seq.current;
     setStatus("loading");
@@ -131,6 +165,8 @@ export function AddressDialog({
     const h = window.setTimeout(() => void run(t), 900);
     return () => window.clearTimeout(h);
   }, [q, step, geocoder, run]);
+
+  runLinkRef.current = runLink;
 
   const manual = () => {
     if (!hasAddressText(draft) && q.trim()) setDraft({ ...draft, street: q.trim() });
@@ -179,7 +215,7 @@ export function AddressDialog({
         footer={
           step === "confirm" ? (
             <>
-              {onRemove && <button type="button" className="btn-danger mr-auto" onClick={onRemove}>Quitar</button>}
+              {onRemove && <button type="button" className="btn-danger order-last ml-2" onClick={onRemove}><Icon name="trash" size={16} /> Quitar</button>}
               {geocoder && <button type="button" className="btn-ghost" onClick={() => { setStep("search"); setStatus("idle"); lastRun.current = ""; }}>{filled ? "Buscar otra" : "Cambiar"}</button>}
               <button type="button" className="btn-primary" disabled={!canSave || saving} onClick={save}>{saving ? "Guardando…" : "Guardar dirección"}</button>
             </>
@@ -210,6 +246,16 @@ export function AddressDialog({
                   <button type="button" className="btn-primary shrink-0" disabled={q.trim().length < 3 || status === "loading"} onClick={() => void run(q)}>Buscar</button>
                 </div>
                 {status === "idle" && <p className="text-sm text-slate-500">Escribe lo que sepas, por ejemplo «calle Larios, Málaga», y pulsa Buscar.</p>}
+                <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+                  <p className="text-sm font-medium text-slate-700"><Emo e="🔗" /> ¿La tienes en Google Maps?</p>
+                  <p className="text-xs text-slate-500">En Google Maps pulsa Compartir › Copiar enlace y pégalo aquí: se pone la dirección y la chincheta.</p>
+                  <div className="flex gap-2">
+                    <input className="input" type="url" inputMode="url" placeholder="https://maps.app.goo.gl/…" value={linkText} onChange={(e) => { setLinkText(e.target.value); setLinkState("idle"); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void runLink(linkText); } }} aria-label="Enlace de Google Maps" />
+                    <button type="button" className="glass glass-btn gb shrink-0" disabled={linkText.trim().length < 8 || linkState === "loading"} onClick={() => void runLink(linkText)}>{linkState === "loading" ? "Leyendo…" : "Pegar enlace"}</button>
+                  </div>
+                  {linkState === "error" && <p className="text-xs text-red-700" role="alert">{linkError}</p>}
+                </div>
                 {status === "loading" && <p className="rounded-xl bg-indigo-50 px-3 py-3 text-sm font-medium text-indigo-900" role="status">Buscando…</p>}
                 {status === "done" && results.length > 0 && (
                   <>

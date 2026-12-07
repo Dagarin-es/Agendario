@@ -13,7 +13,7 @@ import { api } from "../lib/api";
 import { syncNativeReminders } from "../lib/native";
 import { formatDate } from "../lib/format";
 import { GiftIcon } from "./Upcoming";
-import { Icon } from "../components/Icon";
+import { Icon, Emo } from "../components/Icon";
 import { StoreLink } from "../components/StoreLink";
 import { useScrollMore } from "../lib/scrollMore";
 import { SwipeRow } from "../components/SwipeRow";
@@ -86,7 +86,7 @@ export function GiftsPage() {
   // Flechas de cristal si hay pestañas ocultas a los lados
   const { more, slide } = useScrollMore(navRef);
   return (
-    <div className="space-y-3">
+    <div className="gifts-glass space-y-3">
       <h1 className="sr-only">Regalos</h1>
       {/* Siempre arriba al desplazar */}
       {/* Banda de pestañas pegada a la cabecera: siempre visible */}
@@ -100,7 +100,7 @@ export function GiftsPage() {
             onClick={() => setParams(t.id === "regalar" ? {} : { vista: t.id }, { replace: true })}
             className={`m3-subtab ${view === t.id ? "is-on" : ""}`}
           >
-            <span className={`sub-emoji ${t.id === "deseos" ? "emoji-genio" : ""}`} aria-hidden="true">{t.emoji}</span>{t.label}
+            <span className={`sub-emoji ${t.id === "deseos" ? "emoji-genio" : ""}`} aria-hidden="true"><Emo e={t.emoji} /></span>{t.label}
           </button>
         ))}
       </nav>
@@ -214,7 +214,7 @@ function GivenList() {
   );
 }
 
-type IdeaFilter = "all" | "free" | "assigned";
+type IdeaFilter = "all" | "free" | "assigned" | "bought";
 
 /** «Ideas»: todas las ideas de regalo, tengan o no persona; las sin asignar se pueden asignar desde aquí. */
 function IdeasList() {
@@ -231,25 +231,26 @@ function IdeasList() {
   const actions = useIdeaActions(refresh, () => setEditing(null));
   const norm = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const all = data ?? [];
-  const counts = { all: all.length, free: all.filter((i) => !i.contactId).length, assigned: all.filter((i) => i.contactId).length };
+  const counts = { all: all.length, free: all.filter((i) => !i.contactId).length, assigned: all.filter((i) => i.contactId && i.status === "idea").length, bought: all.filter((i) => i.status === "bought").length };
   const list = all.filter((i) => {
     if (filter === "free" && i.contactId) return false;
-    if (filter === "assigned" && !i.contactId) return false;
+    if (filter === "assigned" && (!i.contactId || i.status !== "idea")) return false;
+    if (filter === "bought" && i.status !== "bought") return false;
     if (!q.trim()) return true;
     const hay = norm([i.title, i.contactName ?? "", i.notes].join(" "));
     return norm(q).split(/\s+/).every((w) => hay.includes(w));
   });
-  const filters: [IdeaFilter, string][] = [["all", "Todas"], ["free", "Sin asignar"], ["assigned", "Asignadas"]];
+  const filters: [IdeaFilter, string][] = [["all", "Todas"], ["free", "Sin asignar"], ["assigned", "Asignadas"], ["bought", "Comprados"]];
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <input className="input min-w-0 flex-1" type="search" placeholder="Buscar idea o persona…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn-primary shrink-0" onClick={() => setAdding(true)}>+ Idea</button>
+        <button className="glass glass-btn gb gb-primary shrink-0" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Idea</button>
       </div>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Filtrar ideas">
+      <div className="lg-seg glass overflow-x-auto" role="radiogroup" aria-label="Filtrar ideas">
         {filters.map(([id, label]) => (
           <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)}
-            className={`rounded-full border px-3 py-1 text-sm font-medium ${filter === id ? "border-indigo-700 bg-indigo-700 text-white" : "border-slate-300"}`}>
+            className={`m3-subtab is-compact !flex-1 ${filter === id ? "is-on" : ""}`}>
             {label} <span className="opacity-70">{counts[id]}</span>
           </button>
         ))}
@@ -266,10 +267,10 @@ function IdeasList() {
                 onChanged={() => refresh(i.contactId)}
                 onEdit={() => setEditing(i)}
                 onDelete={() => void actions.remove(i)}
-                top={i.contactId ? (
-                  <Link to={`/contacts/${i.contactId}`} className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-indigo-700 hover:underline">
+                contactLine={i.contactId ? (
+                  <Link to={`/contacts/${i.contactId}`} className="flex w-full min-w-0 items-center gap-2 text-sm font-medium text-indigo-700 hover:underline">
                     <Avatar id={i.contactId} name={i.contactName ?? ""} hasPhoto={i.hasPhoto} version={i.photoVersion} size={26} />
-                    <span className="max-w-20 truncate">{i.contactName}</span>
+                    <span className="min-w-0 flex-1 truncate">{i.contactName}</span>
                   </Link>
                 ) : undefined}
                 moreActions={!i.contactId ? <button type="button" className="gchip" onClick={() => actions.assign(i)}>Asignar a…</button> : undefined}

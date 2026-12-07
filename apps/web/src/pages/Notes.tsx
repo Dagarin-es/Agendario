@@ -11,7 +11,7 @@ import { tagColorClasses, tagTree, useTags } from "../components/Tags";
 import { Chevron } from "../components/Chevron";
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { api } from "../lib/api";
-import { Icon } from "../components/Icon";
+import { Icon, Emo } from "../components/Icon";
 import { SwipeRow } from "../components/SwipeRow";
 import { useListSwipe } from "../lib/swipePrefs";
 import type { Tag } from "@agendario/shared";
@@ -74,7 +74,7 @@ export function NotesPage() {
 
   return (
     <div className="space-y-3">
-      <h1 className="page-title text-lg font-semibold">📝 Últimas notas</h1>
+      <h1 className="page-title text-lg font-semibold"><Emo e="📝" /> Últimas notas</h1>
       <div className="flex flex-wrap gap-2">
         <input className="input min-w-0 flex-1" type="search" placeholder="Buscar en las notas o por contacto…" value={q} onChange={(e) => setQ(e.target.value)} />
         {tags && tags.length > 0 && (
@@ -196,7 +196,7 @@ function TagFilter({ tags, value, onChange }: { tags: Tag[]; value: string; onCh
   return (
     <>
       <button type="button" className="flex max-w-[13rem] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Filtrar por etiqueta del contacto">
-        {current ? <span className={`h-3 w-3 shrink-0 rounded-full ${tagColorClasses[current.color].dot}`} /> : <span aria-hidden="true">🏷️</span>}
+        {current ? <span className={`h-3 w-3 shrink-0 rounded-full ${tagColorClasses[current.color].dot}`} /> : <span aria-hidden="true"><Emo e="🏷️" /></span>}
         <span className="truncate">{current ? current.name : "Etiquetas"}</span>
         <Chevron />
       </button>

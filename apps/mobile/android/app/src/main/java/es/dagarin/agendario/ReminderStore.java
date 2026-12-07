@@ -264,10 +264,39 @@ final class ReminderStore {
         }
     }
 
+    /** Aviso de poco espacio en el disco del servidor (solo administrador): abre Ajustes › Copias. */
+    private static void notifyStorage(Context ctx, JSONObject r) {
+        if (!CallNotify.allowed(ctx)) return;
+        channel(ctx);
+        String id = r.optString("id");
+        int nid = id.hashCode();
+        String text = r.optString("text");
+        PendingIntent open = CallNotify.openPath(ctx, nid + 1, r.optString("path", "/settings?tab=copias"));
+        NotificationCompat.Builder nb = new NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_note)
+            .setContentTitle("💾 Poco espacio en disco")
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(new NotificationCompat.Action(0, "Abrir", open));
+        try {
+            NotificationManagerCompat.from(ctx).notify(nid, nb.build());
+        } catch (SecurityException ignored) {
+            // sin permiso
+        }
+    }
+
     /** Aviso del recordatorio, con «Abrir», «Hecho» y «+1 hora». */
     static void notify(Context ctx, JSONObject r) {
         if ("appointment".equals(r.optString("kind"))) {
             notifyAppointment(ctx, r);
+            return;
+        }
+        if ("storage".equals(r.optString("kind"))) {
+            notifyStorage(ctx, r);
             return;
         }
         if (!CallNotify.allowed(ctx)) return;

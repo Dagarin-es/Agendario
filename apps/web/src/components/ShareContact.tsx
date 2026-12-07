@@ -8,7 +8,7 @@ import { isApp } from "../lib/platform";
 import { showToast } from "../lib/toast";
 import { copyValue } from "./Copyable";
 import { Modal, useAlert } from "./Dialogs";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 import { useUserPrefs } from "./QuickActions";
 
 type Way = "text" | "pdf" | "mail" | "vcf";
@@ -192,7 +192,7 @@ export function ShareContact({ c, onClose }: { c: ContactDetail; onClose: () => 
                 onClick={() => setWay(id)}
                 className={`rounded-2xl border px-3 py-2.5 text-left ${way === id ? "border-indigo-600 bg-indigo-50 ring-1 ring-indigo-600" : "border-slate-200"}`}
               >
-                <span className="block text-sm font-semibold text-slate-900"><span aria-hidden="true">{emoji}</span> {title}</span>
+                <span className="block text-sm font-semibold text-slate-900"><span aria-hidden="true"><Emo e={emoji} /></span> {title}</span>
                 <span className="block text-xs text-slate-500">{sub}</span>
               </button>
             ))}

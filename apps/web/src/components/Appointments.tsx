@@ -21,7 +21,7 @@ import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 import { MapLinks } from "./MapLinks";
 
 // ---------- Datos ----------
@@ -237,7 +237,7 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
           </div>
           {place.text.trim() && (
             <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              {place.lat !== null ? <span className="text-emerald-700">📍 Ubicado en el mapa</span> : <span>Sin ubicar en el mapa: el botón «Abrir en mapa» buscará el texto.</span>}
+              {place.lat !== null ? <span className="text-emerald-700"><Emo e="📍" /> Ubicado en el mapa</span> : <span>Sin ubicar en el mapa: el botón «Abrir en mapa» buscará el texto.</span>}
               <MapLinks address={placeAddress({ locationText: place.text, locationLat: place.lat, locationLon: place.lon })} />
             </p>
           )}
@@ -306,7 +306,7 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
             </select>
           </label>
         </div>
-        {cals.some((g) => g.error) && <p className="text-xs text-amber-700">⚠️ No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
+        {cals.some((g) => g.error) && <p className="text-xs text-amber-700"><Emo e="⚠️" /> No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
         {accounts.length === 0 && <p className="text-xs text-slate-500">Para guardar las citas en tu calendario, añade una cuenta en Ajustes › Sincronización › Calendarios.</p>}
         {initial?.calendar && calChoice?.value !== `${initial.calendar.accountId}|${initial.calendar.url}` && <p className="text-xs text-indigo-700">Al guardar, la cita se moverá de calendario.</p>}
         <p className="text-xs text-slate-500">
@@ -315,7 +315,7 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
         </p>
 
         <div className="flex flex-wrap justify-end gap-2">
-          {initial && <button type="button" className="glass glass-btn gb gb-danger mr-auto" onClick={async () => { if (await confirm({ title: "¿Borrar la cita?", message: initial.calendar ? "También se borrará del calendario." : undefined, confirmText: "Borrar", danger: true })) del.mutate(); }}>Borrar</button>}
+          {initial && <button type="button" className="glass glass-btn gb gb-danger order-last ml-2" onClick={async () => { if (await confirm({ title: "¿Borrar la cita?", message: initial.calendar ? "También se borrará del calendario." : undefined, confirmText: "Borrar", danger: true })) del.mutate(); }}>Borrar</button>}
           <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
           <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading}>{save.isPending ? "Guardando…" : "Guardar"}</button>
         </div>
@@ -334,13 +334,26 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
 // ---------- Lista ----------
 
 function SyncBadge({ x }: { x: Appointment }) {
+  const qc = useQueryClient();
+  const retry = useMutation({
+    mutationFn: () => api.post<Appointment>(`/appointments/${x.id}/sync`, {}),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["appointments"] }),
+  });
   if (!x.calendar) return null;
   const err = x.sync === "error";
   return (
-    <span title={err ? x.syncError : x.sync === "pending" ? "Por enviar al calendario" : "Sincronizada con el calendario"}
-      className={`inline-flex max-w-full items-center gap-1 truncate rounded px-1.5 py-px text-xs ring-1 ${err ? "bg-red-50 text-red-700 ring-red-200" : x.sync === "pending" ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-slate-50 text-slate-600 ring-slate-200"}`}>
-      {err ? "⚠️" : x.sync === "pending" ? "⏳" : "📆"} {x.calendar.accountName ? `${x.calendar.accountName} · ` : ""}{x.calendar.name || "Calendario"}
-    </span>
+    <>
+      <span title={err ? x.syncError : x.sync === "pending" ? "Por enviar al calendario" : "Sincronizada con el calendario"}
+        className={`inline-flex max-w-full items-center gap-1 truncate rounded px-1.5 py-px text-xs ring-1 ${err ? "bg-red-50 text-red-700 ring-red-200" : x.sync === "pending" ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-slate-50 text-slate-600 ring-slate-200"}`}>
+        {err ? "⚠️" : x.sync === "pending" ? "⏳" : "📆"} {x.calendar.accountName ? `${x.calendar.accountName} · ` : ""}{x.calendar.name || "Calendario"}
+      </span>
+      {err && (
+        <span className="flex w-full flex-wrap items-center gap-2 text-xs text-red-700">
+          <span className="min-w-0 flex-1">{x.syncError || "No se ha podido enviar al calendario."}</span>
+          <button type="button" className="glass glass-btn gb shrink-0 px-2 py-0.5 text-xs" disabled={retry.isPending} onClick={(e) => { e.stopPropagation(); retry.mutate(); }}>{retry.isPending ? "Enviando…" : "Reintentar"}</button>
+        </span>
+      )}
+    </>
   );
 }
 
@@ -350,8 +363,8 @@ export function AppointmentRow({ x, showPeople = true, onOpen }: { x: Appointmen
       <div className="flex items-start gap-3">
         <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
           <span className="block text-sm font-medium">{x.title}</span>
-          <span className="block text-xs text-slate-500">📅 {whenText(x)}{x.reminderMin !== null && <> · ⏰ {appointmentReminderLabel(x.reminderMin).toLowerCase()}</>}</span>
-          {x.locationText && <span className="block truncate text-xs text-slate-600">📍 {x.locationText}</span>}
+          <span className="block text-xs text-slate-500"><Emo e="📅" /> {whenText(x)}{x.reminderMin !== null && <> · ⏰ {appointmentReminderLabel(x.reminderMin).toLowerCase()}</>}</span>
+          {x.locationText && <span className="block truncate text-xs text-slate-600"><Emo e="📍" /> {x.locationText}</span>}
           {x.notes && <span className="line-clamp-2 whitespace-pre-line text-xs text-slate-500">{x.notes}</span>}
           {x.result && <span className="line-clamp-2 whitespace-pre-line text-xs text-slate-700"><span className="font-medium">Resultado:</span> {x.result}</span>}
         </button>
@@ -364,7 +377,7 @@ export function AppointmentRow({ x, showPeople = true, onOpen }: { x: Appointmen
           </Link>
         ))}
         {x.locationText && <MapLinks address={placeAddress(x)} />}
-        {x.attachments.length > 0 && <span className="inline-flex items-center gap-1 rounded px-1.5 py-px text-xs text-slate-600 ring-1 ring-slate-200">📎 {x.attachments.length}</span>}
+        {x.attachments.length > 0 && <span className="inline-flex items-center gap-1 rounded px-1.5 py-px text-xs text-slate-600 ring-1 ring-slate-200"><Emo e="📎" /> {x.attachments.length}</span>}
         <SyncBadge x={x} />
       </div>
     </li>
@@ -419,7 +432,7 @@ export function ContactAppointments({ contact }: { contact: Person }) {
     <div>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-sm text-slate-500">Citas con {contact.displayName}</span>
-        <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Nueva cita</button>
+        <button className="glass glass-btn add-btn" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Añadir cita</button>
       </div>
       <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card={false} />
       {adding && <AppointmentDialog contact={contact} onClose={() => setAdding(false)} />}
@@ -440,8 +453,8 @@ export function AppointmentsView({ openId, onOpened }: { openId?: string | null;
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="section-title mb-0">📅 Citas</h2>
-        <button className="btn-primary" onClick={() => setAdding(true)}>+ Nueva cita</button>
+        <h2 className="section-title mb-0"><Emo e="📅" /> Citas</h2>
+        <button className="glass glass-btn gb gb-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Nueva cita</button>
       </div>
       <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card />
       {adding && <AppointmentDialog onClose={() => setAdding(false)} />}
@@ -465,8 +478,8 @@ export function CalendarSettings() {
   return (
     <section className="card">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="section-title mb-0">📆 Calendarios</h2>
-        <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Añadir cuenta</button>
+        <h2 className="section-title mb-0"><Emo e="📆" /> Calendarios</h2>
+        <button className="glass glass-btn add-btn" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Añadir cuenta</button>
       </div>
       <p className="mb-2 text-sm text-slate-500">Donde se guardan tus citas. Lo que cambies en Agendario se cambia en el calendario, y lo que cambies allí se cambia aquí (cada pocos minutos). Cada cita se guarda en el calendario que elijas al crearla.</p>
       {accounts.length === 0 ? <p className="text-sm text-slate-400">Todavía no hay ninguna cuenta de calendario.</p> : (
@@ -474,7 +487,7 @@ export function CalendarSettings() {
           {accounts.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 py-2">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium">{a.name} <span className="text-xs font-normal text-slate-500">· {calendarProviderLabels[a.provider]}{a.provider === "google" ? ` · con la cuenta de Google de Sincronización${a.username ? ` (${a.username})` : ""}` : a.syncAccountId ? " · con la cuenta de Fastmail de Sincronización" : a.username ? ` · ${a.username}` : ""}</span></div>
+                <div className="text-sm font-medium">{a.name} <span className="text-xs font-normal text-slate-500">· {calendarProviderLabels[a.provider]}{a.provider === "google" ? ` · con la cuenta de Google de Aplicaciones externas${a.username ? ` (${a.username})` : ""}` : a.syncAccountId ? " · con la cuenta de Fastmail de Sincronización" : a.username ? ` · ${a.username}` : ""}</span></div>
                 <div className={`text-xs ${a.lastStatus === "error" ? "text-red-700" : "text-slate-500"}`}>
                   {!a.enabled ? "Desactivada" : a.lastStatus === "error" ? `⚠️ ${a.lastError}` : a.lastSyncAt ? `Última revisión: ${new Date(a.lastSyncAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Conectada"}
                 </div>
@@ -490,6 +503,9 @@ export function CalendarSettings() {
     </section>
   );
 }
+
+/** Nombres del desplegable «Tipo de cuenta» */
+const providerName: Record<CalendarProvider, string> = { google: "Gmail (Google Calendar)", fastmail: "Fastmail", caldav: "Otro calendario (CalDAV)" };
 
 function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
   const showAlert = useAlert();
@@ -511,7 +527,7 @@ function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
     if (!reusable || provider) return;
     const p: CalendarProvider = fastmail.length ? "fastmail" : google.length ? "google" : "fastmail";
     setProvider(p);
-    setName(p === "google" ? "Google Calendar" : "Fastmail");
+    setName(p === "google" ? "Gmail" : "Fastmail");
   }, [reusable, provider, fastmail.length, google.length]);
   useEffect(() => { if (provider === "fastmail" && fastmail.length && !reuse && !user) setReuse(fastmail[0]!.id); }, [fastmail, provider, reuse, user]);
   useEffect(() => { if (provider === "google" && google.length && !gAcc) setGAcc((google.find((g) => !g.needsReconnect) ?? google[0]!).id); }, [google, provider, gAcc]);
@@ -528,13 +544,13 @@ function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
   return (
     <Modal title="Añadir cuenta de calendario" onClose={onClose} size="md">
       <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
-        {suggestions.length > 0 && <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">Ya tienes enlazada en Sincronización tu cuenta de {suggestions.join(" y de ")}: puedes usarla también como calendario, sin volver a poner contraseñas.</p>}
-        <div className="flex flex-wrap gap-2">
-          {(["fastmail", "google", "caldav"] as const).map((x) => (
-            <button key={x} type="button" aria-pressed={p === x} onClick={() => { setProvider(x); setName(x === "fastmail" ? "Fastmail" : x === "google" ? "Google Calendar" : "Calendario"); }}
-              className={`glass glass-btn gb ${p === x ? "gb-primary" : ""}`}>{calendarProviderLabels[x]}</button>
-          ))}
-        </div>
+        {suggestions.length > 0 && <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">Ya tienes enlazada {[fastmail.length ? "tu cuenta de Fastmail (Ajustes › Sincronización)" : "", google.length ? "tu cuenta de Google (Ajustes › Aplicaciones externas)" : ""].filter(Boolean).join(" y ")}: puedes usarla también como calendario, sin volver a poner contraseñas.</p>}
+        <label className="block">
+          <span className="label">Tipo de cuenta</span>
+          <select className="input" value={p} onChange={(e) => { const x = e.target.value as CalendarProvider; setProvider(x); setName(x === "fastmail" ? "Fastmail" : x === "google" ? "Gmail" : "Calendario"); }}>
+            {(["google", "fastmail", "caldav"] as const).map((x) => <option key={x} value={x}>{providerName[x]}</option>)}
+          </select>
+        </label>
         <label className="block"><span className="label">Nombre</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></label>
         {p === "fastmail" && fastmail.length > 0 && (
           <label className="block">
@@ -549,14 +565,14 @@ function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
           <label className="block">
             <span className="label">Cuenta de Google</span>
             <select className="input" value={gAcc} onChange={(e) => setGAcc(e.target.value)}>
-              {google.map((g) => <option key={g.id} value={g.id}>Usar la de Sincronización: {g.email}{g.needsReconnect ? " (falta el permiso del calendario)" : ""}</option>)}
+              {google.map((g) => <option key={g.id} value={g.id}>Usar la de Aplicaciones externas: {g.email}{g.needsReconnect ? " (falta el permiso del calendario)" : ""}</option>)}
             </select>
           </label>
         ) : (
-          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Primero conecta tu cuenta de Google en Ajustes › Sincronización (Gmail). Con ese mismo acceso se guardan después las citas.</p>
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Primero conecta tu cuenta de Google en Ajustes › Aplicaciones externas (Gmail). Con ese mismo acceso se guardan después las citas.</p>
         ))}
         {p === "google" && gSel?.needsReconnect && (
-          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Esta cuenta se conectó antes de que Agendario usara el calendario. En Ajustes › Sincronización pulsa «Añadir permiso del calendario» en esa cuenta y acepta el calendario en Google; después vuelve aquí.</p>
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Esta cuenta se conectó antes de que Agendario usara el calendario. En Ajustes › Aplicaciones externas pulsa «Añadir permiso del calendario» en esa cuenta y acepta el calendario en Google; después vuelve aquí.</p>
         )}
         {p === "caldav" && <label className="block"><span className="label">Servidor</span><input className="input" value={server} onChange={(e) => setServer(e.target.value)} placeholder="https://caldav.ejemplo.com" /></label>}
         {p !== "google" && !usingSync && (

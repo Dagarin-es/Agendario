@@ -1,3 +1,4 @@
+import { Emo } from "../components/Icon";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -143,7 +144,7 @@ export function UpcomingPage() {
       <div className="m3-subtabs" role="tablist" aria-label="Fechas">
         {([["eventos", "🎉", "Eventos"], ["citas", "📅", "Citas"], ["efemerides", "📜", "Efemérides"]] as const).map(([k, icon, t]) => (
           <button key={k} role="tab" aria-selected={view === k} onClick={() => go(k)} className={`m3-subtab ${view === k ? "is-on" : ""}`}>
-            <span aria-hidden="true">{icon} </span>{t}
+            <span aria-hidden="true"><Emo e={icon} /> </span>{t}
           </button>
         ))}
       </div>
@@ -224,7 +225,7 @@ function EventsView() {
       {/* Regalos comprados sin entregar cuya fecha ya pasó */}
       {pending && pending.length > 0 && (
         <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <p className="font-semibold">🛍️ Regalos comprados que no has marcado como regalados</p>
+          <p className="font-semibold"><Emo e="🛍️" /> Regalos comprados que no has marcado como regalados</p>
           <ul className="space-y-1.5">
             {pending.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-2">

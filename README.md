@@ -8,7 +8,7 @@
 
 Agenda de contactos autoalojada con **historial de cambios**, **llamadas y apuntes**, **copias de seguridad cifradas**, **ideas para regalos**, **efemérides**, **listas de deseos** para que te regalen, **fotos y portadas**, servidor **CardDAV** (con grupos) para el móvil y calendario **.ics** suscribible.
 
-Esta es la **versión 2.3.0**: servidor + web en un contenedor Docker, y la **app Android** (APK). Citas con varias personas, lugar en el mapa, avisos y calendario (Fastmail, Google Calendar u otro CalDAV) en los dos sentidos; en la 2.2.1, citas en dos columnas, resultado y archivos adjuntos; en la 2.3.0, **Google Calendar** como calendario de las citas y revisión de cristal.
+Esta es la **versión 2.3.1**: servidor + web en un contenedor Docker, y la **app Android** (APK). Citas con varias personas, lugar en el mapa, avisos y calendario (Fastmail, Google Calendar u otro CalDAV) en los dos sentidos; en la 2.2.1, citas en dos columnas, resultado y archivos adjuntos; en la 2.3.0, **Google Calendar** como calendario de las citas y revisión de cristal.
 
 ---
 

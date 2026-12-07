@@ -36,7 +36,7 @@ import { euros, formatDate } from "../lib/format";
 import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
-import { Icon } from "./Icon";
+import { Icon, Emo } from "./Icon";
 import { parsePrice, messagingAppLabels, messagingApps } from "@agendario/shared";
 
 type WishesData = { wishes: Wish[]; lists: WishListSummary[]; publicUrl: string };
@@ -117,8 +117,8 @@ export function WishesView() {
       {data && <PublicUrlNotice url={data.publicUrl} />}
       {data?.lists.map((l) => <ListCard key={l.id} l={l} />)}
       <div className="flex flex-wrap gap-2">
-        <button className="btn-ghost border border-slate-200 text-sm" onClick={() => nav("/gifts/lists/new")}>🎄 Nueva ocasión</button>
-        {!open && <button className="btn-ghost border border-slate-200 text-sm" onClick={() => nav("/gifts/lists/new?abierta=1")}>📬 Lista siempre abierta</button>}
+        <button className="btn-ghost border border-slate-200 text-sm" onClick={() => nav("/gifts/lists/new")}><Emo e="🎄" /> Nueva ocasión</button>
+        {!open && <button className="btn-ghost border border-slate-200 text-sm" onClick={() => nav("/gifts/lists/new?abierta=1")}><Emo e="📬" /> Lista siempre abierta</button>}
       </div>
 
       <section className="card space-y-1">
@@ -145,7 +145,7 @@ export function WishesView() {
                     <button type="button" className="block w-full text-left" onClick={() => setEditing(w)}>
                       <span className="block font-semibold text-slate-900">{w.title}</span>
                       <span className="block truncate text-sm text-slate-500">{[w.priceCents != null ? euros(w.priceCents) : "", w.notes ? `«${w.notes}»` : ""].filter(Boolean).join(" · ")}</span>
-                      {w.privateNotes && <span className="block truncate text-sm text-amber-800">🔒 {w.privateNotes}</span>}
+                      {w.privateNotes && <span className="block truncate text-sm text-amber-800"><Emo e="🔒" /> {w.privateNotes}</span>}
                       <span className="mt-1 flex flex-wrap gap-1">
                         {w.lists.length ? w.lists.map((l) => <span key={l.id} className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{l.emoji} {l.title}</span>)
                           : <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">Sin ocasión</span>}
@@ -210,8 +210,8 @@ function ListCard({ l }: { l: WishListSummary }) {
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5 text-[13px] font-semibold">
         <span className="rounded-full bg-white/20 px-2.5 py-1">{l.wishCount} {l.wishCount === 1 ? "deseo" : "deseos"} · {l.guestCount} {l.guestCount === 1 ? "invitado" : "invitados"}</span>
-        {l.status === "active" && l.reveal && <span className="rounded-full bg-white/20 px-2.5 py-1">🤫 Sorpresa activada</span>}
-        {l.suggestionCount > 0 && <span className="rounded-full bg-amber-300 px-2.5 py-1 text-slate-900">🙋 {l.suggestionCount} {l.suggestionCount === 1 ? "sugerencia" : "sugerencias"}</span>}
+        {l.status === "active" && l.reveal && <span className="rounded-full bg-white/20 px-2.5 py-1"><Emo e="🤫" /> Sorpresa activada</span>}
+        {l.suggestionCount > 0 && <span className="rounded-full bg-amber-300 px-2.5 py-1 text-slate-900"><Emo e="🙋" /> {l.suggestionCount} {l.suggestionCount === 1 ? "sugerencia" : "sugerencias"}</span>}
       </div>
     </Link>
   );
@@ -260,7 +260,7 @@ function WishDialog({ wish, onClose }: { wish: Wish | null; onClose: () => void 
           <label className="block"><span className="label">Nota para los invitados</span><input className="input" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} placeholder="Talla M, azul o negra" /></label>
         </div>
         <label className="block">
-          <span className="label">🔒 Nota para mí</span>
+          <span className="label"><Emo e="🔒" /> Nota para mí</span>
           <textarea className="input min-h-16" value={privateNotes} maxLength={2000} onChange={(e) => setPrivateNotes(e.target.value)} placeholder="Solo la ves tú: dónde lo viste, si hay otro modelo…" />
           <span className="mt-1 block text-xs text-slate-500">No sale en la lista ni la ve nadie más.</span>
         </label>
@@ -422,12 +422,12 @@ export function WishListPage() {
           </span>
         </div>
       )}
-      {active && !l.reveal && <div className="rounded-2xl bg-slate-100 p-3 text-sm text-slate-700">🙈 Sin revelación: nunca sabrás quién te regaló qué. Lo elegido saldrá de tu lista después de la fecha.</div>}
+      {active && !l.reveal && <div className="rounded-2xl bg-slate-100 p-3 text-sm text-slate-700"><Emo e="🙈" /> Sin revelación: nunca sabrás quién te regaló qué. Lo elegido saldrá de tu lista después de la fecha.</div>}
       {active && <PublicUrlNotice url={l.publicUrl} />}
 
       {l.suggestions.map((s) => (
         <div key={s.id} className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm">
-          <b>🙋 {s.fromName} sugiere invitar a {s.name}</b>
+          <b><Emo e="🙋" /> {s.fromName} sugiere invitar a {s.name}</b>
           {s.note && <p className="mt-0.5 text-slate-700">«{s.note}»</p>}
           <div className="mt-2 flex flex-wrap gap-2">
             <button className="btn-primary px-3 py-1.5 text-sm" onClick={() => setPicking({ initial: s.name, suggestion: s.id })}>Invitar</button>
@@ -462,9 +462,9 @@ export function WishListPage() {
 
       <div className="flex flex-wrap gap-2">
         {active && <button className="btn-ghost border border-slate-200" onClick={() => nav(`/gifts/lists/${l.id}/edit`)}><Icon name="edit" /> Editar lista</button>}
-        {active && <button className="btn-ghost border border-slate-200" onClick={() => setPreview(true)}>👁 Ver como invitado</button>}
-        {active && l.kind === "open" && <button className="btn-ghost border border-slate-200" onClick={async () => (await confirm({ title: "¿Revelar ahora?", message: "Verás quién te regaló cada cosa elegida hasta hoy: pasa a Recibidos y sale de la lista. Lo demás sigue en la lista para quien quiera elegirlo.", confirmText: "Revelar" })) && reveal.mutate()}>🎉 Revelar</button>}
-        {l.status === "revealed" && <button className="btn-ghost border border-slate-200" onClick={() => archive.mutate()}>📦 Archivar</button>}
+        {active && <button className="btn-ghost border border-slate-200" onClick={() => setPreview(true)}><Emo e="👁" /> Ver como invitado</button>}
+        {active && l.kind === "open" && <button className="btn-ghost border border-slate-200" onClick={async () => (await confirm({ title: "¿Revelar ahora?", message: "Verás quién te regaló cada cosa elegida hasta hoy: pasa a Recibidos y sale de la lista. Lo demás sigue en la lista para quien quiera elegirlo.", confirmText: "Revelar" })) && reveal.mutate()}><Emo e="🎉" /> Revelar</button>}
+        {l.status === "revealed" && <button className="btn-ghost border border-slate-200" onClick={() => archive.mutate()}><Emo e="📦" /> Archivar</button>}
         <button className="btn-ghost text-red-700" onClick={async () => (await confirm({ title: `¿Borrar «${l.title}»?`, message: "Los enlaces dejarán de funcionar. Tus deseos no se borran.", confirmText: "Borrar", danger: true })) && del.mutate()}>Borrar lista</button>
       </div>
 
@@ -595,7 +595,7 @@ function GuestPreview({ list, onClose }: { list: WishListDetail; onClose: () => 
               <p className="text-sm text-slate-500">{w.priceCents != null ? euros(w.priceCents) : ""}</p>
               {w.notes && <p className="text-sm italic text-slate-500">«{w.notes}»</p>}
               <StoreLink url={w.url} className="mr-2 mt-1.5" />
-              <span className="mt-1.5 inline-block rounded-lg bg-indigo-700 px-2.5 py-1 text-sm font-semibold text-white">🎁 Lo regalo yo</span>
+              <span className="mt-1.5 inline-block rounded-lg bg-indigo-700 px-2.5 py-1 text-sm font-semibold text-white"><Emo e="🎁" /> Lo regalo yo</span>
             </div>
           </div>
         ))}
@@ -634,11 +634,11 @@ function Revealed({ list }: { list: WishListDetail }) {
   return (
     <>
       <div className="rounded-2xl bg-gradient-to-br from-[#4338ca] via-[#7c3aed] to-[#db2777] p-4 text-white">
-        <p className="text-lg font-extrabold">🎉 ¡Ya puedes verlo!</p>
+        <p className="text-lg font-extrabold"><Emo e="🎉" /> ¡Ya puedes verlo!</p>
         <p className="text-sm opacity-90">Esto es lo que te regalaron. Ya está en <Link to="/gifts?vista=recibidos" className="font-semibold underline">Recibidos</Link>{list.kind === "occasion" ? "; lo que nadie eligió sigue en Mis deseos para la próxima." : "."}</p>
       </div>
       <section className="card space-y-1">
-        <h2 className="section-title">🎀 Te regalaron</h2>
+        <h2 className="section-title"><Emo e="🎀" /> Te regalaron</h2>
         <ul className="divide-y divide-slate-100">
           {list.revealed.map((r) => (
             <li key={r.claimId} className="flex gap-3 py-2.5">
@@ -713,7 +713,7 @@ function RemoteLists({ onPaste }: { onPaste: () => void }) {
   return (
     <section className="card space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="section-title">📮 Listas de otras personas</h2>
+        <h2 className="section-title"><Emo e="📮" /> Listas de otras personas</h2>
         <button className="btn-ghost border border-slate-200 px-3 py-1.5 text-sm" onClick={onPaste}>Pegar enlace</button>
       </div>
       {!data?.length && <p className="text-sm text-slate-500">¿Te han mandado una lista de deseos de Agendario? Pega aquí su enlace: lo que regales se apuntará solo en la ficha de esa persona.</p>}
@@ -811,8 +811,8 @@ export function RemoteListPage() {
               <StoreLink url={it.url} className="mt-1.5" />
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
                 {it.takenElsewhere ? <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-500">✓ Ya está elegido</span>
-                  : !it.claim ? <button className="btn-primary px-3 py-1.5 text-sm" disabled={give.isPending} onClick={() => give.mutate(it)}>🎁 Lo regalo yo</button>
-                  : meIn?.status === "pending" ? <><span className="font-semibold">🙋 Te han apuntado</span><button className="btn-primary px-2.5 py-1 text-sm" onClick={() => accept.mutate(it.claim!.id)}>De acuerdo</button><button className="btn-ghost border border-slate-200 px-2.5 py-1 text-sm" onClick={() => leave.mutate(it.claim!.id)}>No participo</button></>
+                  : !it.claim ? <button className="btn-primary px-3 py-1.5 text-sm" disabled={give.isPending} onClick={() => give.mutate(it)}><Emo e="🎁" /> Lo regalo yo</button>
+                  : meIn?.status === "pending" ? <><span className="font-semibold"><Emo e="🙋" /> Te han apuntado</span><button className="btn-primary px-2.5 py-1 text-sm" onClick={() => accept.mutate(it.claim!.id)}>De acuerdo</button><button className="btn-ghost border border-slate-200 px-2.5 py-1 text-sm" onClick={() => leave.mutate(it.claim!.id)}>No participo</button></>
                   : <>
                       <span className={`rounded-lg px-2.5 py-1 font-semibold ${meIn ? "bg-indigo-50 text-indigo-700" : "bg-emerald-50 text-emerald-700"}`}>{it.claim.kind === "group" ? "👥 " : "✓ "}{meIn && it.claim.kind === "solo" ? "Lo regalas tú" : joinNames(it.claim.people.map((x) => (x.me ? "tú" : x.name)))}</span>
                       {meIn && <button className="btn-ghost px-1 text-sm text-indigo-700" onClick={() => leave.mutate(it.claim!.id)}>Ya no lo regalo</button>}

@@ -1,3 +1,4 @@
+import { Emo } from "../components/Icon";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { HISTORY_DAYS, type TrashItem } from "@agendario/shared";
@@ -33,7 +34,7 @@ export function TrashPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="page-title text-xl font-semibold">🗑️ Papelera</h1>
+          <h1 className="page-title text-xl font-semibold"><Emo e="🗑️" /> Papelera</h1>
           <p className="text-sm text-slate-500">Los contactos borrados se pueden recuperar durante {HISTORY_DAYS} días. Después se eliminan del todo.</p>
         </div>
         {!!data?.length && (
