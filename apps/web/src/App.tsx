@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "./components/AppShell";
 import { RemindersPage } from "./pages/Reminders";
 import { NotesPage } from "./pages/Notes";
+import { ProjectDetailPage, ProjectsPage } from "./pages/Projects";
 import { ServerSetup } from "./pages/ServerSetup";
 import { getServer, isApp, setServer } from "./lib/platform";
 import { CallLogPage } from "./pages/CallLog";
@@ -70,6 +71,8 @@ export function App() {
         <Route path="gifts/remote" element={<RemoteListPage />} />
         <Route path="reminders" element={<RemindersPage />} />
         <Route path="notes" element={<NotesPage />} />
+        <Route path="projects" element={<ProjectsPage />} />
+        <Route path="projects/:id" element={<ProjectDetailPage />} />
         {isApp && <Route path="call-log" element={<CallLogPage />} />}
         <Route path="share-gift" element={<ShareGiftPage />} />
         <Route path="share-place" element={<ShareMapsPage />} />

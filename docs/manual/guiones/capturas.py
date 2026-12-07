@@ -195,6 +195,9 @@ def resto(br):
     # 2.4.2: selector de etiqueta de un dato, formulario de cita y aviso «Sin conexión»
     foto(p, A, "app-ficha-etiqueta-dato", ficha, lambda pg: pg.get_by_role("button", name="Etiqueta de este dato").first.click())
     foto(p, A, "app-cita-nueva", "/upcoming?vista=citas", pulsar("Nueva cita"))
+    # 2.5.0: proyectos
+    foto(p, A, "app-proyectos", "/projects")
+    foto(p, A, "app-proyecto", f"/projects/{ids['proyecto']}")
     off = movil(br, ids=ids); po = off.new_page()
     def sin_conexion(pg):
         pg.wait_for_timeout(800)
@@ -223,6 +226,7 @@ def resto(br):
     web("web-ficha-bajada", ficha, lambda pg: pg.evaluate("window.scrollTo(0,700)"))
     web("web-formulario", ficha + "/edit")
     web("web-importar", "/import")
+    web("web-proyecto", f"/projects/{ids['proyecto']}", lambda pg: pg.evaluate("window.scrollTo(0,120)"))
     web("web-etiquetas", "/tags", lambda pg: pg.locator("main").get_by_text("Trabajo", exact=True).first.click())
     web("web-duplicados", "/duplicates")
     web("web-historial", ficha + "/history")

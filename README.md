@@ -2,79 +2,13 @@
 
 <img src="design/icons/agendario-libreta.svg" alt="" width="72">
 
-> **Tus contactos, tu servidor.** Versión estable 2.4.2 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
->
-> **[English summary below](#english)** · [Capturas y presentación](https://dagarin.es/agendario) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
+*Antes se llamaba «Contactos». Si tienes esa instalación, mira **Pasar de Contactos a Agendario**.*
 
-Agenda de contactos autoalojada que además es un diario: recuerda qué ha pasado con cada persona. **Historial de cambios**, **llamadas y apuntes**, **citas** sincronizadas con tu calendario, **avisos**, **ideas para regalos**, **efemérides**, **listas de deseos**, **copias de seguridad cifradas**, servidor **CardDAV** para el móvil y calendario **.ics**. Servidor y web en Docker, y **app Android**.
+> **Tus contactos, tu servidor.** Versión estable 2.5.0 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`). Manual completo en PDF en `docs/` y en el menú de la propia app.
 
-![Agendario en la web](docs/web/img/hero_web-v242.webp)
+Agenda de contactos autoalojada con **historial de cambios**, **llamadas y apuntes**, **copias de seguridad cifradas**, **ideas para regalos**, **efemérides**, **listas de deseos** para que te regalen, **fotos y portadas**, servidor **CardDAV** (con grupos) para el móvil y calendario **.ics** suscribible.
 
-Es un proyecto joven, hecho para uso propio y desarrollado con ayuda de IA (Claude). De momento la interfaz está **solo en castellano**; **si hay interés, se traducirá al inglés**.
-
-## English
-
-**Agendario** is a self-hosted address book that doubles as a diary: it remembers what happened with each person.
-
-- Contacts with change history, trash and duplicate merging
-- Call notes, reminders and appointments (Fastmail, Google Calendar or any CalDAV, two-way)
-- Gift ideas, gifts given and received, and wishlists you can share by link
-- Built-in CardDAV server, vCard import and export
-- Encrypted backups (local folder, NFS, SMB or Google Drive)
-- Android app with optional call logging
-
-TypeScript, PostgreSQL, Docker (amd64 and arm64), AGPL-3.0-or-later. Built for personal use, with AI assistance (Claude).
-
-**The interface is currently Spanish only. If there is interest, it will be translated into English** — [open an issue](https://github.com/Dagarin-es/agendario/issues) and say so. To try it, use the [Docker Compose file below](#instalación-rápida-con-docker-compose): save it, create a `.env` with `POSTGRES_PASSWORD`, run `docker compose up -d` and open `http://SERVER_IP:3002`.
-
-## Instalación rápida con Docker Compose
-
-Con la imagen ya hecha de Docker Hub, sin compilar nada. Crea una carpeta y dentro un `docker-compose.yml`:
-
-```yaml
-services:
-  app:
-    image: dagarines/agendario:latest
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    sysctls:
-      net.ipv4.ip_unprivileged_port_start: "0"   # solo para las copias por NFS
-    environment:
-      DATABASE_URL: postgres://agendario:${POSTGRES_PASSWORD}@db:5432/agendario
-      TZ: Europe/Madrid
-      REGISTRATION: first          # el primer usuario es el administrador
-      SECURE_COOKIES: "false"      # "true" cuando entres por HTTPS
-    ports:
-      - "3002:3002"
-    volumes:
-      - ./data/app:/data
-
-  db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: agendario
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: agendario
-    volumes:
-      - ./data/postgres:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agendario -d agendario"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-```
-
-Y en esa misma carpeta:
-
-```bash
-echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
-docker compose up -d
-```
-
-Abre `http://IP_DEL_SERVIDOR:3002` y crea la cuenta de administrador. Para actualizar: `docker compose pull && docker compose up -d`.
+Esta es la **versión 2.5.0**: servidor + web en un contenedor Docker, y la **app Android** (APK). Lo último: **Proyectos** (bitácora que reúne citas, llamadas y notas), avisos y citas puntuales en el móvil y avisos de regalos sin comprar.
 
 ---
 
@@ -89,6 +23,7 @@ Abre `http://IP_DEL_SERVIDOR:3002` y crea la cuenta de administrador. Para actua
 - **Copias de seguridad automáticas y cifradas** en una carpeta local, NFS, SMB o Google Drive. Ver *Copias de seguridad*.
 - **Modo oscuro** (automático, claro u oscuro) en ⚙️ Ajustes → Apariencia.
 - **Foto de contacto**: se guarda normalizada (JPEG de hasta 1024 px más una miniatura de 256 px) y va incluida en la exportación vCard.
+- **Proyectos** (2.5): bitácora personal para seguir un asunto, con participantes, citas, llamadas, apuntes y notas por fecha, pendientes y exportación a PDF.
 - **Gestor personal**: puede haber varios usuarios, pero cada uno con **su agenda totalmente separada** (desde la 1.6 no se comparten contactos entre usuarios).
 - **Ideas sin asignar y pestaña Ideas** (1.8), **menú de usuario como pestaña**, **gestos de deslizar en la lista** (llamar ← · escribir →) y envío de listas por todas las vías.
 - **Anotar llamadas al colgar** (1.7): pantalla sencilla con lo básico del contacto, los apuntes, «Crear aviso» (enlazado a la llamada) y «Ver ficha completa»; foto del contacto en los avisos de llamada.
@@ -118,7 +53,7 @@ Abre `http://IP_DEL_SERVIDOR:3002` y crea la cuenta de administrador. Para actua
 
 ---
 
-## Instalación desde el código (con el script)
+## Instalación en el homelab
 
 ### Requisitos
 
@@ -126,14 +61,14 @@ Abre `http://IP_DEL_SERVIDOR:3002` y crea la cuenta de administrador. Para actua
 - Unos 300 MB de disco más lo que ocupen las fotos.
 - Arquitecturas compatibles: x86-64 (amd64) y ARM64.
 
-### Con el script
+### Opción rápida: con el script (recomendada)
 
 Funciona igual que el `actualizar.sh` de PVEMon.
 
 **Primera vez.** Desde tu Mac, sube el zip:
 
 ```bash
-scp agendario-X.Y.Z.zip root@IP_DEL_SERVIDOR:/opt/
+scp agendario-2.1.2.zip root@IP_DEL_SERVIDOR:/opt/
 ```
 
 En el servidor, saca el script del zip y lánzalo:
@@ -167,7 +102,7 @@ Si prefieres hacerlo a mano, estos son los pasos:
 Desde tu Mac:
 
 ```bash
-scp agendario-X.Y.Z.zip root@IP_DEL_SERVIDOR:/opt/
+scp agendario-2.1.2.zip root@IP_DEL_SERVIDOR:/opt/
 ```
 
 En el servidor:
@@ -175,7 +110,7 @@ En el servidor:
 ```bash
 cd /opt
 apt install -y unzip        # si no lo tienes
-unzip agendario-X.Y.Z.zip
+unzip agendario-2.1.2.zip
 cd agendario
 ```
 
@@ -215,13 +150,11 @@ Abre `http://IP_DEL_SERVIDOR:3002`. La primera pantalla te pedirá **crear la cu
 
 ## Pasar de Contactos a Agendario
 
-*Agendario se llamaba «Contactos» antes de la 0.8.0. Si no tienes aquella instalación, sáltate este apartado.*
-
 Desde la 0.8.0 todo se llama Agendario: carpeta `/opt/agendario`, script `actualizar-agendario.sh`, zip `agendario-*.zip`, imagen `agendario-local` y base de datos `agendario`. El script nuevo copia los datos de la instalación antigua por ti.
 
 1. Sube el zip y saca el script nuevo:
    ```bash
-   scp agendario-X.Y.Z.zip root@IP_DEL_SERVIDOR:/opt/
+   scp agendario-2.1.2.zip root@IP_DEL_SERVIDOR:/opt/
    # en el servidor:
    unzip -j -o /opt/agendario-*.zip agendario/scripts/actualizar-agendario.sh -d /opt
    bash /opt/actualizar-agendario.sh
@@ -733,6 +666,7 @@ Desde la 1.0 `IS_BETA = false` (sin etiqueta «Beta»). La versión está en `AP
    - ✅ 1.8: ideas sin asignar con pestaña Ideas, menú de usuario como pestaña, gestos de deslizar para llamar y escribir, foto de Amazon al compartir y envío de listas por WhatsApp, Telegram, SMS y correo.
    - ✅ 1.7: pantalla para anotar llamadas con aviso enlazado, foto del contacto en los avisos, compartir desde tiendas con precio y ocasión, nota privada en los deseos, conflictos de sincronización guardados para revisarlos, iconos de línea, descartar llamadas de desconocidos y dependencias de seguridad al día.
    - ✅ 1.6: Mis deseos, ocasiones y lista siempre abierta con enlaces personales para los invitados (subdominio propio), revelación a Recibidos, «¿Falta alguien?» y «Añadir a mi Agendario»; fuera compartir contactos y grupos.
+   - ✅ 2.5: Proyectos (bitácora con participantes, pendientes y PDF), avisos puntuales en Android, avisos de regalos sin comprar y aviso de cita personalizado.
    - En marcha: **Agendario Lite** (sin servidor, solo app Android, para Google Play).
    - ✅ 1.2.1: editar ideas de regalo, avisos con bola en el icono (vencidos y cumpleaños sin regalo) y correcciones de la app.
    - ✅ 1.2: adjuntos en las llamadas, «Últimas notas», avisos con pestaña propia y Todoist, selección por pulsación larga y avisos en Android Auto.

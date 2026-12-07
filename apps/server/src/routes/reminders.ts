@@ -9,6 +9,7 @@ import { deleteTask, loadTodoist, pushLater } from "../lib/todoist.js";
 import { db, schema } from "../db/index.js";
 import { canReadSql } from "../lib/access.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
+import { checkProject } from "../lib/projects.js";
 import { phoneKey, remindersOf, toReminder } from "../lib/reminders.js";
 
 const r = schema.reminders;
@@ -52,6 +53,7 @@ export const reminderRoutes = new Hono<AppEnv>()
     const b = ctx.req.valid("json");
     await checkContact(b.contactId, user.id);
     await checkInteraction(b.interactionId, b.contactId, user.id);
+    await checkProject(user.id, b.projectId);
     const [row] = await db.insert(r).values({ ...b, dueAt: new Date(b.dueAt), userId: user.id }).returning();
     const [out] = (await remindersOf(user.id, { contactId: row!.contactId ?? undefined })).filter((x) => x.id === row!.id);
     pushLater(user.id, row!.id);
@@ -62,10 +64,12 @@ export const reminderRoutes = new Hono<AppEnv>()
     const { done, ...b } = ctx.req.valid("json");
     if (b.contactId) await checkContact(b.contactId, user.id);
     if (b.interactionId) await checkInteraction(b.interactionId, b.contactId ?? null, user.id);
+    await checkProject(user.id, b.projectId);
     const set: Partial<typeof r.$inferInsert> = { updatedAt: new Date() };
     if (b.kind) set.kind = b.kind;
     if (b.text !== undefined) set.text = b.text;
     if (b.contactId !== undefined) set.contactId = b.contactId;
+    if (b.projectId !== undefined) set.projectId = b.projectId;
     if (b.dueAt) { set.dueAt = new Date(b.dueAt); set.doneAt = null; }
     if (done !== undefined) set.doneAt = done ? new Date() : null;
     const [row] = await db.update(r).set(set).where(and(eq(r.id, ctx.req.valid("param").id), eq(r.userId, user.id))).returning();

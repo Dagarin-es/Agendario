@@ -24,6 +24,7 @@ import { tagRoutes } from "./routes/tags.js";
 import { geoRoutes } from "./routes/geo.js";
 import { historyRoutes } from "./routes/history.js";
 import { personalRoutes } from "./routes/personal.js";
+import { projectRoutes } from "./routes/projects.js";
 import { reminderRoutes } from "./routes/reminders.js";
 import { appointmentRoutes } from "./routes/appointments.js";
 import { startCalendarScheduler } from "./lib/appointments.js";
@@ -156,6 +157,7 @@ const api = new Hono()
   .route("/", noteRoutes)
   .route("/todoist", todoistRoutes)
   .route("/", reminderRoutes)
+  .route("/", projectRoutes)
   .route("/", appointmentRoutes)
   .route("/", personalRoutes)
   .route("/", giftRoutes)

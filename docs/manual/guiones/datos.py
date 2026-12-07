@@ -175,6 +175,21 @@ def principal():
         if r and titulo == "Primer viaje juntos":
             subir("PUT", f"/personal-events/{r['id']}/photo", paisaje((255, 190, 150), (255, 235, 180), (170, 100, 130), (120, 80, 120), (70, 50, 90)))
 
+    # Proyectos: uno con bitácora y dos más para la lista
+    pr = req("POST", "/projects", {"name": "Reforma del estudio", "description": "Obra de la sala de reuniones y la entrada. Presupuesto cerrado antes de febrero.", "contactIds": [carla, andres, C["Elena Soto"]]})
+    P = pr["id"]
+    req("PATCH", f"/interactions/{llamada['id']}", {"projectId": P})
+    req("POST", f"/contacts/{andres}/interactions", {"kind": "call_in", "occurredAt": hora(-4), "durationMin": 6, "channel": "600 111 222", "notes": "El carpintero puede empezar el día 15.", "projectId": P})
+    req("POST", f"/projects/{P}/notes", {"occurredAt": hora(-6), "text": "Elegido el suelo: roble claro. Pendiente de confirmar metros."})
+    def cita(titulo, dias, quien, notas="", resultado=""):
+        req("POST", "/appointments", {"title": titulo, "startsAt": hora(dias), "endsAt": hora(dias, 1), "contactIds": quien, "notes": notas, "result": resultado, "projectId": P, "reminderMin": 60, "locationText": "Calle Larios 12, Málaga"})
+    cita("Visita de obra", 3, [carla, andres], "Llevar los planos")
+    cita("Primera reunión", -12, [carla, andres], resultado="Se aprueba el boceto con dos cambios en la entrada.")
+    req("POST", "/reminders", {"contactId": None, "kind": "other", "text": "Pedir segundo presupuesto de electricidad", "dueAt": hora(4), "projectId": P})
+    req("POST", "/projects", {"name": "Viaje a Lisboa", "description": "Fin de semana largo en primavera.", "contactIds": [carla, marcos]})
+    viejo = req("POST", "/projects", {"name": "Catálogo de otoño", "contactIds": [C["Elena Soto"]]})
+    req("PATCH", f"/projects/{viejo['id']}", {"closed": True})
+
     # Un cambio en una ficha, para que el historial tenga contenido
     req("PATCH", f"/contacts/{carla}", {"jobTitle": "Directora de arte"})
 
@@ -205,7 +220,7 @@ def principal():
     req("POST", "/calendar/feed/token")
     req("POST", "/admin/users", {"name": "Lucía", "email": "lucia@ejemplo.com", "password": "provisional-123"})
 
-    ids = {"C": C, "T": T, "lista": lista["id"], "revelada": rev["id"], "llamada": llamada["id"], "invitado": enlace.split("#l=")[1]}
+    ids = {"C": C, "T": T, "proyecto": P, "lista": lista["id"], "revelada": rev["id"], "llamada": llamada["id"], "invitado": enlace.split("#l=")[1]}
     destino = os.environ.get("IDS", "/tmp/agendario-manual-ids.json")
     json.dump(ids, open(destino, "w"))
     print("Datos creados:", len(C), "contactos ·", destino)

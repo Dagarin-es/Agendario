@@ -141,7 +141,7 @@ async function applyLocally(c: QueuedChange, localId?: string): Promise<unknown>
   else if ((m = c.path.match(/^\/contacts\/([0-9a-f-]{36})\/favorite$/))) { upd(m[1]!, () => ({ favorite: !!body.favorite })); made = { favorite: !!body.favorite }; }
   else if ((m = c.path.match(/^\/contacts\/([0-9a-f-]{36})\/prefs$/))) upd(m[1]!, () => ({ prefs: body as ContactDetail["prefs"] }));
   else if ((m = c.path.match(/^\/contacts\/([0-9a-f-]{36})\/interactions$/)) && c.method === "POST") {
-    const it = { durationMin: null, channel: "", notes: "", ...body, id: localId!, contactId: m[1]!, createdAt: now, attachments: [] } as unknown as ContactDetail["interactions"][number];
+    const it = { durationMin: null, channel: "", notes: "", projectId: null, ...body, id: localId!, contactId: m[1]!, createdAt: now, attachments: [] } as unknown as ContactDetail["interactions"][number];
     upd(m[1]!, (x) => ({ interactions: [it, ...x.interactions].sort((p, q) => q.occurredAt.localeCompare(p.occurredAt)) }));
     made = it;
   } else if ((m = c.path.match(/^\/interactions\/([0-9a-f-]{36})$/))) {

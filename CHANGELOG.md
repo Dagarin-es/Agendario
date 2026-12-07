@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## 2.5.0 — Proyectos, avisos puntuales en el móvil y regalos con antelación
+- **Proyectos** (nuevo, en el menú): una bitácora para seguir un asunto. Cada proyecto tiene nombre, descripción, **participantes**, estado abierto o cerrado y, dentro, por fecha, las **citas**, **llamadas**, **apuntes** y **notas sueltas**. Tiene buscador, **pendientes** (avisos del proyecto, que van a Todoist si lo usas) e **informe en PDF**.
+- **Enlazar con un proyecto** al escribir una llamada o apunte (también en la pantalla de al colgar) y al crear una cita. Si la persona no participa, se pregunta: «Añadir al proyecto» o «Es puntual».
+- **Avisos y citas a su hora (app)**: Android podía retrasar las notificaciones varios minutos porque la app no tenía el permiso de alarmas exactas. Ahora lo trae; si tu móvil lo tiene denegado, en **Avisos** y en **Citas** sale un botón para permitirlo.
+- **Regalos sin comprar (app)**: notificación **30, 15 y 7 días antes** de una fecha con regalo que no esté como «comprado» ni «regalado».
+- **Citas**: en «Avisarme», nueva opción **Personalizado…** (minutos, horas o días, hasta 30 días).
+- **Modo Colorido**: «Compartir» usa el icono de compartir en azul claro en vez de 📤.
+- **Arreglo importante**: **combinar duplicados fallaba desde la 1.6.0** («Error interno»). No se perdía ningún dato: la combinación simplemente no se hacía.
+- **Arreglo**: al combinar dos contactos, los **avisos** del que se elimina pasan ahora al que se queda.
+- Manual al día, con un capítulo nuevo de Proyectos.
+- Dependencias: `npm audit --omit=dev` limpio; las versiones mayores (Capacitor 9, react-router 8, Vite 8, TypeScript 7, postgres 4…) siguen pendientes de probar aparte.
+- Migración nueva (0040), automática al arrancar. Las copias de versiones anteriores se restauran igual. **Instala la APK de esta versión**: Proyectos, los avisos puntuales y los de regalos van en la app; con la anterior el servidor sigue funcionando.
+
 ## 2.4.2 — foto en todos los avisos, «Sin conexión» en la cabecera y varios arreglos
 - **Foto del contacto en las notificaciones (app)**: los **avisos** (llamar, escribir, etc.) no llevaban foto nunca y las **citas** solo la llevaban si ya se había guardado antes. Ahora la app baja la foto de cada contacto con avisos o citas **en cuanto recibe la lista**, y vuelve a intentarlo justo antes de mostrar el aviso. Si el contacto no tiene foto, salen sus iniciales.
 - **«Sin conexión» pasa a la cabecera**: el aviso ya no tapa la fila de etiquetas. Es una **píldora roja con «Sin conexión» en dos líneas**, a la izquierda de la cabecera (entre tu foto y el nombre de la sección; también en la web). Al pulsarla sale la ventana de siempre y, arriba, **cuántos cambios hay sin enviar**. Mientras se envían sale en ámbar («Enviando cambios»); si el servidor rechaza alguno, en rojo («Cambios fallidos»).

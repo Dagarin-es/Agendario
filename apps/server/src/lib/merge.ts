@@ -141,6 +141,12 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
     await tx.execute(sql`INSERT INTO appointment_contacts (appointment_id, contact_id)
       SELECT appointment_id, ${keepId}::uuid FROM appointment_contacts WHERE contact_id = ${removeId}::uuid ON CONFLICT DO NOTHING`);
     await tx.delete(schema.appointmentContacts).where(eq(schema.appointmentContacts.contactId, removeId));
+    // Proyectos: participa el que se queda
+    await tx.execute(sql`INSERT INTO project_contacts (project_id, contact_id)
+      SELECT project_id, ${keepId}::uuid FROM project_contacts WHERE contact_id = ${removeId}::uuid ON CONFLICT DO NOTHING`);
+    await tx.delete(schema.projectContacts).where(eq(schema.projectContacts.contactId, removeId));
+    // Avisos: también pasan al que se queda
+    await tx.update(schema.reminders).set({ contactId: keepId }).where(eq(schema.reminders.contactId, removeId));
     await tx.delete(schema.contactPrefs).where(eq(schema.contactPrefs.contactId, removeId));
     // Favoritos: si era favorito para alguien, lo sigue siendo el que se queda
     await tx.execute(sql`INSERT INTO contact_favorites (user_id, contact_id)
@@ -181,14 +187,6 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
       WHERE a.ctid > b.ctid AND a.contact_id = b.contact_id
         AND a.related_contact_id = b.related_contact_id AND a.type = b.type
         AND a.contact_id = ${keepId}`);
-
-    await tx.execute(sql`
-      INSERT INTO contact_shares (contact_id, user_id, group_id, permission)
-      SELECT ${keepId}, s.user_id, s.group_id, s.permission FROM contact_shares s
-      WHERE s.contact_id = ${removeId}
-        AND NOT EXISTS (
-          SELECT 1 FROM contact_shares k WHERE k.contact_id = ${keepId}
-            AND k.user_id IS NOT DISTINCT FROM s.user_id AND k.group_id IS NOT DISTINCT FROM s.group_id)`);
 
     await tx.delete(dd).where(or(eq(dd.aId, removeId), eq(dd.bId, removeId)));
     // Los contactos que tenían como empresa al duplicado pasan a apuntar al principal

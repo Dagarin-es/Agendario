@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Tras reiniciar el móvil, vuelve a programar la vigilancia del registro de llamadas y los recordatorios. */
+/** Tras reiniciar el móvil o actualizar la app, vuelve a programar el registro de llamadas y las alarmas de los avisos. */
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {

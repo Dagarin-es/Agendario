@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { interactionKindIcons, interactionKindLabels, type RecentNote, type RecentNotesPage } from "@agendario/shared";
 import { Avatar } from "../components/Avatar";
 import { AttachmentList } from "../components/Attachments";
+import { ProjectChip } from "../components/ProjectLinks";
 import { InteractionForm, localInput } from "../components/Interactions";
 import { ago } from "../components/PersonalEvents";
 import { tagColorClasses, tagTree, useTags } from "../components/Tags";
@@ -118,7 +119,7 @@ export function NotesPage() {
   );
 }
 
-function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
+export function NoteCard({ n, onChanged, showProject = true }: { n: RecentNote; onChanged: () => void; showProject?: boolean }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const confirm = useConfirm();
@@ -136,9 +137,9 @@ function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
   if (editing) {
     return (
       <InteractionForm
-        c={{ id: n.contactId, phones: [] }}
+        c={{ id: n.contactId, phones: [], displayName: n.contactName }}
         editing={n.id}
-        initial={{ kind: n.kind, at: localInput(new Date(n.occurredAt)), durationMin: n.durationMin != null ? String(n.durationMin) : "", channel: n.channel, notes: n.notes }}
+        initial={{ kind: n.kind, at: localInput(new Date(n.occurredAt)), durationMin: n.durationMin != null ? String(n.durationMin) : "", channel: n.channel, notes: n.notes, projectId: n.projectId }}
         attachments={n.attachments}
         onAttachmentsChanged={onChanged}
         onCancel={() => setEditing(false)}
@@ -173,6 +174,7 @@ function NoteCard({ n, onChanged }: { n: RecentNote; onChanged: () => void }) {
               {long && <span className="text-xs text-indigo-700">{open ? "Ver menos" : "Ver todo"}</span>}
             </button>
           )}
+          {showProject && n.projectId && <div className="mt-1"><ProjectChip id={n.projectId} /></div>}
           <AttachmentList items={n.attachments} canDelete={false} compact />
           <div className="mt-1 flex justify-between gap-4 text-xs">
             <button type="button" className="py-1 text-slate-500 hover:underline" onClick={() => setEditing(true)}>Editar</button>

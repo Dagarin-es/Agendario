@@ -376,6 +376,8 @@ export const interactions = pgTable(
     notes: text("notes").notNull().default(""),
     /** Id de la llamada en el registro del móvil (evita duplicados al importar) */
     externalId: text("external_id"),
+    /** Proyecto al que va enlazado (2.5.0) */
+    projectId: uuid("project_id").references((): AnyPgColumn => projects.id, { onDelete: "set null" }),
     ...timestamps,
   },
   (t) => [index("interactions_contact_idx").on(t.userId, t.contactId, t.occurredAt), uniqueIndex("interactions_external_idx").on(t.userId, t.externalId)],
@@ -396,6 +398,8 @@ export const reminders = pgTable(
     interactionId: uuid("interaction_id").references((): AnyPgColumn => interactions.id, { onDelete: "set null" }),
     /** call · email · message · note · other */
     kind: text("kind").notNull(),
+    /** Proyecto al que va enlazado (2.5.0) */
+    projectId: uuid("project_id").references((): AnyPgColumn => projects.id, { onDelete: "set null" }),
     text: text("text").notNull().default(""),
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
     doneAt: timestamp("done_at", { withTimezone: true }),
@@ -859,6 +863,8 @@ export const appointments = pgTable(
     notes: text("notes").notNull().default(""),
     /** Cómo fue la cita (texto libre; solo en Agendario, no va al calendario) */
     result: text("result").notNull().default(""),
+    /** Proyecto al que va enlazado (2.5.0) */
+    projectId: uuid("project_id").references((): AnyPgColumn => projects.id, { onDelete: "set null" }),
     reminderMin: integer("reminder_min"),
     /** Calendario elegido (donde debe estar) */
     calendarAccountId: uuid("calendar_account_id").references(() => calendarAccounts.id, { onDelete: "set null" }),
@@ -896,4 +902,52 @@ export const appointmentContacts = pgTable(
       .references(() => contacts.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.appointmentId, t.contactId] }), index("appointment_contacts_contact_idx").on(t.contactId)],
+);
+
+// ---------- Proyectos (2.5.0): bitácora de seguimiento, privada de cada usuario ----------
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("projects_user_idx").on(t.userId)],
+);
+
+export const projectContacts = pgTable(
+  "project_contacts",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.contactId] }), index("project_contacts_contact_idx").on(t.contactId)],
+);
+
+/** Notas sueltas de un proyecto (sin persona). */
+export const projectNotes = pgTable(
+  "project_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    text: text("text").notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("project_notes_project_idx").on(t.projectId, t.occurredAt)],
 );

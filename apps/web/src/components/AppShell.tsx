@@ -75,6 +75,8 @@ const titles: [RegExp, string][] = [
   [/^\/reminders/, "Avisos"],
   [/^\/menu/, "Menú"],
   [/^\/notes/, "Últimas notas"],
+  [/^\/projects\//, "Proyecto"],
+  [/^\/projects/, "Proyectos"],
   [/^\/duplicates\/merge/, "Combinar"],
   [/^\/duplicates/, "Duplicados"],
   [/^\/contacts\/new/, "Nuevo contacto"],
@@ -92,6 +94,7 @@ const titles: [RegExp, string][] = [
 const menuPages: [RegExp, string, string][] = [
   [/^\/settings/, "⚙️", "Ajustes"],
   [/^\/notes/, "📝", "Últimas notas"],
+  [/^\/projects/, "🗂️", "Proyectos"],
   [/^\/call-log/, "📞", "Registro de llamadas"],
   [/^\/tags/, "🏷️", "Etiquetas"],
   [/^\/trash/, "🗑️", "Papelera"],
@@ -338,6 +341,7 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
         </span>
       </Link>
       <div className="mb-2 px-2"><ModeSelector /></div>
+      <Link replace to="/projects" className={item}><Emo e="🗂️" /> Proyectos</Link>
       <Link replace to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>
       {isApp && <Link replace to="/call-log" className={item}><Emo e="📞" /> Registro de llamadas</Link>}
       <Link replace to="/tags" className={item}><Emo e="🏷️" /> Etiquetas</Link>

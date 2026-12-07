@@ -35,7 +35,7 @@ const link = (tone: keyof typeof tones) => ({ isActive }: { isActive: boolean })
   `relative whitespace-nowrap rounded-full px-3 py-2 text-sm lg:px-3.5 ${isActive ? `is-on font-bold ${tones[tone]}` : "font-medium text-slate-700 hover:bg-indigo-500/10"}`;
 const titles: [RegExp, string][] = [
   [/^\/$/, "Contactos"], [/^\/gifts/, "Regalos"], [/^\/upcoming/, "Fechas"], [/^\/reminders/, "Avisos"],
-  [/^\/duplicates/, "Duplicados"], [/^\/settings/, "Ajustes"], [/^\/notes/, "Últimas notas"], [/^\/tags/, "Etiquetas"], [/^\/trash/, "Papelera"],
+  [/^\/duplicates/, "Duplicados"], [/^\/settings/, "Ajustes"], [/^\/notes/, "Últimas notas"], [/^\/projects/, "Proyectos"], [/^\/tags/, "Etiquetas"], [/^\/trash/, "Papelera"],
 ];
 
 /** Número de grupos de posibles duplicados (para el aviso del menú). */
@@ -91,6 +91,7 @@ function MoreMenu() {
           </Link>
           <div className="px-3 pb-2"><ModeSelector compact /></div>
           <div className="my-1 border-t border-slate-100" />
+          <Link to="/projects" className={item}><Emo e="🗂️" /> Proyectos</Link>
           <Link to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>
           <Link to="/tags" className={item}><Emo e="🏷️" /> Etiquetas</Link>
           <Link to="/trash" className={item}><Emo e="🗑️" /> Papelera</Link>

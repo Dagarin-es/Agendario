@@ -20,6 +20,7 @@ export function toReminder(x: Row, ct?: ContactLite | null, call?: { id: string;
     id: x.id,
     contactId: x.contactId,
     interactionId: x.interactionId ?? null,
+    projectId: x.projectId ?? null,
     call: call ? { id: call.id, kind: call.kind, occurredAt: call.occurredAt.toISOString() } : null,
     kind: x.kind as Reminder["kind"],
     text: x.text,
@@ -33,9 +34,10 @@ export function toReminder(x: Row, ct?: ContactLite | null, call?: { id: string;
 }
 
 /** Recordatorios de un usuario (pendientes, o todos), con el contacto. */
-export async function remindersOf(userId: string, opts: { contactId?: string; pendingOnly?: boolean } = {}) {
+export async function remindersOf(userId: string, opts: { contactId?: string; projectId?: string; pendingOnly?: boolean } = {}) {
   const conds = [eq(r.userId, userId)];
   if (opts.contactId) conds.push(eq(r.contactId, opts.contactId));
+  if (opts.projectId) conds.push(eq(r.projectId, opts.projectId));
   if (opts.pendingOnly) conds.push(isNull(r.doneAt));
   const rows = await db.select().from(r).where(and(...conds)).orderBy(asc(r.dueAt)).limit(1000);
   const ids = [...new Set(rows.map((x) => x.contactId).filter((x): x is string => !!x))];

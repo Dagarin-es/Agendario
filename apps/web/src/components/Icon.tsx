@@ -72,7 +72,7 @@ const COLORS: Partial<Record<IconName, string>> = {
  */
 export const ICON_EMOJI: Partial<Record<IconName, string>> = {
   phone: "📞", call: "📲", mobile: "📱", camera: "📷", trash: "🗑️", edit: "✏️", attach: "📎", mail: "✉️", send: "📨", chat: "💬", link: "🔗", web: "🌐",
-  alarm: "⏰", lock: "🔒", user: "👤", map: "📍", share: "📤", image: "🖼️", clock: "🕘", note: "📝", gift: "🎁", warn: "⚠️", calendar: "📅", calendar2: "📆",
+  alarm: "⏰", lock: "🔒", user: "👤", map: "📍", image: "🖼️", clock: "🕘", note: "📝", gift: "🎁", warn: "⚠️", calendar: "📅", calendar2: "📆",
   refresh: "🔄", bulb: "💡", users: "👥", party: "🎉", tag: "🏷️", done: "✅", bag: "🛍️", cart: "🛒", settings: "⚙️", sparkles: "✨", scroll: "📜", book: "📒",
   file: "📄", home: "🏠", tree: "🎄", lifebuoy: "🛟", exit: "🚪", hand: "🙋", mapfull: "🗺️", key: "🔑", search: "🔍", mailbox: "📬", list: "📋",
   palette: "🎨", cake: "🎂", heart: "❤️", secret: "🤫", handshake: "🤝", folder: "🗂️", bell: "🔔", upload: "📤", download: "📥", briefcase: "💼",

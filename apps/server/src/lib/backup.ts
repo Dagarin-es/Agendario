@@ -62,6 +62,9 @@ const TABLES = [
   "users",
   "app_passwords",
   "contacts",
+  "projects", // antes de llamadas, avisos y citas, que lo enlazan
+  "project_contacts",
+  "project_notes",
   "important_dates",
   "personal_events",
   "relationships",

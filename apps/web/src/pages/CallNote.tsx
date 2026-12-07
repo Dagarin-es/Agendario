@@ -33,7 +33,7 @@ export function CallNotePage() {
   const phone = call?.channel || c.phones[0]?.value || "";
   const sub = [c.jobTitle, c.organization].filter(Boolean).join(" · ");
   const initial: Draft | null = call
-    ? { kind: call.kind, at: localInput(new Date(call.occurredAt)), durationMin: call.durationMin != null ? String(call.durationMin) : "", channel: call.channel, notes: call.notes }
+    ? { kind: call.kind, at: localInput(new Date(call.occurredAt)), durationMin: call.durationMin != null ? String(call.durationMin) : "", channel: call.channel, notes: call.notes, projectId: call.projectId }
     : null;
   const refresh = () => qc.invalidateQueries({ queryKey: ["contact", id] });
   const linked = c.reminders.filter((r) => r.interactionId === callId);

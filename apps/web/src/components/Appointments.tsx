@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   appointmentReminderLabel,
-  appointmentReminderOptions,
   calendarProviderLabels,
   oneLineAddress,
   type Address,
@@ -16,6 +15,9 @@ import {
 } from "@agendario/shared";
 import { api } from "../lib/api";
 import { syncNativeReminders } from "../lib/native";
+import { AlarmNotice } from "./AlarmNotice";
+import { ProjectChip, ProjectSelect, useAskJoinProject } from "./ProjectLinks";
+import { ReminderField } from "./ReminderField";
 import { AddressDialog, blankAddress } from "./AddressSearch";
 import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
@@ -78,7 +80,7 @@ type Person = { id: string; displayName: string; hasPhoto: boolean; updatedAt: s
 const LAST_CAL = "agendario-calendario-citas";
 const readLast = () => { try { return localStorage.getItem(LAST_CAL) ?? ""; } catch { return ""; } };
 
-export function AppointmentDialog({ initial, contact, onClose }: { initial?: Appointment; contact?: Person; onClose: () => void }) {
+export function AppointmentDialog({ initial, contact, projectId: preset, onClose }: { initial?: Appointment; contact?: Person; projectId?: string; onClose: () => void }) {
   const qc = useQueryClient();
   const showAlert = useAlert();
   const confirm = useConfirm();
@@ -103,6 +105,8 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
   const [atts, setAtts] = useState(initial?.attachments ?? []);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [projectId, setProjectId] = useState<string | null>(initial ? initial.projectId : preset ?? null);
+  const askJoin = useAskJoinProject();
   const [reminder, setReminder] = useState<number | null>(initial ? initial.reminderMin : 30);
   const [cal, setCal] = useState<string>(initial ? (initial.calendar ? `${initial.calendar.accountId}|${initial.calendar.url}` : "") : readLast());
   const [picking, setPicking] = useState(false);
@@ -140,6 +144,7 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
     locationLon: place.text.trim() ? place.lon : null,
     notes: notes.trim(),
     result: result.trim(),
+    projectId,
     reminderMin: reminder,
     contactIds: people.map((p) => p.id),
     calendar: calChoice ? { accountId: calChoice.accountId, url: calChoice.url, name: calChoice.name } : null,
@@ -148,6 +153,8 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["appointments"] });
+    qc.invalidateQueries({ queryKey: ["projects"] });
+    qc.invalidateQueries({ queryKey: ["project"] });
     for (const p of people) qc.invalidateQueries({ queryKey: ["contact", p.id] });
     void syncNativeReminders();
   };
@@ -211,13 +218,7 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
 
         {/* Aviso y calendario */}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="label">Avisarme</span>
-            <select className="input" value={reminder === null ? "" : String(reminder)} onChange={(e) => setReminder(e.target.value === "" ? null : Number(e.target.value))}>
-              <option value="">Sin aviso</option>
-              {appointmentReminderOptions.map((m) => <option key={m} value={m}>{appointmentReminderLabel(m)}</option>)}
-            </select>
-          </label>
+          <ReminderField value={reminder} onChange={setReminder} />
           <label className="block">
             <span className="label">¿En qué calendario se guarda?</span>
             <select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
@@ -298,6 +299,8 @@ export function AppointmentDialog({ initial, contact, onClose }: { initial?: App
           <textarea className="input min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={10000} placeholder="Qué hay que llevar, de qué hablar…" />
         </label>
 
+        <ProjectSelect value={projectId} onChange={setProjectId} contactIds={people.map((p) => p.id)} />
+
         <label className="block">
           <span className="label">Resultado de la cita</span>
           <textarea className="input min-h-20" value={result} onChange={(e) => setResult(e.target.value)} maxLength={10000} placeholder="Cómo fue, qué se acordó… (se queda en Agendario; no va al calendario)" />
@@ -358,7 +361,7 @@ function SyncBadge({ x }: { x: Appointment }) {
   );
 }
 
-export function AppointmentRow({ x, showPeople = true, onOpen }: { x: Appointment; showPeople?: boolean; onOpen: () => void }) {
+export function AppointmentRow({ x, showPeople = true, showProject = true, onOpen }: { x: Appointment; showPeople?: boolean; showProject?: boolean; onOpen: () => void }) {
   return (
     <li className="py-2.5">
       <div className="flex items-start gap-3">
@@ -379,6 +382,7 @@ export function AppointmentRow({ x, showPeople = true, onOpen }: { x: Appointmen
         ))}
         {x.locationText && <MapLinks address={placeAddress(x)} />}
         {x.attachments.length > 0 && <span className="inline-flex items-center gap-1 rounded px-1.5 py-px text-xs text-slate-600 ring-1 ring-slate-200"><Emo e="📎" /> {x.attachments.length}</span>}
+        {showProject && <ProjectChip id={x.projectId} />}
         <SyncBadge x={x} />
       </div>
     </li>
@@ -457,6 +461,7 @@ export function AppointmentsView({ openId, onOpened }: { openId?: string | null;
         <h2 className="section-title mb-0"><Emo e="📅" /> Citas</h2>
         <button className="glass glass-btn gb gb-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Nueva cita</button>
       </div>
+      <AlarmNotice />
       <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card />
       {adding && <AppointmentDialog onClose={() => setAdding(false)} />}
       {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}

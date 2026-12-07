@@ -16,6 +16,7 @@ import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
+import { ProjectChip } from "./ProjectLinks";
 import { SwipeRow } from "./SwipeRow";
 import { useListSwipe } from "../lib/swipePrefs";
 
@@ -61,7 +62,7 @@ export function dueText(iso: string, now = new Date()) {
 type ContactRef = { id: string; displayName: string; hasPhoto: boolean; updatedAt: string } | null;
 
 /** Crear o editar un recordatorio: qué hacer y cuándo. */
-export function ReminderDialog({ contact, initial, onClose, interactionId }: { contact?: ContactRef; initial?: Reminder; onClose: () => void; interactionId?: string }) {
+export function ReminderDialog({ contact, initial, onClose, interactionId, projectId }: { contact?: ContactRef; initial?: Reminder; onClose: () => void; interactionId?: string; projectId?: string }) {
   const qc = useQueryClient();
   const showAlert = useAlert();
   const [kind, setKind] = useState<ReminderKind>(initial?.kind ?? "call");
@@ -74,12 +75,14 @@ export function ReminderDialog({ contact, initial, onClose, interactionId }: { c
     mutationFn: () => {
       // Enlazado a la llamada desde la que se crea (si se cambia de contacto, deja de estarlo)
       const call = initial ? initial.interactionId : interactionId ?? null;
-      const body: ReminderInput = { contactId: who?.id ?? null, interactionId: call && who?.id === (initial?.contactId ?? contact?.id) ? call : null, kind, text: text.trim(), dueAt: new Date(when).toISOString() };
+      const body: ReminderInput = { contactId: who?.id ?? null, interactionId: call && who?.id === (initial?.contactId ?? contact?.id) ? call : null, kind, text: text.trim(), dueAt: new Date(when).toISOString(), projectId: initial ? initial.projectId : projectId ?? null };
       return initial ? api.patch<Reminder>(`/reminders/${initial.id}`, body) : api.post<Reminder>("/reminders", body);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["reminders"] });
       if (who) qc.invalidateQueries({ queryKey: ["contact", who.id] });
+      qc.invalidateQueries({ queryKey: ["projects"] });
+      qc.invalidateQueries({ queryKey: ["project"] });
       if (initial?.contactId && initial.contactId !== who?.id) qc.invalidateQueries({ queryKey: ["contact", initial.contactId] });
       void syncNativeReminders();
       onClose();
@@ -142,7 +145,7 @@ export function ReminderDialog({ contact, initial, onClose, interactionId }: { c
 }
 
 /** Una fila de recordatorio con «Hecho», editar y borrar. */
-export function ReminderRow({ r, showContact = true }: { r: Reminder; showContact?: boolean }) {
+export function ReminderRow({ r, showContact = true, showProject = true }: { r: Reminder; showContact?: boolean; showProject?: boolean }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
@@ -152,6 +155,10 @@ export function ReminderRow({ r, showContact = true }: { r: Reminder; showContac
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["reminders"] });
     if (r.contactId) qc.invalidateQueries({ queryKey: ["contact", r.contactId] });
+    if (r.projectId) {
+      qc.invalidateQueries({ queryKey: ["projects"] });
+      qc.invalidateQueries({ queryKey: ["project", r.projectId] });
+    }
     void syncNativeReminders();
   };
   const done = useMutation({ mutationFn: () => api.patch(`/reminders/${r.id}`, { done: true }), onSuccess: refresh });
@@ -178,6 +185,7 @@ export function ReminderRow({ r, showContact = true }: { r: Reminder; showContac
             <Icon name="phone" size={13} /> De la llamada del {new Date(r.call.occurredAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
           </Link>
         )}
+        {showProject && r.projectId && <div><ProjectChip id={r.projectId} /></div>}
         <p className={`text-xs ${overdue ? "font-medium text-red-700" : "text-slate-500"}`}>
           {overdue ? "⚠️ " : "⏰ "}{dueText(r.dueAt)}
           {r.todoist && <span className="ml-1.5 rounded bg-red-50 px-1 py-px font-medium text-red-700 ring-1 ring-red-200" title="Enlazado con una tarea de Todoist">✓ Todoist</span>}

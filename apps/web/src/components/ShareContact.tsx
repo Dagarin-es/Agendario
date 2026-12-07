@@ -19,7 +19,7 @@ const ways: [Way, string, string, string][] = [
   ["vcf", "👤", "Tarjeta de contacto", "Fichero .vcf para su agenda"],
 ];
 
-const toBase64 = (blob: Blob) =>
+export const toBase64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).split(",")[1] ?? "");

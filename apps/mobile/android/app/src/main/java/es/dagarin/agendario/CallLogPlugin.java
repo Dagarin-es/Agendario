@@ -1,6 +1,7 @@
 package es.dagarin.agendario;
 
 import android.Manifest;
+import android.app.AlarmManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -177,8 +178,33 @@ public class CallLogPlugin extends Plugin {
     public void setUpcoming(PluginCall call) {
         AppBadges.saveUpcoming(getContext(), call.getString("items", "[]"));
         AppBadges.refreshBirthdays(getContext(), false);
+        AppBadges.refreshGifts(getContext(), false);
         AppBadges.scheduleDaily(getContext());
         call.resolve();
+    }
+
+    /** ¿Puede la app poner alarmas a la hora exacta? (en Android 13 o posterior, siempre) */
+    @PluginMethod
+    public void alarmStatus(PluginCall call) {
+        AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+        JSObject r = new JSObject();
+        r.put("exact", Build.VERSION.SDK_INT < 31 || (am != null && am.canScheduleExactAlarms()));
+        call.resolve(r);
+    }
+
+    /** Abre «Alarmas y recordatorios» de Android para conceder el permiso. */
+    @PluginMethod
+    public void openAlarmSettings(PluginCall call) {
+        try {
+            Intent i = Build.VERSION.SDK_INT >= 31
+                ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getContext().getPackageName()))
+                : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No se han podido abrir los ajustes");
+        }
     }
 
     /** Número que se va a marcar desde Agendario (la app de teléfono no lo dice sin permiso). */

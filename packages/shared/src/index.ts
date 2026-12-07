@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.4.2";
+export const APP_VERSION = "2.5.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -606,6 +606,8 @@ export const reminderInputSchema = z.object({
   contactId: z.string().uuid().nullable().default(null),
   /** La llamada (o apunte) desde la que se creó, si es el caso */
   interactionId: z.string().uuid().nullable().default(null),
+  /** Proyecto al que pertenece (si es un pendiente de un proyecto) */
+  projectId: z.string().uuid().nullable().default(null),
   kind: z.enum(reminderKinds),
   text: z.string().max(2000).default(""),
   dueAt: z.string().datetime({ offset: true }),
@@ -631,8 +633,16 @@ export interface Reminder extends ReminderInput {
 
 /** Minutos de antelación que se pueden elegir para el aviso de una cita. */
 export const appointmentReminderOptions = [0, 5, 10, 15, 30, 60, 120, 1440, 2880] as const;
-export const appointmentReminderLabel = (min: number) =>
-  min === 0 ? "A la hora de la cita" : min < 60 ? `${min} minutos antes` : min < 1440 ? `${min / 60} ${min === 60 ? "hora" : "horas"} antes` : `${min / 1440} ${min === 1440 ? "día" : "días"} antes`;
+export const appointmentReminderLabel = (min: number) => {
+  if (min === 0) return "A la hora de la cita";
+  const parts: string[] = [];
+  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+  if (d) parts.push(`${d} ${d === 1 ? "día" : "días"}`);
+  if (h) parts.push(`${h} ${h === 1 ? "hora" : "horas"}`);
+  if (m) parts.push(`${m} ${m === 1 ? "minuto" : "minutos"}`);
+  const last = parts.pop()!;
+  return `${parts.length ? `${parts.join(", ")} y ${last}` : last} antes`;
+};
 
 export const appointmentInputSchema = z.object({
   title: z.string().trim().min(1, "Pon un título").max(200),
@@ -646,6 +656,8 @@ export const appointmentInputSchema = z.object({
   notes: z.string().max(10000).default(""),
   /** Cómo fue la cita (texto libre, solo en Agendario) */
   result: z.string().max(10000).default(""),
+  /** Proyecto al que va enlazada (solo en Agendario) */
+  projectId: z.string().uuid().nullable().default(null),
   /** Minutos antes de la cita para avisar (alarma del calendario y notificación del móvil); nulo = sin aviso */
   reminderMin: z.number().int().min(0).max(60 * 24 * 30).nullable().default(null),
   contactIds: z.array(z.string().uuid()).max(50).default([]),
@@ -1085,6 +1097,8 @@ export const interactionInputSchema = z.object({
   durationMin: z.number().int().min(0).max(24 * 60).nullable().default(null),
   channel: z.string().max(200).default(""),
   notes: z.string().max(20000).default(""),
+  /** Proyecto al que va enlazada la llamada o el apunte */
+  projectId: z.string().uuid().nullable().default(null),
 });
 export type InteractionInput = z.infer<typeof interactionInputSchema>;
 /** Archivo adjunto a una llamada o apunte (foto, PDF, documento, audio…). */
@@ -1838,4 +1852,55 @@ export interface StorageStatus {
   alertSince: string | null;
   items: StorageItem[];
   checkedAt: string;
+}
+
+// ---------- Proyectos (2.5.0) ----------
+
+export const projectInputSchema = z.object({
+  name: z.string().trim().min(1, "Pon un nombre").max(120),
+  description: z.string().max(2000).default(""),
+  /** Participantes (solo al crear) */
+  contactIds: z.array(z.string().uuid()).max(100).default([]),
+});
+export const projectPatchSchema = z.object({
+  name: z.string().trim().min(1, "Pon un nombre").max(120).optional(),
+  description: z.string().max(2000).optional(),
+  closed: z.boolean().optional(),
+});
+export type ProjectInput = z.infer<typeof projectInputSchema>;
+export const projectNoteInputSchema = z.object({
+  text: z.string().trim().min(1, "Escribe la nota").max(20000),
+  occurredAt: z.string().datetime({ offset: true }),
+});
+export type ProjectNoteInput = z.infer<typeof projectNoteInputSchema>;
+
+export interface ProjectPerson {
+  id: string;
+  displayName: string;
+  hasPhoto: boolean;
+  updatedAt: string;
+}
+export interface Project {
+  id: string;
+  name: string;
+  description: string;
+  closedAt: string | null;
+  createdAt: string;
+  participants: ProjectPerson[];
+  /** Anotaciones de la bitácora (citas, llamadas, apuntes y notas sueltas) */
+  entries: number;
+  /** Fecha de lo último que ha pasado (nulo si aún no hay nada) */
+  lastAt: string | null;
+  /** Avisos sin hacer */
+  pending: number;
+}
+export interface ProjectNote extends ProjectNoteInput {
+  id: string;
+  createdAt: string;
+}
+export interface ProjectDetail extends Project {
+  notes: ProjectNote[];
+  interactions: RecentNote[];
+  appointments: Appointment[];
+  reminders: Reminder[];
 }

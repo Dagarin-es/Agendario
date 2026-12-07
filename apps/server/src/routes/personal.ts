@@ -8,6 +8,7 @@ import { db, schema } from "../db/index.js";
 import { canReadSql } from "../lib/access.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { toInteraction, userPrefsOf } from "../lib/personal.js";
+import { checkProject } from "../lib/projects.js";
 import { phoneKey } from "../lib/reminders.js";
 import { attachmentsFor } from "../lib/attachments.js";
 
@@ -81,6 +82,7 @@ export const personalRoutes = new Hono<AppEnv>()
     const { id } = ctx.req.valid("param");
     await requireView(id, user.id);
     const b = ctx.req.valid("json");
+    await checkProject(user.id, b.projectId);
     const [row] = await db
       .insert(i)
       .values({ ...b, occurredAt: new Date(b.occurredAt), userId: user.id, contactId: id })
@@ -90,6 +92,7 @@ export const personalRoutes = new Hono<AppEnv>()
   .patch("/interactions/:id", idParam, zValidator("json", patchOf(interactionInputSchema)), async (ctx) => {
     const user = ctx.get("user");
     const b = ctx.req.valid("json");
+    await checkProject(user.id, b.projectId);
     const [row] = await db
       .update(i)
       .set({ ...b, ...(b.occurredAt ? { occurredAt: new Date(b.occurredAt) } : {}), updatedAt: new Date() } as Partial<typeof i.$inferInsert>)

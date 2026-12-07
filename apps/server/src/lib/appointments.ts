@@ -13,6 +13,7 @@ import type { Appointment, AppointmentAlarm, AppointmentInput, CalendarAccount, 
 import { db, schema } from "../db/index.js";
 import { canReadSql } from "./access.js";
 import { attachmentsForAppointments } from "./attachments.js";
+import { checkProject } from "./projects.js";
 import * as caldav from "./caldav.js";
 import * as gcal from "./gcal.js";
 import { DavError, type DavAuth } from "./carddav.js";
@@ -135,7 +136,7 @@ export async function toAppointments(rows: Row[]): Promise<Appointment[]> {
   const files = await attachmentsForAppointments(ids);
   return rows.map((x) => ({
     id: x.id, title: x.title, startsAt: x.startsAt.toISOString(), endsAt: x.endsAt.toISOString(), allDay: x.allDay,
-    locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, result: x.result, reminderMin: x.reminderMin,
+    locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, result: x.result, projectId: x.projectId ?? null, reminderMin: x.reminderMin,
     contacts: links.filter((l) => l.appointmentId === x.id).map((l) => ({ id: l.id, displayName: l.displayName, hasPhoto: !!l.photoKey, updatedAt: l.updatedAt.toISOString() })),
     calendar: x.calendarAccountId && x.calendarUrl ? { accountId: x.calendarAccountId, accountName: accName.get(x.calendarAccountId) ?? "", url: x.calendarUrl, name: x.calendarName } : null,
     sync: x.syncStatus as Appointment["sync"], syncError: x.syncError, attachments: files.get(x.id) ?? [], createdAt: x.createdAt.toISOString(), updatedAt: x.updatedAt.toISOString(),
@@ -174,9 +175,10 @@ export async function createAppointment(userId: string, input: AppointmentInput)
   if (new Date(input.endsAt) < new Date(input.startsAt)) throw new HTTPException(400, { message: "La cita no puede acabar antes de empezar" });
   await checkContacts(userId, input.contactIds);
   await checkCalendar(userId, input.calendar);
+  await checkProject(userId, input.projectId);
   const [row] = await db.insert(a).values({
     userId, title: input.title, startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt), allDay: input.allDay,
-    locationText: input.locationText, locationLat: input.locationLat, locationLon: input.locationLon, notes: input.notes, result: input.result, reminderMin: input.reminderMin,
+    locationText: input.locationText, locationLat: input.locationLat, locationLon: input.locationLon, notes: input.notes, result: input.result, projectId: input.projectId, reminderMin: input.reminderMin,
     calendarAccountId: input.calendar?.accountId ?? null, calendarUrl: input.calendar?.url ?? "", calendarName: input.calendar?.name ?? "",
     uid: `${randomUUID()}@agendario`, syncStatus: input.calendar ? "pending" : "none",
   }).returning();
@@ -191,6 +193,7 @@ export async function updateAppointment(userId: string, id: string, patch: Parti
   if (!cur) throw new HTTPException(404, { message: "Cita no encontrada" });
   if (patch.contactIds) await checkContacts(userId, patch.contactIds);
   if (patch.calendar !== undefined) await checkCalendar(userId, patch.calendar);
+  await checkProject(userId, patch.projectId);
   const set: Partial<typeof a.$inferInsert> = { updatedAt: new Date() };
   if (patch.title !== undefined) set.title = patch.title;
   if (patch.startsAt !== undefined) set.startsAt = new Date(patch.startsAt);
@@ -201,6 +204,7 @@ export async function updateAppointment(userId: string, id: string, patch: Parti
   if (patch.locationLon !== undefined) set.locationLon = patch.locationLon;
   if (patch.notes !== undefined) set.notes = patch.notes;
   if (patch.result !== undefined) set.result = patch.result;
+  if (patch.projectId !== undefined) set.projectId = patch.projectId;
   if (patch.reminderMin !== undefined) set.reminderMin = patch.reminderMin;
   if (patch.calendar !== undefined) {
     set.calendarAccountId = patch.calendar?.accountId ?? null;

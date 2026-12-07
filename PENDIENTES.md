@@ -4,33 +4,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-La 2.4.2 ya está entregada y comprobada; todo lo de esta lista está **sin hacer**.
-
-- **Avisos y citas puntuales en el móvil** (un aviso llegó 4 min tarde, al abrir la app): el manifiesto solo declara `SCHEDULE_EXACT_ALARM`, que en Android 14+ viene denegado y la app nunca lo pide, así que `ReminderStore.schedule` cae en `setAndAllowWhileIdle` (inexacta). Añadir `USE_EXACT_ALARM` y dejar `SCHEDULE_EXACT_ALARM` con `android:maxSdkVersion="32"` (vale también para `AppBadges`). Comprobar que, tras actualizar, las alarmas ya guardadas se reprograman, y probar un aviso con la app cerrada y el móvil en reposo. Si algún día la versión completa va a Google Play, ese permiso solo se admite en apps de calendario o alarma. **Confirmado por Daniel el 07-12**: activando «Alarmas y recordatorios» a mano ya funciona; quiere que el permiso se resuelva solo. De respaldo, si `canScheduleExactAlarms()` es falso, que la app lo pida ella (aviso con botón que abre `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`).
-- **Modo Colorido: «Compartir» con el icono de los 3 puntos** en azul claro (`#0ea5e9`, ya en `COLORS`) en vez de 📤: quitar `share` de `ICON_EMOJI` (`components/Icon.tsx`) y revisar que no quede ningún 📤 de «compartir» pintado como emoji (`Emo`/`EmoText` y textos sueltos). 📤 se queda solo para «subir».
-- **Citas: aviso con tiempo personalizado** (p. ej. 45 minutos): en «Avisarme», añadir «Personalizado…» con un número y la unidad (minutos, horas o días; máximo 30 días). Solo es cambio en la web/app (`components/Appointments.tsx`): el servidor ya admite cualquier número de minutos. De paso: `appointmentReminderLabel` (shared) debe escribir bien los valores no redondos (90 → «1 hora y 30 minutos antes», no «1.5 horas») y el desplegable debe mostrar los valores que no estén en la lista (p. ej. traídos del calendario).
-
-- **Avisos de regalos sin comprar, con antelación**: hasta **3 avisos** antes de la fecha, **30, 15 y 7 días**, solo si el regalo no está en «comprado» ni «regalado» (al marcarlo deja de avisar). Por notificación del móvil (sin Telegram; correo no pedido). Hoy la APK solo avisa a las 9:00 de cumpleaños a 0–6 días sin regalo (`DailyReceiver`, `AppBadges`, `/api/upcoming?days=8`): ampliarlo, sin duplicar.
-
-## Proyectos (decidido con Daniel el 07-12-2026)
-
-Bitácora personal de seguimiento (migración, enlace, informática, RRHH…): una base de datos de proyectos a la que enlazar las citas y llamadas que ya existen. Va dentro de Agendario (sin app ni servidor aparte), propuesta como 2.5.0.
-
-- **Proyecto**: nombre, descripción corta, abierto o cerrado y **participantes** (contactos). Una persona puede estar en varios.
-- **Entrada en el menú** (no se toca la barra inferior).
-- **Listado** con buscador y, dentro de cada proyecto, la **bitácora** por fecha (citas, llamadas y notas).
-- **Notas sueltas** del proyecto, sin llamada, cita ni persona.
-- **Enlazar** desde las notas de una llamada (también la pantalla de al colgar) y desde la cita (notas finales). **Un solo proyecto** por llamada o cita, opcional.
-- **Desplegable**: primero los proyectos en los que está esa persona, y se puede elegir cualquier otro.
-- **Si se elige un proyecto en el que la persona no está**, preguntar: «¿Añadirla al proyecto?» o «Es puntual» (se enlaza la llamada o cita, pero no pasa a ser participante).
-- **Pendientes**: crear un aviso desde el proyecto (va a Todoist si está conectado).
-- **Exportar a PDF** (en el servidor ya está `pdfkit`).
-- No olvidar: tablas nuevas en las copias de seguridad, participantes al combinar duplicados, manual y capturas.
-- **Fuera por ahora**: Outlook, correos, subapartados y fases.
+La 2.5.0 está entregada. Nada apuntado todavía.
 
 ## Para el próximo PDF de comprobaciones
 
-Daniel confirmó el 07-12 que de versiones posteriores no queda nada por probar. Lo que no confirme de esto se mantiene en la siguiente lista, con casillas ☐.
+Daniel confirmó el 07-12 que de las versiones 2.x anteriores a la 2.5.0 no queda nada por probar. Lo de la 2.5.0 va en su PDF de comprobaciones. Lo que no confirme de esto se mantiene en la siguiente lista, con casillas ☐.
 
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).

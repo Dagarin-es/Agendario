@@ -12,6 +12,7 @@ import {
 import { api, OfflineError } from "../lib/api";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { useAlert, useConfirm } from "./Dialogs";
+import { ProjectChip, ProjectSelect, useAskJoinProject } from "./ProjectLinks";
 import { fmtDuration } from "../lib/duration";
 import { Icon, Emo } from "./Icon";
 import { useNavigate } from "react-router";
@@ -30,7 +31,7 @@ const fmt = (iso: string) =>
 
 export type InteractionPrefill = { kind: InteractionKind; channel?: string; durationMin?: number | null; at?: Date };
 
-export type Draft = { kind: InteractionKind; at: string; durationMin: string; channel: string; notes: string };
+export type Draft = { kind: InteractionKind; at: string; durationMin: string; channel: string; notes: string; projectId?: string | null };
 const emptyDraft = (p?: InteractionPrefill): Draft => ({
   kind: p?.kind ?? "note",
   at: localInput(p?.at ?? new Date()),
@@ -40,7 +41,7 @@ const emptyDraft = (p?: InteractionPrefill): Draft => ({
 });
 
 export function InteractionForm({ c, initial, onDone, onCancel, editing, attachments, onAttachmentsChanged }: {
-  c: Pick<ContactDetail, "id" | "phones">; initial: Draft; onDone: () => void; onCancel: () => void; editing?: string;
+  c: Pick<ContactDetail, "id" | "phones"> & { displayName: string }; initial: Draft; onDone: () => void; onCancel: () => void; editing?: string;
   attachments?: Interaction["attachments"]; onAttachmentsChanged?: () => void;
 }) {
   const showAlert = useAlert();
@@ -48,14 +49,20 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
   // Archivos elegidos: se suben al guardar (la llamada nueva aún no existe en el servidor)
   const [files, setFiles] = useState<File[]>([]);
   const isCall = d.kind.startsWith("call");
+  const projectId = d.projectId ?? null;
+  const projectChanged = projectId !== (initial.projectId ?? null);
+  const askJoin = useAskJoinProject();
+  const qc = useQueryClient();
   const save = useMutation({
     mutationFn: async () => {
-      const body: InteractionInput = {
+      const body: Partial<InteractionInput> = {
         kind: d.kind,
         occurredAt: new Date(d.at).toISOString(),
         durationMin: isCall && d.durationMin ? Number(d.durationMin) : null,
         channel: d.channel,
         notes: d.notes,
+        // Al editar solo se envía si se ha cambiado (sin conexión no se conoce la lista de proyectos)
+        ...(!editing || projectChanged ? { projectId } : {}),
       };
       const saved = editing ? await api.patch<Interaction>(`/interactions/${editing}`, body) : await api.post<Interaction>(`/contacts/${c.id}/interactions`, body);
       const id = editing ?? saved?.id;
@@ -65,7 +72,10 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
       }
       return "ok" as const;
     },
-    onSuccess: (r) => {
+    onSuccess: async (r) => {
+      if (projectChanged) await askJoin(projectId, [c]);
+      qc.invalidateQueries({ queryKey: ["projects"] });
+      qc.invalidateQueries({ queryKey: ["project"] });
       if (r === "sin-adjuntos") showAlert("Guardado sin los archivos", "Sin conexión no se pueden subir archivos. El texto sí se ha guardado; añade los archivos cuando vuelva la conexión.");
       onDone();
     },
@@ -105,6 +115,7 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
         </div>
       )}
       <textarea className="input min-h-24" placeholder="¿De qué habéis hablado? Acuerdos, pendientes…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} aria-label="Apuntes" />
+      <ProjectSelect value={projectId} onChange={(v) => setD({ ...d, projectId: v })} contactIds={[c.id]} />
       {attachments && attachments.length > 0 && <AttachmentList items={attachments} onChanged={onAttachmentsChanged} />}
       <PendingFiles files={files} onRemove={(i) => setFiles(files.filter((_, k) => k !== i))} />
       <div className="flex items-center justify-between gap-2">
@@ -174,7 +185,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
               <InteractionForm
                 c={c}
                 editing={it.id}
-                initial={{ kind: it.kind, at: localInput(new Date(it.occurredAt)), durationMin: it.durationMin != null ? String(it.durationMin) : "", channel: it.channel, notes: it.notes }}
+                initial={{ kind: it.kind, at: localInput(new Date(it.occurredAt)), durationMin: it.durationMin != null ? String(it.durationMin) : "", channel: it.channel, notes: it.notes, projectId: it.projectId }}
                 attachments={it.attachments}
                 onAttachmentsChanged={refresh}
                 onCancel={() => setEditing(null)}
@@ -196,6 +207,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
                 <span className="text-xs text-slate-500">{fmt(it.occurredAt)}</span>
               </div>
               {it.notes && <p className="mt-0.5 whitespace-pre-wrap text-sm text-slate-700">{it.notes}</p>}
+              {it.projectId && <div className="mt-0.5"><ProjectChip id={it.projectId} /></div>}
               <AttachmentList items={it.attachments ?? []} onChanged={refresh} canDelete={false} compact />
               <div className="mt-0.5 flex gap-3 text-xs">
                 <button className="text-slate-500 hover:underline" onClick={() => setEditing(it.id)}>Editar</button>

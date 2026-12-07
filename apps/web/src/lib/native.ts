@@ -186,6 +186,9 @@ interface CallLogPlugin {
   /** Desde la 1.2.1 (con una APK anterior no existe) */
   setUpcoming?(o: { items: string }): Promise<void>;
   noteDial(o: { number: string }): Promise<void>;
+  /** Desde la 2.5.0: si Android deja programar alarmas a la hora exacta */
+  alarmStatus?(): Promise<{ exact: boolean }>;
+  openAlarmSettings?(): Promise<void>;
 }
 let callLog: CallLogPlugin | null = null;
 /**
@@ -245,9 +248,9 @@ export async function syncNativeReminders() {
       });
     }
     await p.setReminders({ items: JSON.stringify(items) });
-    // Próximas fechas para el aviso de las 9:00 (cumpleaños de esta semana sin regalo comprado)
+    // Próximas fechas para los avisos de las 9:00 (cumpleaños de la semana y regalos sin comprar a 30, 15 y 7 días)
     if (p.setUpcoming) {
-      const upcoming = await api.get<unknown[]>("/upcoming?days=8");
+      const upcoming = await api.get<unknown[]>("/upcoming?days=31");
       await p.setUpcoming({ items: JSON.stringify(upcoming) }).catch(() => undefined);
     }
   } catch {

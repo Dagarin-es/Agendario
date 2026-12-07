@@ -14,6 +14,7 @@ export function toInteraction(r: typeof i.$inferSelect, attachments: Interaction
     durationMin: r.durationMin,
     channel: r.channel,
     notes: r.notes,
+    projectId: r.projectId ?? null,
     createdAt: r.createdAt.toISOString(),
     attachments,
   };
