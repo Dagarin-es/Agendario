@@ -1,3 +1,4 @@
+import { isLite } from "../lib/platform";
 import { useState } from "react";
 import { setSwipeMode, swipeLists, useSwipeMode, type SwipeList, type SwipeMode } from "../lib/swipePrefs";
 import { haptic } from "../lib/native";
@@ -59,7 +60,7 @@ export function GestureSettings() {
         </div>
       </div>
       <div className="overflow-hidden rounded-2xl border border-slate-200">
-        {swipeLists.map((l) => <Row key={l.id} id={l.id} name={l.name} selected={sel === l.id} onPick={() => setSel(l.id)} />)}
+        {swipeLists.filter((l) => !isLite || l.id !== "llamadas").map((l) => <Row key={l.id} id={l.id} name={l.name} selected={sel === l.id} onPick={() => setSel(l.id)} />)}
       </div>
       <p className="text-xs text-slate-500">Borrar siempre pide confirmación.</p>
     </Section>

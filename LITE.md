@@ -242,3 +242,11 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - El botón del menú muestra el icono en vez de las iniciales del usuario interno («MA», de «Mi agenda»).
 - Decidido: web ya publicada con botón de descarga de la APK; versión 1.0 para capturas y manual; solo en castellano; sincronización con la agenda del móvil, más adelante. Google Play después de web y manual (prueba cerrada: 12 probadores, 14 días; subir la clave actual a Play App Signing; quitar `USE_EXACT_ALARM`).
 - Webs: Lite (dagarin.es/agendario-lite), «De Lite a Agendario» y privacidad, en `docs/web/` de esta rama; banner «¿No tienes servidor ni ganas de liarte? Prueba Agendario Lite» en la landing de Agendario (esa va en `main`).
+
+### 1.0 (08-12-2026)
+
+- Primera versión pública. `LITE_VERSION` y las direcciones de la web en `lib/platform.ts`; versión en `lite/package.json`.
+- Al día con Agendario 2.6.1 (que ya trae «Traer de Agendario Lite»). `lib/liteImport` se sustituye en `motor/`.
+- **La base del móvil se migra al abrir** (`motor/db.ts`): antes solo la plantilla llevaba las tablas nuevas.
+- Se publica en la Release `Agendario-lite` (prerelease, nunca `latest`): https://github.com/Dagarin-es/Agendario/releases/download/Agendario-lite/Agendario-lite.apk
+- Capturas y manual: `docs/manual-lite/` (`guiones/capturas.py` con la app compilada con `VITE_CAPTURAS=1`).

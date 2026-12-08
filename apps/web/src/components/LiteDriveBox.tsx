@@ -1,4 +1,5 @@
 /** Lite: el recuadro de Google Drive en Ajustes › Copias. Explicado para quien no sabe nada de esto. */
+import { Select } from "./Select";
 import { useEffect, useState, type FormEvent } from "react";
 import { bajarCopia, borrarCopia, conectar, desconectar, guardarAjustes, leerAjustes, listaCopias, type Ajustes, type Cada, type Copia } from "../lib/liteDrive";
 import { CopiaEnMarcha } from "./LiteCopiaEnMarcha";
@@ -76,18 +77,18 @@ export function LiteDriveBox({ onRecuperar }: { onRecuperar: (f: File) => void }
           <button type="button" className="btn-primary" onClick={() => setCopiando(true)}><Emo e="💾" /> Copiar ahora</button>
           <label className="block">
             <span className="label">Copia automática</span>
-            <select className="select" value={a.cada} onChange={(e) => guardarAjustes({ ...a, cada: e.target.value as Cada })}>
+            <Select className="select" value={a.cada} onChange={(e) => guardarAjustes({ ...a, cada: e.target.value as Cada })}>
               <option value="dia">Cada día</option>
               <option value="semana">Cada semana</option>
               <option value="mes">Cada mes</option>
               <option value="no">No, solo cuando yo la pida</option>
-            </select>
+            </Select>
           </label>
           <label className="block">
             <span className="label">Cuántas copias guardar</span>
-            <select className="select" value={a.guardar} onChange={(e) => guardarAjustes({ ...a, guardar: Number(e.target.value) })}>
+            <Select className="select" value={a.guardar} onChange={(e) => guardarAjustes({ ...a, guardar: Number(e.target.value) })}>
               {[1, 3, 5, 10, 20, 30].map((n) => <option key={n} value={n}>{n === 1 ? "Solo la última" : `Las ${n} últimas`}</option>)}
-            </select>
+            </Select>
           </label>
           <p className="text-sm text-slate-500">La copia automática se hace <strong>al abrir la app</strong> cuando toca, y solo si has cambiado algo.</p>
         </>

@@ -740,7 +740,7 @@ export function SettingsPage() {
           {!isLite && <CalendarSettings />}
           {!isLite && <CalendarFeedSettings Section={Section} />}
           {me?.isAdmin && <WishPublicUrlSettings Section={Section} />}
-          <LiteImport />
+          {!isLite && <LiteImport />}
           <Section icon="📇" title="Importar y exportar .vcf" desc="Para traer contactos de otra agenda o sacar una copia que abre cualquier programa de contactos.">
             <div className="flex flex-wrap gap-2">
               <Link to="/import" className="btn-ghost border border-slate-200"><Emo e="📥" /> Importar .vcf</Link>
