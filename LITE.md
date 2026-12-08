@@ -161,3 +161,6 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Banda «LITE» del icono algo más grande.
 - Siguiente: regalos.
 - **Nombres**: las entregas de Lite se llaman «Beta N» (en la app y en el fichero `agendario-lite-betaN.apk`), no «prueba N» (Daniel, 08-12-2026).
+
+### Beta 4 (08-12-2026, lite 0.4.0)
+- Al abrir la app asomaba medio segundo la pantalla de inicio de sesión (mientras se recuperaba la caché): Lite ya no la muestra nunca.

@@ -5,7 +5,7 @@ import { RemindersPage } from "./pages/Reminders";
 import { NotesPage } from "./pages/Notes";
 import { ProjectDetailPage, ProjectsPage } from "./pages/Projects";
 import { ServerSetup } from "./pages/ServerSetup";
-import { getServer, isApp, setServer } from "./lib/platform";
+import { getServer, isApp, isLite, setServer } from "./lib/platform";
 import { CallLogPage } from "./pages/CallLog";
 import { HistoryPage } from "./pages/History";
 import { TrashPage } from "./pages/Trash";
@@ -52,6 +52,8 @@ export function App() {
       />
     );
   }
+  // Lite no tiene entrada: mientras se recupera lo guardado al abrir, se espera (si no, asomaba el inicio de sesión)
+  if (isLite && !me) return <div className="p-8 text-center text-slate-500">Abriendo tu agenda…</div>;
   if (isLoading) return <div className="p-8 text-center text-slate-500">Cargando…</div>;
   if (!me) return <LoginPage />;
 
