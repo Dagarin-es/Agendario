@@ -39,6 +39,7 @@ import { reducedTransparency, setReducedTransparency } from "../lib/glass";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
 import { isApp, isLite } from "../lib/platform";
+import { LiteCopias } from "../components/LiteCopias";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
@@ -682,7 +683,7 @@ const TABS = [
   { id: "sync", label: isLite ? "Importar" : "Sincronización", icon: isLite ? "📇" : "🔄" },
   { id: "apariencia", label: "Apariencia", icon: "🎨" },
   { id: "gestos", label: "Gestos", icon: "👆", app: true },
-  { id: "copias", label: "Copias", icon: "🛟", admin: true },
+  { id: "copias", label: "Copias", icon: "🛟", admin: !isLite },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -690,7 +691,7 @@ export function SettingsPage() {
   const { data: me } = useMe();
   const [params, setParams] = useSearchParams();
   // Lite no tiene cuentas ni servidor: solo lo que vive en el móvil
-  const tabs = TABS.filter((t) => (!("admin" in t) || me?.isAdmin) && (!("app" in t) || isApp) && (!isLite || t.id !== "cuentas"));
+  const tabs = TABS.filter((t) => (!("admin" in t) || !t.admin || me?.isAdmin) && (!("app" in t) || isApp) && (!isLite || t.id !== "cuentas"));
   const tab: TabId = (tabs.find((t) => t.id === params.get("tab"))?.id ?? tabs[0]!.id) as TabId;
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => { navRef.current?.querySelector<HTMLElement>(".is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
@@ -751,7 +752,7 @@ export function SettingsPage() {
         </>
       )}
       {tab === "gestos" && isApp && <GestureSettings />}
-      {tab === "copias" && me?.isAdmin && <><StorageSettings /><BackupJobs /></>}
+      {tab === "copias" && (isLite ? <LiteCopias /> : me?.isAdmin && <><StorageSettings /><BackupJobs /></>)}
     </div>
   );
 }

@@ -4,7 +4,7 @@
  */
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { createStore, delMany, get, setMany } from "idb-keyval";
+import { createStore, delMany, entries, get, setMany } from "idb-keyval";
 import { canvasBlob } from "../../../apps/web/src/lib/canvasBlob";
 
 export type PhotoSize = "full" | "thumb";
@@ -14,6 +14,11 @@ export const vcardPhotoType = (data: Uint8Array) => (data[0] === 0x89 && data[1]
 
 const almacen = createStore("agendario-lite-fotos", "fotos");
 const clave = (key: string, size: PhotoSize) => `${key}/${size}`;
+
+// Para la copia de seguridad: todas las fotos, con su clave «<foto>/<full|thumb>»
+export const todasLasFotos = () => entries<string, Blob>(almacen);
+export const guardarFotos = (fotos: [string, Blob][]) => setMany(fotos, almacen);
+export const borrarFotos = (claves: string[]) => delMany(claves, almacen);
 const nuevaClave = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 
 const lienzo = (w: number, h: number) => {

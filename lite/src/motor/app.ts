@@ -5,6 +5,7 @@
 import { reminderRoutes } from "../../../apps/server/src/routes/reminders";
 import { Hono } from "hono";
 import { citasRoutes } from "./citas";
+import { copiaRoutes } from "./copias";
 import { personalEventRoutes } from "../../../apps/server/src/routes/calendar";
 import { noteRoutes } from "../../../apps/server/src/routes/notes";
 import { sweepOrphanAttachments } from "../../../apps/server/src/lib/attachments";
@@ -42,6 +43,7 @@ const api = new Hono()
   // Lo que la interfaz consulta y Lite todavía no tiene
   .route("/", reminderRoutes)
   .route("/", citasRoutes)
+  .route("/", copiaRoutes)
   .route("/personal-events", personalEventRoutes)
   .route("/", noteRoutes)
   .route("/contacts", contactRoutes)

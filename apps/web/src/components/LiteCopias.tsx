@@ -1,0 +1,123 @@
+/** Lite: copia de seguridad cifrada a un fichero, y restaurarla. */
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createStore, clear } from "idb-keyval";
+import { api, downloadPost } from "../lib/api";
+import { Modal, useAlert, useConfirm } from "./Dialogs";
+import { Emo } from "./Icon";
+import { Section } from "./Section";
+
+type Resumen = { createdAt: string; contactos: number; regalos: number; citas: number; apuntes: number };
+const ULTIMA = "agendario-lite-ultima-copia";
+const n = (num: number, uno: string, varios: string) => `${num} ${num === 1 ? uno : varios}`;
+const cuando = (iso: string) => new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+export function LiteCopias() {
+  const [ultima, setUltima] = useState(() => localStorage.getItem(ULTIMA));
+  const [nueva, setNueva] = useState(false);
+  const [fichero, setFichero] = useState<File | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const al = () => setUltima(localStorage.getItem(ULTIMA));
+    window.addEventListener("agendario-copia", al);
+    return () => window.removeEventListener("agendario-copia", al);
+  }, []);
+
+  return (
+    <>
+      <Section icon="🛟" title="Copia de seguridad" desc="Un solo fichero, cifrado con tu contraseña, con contactos, fotos, regalos, fechas, citas, apuntes y archivos. Guárdalo fuera del móvil.">
+        <p className="text-sm text-slate-600">{ultima ? <>Última copia: <strong>{cuando(ultima)}</strong></> : "Todavía no has hecho ninguna copia."}</p>
+        <button type="button" className="btn-primary" onClick={() => setNueva(true)}><Emo e="💾" /> Hacer copia ahora</button>
+      </Section>
+      <Section icon="📥" title="Restaurar una copia" desc="Sustituye todo lo que hay ahora en este móvil por lo de la copia.">
+        <button type="button" className="btn-ghost border border-slate-200" onClick={() => input.current?.click()}>Elegir fichero…</button>
+        <input ref={input} type="file" className="hidden" onChange={(e) => { setFichero(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+      </Section>
+      {nueva && <Hacer onClose={() => setNueva(false)} />}
+      {fichero && <Restaurar fichero={fichero} onClose={() => setFichero(null)} />}
+    </>
+  );
+}
+
+function Hacer({ onClose }: { onClose: () => void }) {
+  const [clave, setClave] = useState("");
+  const [otra, setOtra] = useState("");
+  const [ver, setVer] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const alert = useAlert();
+  const fallo = clave && clave.length < 8 ? "Al menos 8 caracteres." : otra && clave !== otra ? "Las dos contraseñas no coinciden." : "";
+
+  async function hacer(e: FormEvent) {
+    e.preventDefault();
+    if (clave.length < 8 || clave !== otra) return;
+    setBusy(true);
+    try {
+      await downloadPost("/lite/copia", { password: clave }, "agendario-lite.tar.gz.age");
+      onClose();
+    } catch (err) {
+      setBusy(false);
+      await alert("No se ha podido hacer la copia", (err as Error).message);
+    }
+  }
+
+  return (
+    <Modal title="Contraseña de la copia" onClose={onClose} size="sm">
+      <form className="space-y-3 p-4" onSubmit={(e) => void hacer(e)}>
+        <p className="text-sm text-slate-600">Te la pedirá al restaurar. <strong>Si la olvidas, la copia no se puede abrir.</strong></p>
+        <label className="block"><span className="label">Contraseña</span><input className="input" type={ver ? "text" : "password"} value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="new-password" /></label>
+        <label className="block"><span className="label">Repítela</span><input className="input" type={ver ? "text" : "password"} value={otra} onChange={(e) => setOtra(e.target.value)} autoComplete="new-password" /></label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} /> Ver lo que escribo</label>
+        {fallo && <p className="text-sm text-red-700">{fallo}</p>}
+        <div className="flex justify-between gap-2 pt-1">
+          <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button type="submit" className="btn-primary" disabled={busy || clave.length < 8 || clave !== otra}>{busy ? "Preparando…" : "Crear copia"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function Restaurar({ fichero, onClose }: { fichero: File; onClose: () => void }) {
+  const [clave, setClave] = useState("");
+  const [busy, setBusy] = useState("");
+  const alert = useAlert();
+  const confirm = useConfirm();
+
+  async function abrir(e: FormEvent) {
+    e.preventDefault();
+    setBusy("Abriendo…");
+    try {
+      const form = new FormData();
+      form.set("file", fichero);
+      form.set("password", clave);
+      const r = await api.post<Resumen>("/lite/copia/abrir", form);
+      const ok = await confirm({
+        title: "¿Sustituir todo por esta copia?",
+        message: `Copia del ${cuando(r.createdAt)}: ${n(r.contactos, "contacto", "contactos")}, ${n(r.regalos, "regalo", "regalos")}, ${n(r.citas, "cita", "citas")} y ${n(r.apuntes, "apunte", "apuntes")}. Lo que hay ahora en el móvil se borrará.`,
+        confirmText: "Sustituir todo",
+        danger: true,
+      });
+      if (!ok) return onClose();
+      setBusy("Restaurando…");
+      await api.post("/lite/copia/restaurar");
+      await clear(createStore("agendario-cache", "queries"));
+      location.replace("/");
+    } catch (err) {
+      setBusy("");
+      await alert("No se ha podido restaurar", (err as Error).message);
+    }
+  }
+
+  return (
+    <Modal title="Restaurar copia" onClose={busy ? () => {} : onClose} size="sm" animate={false}>
+      <form className="space-y-3 p-4" onSubmit={(e) => void abrir(e)}>
+        <p className="break-all text-sm text-slate-600">{fichero.name}</p>
+        <label className="block"><span className="label">Contraseña de la copia</span><input className="input" type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" /></label>
+        <div className="flex justify-between gap-2 pt-1">
+          <button type="button" className="btn-ghost" disabled={!!busy} onClick={onClose}>Cancelar</button>
+          <button type="submit" className="btn-primary" disabled={!!busy || !clave}>{busy || "Abrir"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

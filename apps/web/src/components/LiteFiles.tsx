@@ -65,6 +65,10 @@ export function LiteFiles() {
       if (!save) await ficheros.compartir({ name, mime });
       else if (!(await ficheros.guardar({ name, mime })).guardado) return;
       else showToast("Fichero guardado", { ms: 2500 });
+      if (name.startsWith("agendario-lite-")) {
+        localStorage.setItem("agendario-lite-ultima-copia", new Date().toISOString());
+        window.dispatchEvent(new Event("agendario-copia"));
+      }
       setFile(null);
     } catch (e) {
       await alert("No se ha podido", (e as Error).message);

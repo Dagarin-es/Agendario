@@ -2,7 +2,7 @@
  * Compila Agendario Lite: la interfaz de apps/web con el «servidor» dentro (lite/src/motor).
  * No cambia nada de cómo se compila Agendario completo.
  */
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -25,6 +25,11 @@ const CAMBIOS = {
   [`${SERVIDOR}/lib/siteicon.ts`]: "siteicon",
   [`${SERVIDOR}/lib/todoist.ts`]: "todoist",
 };
+
+/** Las tablas de la copia de seguridad: la misma lista y el mismo orden que usa el servidor. */
+const lista = /const TABLES = \[([\s\S]*?)\] as const;/.exec(readFileSync(`${SERVIDOR}/lib/backup.ts`, "utf8"));
+if (!lista) throw new Error("No encuentro la lista de tablas en apps/server/src/lib/backup.ts");
+const TABLAS = [...lista[1].replace(/\/\/.*$/gm, "").matchAll(/"(\w+)"/g)].map((m) => m[1]);
 
 function motorLocal() {
   return {
@@ -72,7 +77,7 @@ function motorLocal() {
 export default defineConfig(() => ({
   root: aqui("../apps/web"),
   plugins: [motorLocal(), react(), tailwindcss()],
-  define: { "import.meta.env.VITE_APP": '"1"', "import.meta.env.VITE_LITE": '"1"' },
+  define: { "import.meta.env.VITE_APP": '"1"', "import.meta.env.VITE_LITE": '"1"', __TABLAS__: JSON.stringify(TABLAS) },
   resolve: {
     alias: [
       // Una sola copia de cada uno, la de lite/node_modules

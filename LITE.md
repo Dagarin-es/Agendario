@@ -200,3 +200,10 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Apuntes en la ficha (sin tipo «llamada») con fotos y archivos; «Últimas notas» en el menú.
 - Adjuntos guardados en IndexedDB (`agendario-lite-adjuntos`): **la copia de seguridad tiene que incluirlos**.
 - Arreglo: las efemérides no funcionaban en la Beta 10 (faltaba su ruta).
+
+### Beta 12
+
+- Ajustes › Copias: copia cifrada (age, contraseña de 8+) a un fichero `agendario-lite-AAAA-MM-DD_HHMM.tar.gz.age`, y restaurarla (sustituye todo).
+- Misma forma que la copia de Agendario (`db.json`, `photos/`, `attachments/`) más `preferencias.json`. El manifiesto dice `agendario-lite`, así Agendario completo la rechaza en «Restaurar»; «Pasar a Agendario» tendrá que importarla.
+- La lista y el orden de las tablas se leen de `apps/server/src/lib/backup.ts` al compilar.
+- Siguiente: firma definitiva (GitHub Actions) y Google Drive (`drive.appdata`).
