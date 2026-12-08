@@ -4,7 +4,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-La 2.5.0 está entregada. Nada apuntado todavía.
+La 2.5.0 está entregada. Apuntado el 08-12 (avisos de regalos por comprar, `AppBadges`):
+
+- **Fallo: avisa fuera de plazo** (saltó a 9 días). `refreshGifts` toma el plazo por tramo (`d <= 15` → 15), así que un plazo no enviado salta cualquier día del tramo (p. ej. nada más instalar). Debe avisar solo a **30, 15 y 7 días**, con como mucho 1 día de margen si el móvil no pudo a su hora.
+- **Poder configurarlo en la app**: activar o desactivar y elegir cuáles de 30, 15 y 7. Hoy solo se puede apagar el canal desde los ajustes de Android. Por decidir con Daniel: si el aviso antiguo de «cumpleaños esta semana sin regalo» (0 a 6 días, a diario) se mantiene, con su propio interruptor, o se quita.
+- **Foto del contacto en la notificación** (o iniciales), como en avisos y citas (`ContactPhotos`); con varias personas, una notificación por persona. Revisar lo mismo en la de cumpleaños de la semana.
 
 ## Para el próximo PDF de comprobaciones
 
