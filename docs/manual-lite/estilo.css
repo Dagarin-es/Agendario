@@ -1,0 +1,71 @@
+/* Estilo del manual: A4, tipografía Inter, coral. Los saltos de página son automáticos. */
+@page { size: A4; margin: 17mm 17mm 20mm 17mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: "Inter Display", Inter, "Noto Color Emoji", sans-serif; color: #1e293b; font-size: 10.2pt; line-height: 1.55; letter-spacing: .1pt; }
+a { color: #9a3412; text-decoration: none; }
+.tema { break-before: page; }
+h1 { font-size: 21pt; color: #9a3412; margin: 0 0 10pt; font-weight: 700; padding-bottom: 8pt; border-bottom: 1px solid #1e293b; line-height: 1.25; }
+h1 .n { color: #fb7a59; margin-right: 7pt; }
+h2 { font-size: 12.8pt; color: #3a1d12; margin: 15pt 0 4pt; font-weight: 700; break-after: avoid; }
+h3 { font-size: 10.6pt; color: #9a3412; margin: 10pt 0 2pt; font-weight: 700; break-after: avoid; }
+p { margin: 4pt 0; orphans: 3; widows: 3; }
+ul { margin: 4pt 0; padding-left: 15pt; }
+li { margin: 2pt 0; break-inside: avoid; }
+b { color: #3a1d12; }
+.entradilla { font-size: 11pt; color: #475569; }
+.tip, .warn, .info { border-radius: 6pt; padding: 7pt 10pt; margin: 8pt 0; font-size: 9.5pt; break-inside: avoid; border-left: 3px solid; }
+.tip { background: #ecfdf5; border-color: #10b981; }
+.warn { background: #fffbeb; border-color: #f59e0b; }
+.info { background: #fff1e8; border-color: #d2480f; }
+code { font-family: "DejaVu Sans Mono", monospace; background: #fff1e8; color: #9a3412; padding: 0 3pt; border-radius: 3pt; font-size: 8.2pt; overflow-wrap: anywhere; }
+pre { font-family: "DejaVu Sans Mono", monospace; background: #3a1d12; color: #f1f2ff; border-radius: 6pt; padding: 8pt 10pt; margin: 6pt 0; font-size: 7.9pt; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; letter-spacing: 0; }
+pre i { color: #a5a8d6; font-style: normal; }
+ol.pasos { list-style: none; padding: 0; margin: 6pt 0; counter-reset: paso; }
+ol.pasos > li { counter-increment: paso; position: relative; padding-left: 22pt; margin: 5pt 0; }
+ol.pasos > li::before { content: counter(paso); position: absolute; left: 0; top: 1pt; width: 14pt; height: 14pt; border-radius: 50%; background: #bc3f0c; color: #fff; font-size: 7.8pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+table { width: 100%; border-collapse: collapse; margin: 6pt 0; font-size: 9pt; }
+th { text-align: left; background: #fff1e8; color: #9a3412; padding: 4pt 6pt; }
+td { padding: 5pt 6pt; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+tr { break-inside: avoid; }
+table.densa { font-size: 8.5pt; line-height: 1.4; } table.densa td { padding: 2.6pt 6pt; }
+.et { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 4pt; padding: 0 4pt; vertical-align: 1pt; letter-spacing: .4pt; }
+.et.web { background: #e0f2fe; color: #0369a1; } .et.app { background: #dcfce7; color: #15803d; } .et.admin { background: #fee2e2; color: #b91c1c; }
+
+/* Capturas */
+figure { margin: 0; break-inside: avoid; }
+figcaption { font-size: 8.3pt; color: #64748b; text-align: center; margin-top: 4pt; line-height: 1.35; }
+figure img { display: block; width: 100%; border: 1px solid #f1ded2; }
+.fotos { display: flex; gap: 13pt; justify-content: center; align-items: flex-start; margin: 10pt 0; break-inside: avoid; }
+figure.m { width: 142pt; flex: none; }
+.fotos figure.m { width: 134pt; }
+figure.m img { border-radius: 13pt; border: .6pt solid rgb(74 33 20 / .18); }
+figure.w { width: 100%; margin: 10pt 0; }
+figure.w img { border-radius: 8pt; object-fit: cover; object-position: top; }
+figure.w.alto img { aspect-ratio: 1180 / 760; }
+figure.w.medio img { aspect-ratio: 1180 / 560; }
+figure.w.bajo img { aspect-ratio: 1180 / 420; }
+.al-lado { display: flex; gap: 15pt; align-items: flex-start; break-inside: avoid; margin: 4pt 0; }
+.al-lado > div { flex: 1; min-width: 0; }
+.al-lado > div > h2:first-child, .al-lado > div > h3:first-child { margin-top: 0; }
+.al-lado > figure.m { margin-top: 3pt; }
+h2.junto { margin-bottom: 8pt; }
+
+/* Índice */
+.indice h1 { margin-bottom: 6pt; }
+.indice .t { display: flex; align-items: baseline; gap: 5pt; margin-top: 9pt; font-weight: 700; font-size: 11pt; color: #9a3412; }
+.indice .s { display: flex; align-items: baseline; gap: 5pt; margin-left: 16pt; font-size: 9pt; line-height: 1.5; }
+.indice .s a { color: #1e293b; }
+.indice i { flex: 1; border-bottom: 1px dotted #cbd5e1; transform: translateY(-2pt); }
+.indice .col { columns: 2; column-gap: 22pt; }
+.indice .bloque { break-inside: avoid; }
+
+/* Introducción */
+h2.nueva { break-before: page; margin-top: 0; }
+.firma { text-align: right; color: #9a3412; font-weight: 700; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 9pt; margin: 9pt 0; }
+.caja { background: #fff8f1; border: 1px solid #f6dfcf; border-radius: 9pt; padding: 8pt 11pt; break-inside: avoid; }
+.caja h3 { margin: 0 0 2pt; }
+.caja p { margin: 2pt 0; }
+.funciones .caja { display: flex; flex-direction: column; font-size: 9.4pt; }
+.funciones .caja a { margin-top: auto; align-self: flex-end; font-size: 7.8pt; font-weight: 700; color: #d2480f; }

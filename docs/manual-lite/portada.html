@@ -1,0 +1,29 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; } html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; } .hoja { width: 210mm; height: 296.8mm; overflow: hidden; position: relative; font-family: "Inter Display", Inter, "Noto Color Emoji", sans-serif; color: #3a1d12; background: #fff8f1; }
+.alto { position: absolute; left: 0; right: 0; top: 0; height: 190mm; background: linear-gradient(160deg, #4a2114 0%, #7c2d12 55%, #c2410c 100%); }
+.cabeza { position: absolute; left: 20mm; right: 16mm; top: 18mm; color: #fff8f1; }
+.cabeza img { width: 27mm; height: 27mm; display: block; }
+h1 { font-size: 44pt; margin: 6mm 0 0; line-height: 1.05; letter-spacing: -.5pt; }
+h2 { font-size: 15pt; margin: 2mm 0 0; font-weight: 600; color: #fbbf24; }
+.cabeza p { margin: 4mm 0 0; font-size: 11pt; color: #ffe6d9; }
+.movil { position: absolute; width: 60mm; padding: 2mm; border-radius: 22pt; background: #fff; border: 1px solid #f6dfcf; }
+.movil img { display: block; width: 100%; border-radius: 17pt; }
+.uno { left: 20mm; top: 138mm; transform: rotate(-6deg); }
+.dos { left: 73mm; top: 118mm; z-index: 2; width: 66mm; }
+.tres { left: 132mm; top: 138mm; transform: rotate(6deg); }
+.pie { position: absolute; left: 20mm; right: 16mm; bottom: 10mm; height: 18mm; border-radius: 999pt; display: flex; align-items: center; justify-content: space-between; padding: 0 10mm; font-size: 10pt; z-index: 3; background: #fff; border: 1px solid #f6dfcf; }
+</style></head><body><div class="hoja">
+<div class="alto"></div>
+<div class="cabeza">
+  <img src="img/icono.svg" alt="">
+  <h1>Agendario Lite</h1>
+  <h2>Manual de instalación y uso</h2>
+  <p>Tu agenda, en tu móvil. Y solo tuya.</p>
+</div>
+<div class="movil uno"><img src="img/lista.jpg" alt=""></div>
+<div class="movil tres"><img src="img/fechas.jpg" alt=""></div>
+<div class="movil dos"><img src="img/ficha.jpg" alt=""></div>
+<div class="pie"><span><b>Versión {VERSION}</b> · {FECHA}</span><span>dagarin.es/agendario-lite</span></div>
+</div></body></html>
