@@ -1,6 +1,7 @@
 # Compila y firma la APK de Agendario Lite (solo existe en la rama `lite`).
-# Se lanza al subir una versión nueva de Lite (cambia lite/package.json). La APK queda como artefacto de la
-# ejecución: no crea etiquetas ni Releases, y no toca nada de Agendario completo.
+# Se lanza al subir una versión nueva de Lite (cambia lite/package.json) y la publica en la Release de prueba
+# «Agendario-lite-Beta», siempre la misma: cada beta sustituye a la anterior y el enlace de descarga no cambia.
+# Nunca es «latest» (la web y el README de Agendario usan releases/latest) ni usa etiquetas «v*».
 # Usa los mismos secretos de firma que la APK de Agendario.
 name: APK Agendario Lite
 
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -81,11 +82,29 @@ jobs:
           echo "::notice title=SHA-1 del certificado::$(echo "$CERTS" | grep -m1 "SHA-1" | awk '{print $NF}')"
           V=$(node -p "require('./lite/package.json').version")
           mkdir -p out
-          cp "$APK" "out/agendario-lite-$V.apk"
+          cp "$APK" "out/Agendario-lite-Beta.apk"
           echo "V=$V" >> "$GITHUB_ENV"
 
-      - name: Guardar como artefacto
-        uses: actions/upload-artifact@v4
-        with:
-          name: agendario-lite-${{ env.V }}
-          path: out/*.apk
+      - name: Publicar la beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T=Agendario-lite-Beta
+          N=$(echo "$V" | cut -d. -f2) # 0.13.0 → Beta 13
+          TITULO="Agendario Lite · Beta $N"
+          cat > out/notas.md <<NOTAS
+          **Versión de prueba** de Agendario Lite para Android: la agenda sin servidor, con todo guardado en el móvil.
+
+          Todavía está en desarrollo: no la uses como único sitio donde guardar tus datos y haz copias (Ajustes › Copias).
+
+          Descarga \`Agendario-lite-Beta.apk\` y ábrela en el móvil. Se instala junto a Agendario, sin mezclarse.
+
+          Si buscas la versión completa, está en [la última versión estable](https://github.com/$GITHUB_REPOSITORY/releases/latest).
+          NOTAS
+          if gh release view "$T" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$T" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release upload "$T" out/Agendario-lite-Beta.apk --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit "$T" --title "$TITULO" --notes-file out/notas.md --prerelease --latest=false -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$T" out/Agendario-lite-Beta.apk --target "$GITHUB_SHA" --title "$TITULO" --notes-file out/notas.md --prerelease --latest=false -R "$GITHUB_REPOSITORY"
+          fi

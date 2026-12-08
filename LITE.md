@@ -210,7 +210,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Beta 13 (firma definitiva)
 
-- La APK la firma GitHub Actions (`.github/workflows/lite-apk.yml`) con la misma clave que Agendario. Se lanza al subir `lite/package.json`; queda como artefacto, sin etiquetas ni Releases.
+- La APK la firma GitHub Actions (`.github/workflows/lite-apk.yml`) con la misma clave que Agendario. Se lanza al subir `lite/package.json`; se publica en la prerelease fija `Agendario-lite-Beta` (pedido por Daniel el 08-12-2026; nunca `latest`, sin etiquetas `v*`). Enlace: https://github.com/Dagarin-es/Agendario/releases/download/Agendario-lite-Beta/Agendario-lite-Beta.apk
 - Al publicar Lite con Release: `make_latest: false` (la landing y el README de Agendario usan `releases/latest`).
 
 ### Decidido para Google Drive (Daniel, 08-12-2026)
