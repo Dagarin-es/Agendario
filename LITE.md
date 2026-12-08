@@ -221,3 +221,10 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - SHA-1 del certificado (pública, para el registro de Android en Google): `07848de2cd9bd59ebe43bfb45de26002275a53ff`, paquete `es.dagarin.agendario.lite`.
 - **Copia automática al abrir** (pedido por Daniel): si toca copia, pantalla «Llevo X tiempo sin hacer copia. Dame un momento para hacerla», con barra de progreso, y entra sola al terminar. Botón «Cancelar» que pregunta «¿Estás seguro de querer cancelar?» mientras la copia sigue haciéndose; si termina mientras lo piensa, se queda hecha y entra. Solo si ha cambiado algo desde la última (propuesta de Claude).
 - Google: proyecto nuevo «Agendario Lite», aparte del de Agendario; cliente Android (paquete + SHA-1), permiso `drive.appdata`, público externo y publicado. Sin logo hasta la verificación de marca (en el lanzamiento).
+
+### Beta 14: Google Drive y copia automática
+
+- `DrivePlugin.java` (`play-services-auth` 22.0.0, `AuthorizationClient`, sin claves en el código) y `apps/web/src/lib/liteDrive.ts` (API de Drive, `appDataFolder`, subida reanudable, retención).
+- Ajustes del móvil en `agendario-lite-drive` (incluye la contraseña de las copias; no viaja en las copias; `allowBackup=false`).
+- La copia automática no se hace con la agenda vacía (para no desplazar copias buenas en un móvil nuevo).
+- **Antes del lanzamiento**: añadir Lite y su uso de Drive a la política de privacidad, verificación de marca en Google (con logo) y capturas de los pasos en el manual.

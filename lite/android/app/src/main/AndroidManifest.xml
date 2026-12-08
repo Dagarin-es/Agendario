@@ -77,7 +77,7 @@
         </provider>
     </application>
 
-    <!-- Internet: solo para el buscador de direcciones y los mapas -->
+    <!-- Internet: buscador de direcciones, mapas y (si se activa) las copias en Google Drive -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Botón «Estoy aquí» del mapa (solo cuando se pulsa) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

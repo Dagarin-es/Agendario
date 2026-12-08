@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MaterialYouPlugin.class);
         registerPlugin(FicherosPlugin.class);
         registerPlugin(AvisosPlugin.class);
+        registerPlugin(DrivePlugin.class);
         super.onCreate(savedInstanceState);
         handleShare(getIntent());
     }

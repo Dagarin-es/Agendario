@@ -17,7 +17,7 @@ import { comprimir, descomprimir, desempaquetar, empaquetar, type Fichero } from
 declare const __TABLAS__: string[];
 
 /** Ajustes del móvil que no viajan: dependen de este teléfono. */
-const NO_COPIAR = ["agendario-lite-permiso", "agendario-notify-asked", "agendario-lite-ultima-copia", "agendario.server", "agendario.token"];
+const NO_COPIAR = ["agendario-lite-drive", "agendario-lite-cambios", "agendario-lite-permiso", "agendario-notify-asked", "agendario-lite-ultima-copia", "agendario.server", "agendario.token"];
 
 type Volcado = Record<string, Record<string, unknown>[]>;
 type Manifiesto = { app: string; version: string; createdAt: string };
@@ -36,12 +36,17 @@ const sello = (d = new Date()) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
 };
 
+/** Por dónde va la copia (0 a 1), para la barra de progreso. */
+const paso = (p: number) => window.dispatchEvent(new CustomEvent("agendario-copia-paso", { detail: p }));
+
 async function crear(password: string) {
+  paso(0.05);
   const volcado: Volcado = {};
   for (const t of __TABLAS__) {
     const r = await client.query<{ rows: Volcado[string] }>(`SELECT coalesce(json_agg(x), '[]'::json) AS rows FROM "${t}" x`);
     volcado[t] = r.rows[0]?.rows ?? [];
   }
+  paso(0.25);
   const preferencias: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i)!;
@@ -53,15 +58,22 @@ async function crear(password: string) {
     { nombre: "db.json", datos: texto.encode(JSON.stringify(volcado)) },
     { nombre: "preferencias.json", datos: texto.encode(JSON.stringify(preferencias)) },
   ];
-  for (const [clave, blob] of await todasLasFotos()) {
+  const fotos = await todasLasFotos();
+  for (const [i, [clave, blob]] of fotos.entries()) {
+    if (i % 25 === 0) paso(0.25 + (0.35 * i) / fotos.length);
     const [key, size] = clave.split("/") as [string, string];
     const ext = key.endsWith("-png") ? "png" : "jpg";
     ficheros.push({ nombre: `photos/${key}${size === "thumb" ? "_thumb" : ""}.${ext}`, datos: new Uint8Array(await blob.arrayBuffer()) });
   }
   for (const f of await readdir(attachmentsDir())) ficheros.push({ nombre: `attachments/${f}`, datos: new Uint8Array(await readFile(attachmentFile(f))) });
+  paso(0.65);
   const e = new Encrypter();
   e.setPassphrase(password);
-  return e.encrypt(await comprimir(empaquetar(ficheros)));
+  const comprimido = await comprimir(empaquetar(ficheros));
+  paso(0.8);
+  const cifrado = await e.encrypt(comprimido);
+  paso(1);
+  return cifrado;
 }
 
 async function abrirCopia(cifrada: Uint8Array, password: string) {
@@ -131,6 +143,10 @@ async function restaurar({ ficheros, volcado }: Awaited<ReturnType<typeof abrirC
 let abierta: Awaited<ReturnType<typeof abrirCopia>> | null = null;
 
 export const copiaRoutes = new Hono()
+  .get("/lite/copia/estado", async (c) => {
+    const r = await client.query<{ n: number }>("SELECT count(*)::int AS n FROM contacts WHERE deleted_at IS NULL");
+    return c.json({ contactos: r.rows[0]?.n ?? 0 });
+  })
   .post("/lite/copia", async (c) => {
     const { password } = (await c.req.json()) as { password?: string };
     if (!password || password.length < 8) throw new HTTPException(400, { message: "La contraseña tiene que tener al menos 8 caracteres" });

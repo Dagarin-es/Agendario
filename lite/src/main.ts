@@ -10,10 +10,14 @@ try {
   const { motor } = await import("./motor/app");
   const { setLocalBackend } = await import("../../apps/web/src/lib/api");
   const { programarAvisos } = await import("../../apps/web/src/lib/liteAvisos");
+  const { huboCambios } = await import("../../apps/web/src/lib/liteDrive");
   setLocalBackend(async (url, init) => {
     const res = await motor.request(url, init);
     // Cualquier cambio (un cumpleaños, un regalo, un aviso) vuelve a programar las notificaciones
-    if (init?.method && init.method !== "GET" && res.ok) programarAvisos();
+    if (init?.method && init.method !== "GET" && res.ok) {
+      programarAvisos();
+      if (!url.includes("/lite/")) huboCambios(); // la copia automática solo se hace si hay algo nuevo
+    }
     return res;
   });
   const { servirImagenes } = await import("./imagenes");

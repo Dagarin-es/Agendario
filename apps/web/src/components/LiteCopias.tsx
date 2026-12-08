@@ -5,6 +5,8 @@ import { api, downloadPost } from "../lib/api";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Emo } from "./Icon";
 import { Section } from "./Section";
+import { LiteDriveBox } from "./LiteDriveBox";
+import { guardarAjustes, huboCambios, leerAjustes } from "../lib/liteDrive";
 
 type Resumen = { createdAt: string; contactos: number; regalos: number; citas: number; apuntes: number };
 const ULTIMA = "agendario-lite-ultima-copia";
@@ -25,7 +27,8 @@ export function LiteCopias() {
 
   return (
     <>
-      <Section icon="🛟" title="Copia de seguridad" desc="Un solo fichero, cifrado con tu contraseña, con contactos, fotos, regalos, fechas, citas, apuntes y archivos. Guárdalo fuera del móvil.">
+      <LiteDriveBox onRecuperar={setFichero} />
+      <Section icon="🛟" title="Copia en un fichero" desc="Un solo fichero, cifrado con tu contraseña, con contactos, fotos, regalos, fechas, citas, apuntes y archivos. Guárdalo fuera del móvil.">
         <p className="text-sm text-slate-600">{ultima ? <>Última copia: <strong>{cuando(ultima)}</strong></> : "Todavía no has hecho ninguna copia."}</p>
         <button type="button" className="btn-primary" onClick={() => setNueva(true)}><Emo e="💾" /> Hacer copia ahora</button>
       </Section>
@@ -100,6 +103,10 @@ function Restaurar({ fichero, onClose }: { fichero: File; onClose: () => void })
       if (!ok) return onClose();
       setBusy("Restaurando…");
       await api.post("/lite/copia/restaurar");
+      huboCambios(); // lo de ahora ya no es lo de la última copia
+      // Móvil nuevo con Drive conectado: la contraseña que ha abierto la copia sirve para las siguientes
+      const drive = leerAjustes();
+      if (drive && !drive.clave) guardarAjustes({ ...drive, clave });
       await clear(createStore("agendario-cache", "queries"));
       location.replace("/");
     } catch (err) {
