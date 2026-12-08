@@ -277,18 +277,10 @@
 <section class="lite" id="lite">
   <div class="wrap grid2">
     <div class="rv">
-      <span class="soon">⏳ Próximamente en Google Play</span>
+      <span class="soon">📱 Ya disponible para Android</span>
       <h2 class="h2">Agendario Lite: sin servidor, en tu móvil</h2>
       <p class="lead">Todo lo de los regalos y tu agenda, en una app para Android que no necesita servidor: tus datos se quedan en el móvil, con copia cifrada en tu Google Drive. Ideal si no tienes un homelab.</p>
-      <p>¿Te avisamos cuando salga? Déjanos tu email y te escribimos (solo para eso).</p>
-      <form class="form" data-lite-form>
-        <div class="row">
-          <input name="nombre" placeholder="Tu nombre" autocomplete="name">
-          <input name="email" type="email" placeholder="Tu email" required autocomplete="email">
-        </div>
-        <button class="btn btn-p" type="submit">Avisadme cuando salga</button>
-        <small>Se abrirá tu programa de correo con el mensaje preparado para <span data-email></span>.</small>
-      </form>
+      <p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px"><a class="btn btn-p" href="https://dagarin.es/agendario-lite/">Conocer Agendario Lite →</a></p>
     </div>
     <div class="rv"><div class="phone tilt"><span data-shot="app_deseos"></span></div></div>
   </div>
@@ -345,13 +337,6 @@ window.REGALARIO_CONFIG = {
   });
   $$("[data-email]").forEach(function (el) { el.textContent = C.email; });
   $$("[data-mail]").forEach(function (el) { el.href = "mailto:" + C.email; });
-  var f = root.querySelector("[data-lite-form]");
-  if (f) f.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var d = new FormData(f);
-    var body = "Hola, avisadme cuando salga Agendario Lite en Google Play.\n\nNombre: " + (d.get("nombre") || "") + "\nEmail: " + d.get("email");
-    location.href = "mailto:" + C.email + "?subject=" + encodeURIComponent("Avisadme cuando salga Agendario Lite") + "&body=" + encodeURIComponent(body);
-  });
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }); }, { threshold: 0.12 });
     $$(".rv").forEach(function (el, i) { el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });

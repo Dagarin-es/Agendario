@@ -315,6 +315,15 @@
 #agendario .vband .may{display:inline}
 #agendario .vband .tx i{display:block;opacity:.85;font-size:13px}
 }
+/* Banner de Agendario Lite */
+#agendario .lite-ban{padding:26px 0;background:var(--bg)}
+#agendario .lite-ban a.caja,#agendario .lite-ban a.caja:visited{display:flex;align-items:center;gap:22px;background:linear-gradient(120deg,#4a2114,#c2410c);border-radius:24px;padding:22px 28px;color:#fff!important;text-decoration:none!important}
+#agendario .lite-ban svg{width:72px;height:72px;flex-shrink:0;border-radius:18px}
+#agendario .lite-ban .t{flex:1;display:block;line-height:1.35}
+#agendario .lite-ban .t b{display:block;font-size:21px;color:#fff}
+#agendario .lite-ban .t span{display:block;font-size:15px;color:#ffe0d0;margin-top:4px}
+#agendario .lite-ban .ir{background:#fbbf24;color:#3a1d12;font-weight:800;border-radius:99px;padding:12px 20px;white-space:nowrap;line-height:1.2}
+@media(max-width:700px){#agendario .lite-ban a.caja{flex-direction:column;text-align:center;gap:12px;padding:22px 18px}#agendario .lite-ban .t b{font-size:19px}}
 </style>
 
 <!-- ======================= NAVEGACIÓN ======================= -->
@@ -366,6 +375,17 @@
     </div>
   </div>
 </header>
+
+<!-- ======================= BANNER AGENDARIO LITE ======================= -->
+<div class="lite-ban"><div class="wrap"><a class="caja" href="https://dagarin.es/agendario-lite/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><clipPath id="lt-c"><rect width="96" height="96" rx="22"/></clipPath><g clip-path="url(#lt-c)"><rect width="96" height="96" rx="22" fill="#4A2114"/>
+<rect x="22" y="16" width="44" height="64" rx="6" fill="#FB7A59"/>
+<rect x="66" y="20" width="12" height="14" rx="3" fill="#FBBF24"/>
+<rect x="66" y="38" width="12" height="14" rx="3" fill="#FFCBB3"/>
+<rect x="66" y="56" width="12" height="14" rx="3" fill="#FFF8F1"/>
+<circle cx="44" cy="36" r="8" fill="#FFF8F1"/>
+<path d="M30 60 Q44 44 58 60 Z" fill="#FFF8F1"/>
+<path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z" fill="#FBBF24" stroke="#2A1209" stroke-width="1.8" stroke-linejoin="round"/><g transform="translate(48 48) rotate(-45)"><rect x="-80" y="-47" width="160" height="18" fill="#FBBF24"/>
+<text x="0" y="-33.2" text-anchor="middle" font-family="DejaVu Sans,Arial" font-weight="bold" font-size="13" letter-spacing="1.3" fill="#3A1D12">LITE</text></g></g></svg><span class="t"><b>¿No tienes servidor ni ganas de liarte? Prueba Agendario Lite</b><span>Tu agenda solo en el móvil Android: gratis, sin cuentas y sin instalar nada más.</span></span><span class="ir">Conocer la Lite →</span></a></div></div>
 
 <!-- ======================= AGENDA + DIARIO ======================= -->
 <section class="concepto" id="concepto">
@@ -735,8 +755,8 @@ EOF</div>
         <div class="item"><b>Modo sin conexión</b> y ficha que se edita sin salir de ella</div>
         <button type="button" class="btn btn-g road-all" data-changelog-open>📜 Ver todos los cambios</button>
       </div>
-      <div class="col now"><h3>🚧 En marcha</h3>
-        <div class="item"><b>Agendario Lite</b>: sin servidor, solo app Android, con copia cifrada en tu Google Drive</div>
+      <div class="col now"><h3>📱 Ya disponible</h3>
+        <div class="item"><b><a href="https://dagarin.es/agendario-lite/">Agendario Lite 1.0</a></b>: sin servidor, solo app Android, con copia cifrada en tu Google Drive</div>
       </div>
       <div class="col"><h3>💡 Ideas</h3>
         <div class="item">Sincronización directa con Outlook y Microsoft 365</div>
