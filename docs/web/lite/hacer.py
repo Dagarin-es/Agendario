@@ -10,7 +10,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.dirname(AQUI)
 CAP = os.path.join(WEB, "..", "manual-lite", "img")
 RAIZ = os.path.abspath(os.path.join(WEB, "../.."))
-SUF = "-v10"  # cambiar si se rehacen las capturas, para que no salgan las viejas guardadas en el navegador
+SUF = "-v10b"  # cambiar si se rehacen las capturas, para que no salgan las viejas guardadas en el navegador
 UP = "https://dagarin.es/wp-content/uploads/agendario/"
 INICIO = "https://dagarin.es/agendario-lite/"
 COMPLETA = INICIO + "completa/"
@@ -104,7 +104,7 @@ CSS = """
 #agl .fila:first-of-type{margin-top:40px}
 #agl .fila h3{font-size:clamp(24px,2.6vw,32px);margin-bottom:12px}
 #agl .fila p{color:var(--mut)}
-#agl .fila .dos{display:flex;justify-content:center;gap:16px}
+#agl .fila .dos{display:flex;justify-content:center;align-items:flex-start;gap:16px}
 #agl .fila .dos .movil{width:48%;max-width:250px}
 #agl .fila .dos .movil+.movil{margin-top:40px}
 #agl .fila:nth-of-type(even) .texto{order:2}
@@ -189,8 +189,8 @@ def pagina(fichero, titulo, enlaces, cuerpo):
 tarjetas = [
     ("🎂", "Fechas", "Cumpleaños, aniversarios y santos, en un calendario que te dice qué regalos faltan."),
     ("⏰", "Avisos", "«Llamar a Ana el jueves». Suena a su hora, también sin internet."),
-    ("📝", "Diario", "Apunta qué hablasteis con cada persona, con fotos y archivos."),
-    ("🗓️", "Citas", "Con quién, dónde y cómo llegar. Y después, qué quedasteis."),
+    ("📝", "Diario", "Apunta lo que hablasteis. Con fotos, archivos, recordatorios..."),
+    ("🗓️", "Citas", "Con quién, dónde y cómo llegar. Y al terminar, en qué quedasteis."),
     ("🏷️", "Etiquetas", "Familia, trabajo, pádel… con subetiquetas y colores."),
     ("🧹", "Sin líos", "Junta duplicados, recupera lo borrado y mira el historial."),
     ("📤", "Compartir", "Manda una ficha en texto, PDF o tarjeta, solo con lo que elijas."),
@@ -209,9 +209,9 @@ def fila(eyebrow, titulo, texto, puntos, a, b, alt):
 filas = (
     fila("Contactos", "Una ficha que da gusto abrir", "Foto, portada y todo lo de esa persona en el mismo sitio. Llamas, escribes por WhatsApp o mandas un correo con un toque.",
          ["Teléfonos, correos, redes y direcciones en el mapa", "Relaciones: pareja, hijos, amigos, compañeros", "Favoritos, etiquetas y búsqueda rápida"], "ficha", "lista", "Ficha y lista de contactos")
-    + fila("Fechas y citas", "No se te vuelve a pasar un cumpleaños", "El calendario junta las fechas de todos y te avisa con tiempo si todavía no tienes regalo.",
+    + fila("Fechas y citas", "Que no se te vuelva a pasar un cumpleaños", "El calendario junta las fechas de todos y te avisa con tiempo si todavía no tienes regalo.",
            ["Avisos a 30, 15 y 7 días, y cada día en la semana del cumpleaños", "Citas con aviso y botón para llegar", "Tus efemérides: viajes, mudanzas, ascensos…"], "fechas", "efemerides", "Calendario y efemérides")
-    + fila("Regalos", "La idea de mayo sigue ahí en diciembre", "Comparte un producto desde Amazon u otra tienda y la Lite guarda el nombre, la foto y el precio.",
+    + fila("Regalos", "La idea de mayo sigue ahí en diciembre", "Comparte un producto desde Amazon u otra tienda y la Lite guarda el nombre, la foto y el precio. Hasta el enlace para comprarlo directamente.",
            ["Idea, comprado y regalado, con estrellas y foto", "Lo que te han regalado y quién fue", "Tu lista de deseos y los gustos de cada persona"], "compartir-idea", "regalados", "Regalos")
     + fila("Diario", "Acuérdate de lo que importa", "Antes de volver a ver a alguien, mira de qué hablasteis la última vez.",
            ["Apuntes de reuniones y mensajes, con adjuntos", "Todas tus últimas notas juntas", "Avisos enlazados con cada persona"], "ficha-apuntes", "avisos", "Apuntes y avisos")
@@ -251,7 +251,7 @@ portada = f"""
 <section id="copias"><div class="wrap"><div class="fila" style="margin-top:0"><div class="texto"><span class="eyebrow">Copias de seguridad</span><h3>Si pierdes el móvil, no pierdes tu gente</h3>
 <p>Conecta tu Google Drive una vez y la app se encarga: cuando toca, hace la copia al abrirla. En el móvil nuevo, la recuperas en un minuto.</p>
 <ul class="ok"><li>Copia automática cada día, semana o mes</li><li>La app solo ve sus propias copias, no tus archivos</li><li>¿Sin Google? Copia en un fichero y guárdalo donde quieras</li><li>Tus contactos en .vcf cuando quieras, para llevarlos a otra agenda</li></ul></div>
-<div class="dos">{movil("drive-listo", "Copia en Google Drive")}{movil("drive-auto", "Copia automática al abrir")}</div></div></div></section>
+<div class="dos">{movil("drive-listo", "Copia en Google Drive")}{movil("drive-copias", "Copias en Drive y en un fichero")}</div></div></div></section>
 
 <section style="padding:20px 0"><div class="wrap center"><h2 class="h2">Échale un vistazo</h2></div><div class="tira">{tira}</div></section>
 
@@ -266,7 +266,7 @@ portada = f"""
 <p style="font-size:14px;color:var(--mut)">La Lite tiene su propia agenda: no cambia los contactos del móvil ni los de WhatsApp.</p></div></section>
 
 <section style="padding-top:0"><div class="wrap"><div class="caja"><h2 class="h2">¿Se te queda corta?</h2>
-<p class="lead" style="margin:0 auto">Agendario completo funciona en el ordenador y en el móvil con tu propio servidor, apunta las llamadas solo y mucho más. Y te llevas tus datos.</p>
+<p class="lead" style="margin:0 auto">Agendario completo funciona en el ordenador y en el móvil con tu propio servidor, apunta las llamadas solo y mucho más. Migra fácilmente a la versión completa. Tus datos, siempre tuyos.</p>
 <div class="cta" style="justify-content:center"><a class="btn btn-co" href="{COMPLETA}">Ver qué ganas →</a></div></div></div></section>
 
 <section id="dudas" style="padding-top:0"><div class="wrap"><div class="center"><h2 class="h2">Preguntas frecuentes</h2></div>

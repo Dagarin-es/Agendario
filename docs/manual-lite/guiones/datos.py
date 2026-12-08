@@ -95,7 +95,7 @@ def principal(pg):
 
     estudio = contacto("Estudio Norte", ("tra",), org="Estudio Norte", tel="952 000 100", mail="hola@estudionorte.example", dire=MAL, webs=[("Web", "https://estudionorte.example")])
     carla = contacto("Carla Montes", ("ami", "pad"), org="Estudio Norte", cargo="Diseñadora", cumple_=cumple(4, 1991), tel="600 214 365", mail="carla@ejemplo.com", dire=MAL,
-                     webs=[("Instagram", "@carla.ejemplo"), ("Web", "carla.example")],
+                     webs=[("Instagram", "@carla"), ("Web", "cm.es")],
                      mas={"organizationContactId": estudio, "nickname": "Carlita", "notes": "Alérgica a las prisas. Prefiere que la llamen por la tarde."})
     andres = contacto("Andrés Gil", ("tra", "cli"), org="Estudio Norte", cargo="Director", tel="600 111 222", mail="andres@ejemplo.com", cumple_=cumple(40, 1980), mas={"organizationContactId": estudio})
     ana = contacto("Ana Ruiz", ("fam",), cumple_=cumple(12, 1985), tel="600 333 444", mail="ana@ejemplo.com", dire=SEV)
@@ -133,7 +133,7 @@ def principal(pg):
 
     def aviso(c, tipo, texto, dias, h=0):
         req("POST", "/reminders", {"contactId": c, "kind": tipo, "text": texto, "dueAt": hora(dias, h)})
-    aviso(carla, "email", "Mandarle el presupuesto", 2)
+    aviso(andres, "email", "Mandarle el presupuesto", 2)
     aviso(ana, "call", "Hablar del regalo de mamá", 0, 3)
     aviso(marcos, "message", "Confirmar la pista del jueves", -1)
     aviso(C["Elena Soto"], "note", "Revisar las pruebas de imprenta", 6)

@@ -61,6 +61,20 @@ COPIAS = []
 LENTO = [False]
 
 
+def tesela():
+    """Mapa inventado: el de verdad no se puede pedir desde aquí y saldría un recuadro gris."""
+    im = Image.new("RGB", (256, 256), (242, 238, 230)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((20, 110, 110, 220), 14, fill=(205, 230, 196))
+    d.rectangle((190, 20, 240, 60), fill=(226, 219, 207)); d.rectangle((30, 20, 120, 60), fill=(226, 219, 207))
+    for y, g in ((85, 18), (240, 10)): d.line((0, y, 256, y), fill=(255, 255, 255), width=g)
+    for x, g in ((150, 14), (8, 8)): d.line((x, 0, x, 256), fill=(255, 255, 255), width=g)
+    d.line((0, 256, 256, 0), fill=(252, 222, 150), width=9)
+    b = io.BytesIO(); im.save(b, "PNG"); return b.getvalue()
+
+
+TESELA = tesela()
+
+
 def drive(route, req):
     u, m = req.url, req.method
     if m == "OPTIONS": return route.fulfill(status=204, headers=CORS)
@@ -117,10 +131,12 @@ def pestana(nombre, margen=150):
 
 
 def abrir(p, tema="light"):
-    c = p.chromium.launch_persistent_context(PERFIL, viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="es-ES",
+    c = p.chromium.launch_persistent_context(PERFIL, viewport={"width": 412, "height": 892}, device_scale_factor=2, locale="es-ES",
                                              timezone_id="Europe/Madrid", is_mobile=True, has_touch=True, color_scheme=tema, args=["--lang=es-ES"], env={**os.environ, "LANG": "es_ES.UTF-8", "LANGUAGE": "es"})
     c.add_init_script(MOCK)
     c.route("https://www.googleapis.com/**", drive)
+    for mapa in ("https://tile.openstreetmap.org/**", "https://server.arcgisonline.com/**", "https://www.ign.es/**"):
+        c.route(mapa, lambda r: r.fulfill(status=200, content_type="image/png", headers=CORS, body=TESELA))
     pg = c.new_page()
     pg.on("pageerror", lambda e: "not implemented" not in str(e) and print("PAGEERROR", str(e)[:300]))
     pg.goto(URL + "/"); pg.wait_for_timeout(3500)
@@ -198,6 +214,7 @@ def main():
                 pg.locator("input.input").nth(0).fill("mi-clave-segura"); pg.locator("input.input").nth(1).fill("mi-clave-segura")
                 boton("Guardar contraseña")(pg); pg.wait_for_timeout(900)
                 boton("Copiar ahora")(pg); pg.get_by_text("Copia guardada en Google Drive").wait_for(timeout=60000)
+                pg.wait_for_timeout(6000)  # que se quite el aviso flotante
             foto(pg, "drive-listo", antes=con)
             foto(pg, "drive-copias", antes=lambda pg: pg.evaluate("()=>window.scrollTo(0,420)"))
             LENTO[0] = True
