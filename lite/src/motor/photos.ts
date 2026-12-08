@@ -5,6 +5,7 @@
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { createStore, delMany, get, setMany } from "idb-keyval";
+import { canvasBlob } from "../../../apps/web/src/lib/canvasBlob";
 
 export type PhotoSize = "full" | "thumb";
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
@@ -16,7 +17,9 @@ const clave = (key: string, size: PhotoSize) => `${key}/${size}`;
 const nuevaClave = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 
 const lienzo = (w: number, h: number) => {
-  const c = new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+  const c = document.createElement("canvas"); // no OffscreenCanvas: ver canvasBlob
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
   const g = c.getContext("2d", { willReadFrequently: true })!;
   g.imageSmoothingQuality = "high";
   return { c, g };
@@ -39,7 +42,7 @@ function dentro(img: ImageBitmap, max: number, calidad: number) {
   g.fillStyle = "#ffffff";
   g.fillRect(0, 0, c.width, c.height);
   g.drawImage(img, 0, 0, c.width, c.height);
-  return c.convertToBlob({ type: "image/jpeg", quality: calidad });
+  return canvasBlob(c, "image/jpeg", calidad);
 }
 
 /** Cuadrada y recortada por el centro (miniatura de las listas). */
@@ -49,7 +52,7 @@ function cuadrada(img: ImageBitmap, lado: number, calidad: number) {
   g.fillStyle = "#ffffff";
   g.fillRect(0, 0, lado, lado);
   g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, lado, lado);
-  return c.convertToBlob({ type: "image/jpeg", quality: calidad });
+  return canvasBlob(c, "image/jpeg", calidad);
 }
 
 /** Logotipo con transparencia: centrado en un cuadrado con margen, en PNG. */
@@ -57,7 +60,7 @@ function logo(img: ImageBitmap, lado: number) {
   const k = (lado * 0.8) / Math.max(img.width, img.height);
   const { c, g } = lienzo(lado, lado);
   g.drawImage(img, (lado - img.width * k) / 2, (lado - img.height * k) / 2, img.width * k, img.height * k);
-  return c.convertToBlob({ type: "image/png" });
+  return canvasBlob(c, "image/png");
 }
 
 export async function savePhoto(input: Uint8Array): Promise<string> {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Dialogs";
+import { canvasBlob } from "../lib/canvasBlob";
 
 /**
  * Mira el borde de la imagen: color de fondo si es liso (null si es transparente o variado)
@@ -151,9 +152,9 @@ export function PhotoCropper({ file, onCancel, onDone, aspect = 1, title = "Encu
     ctx.translate(OUTW / 2 + off.x * k, OUTH / 2 + off.y * k);
     ctx.rotate((rot * Math.PI) / 180);
     ctx.drawImage(img, (-img.naturalWidth * s) / 2, (-img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
-    const blob = await new Promise<Blob | null>((r) => (round ? c.toBlob(r, "image/png") : c.toBlob(r, "image/jpeg", 0.9)));
+    const blob = round ? canvasBlob(c, "image/png") : canvasBlob(c, "image/jpeg", 0.9);
     setBusy(false);
-    if (blob) onDone(new File([blob], round ? "foto.png" : "portada.jpg", { type: blob.type }));
+    onDone(new File([blob], round ? "foto.png" : "portada.jpg", { type: blob.type }));
   };
 
   const sz = side();

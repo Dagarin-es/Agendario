@@ -182,3 +182,6 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 ### Beta 8 (08-12-2026, lite 0.8.0)
 - **Causa real** (vídeo de Daniel): al compartir, Lite se abría **dentro de la ventana de Amazon**; `moveTaskToBack` se llevaba las dos y salía la pantalla principal, y podía haber dos Lite a la vez sobre la misma base. Ahora todo entra por `CompartirActivity` (sin pantalla), que lo pasa a la ventana propia de Lite. Se quita el apaño de la Beta 7. **Cualquier otra entrada a Lite desde fuera debe pasar por ahí.**
 - El botón dice «Guardando…» y la página leída para la vista previa se reutiliza al guardar (`motor/red.ts`).
+
+### Beta 9 (08-12-2026, lite 0.9.0)
+- Guardar lo compartido tardaba muchísimo (con la Beta 8, antes «hasta tocar la pantalla»). Causa más probable: `convertToBlob`/`toBlob` codifican en tareas de «rato libre», que en el WebView apenas llegan con la pantalla quieta. Ahora todo usa `lib/canvasBlob.ts` (`toDataURL`). **No usar `toBlob` en Lite.** En el navegador de pruebas el guardado ya tardaba 0,4 s, así que solo se confirma en el móvil.
