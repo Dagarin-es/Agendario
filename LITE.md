@@ -146,17 +146,18 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
   Pasar a Agendario, firma definitiva (la APK de prueba habrá que desinstalarla).
 
 
-### Prueba 2 (08-12-2026, lite 0.2.0)
+### Beta 2 (08-12-2026, lite 0.2.0)
 - Probada la 1 en el móvil de Daniel: 1000 contactos importados; llamar, WhatsApp y correo funcionan.
 - Barra «Importando X de Y» bajo la cabecera (`lib/importJob.ts` + `ImportBar`): la importación sigue aunque se salga de «Importar».
 - Importar es mucho más rápido: la base se vuelca al almacenamiento una vez por lote (`enBloque` en `lite/src/motor/db.ts`).
 - Fotos y portadas: reducidas con el lienzo y guardadas en un IndexedDB aparte (`motor/photos.ts`); `lite/src/imagenes.ts` pone las imágenes en la página.
 - Firma de depuración (provisional): las pruebas se instalan una encima de otra desde este entorno.
 
-### Prueba 3 (08-12-2026, lite 0.3.0)
+### Beta 3 (08-12-2026, lite 0.3.0)
 - El .vcf exportado e importado conserva la jerarquía de etiquetas («Personales › Plana»): `tagPaths`/`ensureTagPath` en `lib/tags.ts`.
   **La completa necesita este mismo cambio** (apuntado en `PENDIENTES.md` de `main`).
 - Exportar .vcf (todo, por etiqueta o selección): `components/LiteFiles.tsx` + `FicherosPlugin.java` (guardar en el móvil o compartir).
 - Compartir una ficha: texto, PDF, correo y tarjeta (PDF con el código del servidor y pdfkit de navegador, `motor/pdfkit.ts`).
 - Banda «LITE» del icono algo más grande.
 - Siguiente: regalos.
+- **Nombres**: las entregas de Lite se llaman «Beta N» (en la app y en el fichero `agendario-lite-betaN.apk`), no «prueba N» (Daniel, 08-12-2026).
