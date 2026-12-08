@@ -218,3 +218,4 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Carpeta **oculta** (`drive.appdata`). Quien quiera ver su copia tiene la manual.
 - **Copias automáticas** como en Agendario: periodicidad y número de copias a conservar. Sin servidor, se harán al abrir la app cuando toquen (las genera la propia app).
 - Muy bien explicado en la app y en el manual: es para gente sin conocimientos. El registro en Google lo hace Daniel una sola vez.
+- SHA-1 del certificado (pública, para el registro de Android en Google): `07848de2cd9bd59ebe43bfb45de26002275a53ff`, paquete `es.dagarin.agendario.lite`.
