@@ -4,11 +4,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-Nada apuntado.
+- **Desplegables con el mismo estilo que el de «Proyecto»** (08-12): quedan desplegables con el aspecto por defecto del sistema, como el tipo en «Llamadas y apuntes» (`Interactions.tsx`). Cambiar **todos** los `<select>` de la web y la app (ocasión de regalo, fechas y relaciones, avisos y calendarios de las citas, etiquetas, ordenar, importar, combinar, Ajustes y sincronización…) por un desplegable propio común, a partir de `ProjectSelect`. Comprobarlo en claro y oscuro, en web y app, dentro de ventanas (que la lista no se recorte) y en las listas largas (día, mes).
 
 ## Para el próximo PDF de comprobaciones
 
-Daniel confirmó el 07-12 que de las versiones 2.x anteriores a la 2.5.0 no queda nada por probar, y el 08-12 dio por comprobado **todo lo de la 2.5.0**. Con la 2.6.0 se entregó la lista de sus novedades; lo que no confirme de ella y de esto se mantiene en la siguiente, con casillas ☐.
+Daniel dio por comprobado **todo lo de la 2.6.0** el 08-12 (y antes, todo lo anterior de las 2.x). Solo queda sin marcar lo de abajo, que se mantiene en la siguiente lista con casillas ☐.
 
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
