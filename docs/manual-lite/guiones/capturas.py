@@ -130,8 +130,8 @@ def pestana(nombre, margen=150):
     return f
 
 
-def abrir(p, tema="light"):
-    c = p.chromium.launch_persistent_context(PERFIL, viewport={"width": 412, "height": 892}, device_scale_factor=2, locale="es-ES",
+def abrir(p, tema="light", ancho=412, alto=892, escala=2):
+    c = p.chromium.launch_persistent_context(PERFIL, viewport={"width": ancho, "height": alto}, device_scale_factor=escala, locale="es-ES",
                                              timezone_id="Europe/Madrid", is_mobile=True, has_touch=True, color_scheme=tema, args=["--lang=es-ES"], env={**os.environ, "LANG": "es_ES.UTF-8", "LANGUAGE": "es"})
     c.add_init_script(MOCK)
     c.route("https://www.googleapis.com/**", drive)
@@ -232,4 +232,5 @@ def main():
     print("\n".join(fallos) or "Sin fallos")
 
 
-main()
+if __name__ == "__main__":
+    main()

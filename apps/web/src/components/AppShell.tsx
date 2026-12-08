@@ -156,7 +156,9 @@ export function AppShell() {
   const wide = useMedia("(min-width: 600px)");
   const kb = useKeyboardOpen();
   useEffect(() => { document.documentElement.classList.toggle("kb-open", kb); }, [kb]);
-  const twoPane = wide && (location.pathname === "/" || /^\/contacts\/(?!new$)[^/]+$/.test(location.pathname));
+  // Lista y ficha a la vez solo si la ficha tiene sitio (con menos, queda aplastada)
+  const roomy = useMedia("(min-width: 720px)");
+  const twoPane = roomy && (location.pathname === "/" || /^\/contacts\/(?!new$)[^/]+$/.test(location.pathname));
 
   // «Acerca de» se abre desde la pestaña del menú (que es una página)
   useEffect(() => {

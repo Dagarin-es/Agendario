@@ -74,7 +74,7 @@ jobs:
           fi
           M=$(find lite/android/app/build/intermediates/merged_manifest*/release -name AndroidManifest.xml | head -1)
           test -n "$M" || { echo "::error::No se encuentra el manifiesto final"; exit 1; }
-          if grep -q "USE_EXACT_ALARM" "$M"; then echo "::error::El paquete aún pide USE_EXACT_ALARM"; exit 1; fi
+          if grep -q "android.permission.USE_EXACT_ALARM" "$M"; then echo "::error::El paquete aún pide USE_EXACT_ALARM"; exit 1; fi
           grep -o 'android.permission.[A-Z_]*' "$M" | sort -u
           mkdir -p out
           cp "$AAB" "out/Agendario-lite-$(cat lite/play.txt).aab"
