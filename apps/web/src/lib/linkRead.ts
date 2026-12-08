@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { isAmazonUrl, parsePrice, type LinkPreview } from "@agendario/shared";
-import { api, apiUrl } from "./api";
+import { api, apiUrl, getFile } from "./api";
 import { nativeApi } from "./native";
-import { isApp } from "./platform";
+import { isApp, isLite } from "./platform";
 
 export type Preview = LinkPreview & { fromPhone?: boolean };
 
@@ -37,6 +37,12 @@ export function useLinkImage(rawUrl: string) {
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
     if (!src) return;
+    // En Lite no hay servidor: una imagen suelta no se puede pedir por su dirección, se pide al motor
+    if (isLite) {
+      let alive = true;
+      getFile(`/link-preview/image?url=${encodeURIComponent(current!.image!)}`, "foto.jpg").catch(() => alive && setFailed(src));
+      return () => { alive = false; };
+    }
     const img = new Image();
     img.onerror = () => setFailed(src);
     img.src = src;

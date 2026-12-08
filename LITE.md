@@ -172,3 +172,6 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - «Compartir» desde otra app: «Idea de regalo (Lite)» y «Poner en un contacto (Lite)».
 - La ficha en PDF lleva la portada (casilla «Foto y portada»). **La completa necesita este cambio** (apuntado en `PENDIENTES.md` de `main`).
 - Siguiente: fechas y calendario.
+
+### Beta 6 (08-12-2026, lite 0.6.0)
+- Al compartir desde una tienda, el formulario salía «Sin foto» y la idea se guardaba sin ella: `useLinkImage` comprobaba la imagen con un `new Image()` que en Lite no tiene servidor detrás. **Cualquier imagen de la API fuera del DOM tiene que pedirse al motor** (`getFile`).
