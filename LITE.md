@@ -255,6 +255,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Pendiente para la próxima versión de la Lite
 
+- Ficha aplastada en plegable o tablet en vertical (600–720 px): **ya corregido en el código** (dos columnas solo desde 720 px). Va en el paquete de Google Play; falta en la APK de la web. Pasa igual en la completa (apuntado en `PENDIENTES.md`).
 - Ficha en móviles estrechos (unos 390 px): el nombre se corta junto al distintivo «1 aviso» y las direcciones de webs y redes se parten a media palabra. Pasa igual en la completa (apuntado también en `PENDIENTES.md`).
 
 ## Envío a Google Play (preparado el 08-12-2026)
