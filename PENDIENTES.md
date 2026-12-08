@@ -16,6 +16,7 @@ La 2.5.0 está entregada. Apuntado el 08-12 (avisos de regalos por comprar, `App
 - **La guía para recortar la portada sigue mostrando el botón «Editar»**, que ya no existe en la ficha (visto en Lite el 08-12): quitar esa zona de `CoverGuides` en `PhotoCropper.tsx`.
 - **Fallo: el aviso de cumpleaños de la semana incluye los marcados «No regalar»** (`birthdaysWithoutGift` solo descarta `bought`/`given`; con «No regalar» el estado llega vacío): avisar solo con `none` o `ideas`.
 - **Personalizar los proyectos** (pedido el 08-12): cada proyecto puede llevar un **color** y un **emoji**, opcionales. Propuesta: los 20 colores de las etiquetas y el selector de emojis que ya existe (`EmojiPicker`); se ven en la lista, en la cabecera del proyecto, en el distintivo de llamadas, citas y avisos enlazados y en el desplegable (ahí el emoji). Necesita migración (dos columnas anulables en `projects`).
+- **Proyectos: participantes primero al elegir contacto** (pedido el 08-12): al crear un **aviso o una cita desde un proyecto**, el selector muestra primero a los **participantes del proyecto** y después el resto de contactos; **al buscar, se busca en todos los contactos** (`ContactPicker`, `ReminderDialog` y `AppointmentDialog`).
 
 ## Para el próximo PDF de comprobaciones
 
