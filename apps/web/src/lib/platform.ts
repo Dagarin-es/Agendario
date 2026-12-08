@@ -6,7 +6,7 @@ export const isApp = import.meta.env.VITE_APP === "1";
 /** Agendario Lite: la misma app, sin servidor ni cuentas (todo vive en el móvil; ver lite/). */
 export const isLite = import.meta.env.VITE_LITE === "1";
 /** Versión que enseña Agendario Lite (en el menú y en «Acerca de»). */
-export const LITE_BETA = "Beta 15";
+export const LITE_BETA = "Beta 16";
 
 const KEY_SERVER = "agendario.server";
 const KEY_TOKEN = "agendario.token";

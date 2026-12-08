@@ -1152,9 +1152,10 @@ export const messagingAppLabels: Record<MessagingApp, string> = {
 /** Preferencias generales de cada usuario. */
 /** Temas de color (el principal sustituye al índigo) */
 /** «dynamic» = colores del fondo de pantalla (Material You, solo en la app de Android; en la web, índigo) */
-export const colorThemes = ["indigo", "ocean", "lagoon", "lavender", "clay", "graphite", "dynamic"] as const;
+export const colorThemes = ["coral", "indigo", "ocean", "lagoon", "lavender", "clay", "graphite", "dynamic"] as const;
 export type ColorTheme = (typeof colorThemes)[number];
 export const colorThemeLabels: Record<ColorTheme, string> = {
+  coral: "Coral",
   indigo: "Índigo", ocean: "Océano", lagoon: "Laguna", lavender: "Lavanda", clay: "Arcilla", graphite: "Grafito", dynamic: "Tu fondo de pantalla",
 };
 /** App con la que se escribe un correo */

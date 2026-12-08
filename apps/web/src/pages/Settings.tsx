@@ -644,7 +644,7 @@ function Appearance() {
   const [solid, setSolid] = useState(reducedTransparency);
   const iconStyle = useIconStyle();
   return (
-    <Section icon="🎨" title="Apariencia" desc="El tema de color se guarda en tu cuenta y te sigue en todos tus dispositivos; el modo claro u oscuro, en cada dispositivo.">
+    <Section icon="🎨" title="Apariencia" desc={isLite ? "El color de la app y el modo claro u oscuro." : "El tema de color se guarda en tu cuenta y te sigue en todos tus dispositivos; el modo claro u oscuro, en cada dispositivo."}>
       <div className="space-y-1.5">
         <span className="label">Modo</span>
         <div className="max-w-sm"><ModeSelector /></div>

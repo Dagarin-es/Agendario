@@ -22,6 +22,8 @@ try {
   });
   const { servirImagenes } = await import("./imagenes");
   servirImagenes(async (url) => motor.request(url));
+  const { ponerCoral } = await import("../../apps/web/src/lib/liteColor");
+  await ponerCoral((url, init) => motor.request(url, init));
   void navigator.storage?.persist?.(); // que Android no borre la agenda si le falta sitio
   await import("../../apps/web/src/main");
   programarAvisos(3000);

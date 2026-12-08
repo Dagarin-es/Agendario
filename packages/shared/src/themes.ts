@@ -12,6 +12,8 @@ export interface ThemeDef {
 }
 
 export const themeDefs = {
+  // El de Agendario Lite
+  coral: { palette: { 50: "#FFF4EE", 100: "#FFE6D9", 200: "#FFCBB3", 300: "#FFA783", 400: "#FB7A59", 500: "#E85A2C", 600: "#D2480F", 700: "#BC3F0C", 800: "#9A3412", 900: "#7C2D12", 950: "#431407" }, tabs: ["#FBBF24", "#FFCBB3", "#FFF8F1"], pencil: "#FBBF24" },
   indigo: { palette: { 50: "#EEF2FF", 100: "#E0E7FF", 200: "#C7D2FE", 300: "#A5B4FC", 400: "#818CF8", 500: "#6366F1", 600: "#4F46E5", 700: "#4338CA", 800: "#3730A3", 900: "#312E81", 950: "#1E1B4B" }, tabs: ["#FCD34D", "#A5B4FC", "#F9A8D4"], pencil: "#FCD34D" },
   ocean: { palette: { 50: "#E7F7FF", 100: "#D1EDFF", 200: "#B1DAFF", 300: "#8BC3FD", 400: "#60A3E7", 500: "#3A84CA", 600: "#1F6CB0", 700: "#0A5998", 800: "#00467D", 900: "#003664", 950: "#002245" }, tabs: ["#FBD38D", "#A7D3F5", "#F6B3C0"], pencil: "#F6C453" },
   lagoon: { palette: { 50: "#E3FBFA", 100: "#CAF3F2", 200: "#A4E4E3", 300: "#76CFCF", 400: "#3DB2B2", 500: "#009494", 600: "#007C7C", 700: "#006869", 800: "#005354", 900: "#004142", 950: "#002B2B" }, tabs: ["#FBD38D", "#9FE3DD", "#F7B6A8"], pencil: "#F6C453" },

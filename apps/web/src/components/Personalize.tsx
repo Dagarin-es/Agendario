@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { colorThemeLabels, colorThemes, themeDefs, themeIconSvg, type ColorTheme, type UserPrefs } from "@agendario/shared";
 import { api } from "../lib/api";
-import { isApp } from "../lib/platform";
+import { isApp, isLite } from "../lib/platform";
 import { applyColorTheme, commitNativeIcon, getColorTheme, getTheme, getThemeIcon, hasDynamicColor, onThemeChange, onThemeIcon, setTheme, type ThemeMode } from "../lib/theme";
 import { useUserPrefs } from "./QuickActions";
 
@@ -67,7 +67,7 @@ export function ColorThemePicker() {
   };
   // Al salir de esta pantalla se cambia el icono del lanzador (en la app)
   useEffect(() => () => commitNativeIcon(), []);
-  const list = colorThemes.filter((t) => t !== "dynamic" || (isApp && hasDynamicColor()));
+  const list = colorThemes.filter((t) => (t !== "dynamic" || (isApp && hasDynamicColor())) && (t !== "coral" || isLite));
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Tema de color">
       {list.map((t) => {

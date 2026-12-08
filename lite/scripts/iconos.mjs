@@ -1,4 +1,4 @@
-// Icono de Lite: la libreta de Agendario con los colores invertidos y una banda «LITE» en la esquina.
+// Icono de Lite: la libreta de Agendario en coral sobre chocolate, con una banda ámbar «LITE» en la esquina.
 // Uso (desde la raíz del repositorio): node lite/scripts/iconos.mjs
 import sharp from "sharp";
 import { mkdirSync, readdirSync, existsSync, writeFileSync } from "node:fs";
@@ -6,18 +6,19 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const res = join(dirname(fileURLToPath(import.meta.url)), "../android/app/src/main/res");
-const BG = "#E0E7FF";
-const HOJA = "#4338CA";
+const BG = "#4A2114";
+const HOJA = "#FB7A59";
+const CLARA = "#FFF8F1";
 const art = `
 <rect x="22" y="16" width="44" height="64" rx="6" fill="${HOJA}"/>
-<rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/>
-<rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/>
-<rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/>
-<circle cx="44" cy="36" r="8" fill="#fff"/>
-<path d="M30 60 Q44 44 58 60 Z" fill="#fff"/>
-<path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z" fill="#FCD34D" stroke="#312E81" stroke-width="1.8" stroke-linejoin="round"/>`;
-const banda = (d) => `<g transform="translate(48 48) rotate(-45)"><rect x="-80" y="${-d - 9}" width="160" height="18" fill="#DB2777"/>
-<text x="0" y="${-d + 4.8}" text-anchor="middle" font-family="DejaVu Sans,Arial" font-weight="bold" font-size="13" letter-spacing="1.3" fill="#fff">LITE</text></g>`;
+<rect x="66" y="20" width="12" height="14" rx="3" fill="#FBBF24"/>
+<rect x="66" y="38" width="12" height="14" rx="3" fill="#FFCBB3"/>
+<rect x="66" y="56" width="12" height="14" rx="3" fill="${CLARA}"/>
+<circle cx="44" cy="36" r="8" fill="${CLARA}"/>
+<path d="M30 60 Q44 44 58 60 Z" fill="${CLARA}"/>
+<path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z" fill="#FBBF24" stroke="#2A1209" stroke-width="1.8" stroke-linejoin="round"/>`;
+const banda = (d) => `<g transform="translate(48 48) rotate(-45)"><rect x="-80" y="${-d - 9}" width="160" height="18" fill="#FBBF24"/>
+<text x="0" y="${-d + 4.8}" text-anchor="middle" font-family="DejaVu Sans,Arial" font-weight="bold" font-size="13" letter-spacing="1.3" fill="#3A1D12">LITE</text></g>`;
 const dibujo = (round) =>
   (round ? `<g transform="translate(48 48) scale(.82) translate(-49 -50)">${art}</g>` : art) + banda(round ? 33 : 38);
 const svg = (box, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box} ${box}">${inner}</svg>`;
@@ -35,6 +36,12 @@ const mono = svg(108, `<g transform="translate(54 54) scale(.62) translate(-50 -
 <path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z"/></g></g>`);
 // Pantalla de arranque (Android 12+): solo la libreta, sin banda (el sistema la recorta en círculo)
 const arranque = svg(108, `<g transform="translate(54 54) scale(.62) translate(-50 -50.5)">${art}</g>`);
+
+// El mismo dibujo, para verlo dentro de la app (cuadrado en «Acerca de», redondo en el botón del menú)
+const web = join(dirname(fileURLToPath(import.meta.url)), "../../apps/web/src/assets");
+mkdirSync(web, { recursive: true });
+writeFileSync(join(web, "lite-icono.svg"), legacy(false));
+writeFileSync(join(web, "lite-icono-redondo.svg"), legacy(true).replaceAll('id="c"', 'id="r"').replaceAll("url(#c)", "url(#r)"));
 
 const png = (s, size, out) => sharp(Buffer.from(s), { density: 600 }).resize(size, size).png().toFile(out);
 for (const [d, k] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 })) {

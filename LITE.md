@@ -234,3 +234,11 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Menú: «Pasar a Agendario», «Acerca de Agendario Lite» y la versión aparte (`LITE_BETA` en `lib/platform.ts`, un solo sitio).
 - Ajustes › Copias: recuadro «Pasar a Agendario» con los tres pasos; crea el fichero de copia de siempre.
 - La completa tiene que importarlo en **Ajustes › Sincronización › Traer de Agendario Lite**, solo añadiendo al usuario (apuntado en `PENDIENTES.md` de `main`). **No lanzar la Lite antes de que salga esa versión de Agendario.**
+
+### Beta 16: color propio
+
+- Maqueta de web elegida por Daniel: **B, «coral y arena»** (la web, el manual y la app van a juego). Icono elegido: **3, «chocolate»** (libreta coral sobre `#4A2114`, banda ámbar). `lite/scripts/iconos.mjs` genera lanzador, arranque y los SVG de la app.
+- Tema «Coral» solo en Lite y puesto de fábrica (`lib/liteColor.ts`, una vez); índigo y los demás siguen en Apariencia. El icono no cambia con el tema.
+- El botón del menú muestra el icono en vez de las iniciales del usuario interno («MA», de «Mi agenda»).
+- Decidido: web ya publicada con botón de descarga de la APK; versión 1.0 para capturas y manual; solo en castellano; sincronización con la agenda del móvil, más adelante. Google Play después de web y manual (prueba cerrada: 12 probadores, 14 días; subir la clave actual a Play App Signing; quitar `USE_EXACT_ALARM`).
+- Webs: Lite (dagarin.es/agendario-lite), «De Lite a Agendario» y privacidad, en `docs/web/` de esta rama; banner «¿No tienes servidor ni ganas de liarte? Prueba Agendario Lite» en la landing de Agendario (esa va en `main`).

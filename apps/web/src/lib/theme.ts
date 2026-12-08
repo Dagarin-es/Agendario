@@ -1,3 +1,5 @@
+import iconoLite from "../assets/lite-icono.svg";
+import { isLite } from "./platform";
 import { themeDefs, themeIconSvg, type ColorTheme, type ThemeScale } from "@agendario/shared";
 
 /** Modo de color: automático (el del sistema), claro u oscuro. Se guarda en este dispositivo. */
@@ -92,7 +94,7 @@ function setStyle(css: string) {
   el.textContent = css;
 }
 
-let iconUrl = "/favicon.svg";
+let iconUrl: string = isLite ? iconoLite : "/favicon.svg";
 const iconListeners = new Set<(u: string) => void>();
 /** Icono de la app con el tono del tema (para la cabecera y la pestaña del navegador). */
 export function getThemeIcon() {
@@ -111,11 +113,13 @@ export function setDynamicScale(s: ThemeScale | null) {
 }
 export const hasDynamicColor = () => !!dynamicScale;
 
+const POR_DEFECTO: ColorTheme = isLite ? "coral" : "indigo";
+
 export function getColorTheme(): ColorTheme {
   try {
-    return (localStorage.getItem(COLOR_KEY) as ColorTheme) || "indigo";
+    return (localStorage.getItem(COLOR_KEY) as ColorTheme) || POR_DEFECTO;
   } catch {
-    return "indigo";
+    return POR_DEFECTO;
   }
 }
 
@@ -133,8 +137,11 @@ export function applyColorTheme(theme: ColorTheme) {
   }
   const def = theme === "dynamic" || !(theme in themeDefs) ? themeDefs.indigo : themeDefs[theme as keyof typeof themeDefs];
   currentScale = theme === "dynamic" && dynamicScale ? dynamicScale : def.palette;
-  setStyle(theme === "indigo" || (theme === "dynamic" && !dynamicScale) ? "" : themeCss(currentScale));
-  iconUrl = theme === "indigo" || theme === "dynamic" ? "/favicon.svg" : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(themeIconSvg(def))}`;
+  // Con el coral, también las líneas y sombras del cristal dejan de ser azuladas
+  const calido = theme === "coral" ? ":root{--glass-line:rgb(124 45 18/.22);--velo-linea:rgb(124 45 18/.15);--velo-sombra:rgb(67 20 7/.13)}.dark{--glass-line:rgb(255 255 255/.16);--velo-linea:rgb(0 0 0/.45);--velo-sombra:rgb(0 0 0/.45)}" : "";
+  setStyle(theme === "indigo" || (theme === "dynamic" && !dynamicScale) ? "" : themeCss(currentScale) + calido);
+  // En Lite el icono es siempre el suyo, elijas el color que elijas
+  iconUrl = isLite ? iconoLite : theme === "indigo" || theme === "dynamic" ? "/favicon.svg" : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(themeIconSvg(def))}`;
   document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]').forEach((l) => (l.href = iconUrl));
   iconListeners.forEach((l) => l(iconUrl));
   apply(getTheme());
