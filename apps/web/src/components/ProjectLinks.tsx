@@ -1,3 +1,4 @@
+import { isLite } from "../lib/platform";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import type { Project } from "@agendario/shared";
@@ -7,13 +8,14 @@ import { Emo } from "./Icon";
 
 /** Lo que usan las citas, llamadas y avisos para enlazarse con un proyecto. */
 
-export const useProjects = () => useQuery({ queryKey: ["projects"], queryFn: () => api.get<Project[]>("/projects"), staleTime: 30_000 });
+export const useProjects = () => useQuery({ queryKey: ["projects"], queryFn: () => api.get<Project[]>("/projects"), staleTime: 30_000, enabled: !isLite });
 
 /**
  * Desplegable «Proyecto»: primero aquellos en los que participa alguna de las personas; después, el resto.
  * Solo salen los abiertos (y el ya elegido). Sin ningún proyecto no se muestra nada.
  */
 export function ProjectSelect({ value, onChange, contactIds }: { value: string | null; onChange: (id: string | null) => void; contactIds: string[] }) {
+  if (isLite) return null; // sin proyectos en Lite (valor fijo al compilar)
   const { data = [] } = useProjects();
   const usable = data.filter((p) => !p.closedAt || p.id === value);
   if (!usable.length) return null;
@@ -38,6 +40,7 @@ export function ProjectSelect({ value, onChange, contactIds }: { value: string |
 
 /** Etiqueta con el nombre del proyecto, que lleva a él. */
 export function ProjectChip({ id }: { id: string | null | undefined }) {
+  if (isLite) return null; // sin proyectos en Lite (valor fijo al compilar)
   const { data = [] } = useProjects();
   const p = id ? data.find((x) => x.id === id) : undefined;
   if (!p) return null;

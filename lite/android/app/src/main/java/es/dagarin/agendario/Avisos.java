@@ -94,7 +94,9 @@ final class Avisos {
         for (int i = 0; i < antes.length(); i++) {
             JSONObject v = antes.optJSONObject(i);
             JSONObject n = buscar(ahora, v.optString("id"));
-            if (n == null) cancelar(ctx, v.optString("id"));
+            if (n == null && "appointment".equals(v.optString("kind")) && v.optLong("startAt") <= System.currentTimeMillis())
+                quitarAlarma(ctx, v.optString("id")); // la cita ya empezó: su notificación se queda
+            else if (n == null) cancelar(ctx, v.optString("id"));
             else if (n.optLong("dueAt") != v.optLong("dueAt") && n.optLong("dueAt") > System.currentTimeMillis())
                 NotificationManagerCompat.from(ctx).cancel(v.optString("id").hashCode());
         }
@@ -144,10 +146,14 @@ final class Avisos {
     }
 
     private static void cancelar(Context ctx, String id) {
+        quitarAlarma(ctx, id);
+        NotificationManagerCompat.from(ctx).cancel(id.hashCode());
+    }
+
+    private static void quitarAlarma(Context ctx, String id) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         PendingIntent pi = intentoAlarma(ctx, id, PendingIntent.FLAG_NO_CREATE);
         if (am != null && pi != null) am.cancel(pi);
-        NotificationManagerCompat.from(ctx).cancel(id.hashCode());
     }
 
     // ---------- Avisos con hora ----------
@@ -159,6 +165,11 @@ final class Avisos {
         if (r == null) return; // ya hecho o borrado
         if (r.optLong("dueAt") > System.currentTimeMillis() + 60_000) { alarma(ctx, r); return; }
         if (!permitido(ctx)) return; // saldrá cuando se dé el permiso
+        if ("appointment".equals(r.optString("kind"))) {
+            sonarCita(ctx, r);
+            marcarDado(ctx, r);
+            return;
+        }
         String titulo = NOMBRES[NOMBRES.length - 1];
         for (int i = 0; i < NOMBRES.length; i += 2) if (NOMBRES[i].equals(r.optString("kind"))) titulo = NOMBRES[i + 1];
         String quien = r.optString("contactName");
@@ -180,9 +191,43 @@ final class Avisos {
             .addAction(0, "+1 hora", accion(ctx, "hora", id));
         if (!cid.isEmpty()) b.setLargeIcon(cara(ctx, cid, quien));
         lanzar(ctx, null, n, b);
+        marcarDado(ctx, r);
+    }
+
+    private static void marcarDado(Context ctx, JSONObject r) {
         Set<String> dados = new HashSet<>(prefs(ctx).getStringSet("dados", new HashSet<>()));
-        dados.add(id + "@" + r.optLong("dueAt"));
+        dados.add(r.optString("id") + "@" + r.optLong("dueAt"));
         prefs(ctx).edit().putStringSet("dados", dados).apply();
+    }
+
+    /** Cita: cuándo, dónde y con quién; «Entendido» y «Cómo llegar». */
+    private static void sonarCita(Context ctx, JSONObject r) {
+        String id = r.optString("id");
+        String quien = r.optString("contactName");
+        String lugar = r.optString("place");
+        Date empieza = new Date(r.optLong("startAt", r.optLong("dueAt")));
+        SimpleDateFormat dia = new SimpleDateFormat("yyyyMMdd", Locale.US);
+        String cuando = dia.format(empieza).equals(dia.format(new Date())) ? "Hoy" : new SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(empieza);
+        cuando += r.optBoolean("allDay") ? " · todo el día" : " " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(empieza);
+        String texto = cuando + (lugar.isEmpty() ? "" : " · " + lugar) + (quien.isEmpty() ? "" : " · con " + quien);
+        canales(ctx);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL_AVISOS)
+            .setSmallIcon(R.drawable.ic_stat_note)
+            .setContentTitle("📅 " + r.optString("text"))
+            .setContentText(texto)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(texto))
+            .setContentIntent(abrir(ctx, r.optString("path", "/upcoming?vista=citas")))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(0, "✓ Entendido", accion(ctx, "visto", id));
+        if (!lugar.isEmpty()) {
+            Intent mapa = new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(lugar))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            b.addAction(0, "Cómo llegar", PendingIntent.getActivity(ctx, id.hashCode(), mapa, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        String cid = r.optString("contactId");
+        if (!cid.isEmpty()) b.setLargeIcon(cara(ctx, cid, quien.contains(", ") ? quien.substring(0, quien.indexOf(", ")) : quien));
+        lanzar(ctx, null, id.hashCode(), b);
     }
 
     /** «Hecho» o «+1 hora» desde la notificación: se aplica aquí y la app lo apunta al abrirse. */

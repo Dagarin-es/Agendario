@@ -4,7 +4,7 @@
  * programa las alarmas.
  */
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import type { Reminder, UpcomingEvent } from "@agendario/shared";
+import type { AppointmentAlarm, Reminder, UpcomingEvent } from "@agendario/shared";
 import { isLite } from "./platform";
 
 export interface ConfigAvisos {
@@ -62,14 +62,21 @@ async function sincronizar() {
   if (acciones.length) window.dispatchEvent(new Event("agendario-datos"));
   // 2) Avisos pendientes y fechas de todo el año
   const lista = await api.get<Reminder[]>("/reminders");
-  const avisos = lista.map((r) => ({
+  const avisos: Record<string, unknown>[] = lista.map((r) => ({
     id: r.id, kind: r.kind, text: r.text, dueAt: new Date(r.dueAt).getTime(),
     contactId: r.contactId ?? "", contactName: r.contact?.displayName ?? "",
   }));
+  // Citas con aviso: se programan igual, con su propio texto en la notificación
+  const citas = await api.get<AppointmentAlarm[]>("/appointments/alarms");
+  avisos.push(...citas.map((a) => ({
+    id: a.id, kind: a.kind, text: a.text, dueAt: new Date(a.dueAt).getTime(), contactId: a.contactId, contactName: a.contactName,
+    startAt: new Date(a.startAt).getTime(), place: a.place, allDay: a.allDay, path: a.path,
+  })));
   const fechas = await api.get<UpcomingEvent[]>("/upcoming?days=366");
   // 3) Fotos de quienes pueden salir pronto en una notificación
   const conFoto = new Set<string>();
   for (const r of lista) if (r.contactId && r.contact?.hasPhoto) conFoto.add(r.contactId);
+  for (const a of citas) if (a.contactId) conFoto.add(a.contactId);
   for (const e of fechas) if (e.hasPhoto && e.daysLeft <= 60) conFoto.add(e.contactId);
   const fotos: Record<string, string> = {};
   for (const id of [...conFoto].slice(0, 150)) {
@@ -77,7 +84,7 @@ async function sincronizar() {
   }
   await avisosNativos.programar({ avisos: JSON.stringify(avisos), fechas: JSON.stringify(fechas), config: JSON.stringify(configAvisos()), fotos });
   // 4) Permiso: se pide la primera vez que hay un aviso con hora (si no, desde la pantalla Avisos)
-  if (avisos.some((a) => a.dueAt > Date.now()) && !localStorage.getItem("agendario-lite-permiso")) {
+  if (avisos.some((a) => (a.dueAt as number) > Date.now()) && !localStorage.getItem("agendario-lite-permiso")) {
     localStorage.setItem("agendario-lite-permiso", "1");
     await avisosNativos.pedirPermiso().catch(() => undefined);
   }

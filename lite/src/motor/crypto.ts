@@ -1,5 +1,6 @@
 /** Lo poco que las rutas usan de node:crypto. */
 export const randomUUID = () => crypto.randomUUID();
-// Solo los usan los enlaces para invitados, que Lite no tiene
-export const randomBytes = (_n: number): never => { throw new Error("No disponible en Lite"); };
+// Nombre al azar de los adjuntos
+export const randomBytes = (n: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(n)));
+// Solo lo usan los enlaces para invitados y los calendarios, que Lite no tiene
 export const createHash = (_a: string): never => { throw new Error("No disponible en Lite"); };

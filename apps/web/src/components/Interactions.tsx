@@ -1,3 +1,4 @@
+import { isLite } from "../lib/platform";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
@@ -91,7 +92,7 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
     >
       <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
         <select className="input" value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as InteractionKind })} aria-label="Tipo">
-          {interactionKinds.map((k) => (
+          {interactionKinds.filter((k) => !isLite || !k.startsWith("call") || k === initial.kind).map((k) => (
             <option key={k} value={k}>{interactionKindIcons[k]} {interactionKindLabels[k]}</option>
           ))}
         </select>
@@ -164,10 +165,10 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
   return (
     <Wrap className={embedded ? "" : "card"}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        {embedded ? <span /> : <h2 className="section-title mb-0">Llamadas y apuntes</h2>}
+        {embedded ? <span /> : <h2 className="section-title mb-0">{isLite ? "Apuntes" : "Llamadas y apuntes"}</h2>}
         {!adding && (
           <div className="flex flex-wrap gap-2">
-            <button className="glass glass-btn add-btn" onClick={() => setAdding(emptyDraft({ kind: "call_out", channel: c.phones[0]?.value }))}><Icon name="plus" size={16} /> Añadir llamada</button>
+            {!isLite && <button className="glass glass-btn add-btn" onClick={() => setAdding(emptyDraft({ kind: "call_out", channel: c.phones[0]?.value }))}><Icon name="plus" size={16} /> Añadir llamada</button>}
             <button className="glass glass-btn add-btn" onClick={() => setAdding(emptyDraft({ kind: "note" }))}><Icon name="plus" size={16} /> Añadir apunte</button>
           </div>
         )}
@@ -177,7 +178,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
           <InteractionForm c={c} initial={adding} onCancel={() => setAdding(null)} onDone={() => { setAdding(null); refresh(); }} />
         </div>
       )}
-      {!c.interactions.length && !adding && <p className="text-sm text-slate-500">Aún no hay nada. Apunta las llamadas y de qué habláis: solo lo ves tú.</p>}
+      {!c.interactions.length && !adding && <p className="text-sm text-slate-500">{isLite ? "Aún no hay nada. Apunta de qué habláis, lo que quedó pendiente…" : "Aún no hay nada. Apunta las llamadas y de qué habláis: solo lo ves tú."}</p>}
       <ol className="relative space-y-3 border-l-2 border-indigo-100 pl-4">
         {list.map((it: Interaction) =>
           editing === it.id ? (

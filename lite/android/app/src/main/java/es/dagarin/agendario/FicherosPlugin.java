@@ -57,6 +57,20 @@ public class FicherosPlugin extends Plugin {
         }
     }
 
+    /** Abrir un adjunto con la app del móvil que sepa leerlo. */
+    @PluginMethod
+    public void abrir(PluginCall call) {
+        try {
+            Uri uri = androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", fichero(call.getString("name")));
+            Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, call.getString("mime", "*/*"));
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(view);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No hay ninguna app para abrirlo");
+        }
+    }
+
     /** «Guardar como» del sistema: la persona elige la carpeta (Descargas, Drive…). */
     @PluginMethod
     public void guardar(PluginCall call) {

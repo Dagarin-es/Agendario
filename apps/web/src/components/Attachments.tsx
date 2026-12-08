@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { ATTACHMENT_ACCEPT, ATTACHMENT_MAX_BYTES, type InteractionAttachment } from "@agendario/shared";
 import { api, apiUrl } from "../lib/api";
-import { isApp } from "../lib/platform";
+import { isApp, isLite } from "../lib/platform";
 import { useAlert, useConfirm } from "./Dialogs";
 import { Icon } from "./Icon";
 
@@ -102,7 +102,7 @@ export function AttachmentList({ items, onChanged, canDelete = true, compact }: 
               type="button"
               className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-700 text-[10px] text-white shadow"
               aria-label={`Borrar ${a.name}`}
-              onClick={async () => (await confirm({ title: `¿Borrar «${a.name}»?`, message: "Se borra del servidor y no se puede deshacer.", confirmText: "Borrar", danger: true })) && del.mutate(a.id)}
+              onClick={async () => (await confirm({ title: `¿Borrar «${a.name}»?`, message: `Se borra del ${isLite ? "móvil" : "servidor"} y no se puede deshacer.`, confirmText: "Borrar", danger: true })) && del.mutate(a.id)}
             >✕</button>
           )}
         </li>

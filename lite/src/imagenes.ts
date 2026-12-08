@@ -4,7 +4,7 @@
  */
 type Pedir = (url: string) => Promise<Response>;
 
-const ES_NUESTRA = /^\/api\/.*\/(photo|cover|image|icon)\b/;
+const ES_NUESTRA = /^\/api\/.*\/(photo|cover|image|icon|thumb)\b/;
 const VACIA = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const SIN = "data:,";
 const hechas = new Map<string, Promise<string>>();

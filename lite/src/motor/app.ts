@@ -4,6 +4,10 @@
  */
 import { reminderRoutes } from "../../../apps/server/src/routes/reminders";
 import { Hono } from "hono";
+import { citasRoutes } from "./citas";
+import { personalEventRoutes } from "../../../apps/server/src/routes/calendar";
+import { noteRoutes } from "../../../apps/server/src/routes/notes";
+import { sweepOrphanAttachments } from "../../../apps/server/src/lib/attachments";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import { contactRoutes } from "../../../apps/server/src/routes/contacts";
@@ -37,7 +41,9 @@ const api = new Hono()
   .get("/auth/me", (c) => c.json({ ...USUARIO, avatar: null, avatarOwn: false, meContactId: null }))
   // Lo que la interfaz consulta y Lite todavía no tiene
   .route("/", reminderRoutes)
-  .get("/appointments", (c) => c.json([]))
+  .route("/", citasRoutes)
+  .route("/personal-events", personalEventRoutes)
+  .route("/", noteRoutes)
   .route("/contacts", contactRoutes)
   .route("/tags", tagRoutes)
   .route("/geo", geoRoutes)
@@ -66,4 +72,4 @@ motor.onError((err, c) => {
 });
 
 // Papelera e historial de más de 60 días: se limpian al abrir la app
-void purgeOld().catch((e) => console.warn("Limpieza:", e));
+void purgeOld().then(sweepOrphanAttachments).catch((e) => console.warn("Limpieza:", e));

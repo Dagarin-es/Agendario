@@ -346,14 +346,14 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
       </Link>
       <div className="mb-2 px-2"><ModeSelector /></div>
       {!isLite && <Link replace to="/projects" className={item}><Emo e="🗂️" /> Proyectos</Link>}
-      {!isLite && <Link replace to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>}
+      <Link replace to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>
       {isApp && !isLite && <Link replace to="/call-log" className={item}><Emo e="📞" /> Registro de llamadas</Link>}
       <Link replace to="/tags" className={item}><Emo e="🏷️" /> Etiquetas</Link>
       <Link replace to="/trash" className={item}><Emo e="🗑️" /> Papelera</Link>
       <Link replace to="/settings" className={item}><Emo e="⚙️" /> Ajustes</Link>
       <div className="my-1 h-px bg-slate-200" />
       {isApp && !isLite && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}><Emo e="🔁" /> Cambiar de servidor</button>}
-      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {isLite ? "Lite, Beta 10" : APP_VERSION}</span></button>
+      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {isLite ? "Lite, Beta 11" : APP_VERSION}</span></button>
       {!isLite && <button className={`${item} text-red-700`} onClick={() => void logout()}><Emo e="🚪" /> Salir</button>}
       </div>
     </>

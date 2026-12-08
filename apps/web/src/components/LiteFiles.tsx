@@ -10,9 +10,15 @@ type Ficheros = {
   escribir(o: { name: string; data: string; nuevo: boolean }): Promise<void>;
   compartir(o: { name: string; mime: string }): Promise<void>;
   guardar(o: { name: string; mime: string }): Promise<{ guardado: boolean }>;
+  abrir(o: { name: string; mime: string }): Promise<void>;
 };
 const ficheros = registerPlugin<Ficheros>("Ficheros");
 const TROZO = 512 * 1024;
+
+/** El fichero pasa al móvil a trozos (puede ser grande). */
+async function volcar(blob: Blob, name: string) {
+  for (let i = 0; i === 0 || i < blob.size; i += TROZO) await ficheros.escribir({ name, data: await toBase64(blob.slice(i, i + TROZO)), nuevo: i === 0 });
+}
 
 export function LiteFiles() {
   const [file, setFile] = useState<{ blob: Blob; name: string } | null>(null);
@@ -23,6 +29,18 @@ export function LiteFiles() {
     if (Capacitor.isNativePlatform()) setSaver((blob, name) => { hideToast(); setFile({ blob, name }); });
     // Los enlaces de «Exportar .vcf» no llevan a ningún servidor: se pide el fichero al motor de dentro
     const click = (e: MouseEvent) => {
+      // Adjuntos: se abren con la app del móvil que sepa leerlos; si no hay ninguna, se guardan o comparten
+      const adjunto = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="/api/attachments/"]');
+      if (adjunto && Capacitor.isNativePlatform()) {
+        e.preventDefault();
+        getFile(adjunto.getAttribute("href")!.slice(4), "archivo")
+          .then(async (f) => {
+            await volcar(f.blob, f.name);
+            await ficheros.abrir({ name: f.name, mime: f.blob.type || "*/*" }).catch(() => setFile(f));
+          })
+          .catch((err) => void alert("No se ha podido abrir", (err as Error).message));
+        return;
+      }
       const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="/api/export/"]');
       if (!a) return;
       e.preventDefault();
@@ -43,7 +61,7 @@ export function LiteFiles() {
     const { blob, name } = file!;
     setBusy(true);
     try {
-      for (let i = 0; i === 0 || i < blob.size; i += TROZO) await ficheros.escribir({ name, data: await toBase64(blob.slice(i, i + TROZO)), nuevo: i === 0 });
+      await volcar(blob, name);
       if (!save) await ficheros.compartir({ name, mime });
       else if (!(await ficheros.guardar({ name, mime })).guardado) return;
       else showToast("Fichero guardado", { ms: 2500 });

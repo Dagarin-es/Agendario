@@ -193,3 +193,10 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Sin la notificación-resumen de «avisos pasados de fecha» de la completa.
 - Quitada la zona «Editar» de la guía de portada.
 - Para Google Play: revisar `USE_EXACT_ALARM`.
+
+### Beta 11
+
+- Citas (pestaña en Fechas y en la ficha) sin calendarios externos, con aviso en el móvil («Entendido» y «Cómo llegar»), resultado y adjuntos.
+- Apuntes en la ficha (sin tipo «llamada») con fotos y archivos; «Últimas notas» en el menú.
+- Adjuntos guardados en IndexedDB (`agendario-lite-adjuntos`): **la copia de seguridad tiene que incluirlos**.
+- Arreglo: las efemérides no funcionaban en la Beta 10 (faltaba su ruta).

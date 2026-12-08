@@ -18,7 +18,9 @@ const CAMBIOS = {
   [`${SERVIDOR}/db/index.ts`]: "db",
   [`${SERVIDOR}/lib/auth.ts`]: "auth",
   [`${SERVIDOR}/lib/photos.ts`]: "photos",
-  [`${SERVIDOR}/lib/attachments.ts`]: "attachments",
+  [`${SERVIDOR}/lib/caldav.ts`]: "caldav",
+  [`${SERVIDOR}/lib/gcal.ts`]: "gcal",
+  [`${SERVIDOR}/lib/carddav.ts`]: "carddav",
   [`${SERVIDOR}/lib/projects.ts`]: "projects",
   [`${SERVIDOR}/lib/siteicon.ts`]: "siteicon",
   [`${SERVIDOR}/lib/todoist.ts`]: "todoist",
@@ -30,6 +32,12 @@ function motorLocal() {
     enforce: "pre",
     async resolveId(source, importer, options) {
       if (source === "node:crypto") return aqui("src/motor/crypto.ts");
+      // Adjuntos: el código del servidor, guardando en el almacén del móvil y con el lienzo en vez de sharp
+      if (importer === `${SERVIDOR}/lib/attachments.ts` || importer === `${SERVIDOR}/routes/notes.ts`) {
+        if (source === "node:fs/promises") return aqui("src/motor/fs.ts");
+        if (source === "node:path") return aqui("src/motor/rutas.ts");
+        if (source === "sharp") return aqui("src/motor/sharp.ts");
+      }
       // La ficha en PDF es la del servidor: solo cambian pdfkit y de dónde salen las letras
       if (importer === `${SERVIDOR}/lib/share.ts`) {
         if (source === "pdfkit") return aqui("src/motor/pdfkit.ts");

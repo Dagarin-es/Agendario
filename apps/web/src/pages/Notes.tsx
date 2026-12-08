@@ -1,3 +1,4 @@
+import { isLite } from "../lib/platform";
 import { fmtDuration } from "../lib/duration";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
@@ -83,7 +84,7 @@ export function NotesPage() {
         )}
       </div>
       <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Tipo">
-        {kindFilters.map(([k, label]) => (
+        {kindFilters.filter(([k]) => !isLite || k !== "calls").map(([k, label]) => (
           <button
             key={k || "all"}
             role="tab"
@@ -98,7 +99,7 @@ export function NotesPage() {
       {query.error && <p className="text-red-600">{(query.error as Error).message}</p>}
       {!query.isLoading && items.length === 0 && (
         <div className="card text-center text-slate-500">
-          {deferred || kind || tag ? "No hay notas con esos filtros." : "Aún no has escrito ninguna nota. Las notas de las llamadas y los apuntes de tus contactos aparecerán aquí."}
+          {deferred || kind || tag ? "No hay notas con esos filtros." : isLite ? "Aún no has escrito ninguna nota. Los apuntes de tus contactos aparecerán aquí." : "Aún no has escrito ninguna nota. Las notas de las llamadas y los apuntes de tus contactos aparecerán aquí."}
         </div>
       )}
 

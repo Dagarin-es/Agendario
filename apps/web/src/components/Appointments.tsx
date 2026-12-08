@@ -1,3 +1,4 @@
+import { isLite } from "../lib/platform";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -219,7 +220,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
         {/* Aviso y calendario */}
         <div className="grid gap-3 sm:grid-cols-2">
           <ReminderField value={reminder} onChange={setReminder} />
-          <label className="block">
+          {!isLite && <label className="block">
             <span className="label">¿En qué calendario se guarda?</span>
             <select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
               <option value="">Solo en Agendario</option>
@@ -230,14 +231,14 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
                 </optgroup>
               ))}
             </select>
-          </label>
+          </label>}
         </div>
         {cals.some((g) => g.error) && <p className="text-xs text-amber-700"><Emo e="⚠️" /> No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
-        {accounts.length === 0 && <p className="text-xs text-slate-500">Para guardar las citas en tu calendario, añade una cuenta en Ajustes › Sincronización › Calendarios.</p>}
+        {!isLite && accounts.length === 0 && <p className="text-xs text-slate-500">Para guardar las citas en tu calendario, añade una cuenta en Ajustes › Sincronización › Calendarios.</p>}
         {initial?.calendar && calChoice?.value !== `${initial.calendar.accountId}|${initial.calendar.url}` && <p className="text-xs text-indigo-700">Al guardar, la cita se moverá de calendario.</p>}
         <p className="text-xs text-slate-500">
-          📱 {reminder === null ? "Sin aviso." : `Te avisarán ${appointmentReminderLabel(reminder).toLowerCase()}: ${calChoice ? "en el calendario y, " : ""}en la app de Android, con una notificación (también en el coche).`}
-          {people.length > 0 && " Las personas van en la descripción del evento; no se envía ninguna invitación."}
+          📱 {reminder === null ? "Sin aviso." : `Te avisarán ${appointmentReminderLabel(reminder).toLowerCase()}: ${calChoice ? "en el calendario y, " : ""}${isLite ? "con una notificación en el móvil." : "en la app de Android, con una notificación (también en el coche)."}`}
+          {!isLite && people.length > 0 && " Las personas van en la descripción del evento; no se envía ninguna invitación."}
         </p>
 
         {/* Con quién */}
@@ -303,7 +304,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
 
         <label className="block">
           <span className="label">Resultado de la cita</span>
-          <textarea className="input min-h-20" value={result} onChange={(e) => setResult(e.target.value)} maxLength={10000} placeholder="Cómo fue, qué se acordó… (se queda en Agendario; no va al calendario)" />
+          <textarea className="input min-h-20" value={result} onChange={(e) => setResult(e.target.value)} maxLength={10000} placeholder={isLite ? "Cómo fue, qué se acordó…" : "Cómo fue, qué se acordó… (se queda en Agendario; no va al calendario)"} />
         </label>
 
         {/* Archivos */}

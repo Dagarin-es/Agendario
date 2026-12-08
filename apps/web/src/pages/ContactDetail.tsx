@@ -752,9 +752,9 @@ export function ContactDetailPage() {
             </Block>
           </section>
         )}
-        {!isLite && <div className="ficha-join glass">
+        <div className="ficha-join glass">
           <div className="lg-seg" role="tablist" aria-label="Llamadas, apuntes y citas">
-            {([["apuntes", <><Emo e="📒" /> Llamadas y apuntes</>, c.interactions.length], ["citas", <><Emo e="📅" /> Citas</>, nextAppointments.data?.length ?? 0]] as const).map(([k, label, n]) => (
+            {([["apuntes", <><Emo e="📒" /> {isLite ? "Apuntes" : "Llamadas y apuntes"}</>, c.interactions.length], ["citas", <><Emo e="📅" /> Citas</>, nextAppointments.data?.length ?? 0]] as const).map(([k, label, n]) => (
               <button key={k} type="button" role="tab" aria-selected={showLog && logTab === k}
                 className={`m3-subtab is-compact ${showLog && logTab === k ? "is-on" : ""}`}
                 onClick={() => { if (showLog && logTab === k) setShowLog(false); else { setLogTab(k); setShowLog(true); } }}>
@@ -775,7 +775,7 @@ export function ContactDetailPage() {
               <ContactAppointments contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }} />
             </div>
           )}
-        </div>}
+        </div>
       </div>
 
       {/* Resto de datos */}
