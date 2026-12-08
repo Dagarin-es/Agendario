@@ -229,8 +229,8 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - La copia automática no se hace con la agenda vacía (para no desplazar copias buenas en un móvil nuevo).
 - **Antes del lanzamiento**: añadir Lite y su uso de Drive a la política de privacidad, verificación de marca en Google (con logo) y capturas de los pasos en el manual.
 
-## Pendiente para la próxima Beta
+### Beta 15: «Pasar a Agendario»
 
-No hacerlo hasta que Daniel termine de probar la Beta 14.
-
-- Menú: que ponga **«Acerca de Agendario Lite»** y, aparte, **solo la versión** (ahora «Beta 14», sin «Lite,»).
+- Menú: «Pasar a Agendario», «Acerca de Agendario Lite» y la versión aparte (`LITE_BETA` en `lib/platform.ts`, un solo sitio).
+- Ajustes › Copias: recuadro «Pasar a Agendario» con los tres pasos; crea el fichero de copia de siempre.
+- La completa tiene que importarlo en **Ajustes › Sincronización › Traer de Agendario Lite**, solo añadiendo al usuario (apuntado en `PENDIENTES.md` de `main`). **No lanzar la Lite antes de que salga esa versión de Agendario.**

@@ -1,5 +1,6 @@
 /** Lite: copia de seguridad cifrada a un fichero, y restaurarla. */
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import { createStore, clear } from "idb-keyval";
 import { api, downloadPost } from "../lib/api";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
@@ -7,6 +8,7 @@ import { Emo } from "./Icon";
 import { Section } from "./Section";
 import { LiteDriveBox } from "./LiteDriveBox";
 import { guardarAjustes, huboCambios, leerAjustes } from "../lib/liteDrive";
+import { openExternal } from "../lib/open";
 
 type Resumen = { createdAt: string; contactos: number; regalos: number; citas: number; apuntes: number };
 const ULTIMA = "agendario-lite-ultima-copia";
@@ -18,6 +20,14 @@ export function LiteCopias() {
   const [nueva, setNueva] = useState(false);
   const [fichero, setFichero] = useState<File | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  // «Pasar a Agendario» desde el menú: se abre la explicación al llegar
+  const [params, setParams] = useSearchParams();
+  const [pasar, setPasar] = useState(false);
+  useEffect(() => {
+    if (!params.has("pasar")) return;
+    setPasar(true);
+    setParams({ tab: "copias" }, { replace: true });
+  }, [params, setParams]);
 
   useEffect(() => {
     const al = () => setUltima(localStorage.getItem(ULTIMA));
@@ -36,9 +46,46 @@ export function LiteCopias() {
         <button type="button" className="btn-ghost border border-slate-200" onClick={() => input.current?.click()}>Elegir fichero…</button>
         <input ref={input} type="file" className="hidden" onChange={(e) => { setFichero(e.target.files?.[0] ?? null); e.target.value = ""; }} />
       </Section>
+      <Section icon="🚀" title="Pasar a Agendario" desc="La versión completa, con tu propio servidor: tus contactos en el ordenador y en el móvil, y mucho más.">
+        <button type="button" className="btn-ghost border border-slate-200" onClick={() => setPasar(true)}>Cómo pasar mis datos</button>
+      </Section>
+      {pasar && <Pasar onClose={() => setPasar(false)} onCrear={() => { setPasar(false); setNueva(true); }} />}
       {nueva && <Hacer onClose={() => setNueva(false)} />}
       {fichero && <Restaurar fichero={fichero} onClose={() => setFichero(null)} />}
     </>
+  );
+}
+
+function Pasar({ onClose, onCrear }: { onClose: () => void; onCrear: () => void }) {
+  const paso = "flex gap-3";
+  const num = "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-800";
+  return (
+    <Modal title="Pasar a Agendario" onClose={onClose} footer={<button type="button" className="btn-ghost mr-auto" onClick={onClose}>Cerrar</button>}>
+      <div className="space-y-4 p-4 text-sm text-slate-700">
+        <p>Agendario completo se instala en <strong>un servidor tuyo</strong> (un miniordenador o un NAS en casa). Tus datos pasan así:</p>
+        <ol className="space-y-4">
+          <li className={paso}>
+            <span className={num}>1</span>
+            <div className="space-y-2">
+              <p><strong>Instala Agendario</strong> en tu servidor y crea tu usuario. Si ya lo tienes, actualízalo.</p>
+              <button type="button" className="btn-ghost border border-slate-200" onClick={() => openExternal("https://dagarin.es/agendario#instalar")}>Cómo se instala</button>
+            </div>
+          </li>
+          <li className={paso}>
+            <span className={num}>2</span>
+            <div className="space-y-2">
+              <p><strong>Crea el fichero</strong> con tus datos. Ponle una contraseña y guárdalo o envíatelo.</p>
+              <button type="button" className="btn-primary" onClick={onCrear}><Emo e="💾" /> Crear el fichero</button>
+            </div>
+          </li>
+          <li className={paso}>
+            <span className={num}>3</span>
+            <p>En Agendario, entra en <strong>Ajustes</strong> › <strong>Sincronización</strong> › <strong>Traer de Agendario Lite</strong>, elige el fichero y escribe la contraseña.</p>
+          </li>
+        </ol>
+        <p className="rounded-xl bg-indigo-50 p-3">Allí <strong>solo se añade</strong> a tu usuario: no se borra nada. Y aquí en la Lite tus datos se quedan como están.</p>
+      </div>
+    </Modal>
   );
 }
 

@@ -3,7 +3,7 @@ import {
   Lightbulb, LifeBuoy, LogOut, Map as MapIcon, PartyPopper, Palette, Pointer, RefreshCw, ScrollText, Search, Settings, ShoppingBag, ShoppingCart, Sparkles,
   Star, Tag, TreePine, TriangleAlert, Upload, Users, EyeOff, FileText, HardDrive, Eye, Mailbox, Package, Download, Ban, Repeat, Music, Dices, Utensils, Sprout,
   AlarmClock, AtSign, Camera, ExternalLink, Globe, Image as ImageIcon, Link2, Lock, Mail, Send, MapPin, MessageCircle, Paperclip, Pencil, Phone,
-  PhoneCall, Plus, Share2, Smartphone, Trash2, User, UserMinus, UserPlus, X, Check, Clock, ListPlus, RotateCcw, NotebookPen, type LucideIcon,
+  PhoneCall, Plus, Share2, Smartphone, Trash2, User, UserMinus, UserPlus, X, Check, Clock, ListPlus, RotateCcw, NotebookPen, Rocket, type LucideIcon,
 } from "lucide-react";
 import { useIconStyle } from "../lib/iconStyle";
 
@@ -14,6 +14,7 @@ import { useIconStyle } from "../lib/iconStyle";
  * Los emojis de contenido (regalos, efemérides, pestañas de Regalos) se quedan como están.
  */
 const ICONS = {
+  rocket: Rocket,
   phone: Phone,
   call: PhoneCall,
   mobile: Smartphone,
@@ -76,7 +77,7 @@ export const ICON_EMOJI: Partial<Record<IconName, string>> = {
   refresh: "🔄", bulb: "💡", users: "👥", party: "🎉", tag: "🏷️", done: "✅", bag: "🛍️", cart: "🛒", settings: "⚙️", sparkles: "✨", scroll: "📜", book: "📒",
   file: "📄", home: "🏠", tree: "🎄", lifebuoy: "🛟", exit: "🚪", hand: "🙋", mapfull: "🗺️", key: "🔑", search: "🔍", mailbox: "📬", list: "📋",
   palette: "🎨", cake: "🎂", heart: "❤️", secret: "🤫", handshake: "🤝", folder: "🗂️", bell: "🔔", upload: "📤", download: "📥", briefcase: "💼",
-  pointer: "👆", star: "⭐", disk: "💾", eye: "👁️", box: "📦", ban: "🚫", repeat: "🔁", music: "🎵", dice: "🎲", food: "🍽️", sprout: "🌱",
+  pointer: "👆", star: "⭐", disk: "💾", eye: "👁️", box: "📦", ban: "🚫", repeat: "🔁", music: "🎵", dice: "🎲", food: "🍽️", sprout: "🌱", rocket: "🚀",
 };
 
 export function Icon({ name, size = 18, className = "", label }: { name: IconName; size?: number | string; className?: string; label?: string }) {
@@ -103,7 +104,7 @@ const EMOJI: Record<string, IconName> = {
   "🛟": "lifebuoy", "🚪": "exit", "🙋": "hand", "🗺️": "mapfull", "🖼️": "image", "🏞️": "image", "🔑": "key", "🔍": "search", "🔎": "search", "📷": "camera", "📬": "mailbox",
   "📮": "mailbox", "📋": "list", "🎨": "palette", "🎂": "cake", "🌐": "web", "❤️": "heart", "✏️": "edit", "🤫": "secret", "🙈": "secret", "🤝": "handshake", "🗂️": "folder",
   "📂": "folder", "🔔": "bell", "📤": "upload", "📥": "download", "📎": "attach", "💼": "briefcase", "👆": "pointer", "💾": "disk", "👁": "eye", "👁️": "eye", "📦": "box",
-  "🚫": "ban", "🎵": "music", "🎲": "dice", "🍽️": "food", "➕": "plus", "⏳": "clock", "📇": "book", "🔃": "refresh", "⏰": "alarm",
+  "🚫": "ban", "🎵": "music", "🎲": "dice", "🍽️": "food", "➕": "plus", "⏳": "clock", "📇": "book", "🔃": "refresh", "⏰": "alarm", "🚀": "rocket",
 };
 export function Emo({ e, size = "1.1em" }: { e: string; size?: number | string }) {
   const style = useIconStyle();

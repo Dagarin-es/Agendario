@@ -17,7 +17,7 @@ import { useLogout, useMe } from "../lib/auth";
 import { DiskAlertBanner } from "./StorageSettings";
 import { Dock, DupAccessory } from "./Dock";
 import { useStuckBands } from "../lib/glass";
-import { getServer, isApp, isLite } from "../lib/platform";
+import { getServer, isApp, isLite, LITE_BETA } from "../lib/platform";
 import { haptic } from "../lib/native";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
 import { UserAvatar } from "./UserAvatar";
@@ -353,8 +353,9 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
       <Link replace to="/trash" className={item}><Emo e="🗑️" /> Papelera</Link>
       <Link replace to="/settings" className={item}><Emo e="⚙️" /> Ajustes</Link>
       <div className="my-1 h-px bg-slate-200" />
+      {isLite && <Link replace to="/settings?tab=copias&pasar=1" className={item}><Emo e="🚀" /> Pasar a Agendario</Link>}
       {isApp && !isLite && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}><Emo e="🔁" /> Cambiar de servidor</button>}
-      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {isLite ? "Lite, Beta 14" : APP_VERSION}</span></button>
+      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}{isLite && " Lite"}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {isLite ? LITE_BETA : APP_VERSION}</span></button>
       {!isLite && <button className={`${item} text-red-700`} onClick={() => void logout()}><Emo e="🚪" /> Salir</button>}
       </div>
     </>
