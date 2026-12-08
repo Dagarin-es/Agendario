@@ -20,7 +20,7 @@ Plan de la edición **Lite** (decidida por Daniel el 27-11-2026). **No se genera
 - Crear las tablas en el móvil es lento (21 s en escritorio): **incluir en la app una base ya creada** (`dumpDataDir`, ~5 MB, cargada con `loadDataDir`).
 - **Sin `relaxedDurability`** y con `await syncToFs()` tras la primera carga: si no, un cierre inmediato deja la base vacía. La app real debe detectar una base vacía y volver a cargar la plantilla.
 - Con 3000 contactos, en navegador de escritorio con CPU frenada x4: arranque 2,0 s, lista 0,3 s, guardar 0,3 s, copia 1,9 s (5,3 MB). La APK ocupa ~15 MB.
-- Pendiente: **medir en el móvil de Daniel** (APK «Prueba Lite», `es.dagarin.agendario.prueba`, fuera del repositorio).
+- **Medido en el móvil de Daniel** (SM-F971B, Android 17): arranque 0,5 s (también la 1ª vez), importar 3000 contactos 0,3 s, lista 67 ms, guardar 66 ms, copia 0,3 s; la marca se conserva tras cerrar la app del todo. **Decidido: PGlite**; no hace falta comparar con SQLite.
 - El código del servidor no es copiar y pegar: 26 de 63 ficheros de `routes/` y `lib/` usan módulos de Node o nativos (sharp, crypto, ficheros, pdfkit…); varios son de funciones que la Lite no lleva.
 
 ## Nombres
