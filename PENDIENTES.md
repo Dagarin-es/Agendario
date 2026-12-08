@@ -4,11 +4,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-Nada apuntado.
+Nada apuntado. **Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
 
 ## Para el próximo PDF de comprobaciones
 
-Daniel dio por comprobado **todo lo de la 2.6.0** el 08-12 (y antes, todo lo anterior de las 2.x). Queda por comprobar lo de la 2.6.1 (va en su PDF) y lo de abajo, que se mantiene en la siguiente lista con casillas ☐.
+Daniel dio por comprobado **todo lo de la 2.6.1** el 08-12 (y antes, todo lo anterior de las 2.x). Solo queda sin marcar lo de abajo; las pruebas de listas de deseos (regalos) las deja para más adelante.
 
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
@@ -32,7 +32,7 @@ Google Play se plantea con **Agendario Lite** (ver `LITE.md`), sin registro de l
 
 ## Más adelante / tareas de Daniel
 
-- **Agendario Lite**: ya puede lanzarse en cuanto Daniel quiera (la 2.6.1 trae «Traer de Agendario Lite»). Si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
+- **Agendario Lite**: la importación de la 2.6.1 está comprobada. Si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
 - **Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
 - **Norma fija**: cada versión lleva su entrada en `CHANGELOG.md`, apuntando ahí todos los cambios de la versión.
 - **(En suspenso) Sincronizar con Outlook / Microsoft 365**, cuando llegue la cuenta de empresa: Microsoft Graph, solo Agendario → Outlook, carpeta «Agendario» y etiquetas como categorías, código de dispositivo; hace falta registrar una app en Microsoft Entra.
