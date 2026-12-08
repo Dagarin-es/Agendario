@@ -14,6 +14,7 @@ La 2.5.0 está entregada. Apuntado el 08-12 (avisos de regalos por comprar, `App
 - **Fallo: al compartir desde Amazon, al guardar sale a la pantalla principal del móvil** en vez de volver a Amazon (lo vio Daniel el 08-12 a las 16:14; ese mismo día antes volvía bien). En Lite pasaba lo mismo: la app se abría **dentro de la ventana de Amazon** y `moveTaskToBack` se llevaba las dos. Arreglo ya hecho en `lite` (`CompartirActivity`, sin pantalla, a la que apuntan `.ShareGift`/`.ShareImage` y que pasa lo compartido a `MainActivity` con `NEW_TASK`): hacer lo mismo en `apps/mobile`, sin tocar los iconos por tema. **Daniel confirmó a las 16:22 que en Lite ya va bien.** Poner además «Guardando…» en el botón «Guardar en Mis deseos» (`ShareGift.tsx`).
 - **Fotos: codificar al momento** (arreglado en Lite y confirmado el 08-12): `toBlob` espera a un «rato libre» que en el WebView de Android puede no llegar hasta que se toca la pantalla. En la completa afecta al recorte de fotos y portadas: traer de `lite` `apps/web/src/lib/canvasBlob.ts` y el cambio de `PhotoCropper.tsx`.
 - **La guía para recortar la portada sigue mostrando el botón «Editar»**, que ya no existe en la ficha (visto en Lite el 08-12): quitar esa zona de `CoverGuides` en `PhotoCropper.tsx`.
+- **Fallo: el aviso de cumpleaños de la semana incluye los marcados «No regalar»** (`birthdaysWithoutGift` solo descarta `bought`/`given`; con «No regalar» el estado llega vacío): avisar solo con `none` o `ideas`.
 
 ## Para el próximo PDF de comprobaciones
 
