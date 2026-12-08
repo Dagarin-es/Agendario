@@ -219,3 +219,5 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - **Copias automáticas** como en Agendario: periodicidad y número de copias a conservar. Sin servidor, se harán al abrir la app cuando toquen (las genera la propia app).
 - Muy bien explicado en la app y en el manual: es para gente sin conocimientos. El registro en Google lo hace Daniel una sola vez.
 - SHA-1 del certificado (pública, para el registro de Android en Google): `07848de2cd9bd59ebe43bfb45de26002275a53ff`, paquete `es.dagarin.agendario.lite`.
+- **Copia automática al abrir** (pedido por Daniel): si toca copia, pantalla «Llevo X tiempo sin hacer copia. Dame un momento para hacerla», con barra de progreso, y entra sola al terminar. Botón «Cancelar» que pregunta «¿Estás seguro de querer cancelar?» mientras la copia sigue haciéndose; si termina mientras lo piensa, se queda hecha y entra. Solo si ha cambiado algo desde la última (propuesta de Claude).
+- Google: proyecto nuevo «Agendario Lite», aparte del de Agendario; cliente Android (paquete + SHA-1), permiso `drive.appdata`, público externo y publicado. Sin logo hasta la verificación de marca (en el lanzamiento).
