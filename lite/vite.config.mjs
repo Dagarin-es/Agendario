@@ -21,6 +21,7 @@ const CAMBIOS = {
   [`${SERVIDOR}/lib/attachments.ts`]: "attachments",
   [`${SERVIDOR}/lib/projects.ts`]: "projects",
   [`${SERVIDOR}/lib/siteicon.ts`]: "siteicon",
+  [`${SERVIDOR}/lib/todoist.ts`]: "todoist",
 };
 
 function motorLocal() {

@@ -8,6 +8,7 @@ import { isApp, isLite } from "./platform";
 import { commitNativeIcon, setDynamicScale, setNativeIconHook, setSystemDark } from "./theme";
 import { getServer, getToken } from "./platform";
 import { setSharedImage } from "./shareImage";
+import { programarAvisos } from "./liteAvisos";
 import type { AppointmentAlarm, Reminder } from "@agendario/shared";
 
 type Tones = Record<string, string>; // "0" … "1000" → "#rrggbb"
@@ -222,6 +223,8 @@ export async function configureCallLog() {
 
 /** Pasa a la app de Android los recordatorios pendientes para que avise a su hora (sin conexión también). */
 export async function syncNativeReminders() {
+  // Lite no tiene servidor ni registro de llamadas: sus notificaciones van aparte
+  if (isLite) { programarAvisos(); return; }
   const p = getCallLog();
   if (!p || !getToken()) return;
   try {

@@ -45,6 +45,9 @@ const queryClient = new QueryClient({
   },
 });
 
+// Lite: una acción de una notificación (p. ej. «Hecho») ha cambiado los datos
+window.addEventListener("agendario-datos", () => void queryClient.invalidateQueries());
+
 // Modo sin conexión: las pantallas visitadas se guardan en el dispositivo (las fichas van aparte)
 const idb = createStore("agendario-cache", "queries");
 const persister = createAsyncStoragePersister({

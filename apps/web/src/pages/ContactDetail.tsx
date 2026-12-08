@@ -803,16 +803,16 @@ export function ContactDetailPage() {
             <Relationships c={c} onChange={refresh} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
-            {!isLite && <div id="recordatorios" className="scroll-mt-28">
+            <div id="recordatorios" className="scroll-mt-28">
             <ContactReminders
               contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }}
               reminders={c.reminders ?? []}
               autoOpen={remindNow}
               onAutoOpened={() => { if (remindNow) { const n = new URLSearchParams(params); n.delete("remind"); setParams(n, { replace: true }); } }}
             />
-            </div>}
+            </div>
             <ImportantDates c={c} onChange={refresh} />
-            {!isLite && <LinkedPersonalEvents contactId={c.id} />}
+            <LinkedPersonalEvents contactId={c.id} />
           </div>
         </div>
       </div>

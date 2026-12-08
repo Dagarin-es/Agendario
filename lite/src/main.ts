@@ -9,11 +9,18 @@ raiz.innerHTML = '<p style="padding:3rem 1rem;text-align:center;opacity:.6">Abri
 try {
   const { motor } = await import("./motor/app");
   const { setLocalBackend } = await import("../../apps/web/src/lib/api");
-  setLocalBackend(async (url, init) => motor.request(url, init));
+  const { programarAvisos } = await import("../../apps/web/src/lib/liteAvisos");
+  setLocalBackend(async (url, init) => {
+    const res = await motor.request(url, init);
+    // Cualquier cambio (un cumpleaños, un regalo, un aviso) vuelve a programar las notificaciones
+    if (init?.method && init.method !== "GET" && res.ok) programarAvisos();
+    return res;
+  });
   const { servirImagenes } = await import("./imagenes");
   servirImagenes(async (url) => motor.request(url));
   void navigator.storage?.persist?.(); // que Android no borre la agenda si le falta sitio
   await import("../../apps/web/src/main");
+  programarAvisos(3000);
 } catch (e) {
   console.error(e);
   raiz.textContent = `No se ha podido abrir la agenda: ${(e as Error).message}`;

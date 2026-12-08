@@ -1,3 +1,4 @@
+import { isLite } from "../lib/platform";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -336,7 +337,7 @@ export function RemindersView() {
         <div className="card space-y-2 py-8 text-center text-slate-500">
           <div className="text-4xl" aria-hidden="true">⏰</div>
           <p>No tienes nada pendiente.</p>
-          <p className="text-sm">Crea avisos desde aquí, desde la ficha de un contacto o desde la notificación al colgar una llamada.</p>
+          <p className="text-sm">Crea avisos desde aquí o desde la ficha de un contacto{isLite ? "" : " o desde la notificación al colgar una llamada"}.</p>
         </div>
       )}
       {overdue.length > 0 && (

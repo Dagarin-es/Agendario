@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MaterialYouPlugin.class);
         registerPlugin(FicherosPlugin.class);
+        registerPlugin(AvisosPlugin.class);
         super.onCreate(savedInstanceState);
         handleShare(getIntent());
     }
@@ -35,6 +36,15 @@ public class MainActivity extends BridgeActivity {
         if (intent == null) return;
         // Al reabrir desde «recientes» Android repite lo último compartido: no se vuelve a ofrecer
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        // Tocar una notificación abre esa pantalla
+        String ruta = intent.getStringExtra("agendarioPath");
+        if (ruta != null) {
+            intent.removeExtra("agendarioPath");
+            JSObject o = new JSObject();
+            o.put("path", ruta);
+            MaterialYouPlugin.deliverOpen(o);
+            return;
+        }
         if (!Intent.ACTION_SEND.equals(intent.getAction())) return;
         String type = intent.getType();
         if (type != null && type.startsWith("image/")) {

@@ -2,6 +2,7 @@
  * El «servidor» de Lite: las mismas rutas de apps/server, atendidas dentro de la app.
  * Nada sale del móvil: la interfaz llama aquí en lugar de a la red.
  */
+import { reminderRoutes } from "../../../apps/server/src/routes/reminders";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
@@ -35,8 +36,7 @@ const api = new Hono()
   })
   .get("/auth/me", (c) => c.json({ ...USUARIO, avatar: null, avatarOwn: false, meContactId: null }))
   // Lo que la interfaz consulta y Lite todavía no tiene
-  .get("/reminders", (c) => c.json([]))
-  .get("/unknown-calls", (c) => c.json([]))
+  .route("/", reminderRoutes)
   .get("/appointments", (c) => c.json([]))
   .route("/contacts", contactRoutes)
   .route("/tags", tagRoutes)

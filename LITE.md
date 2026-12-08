@@ -185,3 +185,11 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Beta 9 (08-12-2026, lite 0.9.0)
 - Guardar lo compartido tardaba muchísimo (con la Beta 8, antes «hasta tocar la pantalla»). Causa más probable: `convertToBlob`/`toBlob` codifican en tareas de «rato libre», que en el WebView apenas llegan con la pantalla quieta. Ahora todo usa `lib/canvasBlob.ts` (`toDataURL`). **No usar `toBlob` en Lite.** En el navegador de pruebas el guardado ya tardaba 0,4 s, así que solo se confirma en el móvil.
+
+### Beta 10
+- Pestañas **Fechas** (Eventos y Efemérides; Citas llega después) y **Avisos**.
+- Notificaciones sin servidor: `lib/liteAvisos.ts` entrega a Android los avisos y las fechas de 366 días tras cada cambio; `Avisos`, `AvisosPlugin`, `AvisosReceiver` y `AccionReceiver` en `lite/android`. «Hecho» y «+1 hora» se apuntan al abrir la app.
+- Regalos por comprar solo a 30, 15 y 7 días (1 día de margen), configurables; semana del cumpleaños con «No avisar más» (calla solo ese cumpleaños). Una notificación por persona, con foto o iniciales. Las fechas «No regalar» no avisan.
+- Sin la notificación-resumen de «avisos pasados de fecha» de la completa.
+- Quitada la zona «Editar» de la guía de portada.
+- Para Google Play: revisar `USE_EXACT_ALARM`.

@@ -16,7 +16,7 @@ const allSections = [
 ];
 
 // Lite: Fechas y Avisos llegan después
-const sections = isLite ? allSections.slice(0, 2) : allSections;
+const sections = allSections;
 
 /** Ir a Contactos y dejar el cursor en el buscador. */
 export function useOpenSearch() {
