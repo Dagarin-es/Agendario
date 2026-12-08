@@ -250,3 +250,5 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - **La base del móvil se migra al abrir** (`motor/db.ts`): antes solo la plantilla llevaba las tablas nuevas.
 - Se publica en la Release `Agendario-lite` (prerelease, nunca `latest`): https://github.com/Dagarin-es/Agendario/releases/download/Agendario-lite/Agendario-lite.apk
 - Capturas y manual: `docs/manual-lite/` (`guiones/capturas.py` con la app compilada con `VITE_CAPTURAS=1`).
+
+- **Webs** (08-12-2026): `python3 docs/web/lite/hacer.py` genera `docs/web/lite-landing.html` (dagarin.es/agendario-lite), `lite-completa.html` (/completa), `lite-privacidad.html` (/privacidad) y las imágenes `docs/web/img/lite-*-v10.webp` desde las capturas del manual. Cambiar `SUF` si se rehacen capturas.
