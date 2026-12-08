@@ -15,6 +15,7 @@ La 2.5.0 está entregada. Apuntado el 08-12 (avisos de regalos por comprar, `App
 - **Fotos: codificar al momento** (arreglado en Lite y confirmado el 08-12): `toBlob` espera a un «rato libre» que en el WebView de Android puede no llegar hasta que se toca la pantalla. En la completa afecta al recorte de fotos y portadas: traer de `lite` `apps/web/src/lib/canvasBlob.ts` y el cambio de `PhotoCropper.tsx`.
 - **La guía para recortar la portada sigue mostrando el botón «Editar»**, que ya no existe en la ficha (visto en Lite el 08-12): quitar esa zona de `CoverGuides` en `PhotoCropper.tsx`.
 - **Fallo: el aviso de cumpleaños de la semana incluye los marcados «No regalar»** (`birthdaysWithoutGift` solo descarta `bought`/`given`; con «No regalar» el estado llega vacío): avisar solo con `none` o `ideas`.
+- **Personalizar los proyectos** (pedido el 08-12): cada proyecto puede llevar un **color** y un **emoji**, opcionales. Propuesta: los 20 colores de las etiquetas y el selector de emojis que ya existe (`EmojiPicker`); se ven en la lista, en la cabecera del proyecto, en el distintivo de llamadas, citas y avisos enlazados y en el desplegable (ahí el emoji). Necesita migración (dos columnas anulables en `projects`).
 
 ## Para el próximo PDF de comprobaciones
 
