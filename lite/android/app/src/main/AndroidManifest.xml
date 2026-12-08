@@ -23,9 +23,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Recibe lo compartido y lo pasa a la ventana de Lite (ver CompartirActivity) -->
+        <activity
+            android:name="es.dagarin.agendario.CompartirActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="false" />
+
         <activity-alias
             android:name="es.dagarin.agendario.ShareGift"
-            android:targetActivity="es.dagarin.agendario.MainActivity"
+            android:targetActivity="es.dagarin.agendario.CompartirActivity"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/share_gift">
@@ -38,7 +47,7 @@
 
         <activity-alias
             android:name="es.dagarin.agendario.ShareImage"
-            android:targetActivity="es.dagarin.agendario.MainActivity"
+            android:targetActivity="es.dagarin.agendario.CompartirActivity"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/share_image">
@@ -67,11 +76,6 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <queries>
-        <!-- Para volver a la app desde la que se compartió (Amazon, el navegador…) -->
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <package android:name="org.telegram.messenger" />

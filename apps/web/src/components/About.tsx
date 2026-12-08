@@ -14,7 +14,7 @@ export function AboutModal({ onClose, onNews }: { onClose: () => void; onNews: (
       <div className="flex items-start gap-4 p-4">
         <img src={icon} alt="" className="h-16 w-16 shrink-0" />
         <div className="min-w-0 space-y-2 text-sm">
-          <p className="text-base font-semibold">{APP_NAME}{isLite && " Lite"} <span className="font-normal text-slate-500">{isLite ? "· Beta 7" : `v${APP_VERSION}`}</span> {IS_BETA && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">BETA</span>}</p>
+          <p className="text-base font-semibold">{APP_NAME}{isLite && " Lite"} <span className="font-normal text-slate-500">{isLite ? "· Beta 8" : `v${APP_VERSION}`}</span> {IS_BETA && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">BETA</span>}</p>
           <p className="text-slate-600">{isLite ? "Tu agenda de contactos con etiquetas, historial y búsqueda de duplicados, entera en el móvil." : "Agenda de contactos vitaminada, sincronizada, con avisos de regalos, copias automáticas, búsqueda de duplicados… Todo lo que siempre has echado de menos en tu gestor de contactos y más aún."}</p>
           <p className="text-xs text-slate-400">{isLite ? "Lite: sin servidor ni cuentas; tus contactos viven solo en este móvil." : "Autoalojado: tus contactos viven en tu servidor."}</p>
           <p className="text-xs text-slate-500"><Emo e="🎁" /> Gracias a <a href="https://emilcar.fm" target="_blank" rel="noopener" className="text-indigo-700 hover:underline">Emilcar.fm</a> y a <a href="https://danaus.app" target="_blank" rel="noopener" className="text-indigo-700 hover:underline">Danaus</a>, su app de regalos, de donde salió la idea de la gestión de regalos.</p>

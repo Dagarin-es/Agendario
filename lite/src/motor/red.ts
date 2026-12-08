@@ -1,7 +1,21 @@
 /** «fetch» con la red de Android (sin las restricciones de la web), con lo justo que usa lib/linkpreview. */
 import { CapacitorHttp } from "@capacitor/core";
 
-export async function fetch(url: URL | string, init: { headers?: Record<string, string> } = {}) {
+// Al guardar se vuelve a leer la página que ya se leyó para la vista previa: se recuerda un par de minutos
+const recientes = new Map<string, { hora: number; respuesta: ReturnType<typeof pedir> }>();
+
+export function fetch(url: URL | string, init: { headers?: Record<string, string> } = {}) {
+  const clave = String(url);
+  const ya = recientes.get(clave);
+  if (ya && Date.now() - ya.hora < 120_000) return ya.respuesta;
+  const respuesta = pedir(url, init);
+  recientes.set(clave, { hora: Date.now(), respuesta });
+  if (recientes.size > 6) recientes.delete(recientes.keys().next().value!);
+  respuesta.then((r) => r.status >= 400 && recientes.delete(clave), () => recientes.delete(clave));
+  return respuesta;
+}
+
+async function pedir(url: URL | string, init: { headers?: Record<string, string> }) {
   const r = await CapacitorHttp.request({
     url: String(url),
     method: "GET",

@@ -120,7 +120,7 @@ export function ShareGiftPage() {
           </>
         )}
         <button className="btn-ghost w-full border border-slate-200" disabled={savingWish || isLoading} onClick={toWishes}>
-          {listIds.length ? `Guardar en Mis deseos y en ${listIds.length === 1 ? "la lista" : `${listIds.length} listas`}` : "Guardar en Mis deseos"}
+          {savingWish ? "Guardando…" : listIds.length ? `Guardar en Mis deseos y en ${listIds.length === 1 ? "la lista" : `${listIds.length} listas`}` : "Guardar en Mis deseos"}
         </button>
       </div>
       {picking && <ContactPicker title="¿Para quién es la idea? (o ciérralo si es para ti)" onClose={() => setPicking(false)} onPick={(c) => choose(c)} />}

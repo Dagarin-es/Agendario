@@ -178,3 +178,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Beta 7 (08-12-2026, lite 0.7.0)
 - Al guardar lo compartido, Lite salía a la pantalla principal del móvil en vez de volver a Amazon (la completa sí vuelve; no se ha dado con la causa). Ahora apunta la app que comparte (`getReferrer`) y la vuelve a abrir (`MaterialYouPlugin.shareSource`, solo lo rellena Lite; `queries` MAIN/LAUNCHER). **Sin probar en un móvil.**
+
+### Beta 8 (08-12-2026, lite 0.8.0)
+- **Causa real** (vídeo de Daniel): al compartir, Lite se abría **dentro de la ventana de Amazon**; `moveTaskToBack` se llevaba las dos y salía la pantalla principal, y podía haber dos Lite a la vez sobre la misma base. Ahora todo entra por `CompartirActivity` (sin pantalla), que lo pasa a la ventana propia de Lite. Se quita el apaño de la Beta 7. **Cualquier otra entrada a Lite desde fuera debe pasar por ahí.**
+- El botón dice «Guardando…» y la página leída para la vista previa se reutiliza al guardar (`motor/red.ts`).

@@ -30,17 +30,11 @@ public class MainActivity extends BridgeActivity {
         handleShare(intent);
     }
 
-    /** Paquete de la app que comparte, si Android lo dice. */
-    private String sourceOf(Intent intent) {
-        Uri ref = intent.getParcelableExtra(Intent.EXTRA_REFERRER);
-        if (ref == null) ref = getReferrer();
-        return ref != null && "android-app".equals(ref.getScheme()) ? ref.getHost() : null;
-    }
-
     /** «Compartir» desde otra app: un enlace o texto (idea de regalo, dirección, perfil) o una imagen. */
     private void handleShare(Intent intent) {
         if (intent == null) return;
-        MaterialYouPlugin.shareSource = Intent.ACTION_SEND.equals(intent.getAction()) ? sourceOf(intent) : null;
+        // Al reabrir desde «recientes» Android repite lo último compartido: no se vuelve a ofrecer
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if (!Intent.ACTION_SEND.equals(intent.getAction())) return;
         String type = intent.getType();
         if (type != null && type.startsWith("image/")) {
