@@ -78,7 +78,7 @@ jobs:
             echo "::error::La APK no está firmada con la clave de Agendario ($FP)"; exit 1
           fi
           # Huella SHA-1 (pública): es la que pide Google para dar permiso de Drive
-          echo "SHA-1 del certificado: $(echo "$CERTS" | grep -m1 "SHA-1" | awk '{print $NF}')"
+          echo "::notice title=SHA-1 del certificado::$(echo "$CERTS" | grep -m1 "SHA-1" | awk '{print $NF}')"
           V=$(node -p "require('./lite/package.json').version")
           mkdir -p out
           cp "$APK" "out/agendario-lite-$V.apk"
