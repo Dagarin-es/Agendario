@@ -175,3 +175,6 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Beta 6 (08-12-2026, lite 0.6.0)
 - Al compartir desde una tienda, el formulario salía «Sin foto» y la idea se guardaba sin ella: `useLinkImage` comprobaba la imagen con un `new Image()` que en Lite no tiene servidor detrás. **Cualquier imagen de la API fuera del DOM tiene que pedirse al motor** (`getFile`).
+
+### Beta 7 (08-12-2026, lite 0.7.0)
+- Al guardar lo compartido, Lite salía a la pantalla principal del móvil en vez de volver a Amazon (la completa sí vuelve; no se ha dado con la causa). Ahora apunta la app que comparte (`getReferrer`) y la vuelve a abrir (`MaterialYouPlugin.shareSource`, solo lo rellena Lite; `queries` MAIN/LAUNCHER). **Sin probar en un móvil.**

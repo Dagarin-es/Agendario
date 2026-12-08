@@ -2,6 +2,7 @@ package es.dagarin.agendario;
 
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSObject;
@@ -29,9 +30,17 @@ public class MainActivity extends BridgeActivity {
         handleShare(intent);
     }
 
+    /** Paquete de la app que comparte, si Android lo dice. */
+    private String sourceOf(Intent intent) {
+        Uri ref = intent.getParcelableExtra(Intent.EXTRA_REFERRER);
+        if (ref == null) ref = getReferrer();
+        return ref != null && "android-app".equals(ref.getScheme()) ? ref.getHost() : null;
+    }
+
     /** «Compartir» desde otra app: un enlace o texto (idea de regalo, dirección, perfil) o una imagen. */
     private void handleShare(Intent intent) {
         if (intent == null) return;
+        MaterialYouPlugin.shareSource = Intent.ACTION_SEND.equals(intent.getAction()) ? sourceOf(intent) : null;
         if (!Intent.ACTION_SEND.equals(intent.getAction())) return;
         String type = intent.getType();
         if (type != null && type.startsWith("image/")) {

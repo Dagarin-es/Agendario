@@ -128,13 +128,33 @@ public class MaterialYouPlugin extends Plugin {
         return true;
     }
 
+    /** App desde la que se ha compartido (solo la apunta Lite: allí Android no volvía a ella por sí solo). */
+    static String shareSource;
+
+    /** La trae al frente tal como estaba, igual que al tocar su icono. */
+    private boolean openShareSource() {
+        String pkg = shareSource;
+        shareSource = null;
+        if (pkg == null || pkg.equals(getContext().getPackageName())) return false;
+        Intent i = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) return false;
+        i.setPackage(null);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        try {
+            getActivity().startActivity(i);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** Vuelve a la app desde la que se compartió (Agendario queda detrás), con un aviso breve opcional. */
     @PluginMethod
     public void leaveApp(PluginCall call) {
         String message = call.getString("message", "");
         getActivity().runOnUiThread(() -> {
             if (message != null && !message.isEmpty()) Toast.makeText(getContext().getApplicationContext(), message, Toast.LENGTH_SHORT).show();
-            getActivity().moveTaskToBack(true);
+            if (!openShareSource()) getActivity().moveTaskToBack(true);
             call.resolve();
         });
     }
