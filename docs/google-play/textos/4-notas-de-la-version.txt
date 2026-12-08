@@ -1,0 +1,3 @@
+<es-ES>
+Primera versión de prueba. Cuéntanos qué falla o qué echas en falta: agendario@dagarin.com
+</es-ES>

@@ -1,0 +1,33 @@
+Agendario Lite es una agenda de contactos con memoria. Además del teléfono de cada persona, guarda lo que de verdad quieres recordar: cuándo cumple años, qué le puedes regalar, de qué hablasteis y qué le tienes pendiente.
+
+Todo se queda en tu móvil. No hay que crear ninguna cuenta, no hay anuncios ni estadísticas de uso, y funciona sin conexión.
+
+TUS CONTACTOS, ORDENADOS
+• Fichas con teléfonos, correos, direcciones, webs, foto y portada
+• Etiquetas con colores y subetiquetas, favoritos y relaciones entre personas
+• Llama, escribe por WhatsApp o manda un correo desde la ficha
+• Detecta duplicados y combínalos
+• Historial de cambios y papelera, para recuperar lo borrado
+
+QUE NO SE TE PASE NADA
+• Cumpleaños, aniversarios y efemérides en un calendario
+• Citas con aviso en el móvil
+• Avisos para llamar o escribir a alguien
+
+REGALOS
+• Apunta ideas durante todo el año, con foto, precio y enlace a la tienda
+• Comparte un producto desde otra app y queda guardado en la persona
+• Recuerda qué regalaste, qué te regalaron y tu propia lista de deseos
+
+APUNTES
+• Anota de qué hablasteis, con fotos y archivos
+• Comparte una ficha como texto, PDF o tarjeta de contacto
+
+TUS DATOS SON TUYOS
+• Copias cifradas con tu contraseña, en un fichero o en tu Google Drive
+• Importa y exporta contactos en formato .vcf
+• Si algún día quieres más, puedes pasar tus datos a Agendario, la versión con servidor propio
+
+Para empezar, importa tus contactos desde un fichero .vcf o créalos en la app. Agendario Lite no pide acceso a los contactos del móvil ni al registro de llamadas.
+
+Es un proyecto personal y de código abierto. De momento está solo en castellano.

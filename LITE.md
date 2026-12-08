@@ -256,3 +256,12 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 ### Pendiente para la próxima versión de la Lite
 
 - Ficha en móviles estrechos (unos 390 px): el nombre se corta junto al distintivo «1 aviso» y las direcciones de webs y redes se parten a media palabra. Pasa igual en la completa (apuntado también en `PENDIENTES.md`).
+
+## Envío a Google Play (preparado el 08-12-2026)
+
+- Paquete de Play: `bundleRelease -Pplay` (sin `USE_EXACT_ALARM`; versionCode = el de la APK + 1). Lo compila `.github/workflows/lite-play.yml` al cambiar `lite/play.txt` y queda como artefacto `Agendario-lite-play` (30 días). **No toca la APK de la web.**
+- En `docs/google-play/`: textos, imágenes (`hacer.py`, tras las capturas del manual) y la guía en PDF (`guia.py`).
+- Antes de subir el primer paquete: poner la clave propia en la firma de apps de Play (SHA-1 `07:84:8D:…:53:FF`).
+- Prueba cerrada: 12 probadores o más, 14 días seguidos; luego, solicitar producción.
+- La corrección de las dos columnas (solo desde 720 px) va en el paquete de Play; la APK de la web la recibirá en su próxima versión.
+- Antes de abril de 2027: capturas de plegable (ver arriba).
