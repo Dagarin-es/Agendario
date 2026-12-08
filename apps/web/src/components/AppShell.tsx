@@ -26,6 +26,7 @@ import { ChangelogModal } from "./Changelog";
 import { ContactListPage } from "../pages/ContactList";
 import { OfflineBanner } from "./OfflineBanner";
 import { ImportBar } from "./ImportBar";
+import { LiteFiles } from "./LiteFiles";
 import { sortOptions, useSortPref } from "../lib/sort";
 import { giftSortOptions, useGiftSort } from "../lib/giftSort";
 
@@ -282,6 +283,7 @@ export function AppShell() {
       {menuOpen && <MenuSheet onClose={() => nav(-1)} />}
 
       {about && <AboutModal onClose={() => setAbout(false)} onNews={() => { setAbout(false); setNews(true); }} />}
+      {isLite && <LiteFiles />}
       {news && <ChangelogModal onClose={() => setNews(false)} />}
     </div>
   );
@@ -351,7 +353,7 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
       <Link replace to="/settings" className={item}><Emo e="⚙️" /> Ajustes</Link>
       <div className="my-1 h-px bg-slate-200" />
       {isApp && !isLite && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}><Emo e="🔁" /> Cambiar de servidor</button>}
-      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {isLite ? "Lite, prueba 2" : APP_VERSION}</span></button>
+      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {isLite ? "Lite, prueba 3" : APP_VERSION}</span></button>
       {!isLite && <button className={`${item} text-red-700`} onClick={() => void logout()}><Emo e="🚪" /> Salir</button>}
       </div>
     </>

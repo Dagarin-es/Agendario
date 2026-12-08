@@ -738,8 +738,8 @@ export function SettingsPage() {
           <Section icon="📇" title="Importar y exportar .vcf" desc="Para traer contactos de otra agenda o sacar una copia que abre cualquier programa de contactos.">
             <div className="flex flex-wrap gap-2">
               <Link to="/import" className="btn-ghost border border-slate-200"><Emo e="📥" /> Importar .vcf</Link>
-              {!isLite && <><a href={apiUrl("/export/contacts.vcf")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="📤" /> Exportar .vcf</a>
-              <a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="🎁" /> Exportar .vcf con regalos</a></>}
+              <a href={apiUrl("/export/contacts.vcf")} target={isApp && !isLite ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="📤" /> Exportar .vcf</a>
+              {!isLite && <><a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="🎁" /> Exportar .vcf con regalos</a></>}
             </div>
           </Section>
         </>

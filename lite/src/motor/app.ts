@@ -17,9 +17,14 @@ import { refreshLinkedAddresses } from "../../../apps/server/src/lib/linkedAddre
 import { purgeOld } from "../../../apps/server/src/lib/history";
 import { USUARIO } from "./auth";
 import { enBloque } from "./db";
+import { cargarLetras } from "./pdfkit";
 
 const api = new Hono()
   .use("/import/*", (_c, next) => enBloque(next))
+  .use("/contacts/:id/share/pdf", async (_c, next) => {
+    await cargarLetras();
+    await next();
+  })
   // Direcciones enlazadas a la empresa: al día después de cualquier cambio (como en el servidor)
   .use(async (c, next) => {
     await next();

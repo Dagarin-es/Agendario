@@ -136,13 +136,26 @@ export async function postFile(path: string, body: unknown, fallbackName: string
 }
 
 /** Guarda un fichero en las descargas del navegador. */
+let saver: ((blob: Blob, name: string) => void) | null = null;
+/** Lite: dentro de la app no hay «descargas»; quien se registre aquí pregunta qué hacer con el fichero. */
+export const setSaver = (f: typeof saver) => { saver = f; };
+
 export function saveBlob(blob: Blob, name: string) {
+  if (saver) return saver(blob, name);
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Pide con GET un fichero (en Lite, los enlaces de exportar). */
+export async function getFile(path: string, fallbackName: string) {
+  const res = await http(`${apiBase()}${path}`, {});
+  if (!res.ok) throw new Error("No se ha podido preparar el fichero");
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
+  return { blob: await res.blob(), name };
 }
 
 /** Descarga un fichero generado por una petición POST (p. ej. exportar una selección). */

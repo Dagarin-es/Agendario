@@ -613,7 +613,7 @@ export function ContactDetailPage() {
         </div>
         <div className="relative min-w-0 space-y-3">
           <ContactTags contactId={c.id} tags={c.tags} align="start" />
-          <QuickActions c={c} onCall={startCall} extra={isLite ? undefined :
+          <QuickActions c={c} onCall={startCall} extra={
             <span className="ficha-tile-wrap">
               <button type="button" className="ficha-tile glass glass-btn" onClick={() => setSharing(true)}>
                 <span aria-hidden="true" className="ficha-tile-icon"><Icon name="share" /></span>

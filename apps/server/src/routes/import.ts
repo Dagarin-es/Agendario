@@ -7,7 +7,7 @@ import { db, schema } from "../db/index.js";
 import { rawContact, recordHistory } from "../lib/history.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { deletePhoto, saveCover, savePhoto } from "../lib/photos.js";
-import { addTags, assertOwnTags, ensureTagsByName } from "../lib/tags.js";
+import { addTags, assertOwnTags, ensureTagPath } from "../lib/tags.js";
 import { parseVCard, type ParsedContact } from "../lib/vcard-parse.js";
 import { cleanupItemTags, ensureItemIds, itemIdsOf } from "../lib/items.js";
 
@@ -145,7 +145,10 @@ export const importRoutes = new Hono<AppEnv>()
         if (p.categories.some(isFav)) await setFavorite(user.id, contactId, true);
         const cats = p.categories.filter((x) => !isFav(x));
         if (req.categoriesAsTags && cats.length) {
-          tagIds.push(...(await ensureTagsByName(cats, user.id, tagCache)));
+          for (const cat of cats) {
+            const id = await ensureTagPath(user.id, cat, tagCache);
+            if (id) tagIds.push(id);
+          }
         }
         await addTags(contactId, [...new Set(tagIds)]);
 

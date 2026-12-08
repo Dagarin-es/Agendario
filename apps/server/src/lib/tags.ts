@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import type { TagColor, TagLite } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
@@ -90,4 +90,32 @@ export async function expandTagIds(userId: string, ids: string[]): Promise<strin
     stack.push(...(children.get(id) ?? []));
   }
   return [...out];
+}
+
+/** Ruta completa de cada etiqueta del usuario («Familia › Primos»). */
+export async function tagPaths(userId: string): Promise<Map<string, string>> {
+  const all = await db.select({ id: t.id, name: t.name, parentId: t.parentId }).from(t).where(eq(t.userId, userId));
+  const byId = new Map(all.map((x) => [x.id, x]));
+  const out = new Map<string, string>();
+  for (const tag of all) {
+    const parts: string[] = [];
+    for (let x: typeof tag | undefined = tag, n = 0; x && n < 10; x = x.parentId ? byId.get(x.parentId) : undefined, n++) parts.unshift(x.name);
+    out.set(tag.id, parts.join(" › "));
+  }
+  return out;
+}
+
+/** Id de la etiqueta con esa ruta («Familia › Primos»), creando las que falten (y sus padres). */
+export async function ensureTagPath(userId: string, path: string, cache: Map<string, string>): Promise<string | null> {
+  const parts = path.split(/\s*›\s*/).map((x) => x.trim().slice(0, 50)).filter(Boolean);
+  if (!parts.length) return null;
+  let parentId: string | null = null;
+  for (const name of parts) {
+    const [id] = await ensureTagsByName([name], userId, cache);
+    if (!id) return null;
+    // Las etiquetas nuevas quedan dentro de su padre; las que ya existían no se mueven
+    if (parentId) await db.update(t).set({ parentId }).where(and(eq(t.id, id), isNull(t.parentId), sql`${t.createdAt} > now() - interval '5 seconds'`));
+    parentId = id;
+  }
+  return parentId;
 }

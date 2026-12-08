@@ -18,7 +18,6 @@ const CAMBIOS = {
   [`${SERVIDOR}/db/index.ts`]: "db",
   [`${SERVIDOR}/lib/auth.ts`]: "auth",
   [`${SERVIDOR}/lib/photos.ts`]: "photos",
-  [`${SERVIDOR}/lib/share.ts`]: "share",
   [`${SERVIDOR}/lib/attachments.ts`]: "attachments",
   [`${SERVIDOR}/lib/projects.ts`]: "projects",
 };
@@ -29,6 +28,11 @@ function motorLocal() {
     enforce: "pre",
     async resolveId(source, importer, options) {
       if (source === "node:crypto") return aqui("src/motor/crypto.ts");
+      // La ficha en PDF es la del servidor: solo cambian pdfkit y de dónde salen las letras
+      if (importer === `${SERVIDOR}/lib/share.ts`) {
+        if (source === "pdfkit") return aqui("src/motor/pdfkit.ts");
+        if (source === "node:module" || source === "node:path") return aqui("src/motor/rutas.ts");
+      }
       if (!importer || !source.startsWith(".")) return null;
       const r = await this.resolve(source, importer, { ...options, skipSelf: true });
       const cambio = r && CAMBIOS[r.id];

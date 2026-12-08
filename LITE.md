@@ -9,7 +9,7 @@ Plan de la edición **Lite** (decidida por Daniel el 27-11-2026). **No se genera
 - **Idioma**: solo castellano al principio.
 - **Distribución**: de momento, botón de descarga de la APK en su propia landing. Google Play, bastante más adelante. Registrar `es.dagarin.agendario.lite` en Play Console (verificación de desarrollador, misma clave). Propuesta por confirmar: que la app avise de versiones nuevas.
 - **Sincronización con la agenda del móvil**: lo último que se hace y **desactivada por defecto** (copia `.vcf` y aviso antes de activarla). Mientras tanto, importar contactos sin escribir en la agenda.
-- **Mismo repositorio**, sin rama aparte; etiquetas `lite-v*`.
+- **Mismo repositorio**; el código, en la rama `lite` (ver «Primera versión local»).
 - **Landing y manual** propios. La landing anima a pasar a la completa y dice claro que exige servidor propio.
 - Ojo al probar las dos en el mismo móvil: la agenda de Android es común (la completa manda contactos a Gmail).
 - Orden: prueba técnica → app local, icono y copia en Drive → Pasar a Agendario (la completa necesita importarlo) → manual y landing → sincronización con la agenda. Play, después.
@@ -152,3 +152,11 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Importar es mucho más rápido: la base se vuelca al almacenamiento una vez por lote (`enBloque` en `lite/src/motor/db.ts`).
 - Fotos y portadas: reducidas con el lienzo y guardadas en un IndexedDB aparte (`motor/photos.ts`); `lite/src/imagenes.ts` pone las imágenes en la página.
 - Firma de depuración (provisional): las pruebas se instalan una encima de otra desde este entorno.
+
+### Prueba 3 (08-12-2026, lite 0.3.0)
+- El .vcf exportado e importado conserva la jerarquía de etiquetas («Personales › Plana»): `tagPaths`/`ensureTagPath` en `lib/tags.ts`.
+  **La completa necesita este mismo cambio** (apuntado en `PENDIENTES.md` de `main`).
+- Exportar .vcf (todo, por etiqueta o selección): `components/LiteFiles.tsx` + `FicherosPlugin.java` (guardar en el móvil o compartir).
+- Compartir una ficha: texto, PDF, correo y tarjeta (PDF con el código del servidor y pdfkit de navegador, `motor/pdfkit.ts`).
+- Banda «LITE» del icono algo más grande.
+- Siguiente: regalos.

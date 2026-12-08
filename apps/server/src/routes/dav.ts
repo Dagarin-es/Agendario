@@ -25,7 +25,7 @@ import { recordHistory } from "../lib/history.js";
 import { cleanupItemTags, ensureItemIds, itemIdsOf, itemTagsFor } from "../lib/items.js";
 import { deleteContacts } from "../lib/merge.js";
 import { savePhoto } from "../lib/photos.js";
-import { addTags, ensureTagsByName, expandTagIds, tagsForContacts } from "../lib/tags.js";
+import { addTags, ensureTagPath, expandTagIds, tagPaths, tagsForContacts } from "../lib/tags.js";
 import { buildVCard, exportedItems, mergeFromRemote, mobileAlias, readRemote, type Items } from "../lib/sync.js";
 
 const c = schema.contacts;
@@ -117,19 +117,6 @@ async function booksOf(userId: string): Promise<Book[]> {
   return out;
 }
 
-/** Ruta completa de cada etiqueta del usuario («Familia › Primos»). */
-async function tagPaths(userId: string): Promise<Map<string, string>> {
-  const all = await db.select({ id: schema.tags.id, name: schema.tags.name, parentId: schema.tags.parentId }).from(schema.tags).where(eq(schema.tags.userId, userId));
-  const byId = new Map(all.map((t) => [t.id, t]));
-  const out = new Map<string, string>();
-  for (const t of all) {
-    const parts: string[] = [];
-    for (let x: typeof t | undefined = t, n = 0; x && n < 10; x = x.parentId ? byId.get(x.parentId) : undefined, n++) parts.unshift(x.name);
-    out.set(t.id, parts.join(" › "));
-  }
-  return out;
-}
-
 /** Línea CATEGORIES del vCard: las etiquetas del contacto, que DAVx⁵ muestra como grupos. */
 const categoriesLine = (cats: string[]) => (cats.length ? `CATEGORIES:${cats.map((x) => x.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;")).join(",")}` : "");
 
@@ -189,21 +176,6 @@ function bookProps(user: DavUser, book: Book, ctag: string) {
 const ctagOf = (list: { etag: string }[]) => createHash("sha256").update(list.map((x) => x.etag).join(",")).digest("hex").slice(0, 24);
 
 // ---------------------------------------------------------------- escritura
-
-/** Id de la etiqueta con esa ruta («Familia › Primos»), creando las que falten (y sus padres). */
-async function ensureTagPath(userId: string, path: string, cache: Map<string, string>): Promise<string | null> {
-  const parts = path.split(/\s*›\s*/).map((x) => x.trim().slice(0, 50)).filter(Boolean);
-  if (!parts.length) return null;
-  let parentId: string | null = null;
-  for (const name of parts) {
-    const [id] = await ensureTagsByName([name], userId, cache);
-    if (!id) return null;
-    // Las etiquetas nuevas quedan dentro de su padre; las que ya existían no se mueven
-    if (parentId) await db.update(schema.tags).set({ parentId }).where(and(eq(schema.tags.id, id), isNull(schema.tags.parentId), sql`${schema.tags.createdAt} > now() - interval '5 seconds'`));
-    parentId = id;
-  }
-  return parentId;
-}
 
 /**
  * Grupos del móvil → etiquetas. Si el vCard trae CATEGORIES, las etiquetas del contacto pasan a ser

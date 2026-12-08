@@ -16,10 +16,10 @@ const art = `
 <circle cx="44" cy="36" r="8" fill="#fff"/>
 <path d="M30 60 Q44 44 58 60 Z" fill="#fff"/>
 <path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z" fill="#FCD34D" stroke="#312E81" stroke-width="1.8" stroke-linejoin="round"/>`;
-const banda = (d) => `<g transform="translate(48 48) rotate(-45)"><rect x="-80" y="${-d - 7.5}" width="160" height="15" fill="#DB2777"/>
-<text x="0" y="${-d + 4}" text-anchor="middle" font-family="DejaVu Sans,Arial" font-weight="bold" font-size="11" letter-spacing="1.2" fill="#fff">LITE</text></g>`;
+const banda = (d) => `<g transform="translate(48 48) rotate(-45)"><rect x="-80" y="${-d - 9}" width="160" height="18" fill="#DB2777"/>
+<text x="0" y="${-d + 4.8}" text-anchor="middle" font-family="DejaVu Sans,Arial" font-weight="bold" font-size="13" letter-spacing="1.3" fill="#fff">LITE</text></g>`;
 const dibujo = (round) =>
-  (round ? `<g transform="translate(48 48) scale(.82) translate(-49 -50)">${art}</g>` : art) + banda(round ? 35 : 40);
+  (round ? `<g transform="translate(48 48) scale(.82) translate(-49 -50)">${art}</g>` : art) + banda(round ? 33 : 38);
 const svg = (box, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box} ${box}">${inner}</svg>`;
 const legacy = (round) => {
   const forma = round ? `<circle cx="48" cy="48" r="48"` : `<rect width="96" height="96" rx="22"`;
