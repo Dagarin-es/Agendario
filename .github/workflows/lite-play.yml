@@ -1,0 +1,86 @@
+# Compila el paquete de Agendario Lite para Google Play (AAB firmado). No publica nada:
+# lo deja como artefacto de la ejecución para subirlo a mano en Play Console.
+# Se lanza al cambiar lite/play.txt (la versión que se va a enviar) o este fichero.
+name: Google Play Agendario Lite
+
+on:
+  push:
+    branches: [lite]
+    paths: ["lite/play.txt", ".github/workflows/lite-play.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: SDK de Android
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - name: Dependencias
+        run: |
+          npm ci
+          npm ci --prefix lite
+
+      - name: Web de la app
+        working-directory: lite
+        run: npm run build
+
+      - name: Capacitor
+        working-directory: lite
+        run: npx cap sync android
+
+      - name: Clave de firma
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "::error::Falta el secreto ANDROID_KEYSTORE_BASE64"; exit 1; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/agendario-release.jks"
+          echo "AGENDARIO_KEYSTORE=$RUNNER_TEMP/agendario-release.jks" >> "$GITHUB_ENV"
+
+      - name: Compilar AAB
+        working-directory: lite/android
+        env:
+          AGENDARIO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AGENDARIO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease -Pplay --no-daemon -q
+
+      - name: Comprobar firma y permisos
+        run: |
+          AAB=lite/android/app/build/outputs/bundle/release/app-release.aab
+          test -f "$AAB" || { echo "::error::No se ha generado el AAB"; exit 1; }
+          FP=$(keytool -printcert -jarfile "$AAB" | grep -m1 "SHA256:" | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ "$FP" != "be1e6a4f1778dc1a05528f99dab3a298cc6665340a333e03a503a0a241bb0975" ]; then
+            echo "::error::El AAB no está firmado con la clave de Agendario ($FP)"; exit 1
+          fi
+          M=$(find lite/android/app/build/intermediates/merged_manifest*/release -name AndroidManifest.xml | head -1)
+          test -n "$M" || { echo "::error::No se encuentra el manifiesto final"; exit 1; }
+          if grep -q "USE_EXACT_ALARM" "$M"; then echo "::error::El paquete aún pide USE_EXACT_ALARM"; exit 1; fi
+          grep -o 'android.permission.[A-Z_]*' "$M" | sort -u
+          mkdir -p out
+          cp "$AAB" "out/Agendario-lite-$(cat lite/play.txt).aab"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Agendario-lite-play
+          path: out/*.aab
+          retention-days: 30

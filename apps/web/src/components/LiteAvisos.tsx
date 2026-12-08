@@ -36,12 +36,6 @@ export function LiteAvisos() {
           <button type="button" className="glass glass-btn gb mt-2" onClick={() => void activar()}>Activar notificaciones</button>
         </div>
       )}
-      {estado && !estado.exactas && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <p><Emo e="⚠️" /> Tu móvil no deja avisar a la hora exacta: los avisos pueden llegar tarde.</p>
-          <button type="button" className="glass glass-btn gb mt-2" onClick={() => void avisosNativos.ajustesAlarmas()}>Permitir alarmas exactas</button>
-        </div>
-      )}
       <section className="card space-y-3">
         <h2 className="section-title mb-0"><Emo e="🎁" /> Notificaciones de regalos</h2>
         <p className="text-sm text-slate-500">Llegan a las 9:00, una por persona.</p>

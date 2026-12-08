@@ -5,6 +5,10 @@ def appVersion = new groovy.json.JsonSlurper().parse(new File(rootDir, "../packa
 def nums = (appVersion =~ /(\d+)\.(\d+)\.(\d+)/)[0]
 def appCode = nums[1].toInteger() * 1000000 + nums[2].toInteger() * 100 + nums[3].toInteger()
 
+// Versión para Google Play (`./gradlew bundleRelease -Pplay`): otro manifiesto de permisos y un código
+// una unidad mayor, para que quien tenga la APK de la web reciba la de Play como actualización
+def paraPlay = project.hasProperty('play')
+
 android {
     namespace = "es.dagarin.agendario.lite"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -12,7 +16,7 @@ android {
         applicationId "es.dagarin.agendario.lite"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode appCode
+        versionCode paraPlay ? appCode + 1 : appCode
         versionName appVersion
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -37,6 +41,7 @@ android {
     }
     sourceSets {
         main.java.srcDirs += layout.buildDirectory.dir("compartido").get().asFile
+        if (paraPlay) release.manifest.srcFile 'src/play/AndroidManifest.xml'
     }
 }
 
