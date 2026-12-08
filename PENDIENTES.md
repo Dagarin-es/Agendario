@@ -7,6 +7,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Ficha en móviles estrechos** (unos 390 px), apuntado el 08-12; pasa igual en la Lite:
   - El nombre se corta cuando al lado está el distintivo «1 aviso» («Carla Mo…»).
   - Las direcciones de webs y redes se parten a media palabra.
+- **Ficha aplastada en plegable o tablet en vertical** (app, anchos de 600 a 720 px), apuntado el 08-12: la lista y la ficha salen a la vez y la ficha no cabe. Arreglo ya hecho en la rama `lite` (`AppShell.tsx`: dos columnas solo desde 720 px); aplicar lo mismo.
 
 **Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
 
