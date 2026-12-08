@@ -207,3 +207,14 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Misma forma que la copia de Agendario (`db.json`, `photos/`, `attachments/`) más `preferencias.json`. El manifiesto dice `agendario-lite`, así Agendario completo la rechaza en «Restaurar»; «Pasar a Agendario» tendrá que importarla.
 - La lista y el orden de las tablas se leen de `apps/server/src/lib/backup.ts` al compilar.
 - Siguiente: firma definitiva (GitHub Actions) y Google Drive (`drive.appdata`).
+
+### Beta 13 (firma definitiva)
+
+- La APK la firma GitHub Actions (`.github/workflows/lite-apk.yml`) con la misma clave que Agendario. Se lanza al subir `lite/package.json`; queda como artefacto, sin etiquetas ni Releases.
+- Al publicar Lite con Release: `make_latest: false` (la landing y el README de Agendario usan `releases/latest`).
+
+### Decidido para Google Drive (Daniel, 08-12-2026)
+
+- Carpeta **oculta** (`drive.appdata`). Quien quiera ver su copia tiene la manual.
+- **Copias automáticas** como en Agendario: periodicidad y número de copias a conservar. Sin servidor, se harán al abrir la app cuando toquen (las genera la propia app).
+- Muy bien explicado en la app y en el manual: es para gente sin conocimientos. El registro en Google lo hace Daniel una sola vez.

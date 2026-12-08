@@ -18,6 +18,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Firma: la clave llega por variables de entorno en GitHub Actions; nunca está en el repositorio
+    signingConfigs {
+        release {
+            if (System.getenv("AGENDARIO_KEYSTORE")) {
+                storeFile file(System.getenv("AGENDARIO_KEYSTORE"))
+                storePassword System.getenv("AGENDARIO_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("AGENDARIO_KEY_ALIAS") ?: "agendario"
+                keyPassword System.getenv("AGENDARIO_KEY_PASSWORD") ?: System.getenv("AGENDARIO_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv("AGENDARIO_KEYSTORE")) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
     sourceSets {
         main.java.srcDirs += layout.buildDirectory.dir("compartido").get().asFile
     }
