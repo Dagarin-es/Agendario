@@ -14,6 +14,15 @@ Plan de la edición **Lite** (decidida por Daniel el 27-11-2026). **No se genera
 - Ojo al probar las dos en el mismo móvil: la agenda de Android es común (la completa manda contactos a Gmail).
 - Orden: prueba técnica → app local, icono y copia en Drive → Pasar a Agendario (la completa necesita importarlo) → manual y landing → sincronización con la agenda. Play, después.
 
+## Prueba técnica de la base de datos (08-12-2026)
+
+- **PGlite 0.6.2 (PostgreSQL en el móvil) funciona**: las 41 migraciones del servidor se aplican sin cambios (44 tablas).
+- Crear las tablas en el móvil es lento (21 s en escritorio): **incluir en la app una base ya creada** (`dumpDataDir`, ~5 MB, cargada con `loadDataDir`).
+- **Sin `relaxedDurability`** y con `await syncToFs()` tras la primera carga: si no, un cierre inmediato deja la base vacía. La app real debe detectar una base vacía y volver a cargar la plantilla.
+- Con 3000 contactos, en navegador de escritorio con CPU frenada x4: arranque 2,0 s, lista 0,3 s, guardar 0,3 s, copia 1,9 s (5,3 MB). La APK ocupa ~15 MB.
+- Pendiente: **medir en el móvil de Daniel** (APK «Prueba Lite», `es.dagarin.agendario.prueba`, fuera del repositorio).
+- El código del servidor no es copiar y pegar: 26 de 63 ficheros de `routes/` y `lib/` usan módulos de Node o nativos (sharp, crypto, ficheros, pdfkit…); varios son de funciones que la Lite no lleva.
+
 ## Nombres
 
 - **Agendario Lite**: la de esta hoja.
