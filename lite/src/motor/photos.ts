@@ -106,3 +106,13 @@ export async function readPhoto(key: string, size: PhotoSize): Promise<Buffer> {
 export async function deletePhoto(key: string) {
   await delMany([clave(key, "full"), clave(key, "thumb")], almacen);
 }
+
+/** JPEG de hasta `max` px (vista previa de un enlace, sin guardarlo). */
+export async function reducir(input: Uint8Array, max: number): Promise<Buffer> {
+  const img = await abrir(input);
+  try {
+    return Buffer.from(await (await dentro(img, max, 0.8)).arrayBuffer());
+  } finally {
+    img.close();
+  }
+}

@@ -20,6 +20,7 @@ const CAMBIOS = {
   [`${SERVIDOR}/lib/photos.ts`]: "photos",
   [`${SERVIDOR}/lib/attachments.ts`]: "attachments",
   [`${SERVIDOR}/lib/projects.ts`]: "projects",
+  [`${SERVIDOR}/lib/siteicon.ts`]: "siteicon",
 };
 
 function motorLocal() {
@@ -33,10 +34,20 @@ function motorLocal() {
         if (source === "pdfkit") return aqui("src/motor/pdfkit.ts");
         if (source === "node:module" || source === "node:path") return aqui("src/motor/rutas.ts");
       }
+      // Leer páginas de tiendas: el código del servidor, con la red del móvil y el lienzo en vez de sharp
+      if (importer === `${SERVIDOR}/lib/linkpreview.ts`) {
+        if (source === "node:dns/promises" || source === "node:net") return aqui("src/motor/redes.ts");
+        if (source === "sharp") return aqui("src/motor/sharp.ts");
+      }
       if (!importer || !source.startsWith(".")) return null;
       const r = await this.resolve(source, importer, { ...options, skipSelf: true });
       const cambio = r && CAMBIOS[r.id];
       return cambio ? aqui(`src/motor/${cambio}.ts`) : r;
+    },
+    transform(code, id) {
+      // La web no deja pedir páginas de otros sitios: se piden con la red de Android
+      if (id !== `${SERVIDOR}/lib/linkpreview.ts`) return null;
+      return { code: `import { fetch } from ${JSON.stringify(aqui("src/motor/red.ts"))};\n${code}`, map: null };
     },
     // La página es la de la web, pero arranca por lite/src/main.ts
     transformIndexHtml: {

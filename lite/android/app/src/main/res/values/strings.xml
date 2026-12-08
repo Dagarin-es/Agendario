@@ -4,4 +4,6 @@
     <string name="title_activity_main">Agendario Lite</string>
     <string name="package_name">es.dagarin.agendario.lite</string>
     <string name="custom_url_scheme">es.dagarin.agendario.lite</string>
+    <string name="share_gift">Idea de regalo (Lite)</string>
+    <string name="share_image">Poner en un contacto (Lite)</string>
 </resources>

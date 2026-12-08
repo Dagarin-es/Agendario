@@ -12,7 +12,9 @@ import { historyRoutes } from "../../../apps/server/src/routes/history";
 import { importRoutes } from "../../../apps/server/src/routes/import";
 import { personalRoutes } from "../../../apps/server/src/routes/personal";
 import { geoRoutes } from "../../../apps/server/src/routes/geo";
-import { exportRoutes } from "../../../apps/server/src/routes/misc";
+import { exportRoutes, upcomingRoutes } from "../../../apps/server/src/routes/misc";
+import { giftRoutes } from "../../../apps/server/src/routes/gifts";
+import { wishRoutes } from "../../../apps/server/src/routes/wishes";
 import { refreshLinkedAddresses } from "../../../apps/server/src/lib/linkedAddresses";
 import { purgeOld } from "../../../apps/server/src/lib/history";
 import { USUARIO } from "./auth";
@@ -36,8 +38,6 @@ const api = new Hono()
   .get("/reminders", (c) => c.json([]))
   .get("/unknown-calls", (c) => c.json([]))
   .get("/appointments", (c) => c.json([]))
-  .get("/upcoming", (c) => c.json([]))
-  .get("/upcoming/pending-gifts", (c) => c.json([]))
   .route("/contacts", contactRoutes)
   .route("/tags", tagRoutes)
   .route("/geo", geoRoutes)
@@ -45,7 +45,12 @@ const api = new Hono()
   .route("/import", importRoutes)
   .route("/export", exportRoutes)
   .route("/", historyRoutes)
-  .route("/", personalRoutes);
+  .route("/", personalRoutes)
+  .route("/upcoming", upcomingRoutes)
+  // Sin servidor no se pueden invitar personas: solo «Mis deseos» y las listas de otros
+  .use("/wish-lists", (c) => c.json({ error: "Las listas para invitados son de Agendario completo" }, 400))
+  .route("/", giftRoutes)
+  .route("/", wishRoutes);
 
 export const motor = new Hono();
 motor.route("/api", api);

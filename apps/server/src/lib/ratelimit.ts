@@ -59,4 +59,4 @@ export function registerSuccess(account: string) {
 setInterval(() => {
   const now = Date.now();
   for (const [k, b] of buckets) if (b.until < now) buckets.delete(k);
-}, 10 * 60_000).unref();
+}, 10 * 60_000).unref?.(); // en Lite (navegador) no existe

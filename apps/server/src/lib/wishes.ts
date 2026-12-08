@@ -612,7 +612,7 @@ export function isBlocked(key: string, max: number) {
 setInterval(() => {
   const now = Date.now();
   for (const [k, v] of hits) if (v.until < now) hits.delete(k);
-}, 5 * 60_000).unref();
+}, 5 * 60_000).unref?.();
 
 // ---------- «Añadir a mi Agendario»: listas de otros abiertas desde la app ----------
 

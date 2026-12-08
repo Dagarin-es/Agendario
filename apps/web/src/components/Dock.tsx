@@ -15,8 +15,8 @@ const allSections = [
   { to: "/reminders", label: "Avisos", icon: <S><path d="M12 2.5a6.5 6.5 0 016.5 6.5v4l2 3.5v1h-17v-1l2-3.5V9A6.5 6.5 0 0112 2.5zM9.5 19h5a2.5 2.5 0 01-5 0z" /></S> },
 ];
 
-// Lite (primera prueba): solo Contactos; Regalos, Fechas y Avisos llegan después
-const sections = isLite ? allSections.slice(0, 1) : allSections;
+// Lite: Fechas y Avisos llegan después
+const sections = isLite ? allSections.slice(0, 2) : allSections;
 
 /** Ir a Contactos y dejar el cursor en el buscador. */
 export function useOpenSearch() {

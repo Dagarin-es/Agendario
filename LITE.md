@@ -164,3 +164,11 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Beta 4 (08-12-2026, lite 0.4.0)
 - Al abrir la app asomaba medio segundo la pantalla de inicio de sesión (mientras se recuperaba la caché): Lite ya no la muestra nunca.
+
+### Beta 5 (08-12-2026, lite 0.5.0)
+- **Regalos**: pestaña nueva y recuadro en la ficha (ideas, comprado, regalado, recibidos, gustos, fotos, valoración), con las rutas del servidor.
+- Enlaces de tiendas: `lib/linkpreview.ts` del servidor con la red de Android (`motor/red.ts`) para sacar título, precio y foto. Sin icono de las webs (`motor/siteicon.ts`).
+- Mis deseos sí; las listas para invitados no (necesitan servidor). Las listas que te mandan otros se abren igual.
+- «Compartir» desde otra app: «Idea de regalo (Lite)» y «Poner en un contacto (Lite)».
+- La ficha en PDF lleva la portada (casilla «Foto y portada»). **La completa necesita este cambio** (apuntado en `PENDIENTES.md` de `main`).
+- Siguiente: fechas y calendario.

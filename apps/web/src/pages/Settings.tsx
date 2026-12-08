@@ -739,7 +739,7 @@ export function SettingsPage() {
             <div className="flex flex-wrap gap-2">
               <Link to="/import" className="btn-ghost border border-slate-200"><Emo e="📥" /> Importar .vcf</Link>
               <a href={apiUrl("/export/contacts.vcf")} target={isApp && !isLite ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="📤" /> Exportar .vcf</a>
-              {!isLite && <><a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="🎁" /> Exportar .vcf con regalos</a></>}
+              <a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp && !isLite ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="🎁" /> Exportar .vcf con regalos</a>
             </div>
           </Section>
         </>

@@ -4,16 +4,20 @@
  */
 type Pedir = (url: string) => Promise<Response>;
 
-const ES_NUESTRA = /^\/api\/.*\/(photo|cover)\b/;
+const ES_NUESTRA = /^\/api\/.*\/(photo|cover|image|icon)\b/;
 const VACIA = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+const SIN = "data:,";
 const hechas = new Map<string, Promise<string>>();
 
 export function servirImagenes(pedir: Pedir) {
   const direccion = (url: string) => {
     let p = hechas.get(url);
     if (!p) {
-      p = pedir(url).then(async (r) => (r.ok ? URL.createObjectURL(await r.blob()) : VACIA)).catch(() => VACIA);
-      hechas.set(url, p);
+      // Sin imagen: una dirección que falle, para que quien la pinta lo sepa (y pueda poner otra cosa)
+      p = pedir(url).then(async (r) => (r.ok && r.status !== 204 ? URL.createObjectURL(await r.blob()) : SIN)).catch(() => SIN);
+      // Solo se recuerdan las que llevan versión: las demás pueden cambiar
+      if (/[?&]v=/.test(url)) hechas.set(url, p);
+      void p.then((u) => { if (u === SIN) hechas.delete(url); });
     }
     return p;
   };

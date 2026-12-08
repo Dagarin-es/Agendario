@@ -1646,7 +1646,10 @@ export function shareGroups(c: ContactDetail): ShareGroup[] {
       title: "Datos básicos",
       options: [
         ...opt("name", "Nombre", c.displayName),
-        ...(c.hasPhoto ? [{ key: "photo", label: "Foto", value: "En el PDF y en la tarjeta" }] : []),
+        // La portada acompaña a la foto: va en la ficha en PDF (la tarjeta .vcf no tiene portada)
+        ...(c.hasPhoto || c.hasCover
+          ? [{ key: "photo", label: c.hasPhoto && c.hasCover ? "Foto y portada" : c.hasPhoto ? "Foto" : "Portada", value: !c.hasCover ? "En el PDF y en la tarjeta" : c.hasPhoto ? "En el PDF; en la tarjeta solo la foto" : "En el PDF" }]
+          : []),
         ...opt("nickname", "Apodo", c.nickname),
         ...opt("organization", "Empresa", c.organization),
         ...opt("jobTitle", "Cargo", c.jobTitle),

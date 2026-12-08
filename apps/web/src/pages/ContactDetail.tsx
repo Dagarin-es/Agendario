@@ -799,7 +799,7 @@ export function ContactDetailPage() {
         {/* Mosaico: dos columnas independientes, cada recuadro pegado al de encima (en el móvil, uno tras otro) */}
         <div className="grid items-start gap-4 md:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-4">
-            {!isLite && <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />}
+            <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />
             <Relationships c={c} onChange={refresh} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
@@ -937,7 +937,7 @@ function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetai
   });
   return (
     <span className="relative flex shrink-0 items-center gap-1">
-      {!isLite && <button
+      <button
         type="button"
         onClick={() => save.mutate({ gift: !gift })}
         className={`gift-toggle ${gift ? "is-on" : ""}`}
@@ -946,7 +946,7 @@ function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetai
         title={gift ? "Se le regala (toca para no regalar)" : "No se le regala (toca para regalar)"}
       >
         <span aria-hidden="true" className="gift-emoji"><Emo e="🎁" size="1.05em" /></span>{gift ? "Regalar" : "No regalar"}
-      </button>}
+      </button>
       <button type="button" onClick={() => setOpen(!open)} className="rounded-full px-1.5 py-0.5 text-sm ring-1 ring-slate-200 hover:bg-slate-50" title="Emoji para el calendario">
         {cur.emoji ?? <span className="text-xs text-slate-400">☺︎+</span>}
       </button>

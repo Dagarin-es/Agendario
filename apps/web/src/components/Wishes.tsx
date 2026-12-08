@@ -30,7 +30,7 @@ import { useMe } from "../lib/auth";
 import { copyText } from "../lib/clipboard";
 import { useUserPrefs } from "./QuickActions";
 import { openMailNative, useInstalledFilter } from "../lib/installed";
-import { isApp } from "../lib/platform";
+import { isApp, isLite } from "../lib/platform";
 import { emailShareLink, isMobileLike, messageLink, shareLink } from "../lib/links";
 import { euros, formatDate } from "../lib/format";
 import { Avatar } from "./Avatar";
@@ -114,12 +114,12 @@ export function WishesView() {
   }
   return (
     <div className="space-y-3">
-      {data && <PublicUrlNotice url={data.publicUrl} />}
+      {!isLite && data && <PublicUrlNotice url={data.publicUrl} />}
       {data?.lists.map((l) => <ListCard key={l.id} l={l} />)}
-      <div className="flex flex-wrap gap-2">
+      {!isLite && <div className="flex flex-wrap gap-2">
         <button className="btn-ghost border border-slate-200 text-sm" onClick={() => nav("/gifts/lists/new")}><Emo e="🎄" /> Nueva ocasión</button>
         {!open && <button className="btn-ghost border border-slate-200 text-sm" onClick={() => nav("/gifts/lists/new?abierta=1")}><Emo e="📬" /> Lista siempre abierta</button>}
-      </div>
+      </div>}
 
       <section className="card space-y-1">
         <div className="flex items-center justify-between gap-2">
@@ -129,14 +129,14 @@ export function WishesView() {
         {isLoading && <p className="text-sm text-slate-500">Cargando…</p>}
         {data && !data.wishes.length && (
           <p className="py-2 text-sm text-slate-500">
-            Apunta aquí lo que te gustaría que te regalaran: con su enlace, precio y una nota («talla M»). Desde el móvil, también con <b>Compartir → Agendario</b> en cualquier tienda.
+            Apunta aquí lo que te gustaría que te regalaran: con su enlace, precio y una nota («talla M»). Desde el móvil, también con <b>Compartir → {isLite ? "Idea de regalo (Lite)" : "Agendario"}</b> en cualquier tienda.
           </p>
         )}
         <ul className="divide-y divide-slate-100">
           {data?.wishes.map((w) => (
             <li key={w.id}>
               <SwipeRow {...swipeProps(
-                { label: "A una lista", icon: "listAdd", color: "#4338ca", run: () => setListing(w) },
+                isLite ? { label: "Editar", icon: "edit", color: "#4338ca", run: () => setEditing(w) } : { label: "A una lista", icon: "listAdd", color: "#4338ca", run: () => setListing(w) },
                 { label: "Borrar", icon: "trash", color: "#b91c1c", run: () => void removeWish(w) },
               )}>
                 <div className="flex items-center gap-3">
@@ -146,10 +146,10 @@ export function WishesView() {
                       <span className="block font-semibold text-slate-900">{w.title}</span>
                       <span className="block truncate text-sm text-slate-500">{[w.priceCents != null ? euros(w.priceCents) : "", w.notes ? `«${w.notes}»` : ""].filter(Boolean).join(" · ")}</span>
                       {w.privateNotes && <span className="block truncate text-sm text-amber-800"><Emo e="🔒" /> {w.privateNotes}</span>}
-                      <span className="mt-1 flex flex-wrap gap-1">
+                      {!isLite && <span className="mt-1 flex flex-wrap gap-1">
                         {w.lists.length ? w.lists.map((l) => <span key={l.id} className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{l.emoji} {l.title}</span>)
                           : <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">Sin ocasión</span>}
-                      </span>
+                      </span>}
                     </button>
                     <StoreLink url={w.url} className="mt-1.5" />
                   </div>
