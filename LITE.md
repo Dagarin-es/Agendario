@@ -252,3 +252,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Capturas y manual: `docs/manual-lite/` (`guiones/capturas.py` con la app compilada con `VITE_CAPTURAS=1`).
 
 - **Webs** (08-12-2026): `python3 docs/web/lite/hacer.py` genera `docs/web/lite-landing.html` (dagarin.es/agendario-lite), `lite-completa.html` (/completa), `lite-privacidad.html` (/privacidad) y las imágenes `docs/web/img/lite-*-v10b.webp` desde las capturas del manual. Cambiar `SUF` si se rehacen capturas.
+
+### Pendiente para la próxima versión de la Lite
+
+- Ficha en móviles estrechos (unos 390 px): el nombre se corta junto al distintivo «1 aviso» y las direcciones de webs y redes se parten a media palabra. Pasa igual en la completa (apuntado también en `PENDIENTES.md`).
