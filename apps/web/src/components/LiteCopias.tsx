@@ -9,6 +9,7 @@ import { Section } from "./Section";
 import { LiteDriveBox } from "./LiteDriveBox";
 import { guardarAjustes, huboCambios, leerAjustes } from "../lib/liteDrive";
 import { openExternal } from "../lib/open";
+import { LITE_COMPLETA } from "../lib/platform";
 
 type Resumen = { createdAt: string; contactos: number; regalos: number; citas: number; apuntes: number };
 const ULTIMA = "agendario-lite-ultima-copia";
@@ -63,6 +64,7 @@ function Pasar({ onClose, onCrear }: { onClose: () => void; onCrear: () => void 
     <Modal title="Pasar a Agendario" onClose={onClose} footer={<button type="button" className="btn-ghost mr-auto" onClick={onClose}>Cerrar</button>}>
       <div className="space-y-4 p-4 text-sm text-slate-700">
         <p>Agendario completo se instala en <strong>un servidor tuyo</strong> (un miniordenador o un NAS en casa). Tus datos pasan así:</p>
+        <button type="button" className="btn-ghost border border-slate-200" onClick={() => openExternal(LITE_COMPLETA)}>Qué ganas al pasar</button>
         <ol className="space-y-4">
           <li className={paso}>
             <span className={num}>1</span>

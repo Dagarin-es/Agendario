@@ -6,7 +6,13 @@ export const isApp = import.meta.env.VITE_APP === "1";
 /** Agendario Lite: la misma app, sin servidor ni cuentas (todo vive en el móvil; ver lite/). */
 export const isLite = import.meta.env.VITE_LITE === "1";
 /** Versión que enseña Agendario Lite (en el menú y en «Acerca de»). */
-export const LITE_BETA = "Beta 16";
+export const LITE_VERSION = "1.0";
+
+/** Páginas de Lite en la web (se abren en el navegador). */
+export const LITE_WEB = "https://dagarin.es/agendario-lite";
+export const LITE_COMPLETA = "https://dagarin.es/agendario-lite/completa";
+export const LITE_PRIVACIDAD = "https://dagarin.es/agendario-lite/privacidad";
+export const LITE_MANUAL = "https://dagarin.es/wp-content/uploads/agendario/Agendario-Lite-Manual.pdf";
 
 const KEY_SERVER = "agendario.server";
 const KEY_TOKEN = "agendario.token";
