@@ -26,13 +26,10 @@ Daniel dio por comprobado **todo lo de la 2.6.1** el 08-12 (y antes, todo lo ant
   - Pegar el enlace de la lista de otra persona y apuntar un regalo como comprado.
   - Regalos recibidos de personas que no están en tus contactos.
 
-## Revisión en Google Play (cuando Daniel diga)
-
-Google Play se plantea con **Agendario Lite** (ver `LITE.md`), sin registro de llamadas. Nada que hacer hasta que Daniel lo diga.
-
 ## Más adelante / tareas de Daniel
 
-- **Agendario Lite**: la importación de la 2.6.1 está comprobada. Si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
+- **Revisión de seguridad cada dos meses** (pedida el 08-12): tarea programada el día 8 de los meses pares, la primera el 08-02-2027. Solo informa; no cambia nada.
+- **Importar desde la Lite**: comprobado en la 2.6.1 (lo demás de la Lite, Google Play incluido, se lleva en otro chat). Si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
 - **Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
 - **Norma fija**: cada versión lleva su entrada en `CHANGELOG.md`, apuntando ahí todos los cambios de la versión.
 - **(En suspenso) Sincronizar con Outlook / Microsoft 365**, cuando llegue la cuenta de empresa: Microsoft Graph, solo Agendario → Outlook, carpeta «Agendario» y etiquetas como categorías, código de dispositivo; hace falta registrar una app en Microsoft Entra.
