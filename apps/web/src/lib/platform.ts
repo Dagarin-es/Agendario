@@ -3,6 +3,8 @@
  * el usuario (guardado en el móvil) y se identifica con un token en lugar de la cookie.
  */
 export const isApp = import.meta.env.VITE_APP === "1";
+/** Agendario Lite: la misma app, sin servidor ni cuentas (todo vive en el móvil; ver lite/). */
+export const isLite = import.meta.env.VITE_LITE === "1";
 
 const KEY_SERVER = "agendario.server";
 const KEY_TOKEN = "agendario.token";
@@ -23,7 +25,7 @@ const write = (k: string, v: string | null) => {
   }
 };
 
-export const getServer = () => read(KEY_SERVER);
+export const getServer = () => (isLite ? "lite" : read(KEY_SERVER));
 export const setServer = (url: string | null) => write(KEY_SERVER, url ? url.replace(/\/+$/, "") : null);
 export const getToken = () => read(KEY_TOKEN);
 export const setToken = (t: string | null) => {
@@ -36,7 +38,7 @@ export const getMediaToken = () => read(KEY_MEDIA);
 export const setMediaToken = (t: string | null | undefined) => write(KEY_MEDIA, t ?? null);
 
 /** Prefijo de la API: «/api» en la web; «https://servidor/api» en la app. */
-export const apiBase = () => (isApp ? `${getServer()}/api` : "/api");
+export const apiBase = () => (isApp && !isLite ? `${getServer()}/api` : "/api");
 
 /**
  * Dirección de un recurso de la API usable en <img> o enlaces. En la app lleva el token de imágenes

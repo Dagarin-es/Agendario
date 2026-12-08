@@ -13,3 +13,5 @@ apps/mobile/android/build
 apps/mobile/android/keystore.properties
 docs/manual/_montaje.html
 __pycache__/
+# Agendario Lite
+lite/android/app/src/main/assets/public/

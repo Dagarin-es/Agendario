@@ -1,0 +1,64 @@
+/**
+ * Compila Agendario Lite: la interfaz de apps/web con el «servidor» dentro (lite/src/motor).
+ * No cambia nada de cómo se compila Agendario completo.
+ */
+import { rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+const aqui = (p) => fileURLToPath(new URL(p, import.meta.url)).replace(/\/$/, "");
+const SERVIDOR = aqui("../apps/server/src");
+const SALIDA = aqui("dist");
+
+/** Módulos del servidor que dentro del móvil se sustituyen por los de lite/src/motor. */
+const CAMBIOS = {
+  [`${SERVIDOR}/config.ts`]: "config",
+  [`${SERVIDOR}/db/index.ts`]: "db",
+  [`${SERVIDOR}/lib/auth.ts`]: "auth",
+  [`${SERVIDOR}/lib/photos.ts`]: "photos",
+  [`${SERVIDOR}/lib/share.ts`]: "share",
+  [`${SERVIDOR}/lib/attachments.ts`]: "attachments",
+  [`${SERVIDOR}/lib/projects.ts`]: "projects",
+};
+
+function motorLocal() {
+  return {
+    name: "agendario-lite",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      if (source === "node:crypto") return aqui("src/motor/crypto.ts");
+      if (!importer || !source.startsWith(".")) return null;
+      const r = await this.resolve(source, importer, { ...options, skipSelf: true });
+      const cambio = r && CAMBIOS[r.id];
+      return cambio ? aqui(`src/motor/${cambio}.ts`) : r;
+    },
+    // La página es la de la web, pero arranca por lite/src/main.ts
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html) => html.replace("/src/main.tsx", "../../lite/src/main.ts").replace("<title>Agendario</title>", "<title>Agendario Lite</title>"),
+    },
+    closeBundle() {
+      for (const f of ["manual", "sw.js"]) rmSync(`${SALIDA}/${f}`, { recursive: true, force: true });
+    },
+  };
+}
+
+export default defineConfig(() => ({
+  root: aqui("../apps/web"),
+  plugins: [motorLocal(), react(), tailwindcss()],
+  define: { "import.meta.env.VITE_APP": '"1"', "import.meta.env.VITE_LITE": '"1"' },
+  resolve: {
+    alias: [
+      // Una sola copia de cada uno, la de lite/node_modules
+      { find: /^drizzle-orm(\/.*)?$/, replacement: `${aqui("node_modules/drizzle-orm")}$1` },
+      { find: /^@electric-sql\/pglite$/, replacement: aqui("node_modules/@electric-sql/pglite/dist/index.js") },
+      { find: /^buffer$/, replacement: aqui("node_modules/buffer/index.js") },
+    ],
+  },
+  build: { outDir: SALIDA, emptyOutDir: true, target: "es2022", chunkSizeWarningLimit: 2000 },
+  worker: { format: "es" },
+  server: { fs: { allow: [aqui("..")] } },
+  optimizeDeps: { exclude: ["@electric-sql/pglite"] },
+}));

@@ -4,7 +4,7 @@ import { registerPlugin } from "@capacitor/core";
  * botón atrás y vibración. En la web no se carga nada de esto.
  */
 import type { ColorTheme, ThemeScale } from "@agendario/shared";
-import { isApp } from "./platform";
+import { isApp, isLite } from "./platform";
 import { commitNativeIcon, setDynamicScale, setNativeIconHook, setSystemDark } from "./theme";
 import { getServer, getToken } from "./platform";
 import { setSharedImage } from "./shareImage";
@@ -108,7 +108,7 @@ export async function initNative() {
   void MaterialYou.addListener("night", (d) => { setSystemDark(d.dark); void readSystem(); }).catch(() => undefined);
   await readSystem();
   // Icono del lanzador con el tono del tema
-  setNativeIconHook((t: ColorTheme) => void MaterialYou.setIcon({ theme: t === "dynamic" ? "indigo" : t }).catch(() => undefined));
+  if (!isLite) setNativeIconHook((t: ColorTheme) => void MaterialYou.setIcon({ theme: t === "dynamic" ? "indigo" : t }).catch(() => undefined));
   await syncSystemBars();
   // Cambios de tema (auto/claro/oscuro): las barras siguen al tema
   new MutationObserver(() => void syncSystemBars()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
@@ -196,7 +196,7 @@ let callLog: CallLogPlugin | null = null;
  * a «then», y si se devuelve desde una función async la promesa se queda esperando para siempre.
  */
 export function getCallLog(): CallLogPlugin | null {
-  if (!isApp) return null;
+  if (!isApp || isLite) return null; // Lite no toca las llamadas
   callLog ??= registerPlugin<CallLogPlugin>("CallLog");
   return callLog;
 }

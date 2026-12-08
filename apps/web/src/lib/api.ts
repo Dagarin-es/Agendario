@@ -1,5 +1,5 @@
 /** Cliente mínimo de la API. En la web usa la cookie de sesión; en la app de Android, un token. */
-import { apiBase, apiUrl, getToken, isApp } from "./platform";
+import { apiBase, apiUrl, getToken, isApp, isLite } from "./platform";
 import { enqueue, flushQueue, getOfflineState, offlineGet, queueLabel, saveSnapshot, saveTagsCache, setOffline, snapshotAge, upsertDetail, type QueuedChange } from "./offline";
 
 function headers(json: boolean): Record<string, string> {
@@ -22,16 +22,21 @@ export class ApiError extends Error {
 /** Sin conexión (o el servidor no responde): no es un error del servidor. */
 export class OfflineError extends Error {}
 
+/** Lite: las peticiones no salen a la red, las atiende el motor que va dentro de la app. */
+let localBackend: ((url: string, init: RequestInit) => Promise<Response>) | null = null;
+export const setLocalBackend = (f: typeof localBackend) => { localBackend = f; };
+const http = (url: string, init: RequestInit) => (localBackend ?? fetch)(url, init);
+
 async function send(method: string, path: string, body?: unknown) {
   const isForm = body instanceof FormData;
   try {
-    const res = await fetch(`${apiBase()}${path}`, {
+    const res = await http(`${apiBase()}${path}`, {
       method,
       credentials: isApp ? "omit" : "same-origin",
       headers: headers(!!body && !isForm),
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       // Las subidas de archivos (adjuntos de hasta 25 MB) pueden tardar con datos móviles
-      signal: AbortSignal.timeout(isForm ? 300_000 : method === "GET" && path.includes("offline-snapshot") ? 120_000 : 20_000),
+      signal: localBackend ? undefined : AbortSignal.timeout(isForm ? 300_000 : method === "GET" && path.includes("offline-snapshot") ? 120_000 : 20_000),
     });
     // Un proxy delante (Nginx Proxy Manager) responde 502/503/504 si Agendario no está: es como no tener conexión
     if (res.status >= 502 && res.status <= 504) throw new OfflineError("El servidor no responde");
@@ -112,7 +117,7 @@ export { apiUrl };
 
 /** Pide con POST un fichero generado por el servidor. */
 export async function postFile(path: string, body: unknown, fallbackName: string): Promise<{ blob: Blob; name: string }> {
-  const res = await fetch(`${apiBase()}${path}`, {
+  const res = await http(`${apiBase()}${path}`, {
     method: "POST",
     credentials: isApp ? "omit" : "same-origin",
     headers: headers(true),
@@ -150,6 +155,7 @@ export async function downloadPost(path: string, body: unknown, fallbackName: st
 
 /** Descarga la copia de todas las fichas si tiene más de 6 horas (o si se pide). */
 export async function refreshOfflineSnapshot(force = false) {
+  if (isLite) return; // ya está todo en el móvil
   if (!force && (await snapshotAge()) < 6 * 3600_000) return;
   const snap = await request<{ at: string; details: import("@agendario/shared").ContactDetail[] }>("GET", "/contacts/offline-snapshot");
   if (snap?.details) await saveSnapshot(snap);

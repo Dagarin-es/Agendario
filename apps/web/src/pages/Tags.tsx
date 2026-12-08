@@ -5,6 +5,7 @@
  * En los dos: se arrastra por el asa ⠿ (o con pulsación larga en el móvil) para ordenar, meter una
  * etiqueta dentro de otra (soltar encima) o sacarla al nivel principal (zona de abajo).
  */
+import { isLite } from "../lib/platform";
 import { Chevron } from "../components/Chevron";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -57,7 +58,7 @@ function useTagsModel() {
   const fail = (title: string) => (e: unknown) => showAlert(title, (e as Error).message);
 
   // «Sincronizar con Gmail» por etiqueta y cuenta (las subetiquetas entran solas)
-  const { data: gmail } = useQuery({ queryKey: ["gmail"], queryFn: () => api.get<GmailStatus>("/gmail") });
+  const { data: gmail } = useQuery({ queryKey: ["gmail"], queryFn: () => api.get<GmailStatus>("/gmail"), enabled: !isLite });
   const accounts = gmail?.accounts ?? [];
   const setGmail = useMutation({
     mutationFn: ({ tagId, accountIds }: { tagId: string; accountIds: string[] }) => api.put<GmailStatus>(`/gmail/tag/${tagId}`, { accountIds }),

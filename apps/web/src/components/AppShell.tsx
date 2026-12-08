@@ -17,7 +17,7 @@ import { useLogout, useMe } from "../lib/auth";
 import { DiskAlertBanner } from "./StorageSettings";
 import { Dock, DupAccessory } from "./Dock";
 import { useStuckBands } from "../lib/glass";
-import { getServer, isApp } from "../lib/platform";
+import { getServer, isApp, isLite } from "../lib/platform";
 import { haptic } from "../lib/native";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
 import { UserAvatar } from "./UserAvatar";
@@ -336,21 +336,21 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
       <Link replace to="/settings" className="mb-3 flex items-center gap-3 rounded-3xl px-3 py-2 active:bg-indigo-100">
         <UserAvatar me={me} size={56} />
         <span className="min-w-0">
-          <span className="block text-lg font-medium">{me?.name}</span>
-          <span className="block truncate text-sm text-slate-500">{me?.email} · {getServer().replace(/^https?:\/\//, "")}</span>
+          <span className="block text-lg font-medium">{isLite ? "Agendario Lite" : me?.name}</span>
+          <span className="block truncate text-sm text-slate-500">{isLite ? "Todo se guarda en este móvil" : `${me?.email} · ${getServer().replace(/^https?:\/\//, "")}`}</span>
         </span>
       </Link>
       <div className="mb-2 px-2"><ModeSelector /></div>
-      <Link replace to="/projects" className={item}><Emo e="🗂️" /> Proyectos</Link>
-      <Link replace to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>
-      {isApp && <Link replace to="/call-log" className={item}><Emo e="📞" /> Registro de llamadas</Link>}
+      {!isLite && <Link replace to="/projects" className={item}><Emo e="🗂️" /> Proyectos</Link>}
+      {!isLite && <Link replace to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>}
+      {isApp && !isLite && <Link replace to="/call-log" className={item}><Emo e="📞" /> Registro de llamadas</Link>}
       <Link replace to="/tags" className={item}><Emo e="🏷️" /> Etiquetas</Link>
       <Link replace to="/trash" className={item}><Emo e="🗑️" /> Papelera</Link>
       <Link replace to="/settings" className={item}><Emo e="⚙️" /> Ajustes</Link>
       <div className="my-1 h-px bg-slate-200" />
-      {isApp && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}><Emo e="🔁" /> Cambiar de servidor</button>}
-      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {APP_VERSION}</span></button>
-      <button className={`${item} text-red-700`} onClick={() => void logout()}><Emo e="🚪" /> Salir</button>
+      {isApp && !isLite && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}><Emo e="🔁" /> Cambiar de servidor</button>}
+      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {isLite ? "Lite, prueba 1" : APP_VERSION}</span></button>
+      {!isLite && <button className={`${item} text-red-700`} onClick={() => void logout()}><Emo e="🚪" /> Salir</button>}
       </div>
     </>
   );

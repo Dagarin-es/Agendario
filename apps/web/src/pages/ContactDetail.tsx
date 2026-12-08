@@ -41,7 +41,7 @@ import { ContactPicker } from "../components/ContactPicker";
 import { byNextAnniversary, usePersonalEvents } from "../components/PersonalEvents";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { PhotoViewer, viewerBtn } from "../components/PhotoViewer";
-import { apiUrl, isApp } from "../lib/platform";
+import { apiUrl, isApp, isLite } from "../lib/platform";
 import { EmojiPicker } from "../components/EmojiPicker";
 import { QuickActions, useEmailHref, useUserPrefs } from "../components/QuickActions";
 import { Interactions, type InteractionPrefill } from "../components/Interactions";
@@ -613,7 +613,7 @@ export function ContactDetailPage() {
         </div>
         <div className="relative min-w-0 space-y-3">
           <ContactTags contactId={c.id} tags={c.tags} align="start" />
-          <QuickActions c={c} onCall={startCall} extra={
+          <QuickActions c={c} onCall={startCall} extra={isLite ? undefined :
             <span className="ficha-tile-wrap">
               <button type="button" className="ficha-tile glass glass-btn" onClick={() => setSharing(true)}>
                 <span aria-hidden="true" className="ficha-tile-icon"><Icon name="share" /></span>
@@ -621,7 +621,7 @@ export function ContactDetailPage() {
               </button>
             </span>
           } />
-          {askCall && lastCall && (
+          {!isLite && askCall && lastCall && (
             <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
               ¿Apuntar la llamada?
               <button
@@ -752,7 +752,7 @@ export function ContactDetailPage() {
             </Block>
           </section>
         )}
-        <div className="ficha-join glass">
+        {!isLite && <div className="ficha-join glass">
           <div className="lg-seg" role="tablist" aria-label="Llamadas, apuntes y citas">
             {([["apuntes", <><Emo e="📒" /> Llamadas y apuntes</>, c.interactions.length], ["citas", <><Emo e="📅" /> Citas</>, nextAppointments.data?.length ?? 0]] as const).map(([k, label, n]) => (
               <button key={k} type="button" role="tab" aria-selected={showLog && logTab === k}
@@ -775,7 +775,7 @@ export function ContactDetailPage() {
               <ContactAppointments contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }} />
             </div>
           )}
-        </div>
+        </div>}
       </div>
 
       {/* Resto de datos */}
@@ -799,20 +799,20 @@ export function ContactDetailPage() {
         {/* Mosaico: dos columnas independientes, cada recuadro pegado al de encima (en el móvil, uno tras otro) */}
         <div className="grid items-start gap-4 md:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-4">
-            <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />
+            {!isLite && <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />}
             <Relationships c={c} onChange={refresh} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
-            <div id="recordatorios" className="scroll-mt-28">
+            {!isLite && <div id="recordatorios" className="scroll-mt-28">
             <ContactReminders
               contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }}
               reminders={c.reminders ?? []}
               autoOpen={remindNow}
               onAutoOpened={() => { if (remindNow) { const n = new URLSearchParams(params); n.delete("remind"); setParams(n, { replace: true }); } }}
             />
-            </div>
+            </div>}
             <ImportantDates c={c} onChange={refresh} />
-            <LinkedPersonalEvents contactId={c.id} />
+            {!isLite && <LinkedPersonalEvents contactId={c.id} />}
           </div>
         </div>
       </div>
@@ -937,7 +937,7 @@ function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetai
   });
   return (
     <span className="relative flex shrink-0 items-center gap-1">
-      <button
+      {!isLite && <button
         type="button"
         onClick={() => save.mutate({ gift: !gift })}
         className={`gift-toggle ${gift ? "is-on" : ""}`}
@@ -946,7 +946,7 @@ function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetai
         title={gift ? "Se le regala (toca para no regalar)" : "No se le regala (toca para regalar)"}
       >
         <span aria-hidden="true" className="gift-emoji"><Emo e="🎁" size="1.05em" /></span>{gift ? "Regalar" : "No regalar"}
-      </button>
+      </button>}
       <button type="button" onClick={() => setOpen(!open)} className="rounded-full px-1.5 py-0.5 text-sm ring-1 ring-slate-200 hover:bg-slate-50" title="Emoji para el calendario">
         {cur.emoji ?? <span className="text-xs text-slate-400">☺︎+</span>}
       </button>

@@ -38,7 +38,7 @@ import { ColorThemePicker, ModeSelector } from "../components/Personalize";
 import { reducedTransparency, setReducedTransparency } from "../lib/glass";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
-import { isApp } from "../lib/platform";
+import { isApp, isLite } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
@@ -679,7 +679,7 @@ function Appearance() {
 const TABS = [
   { id: "cuentas", label: "Cuentas", icon: "👤" },
   { id: "apps", label: "Aplicaciones externas", icon: "💬" },
-  { id: "sync", label: "Sincronización", icon: "🔄" },
+  { id: "sync", label: isLite ? "Importar" : "Sincronización", icon: isLite ? "📇" : "🔄" },
   { id: "apariencia", label: "Apariencia", icon: "🎨" },
   { id: "gestos", label: "Gestos", icon: "👆", app: true },
   { id: "copias", label: "Copias", icon: "🛟", admin: true },
@@ -689,8 +689,9 @@ type TabId = (typeof TABS)[number]["id"];
 export function SettingsPage() {
   const { data: me } = useMe();
   const [params, setParams] = useSearchParams();
-  const tabs = TABS.filter((t) => (!("admin" in t) || me?.isAdmin) && (!("app" in t) || isApp));
-  const tab: TabId = (tabs.find((t) => t.id === params.get("tab"))?.id ?? "cuentas") as TabId;
+  // Lite no tiene cuentas ni servidor: solo lo que vive en el móvil
+  const tabs = TABS.filter((t) => (!("admin" in t) || me?.isAdmin) && (!("app" in t) || isApp) && (!isLite || t.id !== "cuentas"));
+  const tab: TabId = (tabs.find((t) => t.id === params.get("tab"))?.id ?? tabs[0]!.id) as TabId;
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => { navRef.current?.querySelector<HTMLElement>(".is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   const { more, slide } = useScrollMore(navRef);
@@ -704,7 +705,7 @@ export function SettingsPage() {
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
-              onClick={() => setParams(t.id === "cuentas" ? {} : { tab: t.id }, { replace: true })}
+              onClick={() => setParams(t.id === tabs[0]!.id ? {} : { tab: t.id }, { replace: true })}
               className={`m3-subtab ${tab === t.id ? "is-on" : ""}`}
             >
               <span className="sub-emoji" aria-hidden="true"><Emo e={t.icon} /></span>{t.label}
@@ -723,22 +724,22 @@ export function SettingsPage() {
       {tab === "apps" && (
         <>
           <Communication />
-          <TodoistSettings Section={Section} />
-          <GmailSettings Section={Section} />
+          {!isLite && <TodoistSettings Section={Section} />}
+          {!isLite && <GmailSettings Section={Section} />}
         </>
       )}
       {tab === "sync" && (
         <>
-          <SyncSettings Section={Section} />
-          {me && <CardDavSettings Section={Section} me={me} />}
-          <CalendarSettings />
-          <CalendarFeedSettings Section={Section} />
+          {!isLite && <SyncSettings Section={Section} />}
+          {!isLite && me && <CardDavSettings Section={Section} me={me} />}
+          {!isLite && <CalendarSettings />}
+          {!isLite && <CalendarFeedSettings Section={Section} />}
           {me?.isAdmin && <WishPublicUrlSettings Section={Section} />}
           <Section icon="📇" title="Importar y exportar .vcf" desc="Para traer contactos de otra agenda o sacar una copia que abre cualquier programa de contactos.">
             <div className="flex flex-wrap gap-2">
               <Link to="/import" className="btn-ghost border border-slate-200"><Emo e="📥" /> Importar .vcf</Link>
-              <a href={apiUrl("/export/contacts.vcf")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="📤" /> Exportar .vcf</a>
-              <a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="🎁" /> Exportar .vcf con regalos</a>
+              {!isLite && <><a href={apiUrl("/export/contacts.vcf")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="📤" /> Exportar .vcf</a>
+              <a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="🎁" /> Exportar .vcf con regalos</a></>}
             </div>
           </Section>
         </>

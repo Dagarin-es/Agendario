@@ -1,0 +1,11 @@
+{
+  "appId": "es.dagarin.agendario.lite",
+  "appName": "Agendario Lite",
+  "webDir": "dist",
+  "android": { "adjustMarginsForEdgeToEdge": "auto" },
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 600, "launchAutoHide": true, "backgroundColor": "#E0E7FF", "showSpinner": false, "androidScaleType": "CENTER_CROP" },
+    "StatusBar": { "overlaysWebView": false }
+  }
+}
