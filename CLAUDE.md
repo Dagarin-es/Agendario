@@ -12,6 +12,7 @@ Agenda de contactos **autoalojada** («agenda + diario»): servidor Docker + web
 - Le gusta ver capturas de lo que cambia y un resumen corto al final: qué hay nuevo y cómo actualizar.
 - Nada de diálogos nativos del navegador (`alert/confirm`): usar `useConfirm`/`useAlert` de `components/Dialogs.tsx`.
 
+- **Agendario Lite se desarrolla solo en la rama `lite`** (ver `LITE.md`). Nunca llevar nada de `lite` a `main` sin que Daniel lo pida, ni crear etiquetas `v*` desde ella. Las versiones de Agendario salen siempre de `main`.
 - **Antes de montar el zip, `git pull`** y partir de lo último de `main`: el zip sustituye el repositorio entero, y lo que otro chat haya subido y no vaya dentro se pierde (pasó con la 2.5.0, que borró el README en inglés y `agendario_en.html`).
 
 ## Estructura

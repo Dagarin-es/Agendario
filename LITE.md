@@ -134,6 +134,9 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 ## Primera versión local (08-12-2026)
 
 - Icono elegido: **C3** (libreta con los colores invertidos y banda rosa «LITE»): `lite/scripts/iconos.mjs`.
+- **El código de Lite vive solo en la rama `lite`** (decisión de Daniel, 08-12-2026, para no poner en riesgo
+  Agendario). Para trabajar en Lite: `git checkout lite`. Las mejoras van de `main` a `lite`
+  (`git merge main` estando en `lite`), **nunca al revés sin que Daniel lo pida**. Sin etiquetas `v*` en `lite`.
 - Código en `lite/`, fuera de los workspaces (no cambia cómo se compila Agendario ni la imagen Docker):
   `src/motor/` usa las rutas reales del servidor sobre PGlite; la interfaz es `apps/web` con `VITE_LITE=1` (`isLite`).
   Compilar: `cd lite && npm install && npm run apk`.
