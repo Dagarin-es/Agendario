@@ -1,5 +1,22 @@
 # Historial de cambios
 
+## 2.6.0 — avisos de regalos a tu manera, proyectos con color y varios arreglos
+- **Avisos de regalos por comprar (app)**: **una notificación por persona, con su foto** (o sus iniciales), que abre su ficha. Solo saltan a **30, 15 y 7 días** (como mucho un día tarde).
+- **Ajustes → Avisos** (nuevo, en la app): apagar o encender cada aviso y elegir los plazos.
+- **Semana del cumpleaños sin regalo**: sigue avisando a diario, ahora con el botón **No avisar más** (solo para ese cumpleaños).
+- **Proyectos con emoji y color** (opcionales): se ven en la lista, en el proyecto, en sus llamadas, citas y avisos y al elegirlo.
+- **Elegir proyecto**: desplegable nuevo, más compacto, con el color y el emoji de cada uno.
+- Al crear un **aviso o una cita desde un proyecto**, salen primero sus **participantes**; al buscar, se busca en todos los contactos.
+- **La ficha en PDF lleva la portada**, además de la foto (casilla «Foto y portada»).
+- **Arreglo**: los marcados **No regalar** salían en el aviso de cumpleaños de la semana.
+- **Arreglo**: el aviso de regalos podía saltar fuera de plazo (por ejemplo, a 9 días).
+- **Arreglo**: al compartir desde Amazon u otra app, al guardar se acababa en la pantalla principal del móvil. Además, el botón de Mis deseos dice «Guardando…».
+- **Arreglo**: el **.vcf exportado perdía la jerarquía de las etiquetas**; ahora lleva la ruta («Personales › Club») y al importar se reconstruye.
+- **Arreglo**: al recortar una foto o portada, en el móvil podía quedarse parado hasta tocar la pantalla.
+- **Arreglo**: la guía para recortar la portada ya no marca el botón «Editar», que no existe ahí.
+- Dependencias: Hono 4.13.24, TanStack Query 5.108.7, lucide-react 1.89; `npm audit --omit=dev` limpio; las versiones mayores (Capacitor 9, react-router 8, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Migración nueva (0041), automática al arrancar. Las copias de versiones anteriores se restauran igual. **Instala la APK de esta versión**: los avisos de regalos y el arreglo de compartir van en la app; con la anterior el servidor sigue funcionando.
+
 ## 2.5.0 — Proyectos, avisos puntuales en el móvil y regalos con antelación
 - **Proyectos** (nuevo, en el menú): una bitácora para seguir un asunto. Cada proyecto tiene nombre, descripción, **participantes**, estado abierto o cerrado y, dentro, por fecha, las **citas**, **llamadas**, **apuntes** y **notas sueltas**. Tiene buscador, **pendientes** (avisos del proyecto, que van a Todoist si lo usas) e **informe en PDF**.
 - **Enlazar con un proyecto** al escribir una llamada o apunte (también en la pantalla de al colgar) y al crear una cita. Si la persona no participa, se pregunta: «Añadir al proyecto» o «Es puntual».

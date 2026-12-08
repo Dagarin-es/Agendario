@@ -13,8 +13,10 @@ import { ContactPicker } from "../components/ContactPicker";
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { Icon, Emo } from "../components/Icon";
 import { localInput } from "../components/Interactions";
-import { useProjects } from "../components/ProjectLinks";
+import { ProjectMark, useProjects } from "../components/ProjectLinks";
 import { ReminderDialog, ReminderRow } from "../components/Reminders";
+import { EmojiPicker } from "../components/EmojiPicker";
+import { ColorPicker } from "../components/Tags";
 import { toBase64 } from "../components/ShareContact";
 import { NoteCard } from "./Notes";
 
@@ -36,6 +38,7 @@ function ProjectCard({ p }: { p: Project }) {
     <li>
       <Link to={`/projects/${p.id}`} className="card block hover:ring-1 hover:ring-indigo-300">
         <div className="flex items-center gap-2">
+          <ProjectMark p={p} size={32} />
           <span className="min-w-0 flex-1 truncate font-semibold text-slate-900">{p.name}</span>
           {p.closedAt && <ClosedBadge />}
           {p.pending > 0 && <span className="shrink-0 rounded bg-amber-50 px-1.5 py-px text-xs font-medium text-amber-800 ring-1 ring-amber-200">{p.pending} {p.pending === 1 ? "pendiente" : "pendientes"}</span>}
@@ -99,11 +102,14 @@ function ProjectDialog({ initial, onClose, onSaved }: { initial?: Project; onClo
   const showAlert = useAlert();
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [color, setColor] = useState(initial?.color ?? null);
+  const [emoji, setEmoji] = useState(initial?.emoji ?? "");
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const [people, setPeople] = useState<ProjectPerson[]>([]);
   const [picking, setPicking] = useState(false);
   const save = useMutation({
     mutationFn: () => {
-      const base = { name: name.trim(), description: description.trim() };
+      const base = { name: name.trim(), description: description.trim(), color, emoji: emoji || null };
       return initial
         ? api.patch<ProjectDetail>(`/projects/${initial.id}`, base)
         : api.post<ProjectDetail>("/projects", { ...base, contactIds: people.map((p) => p.id) });
@@ -126,6 +132,20 @@ function ProjectDialog({ initial, onClose, onSaved }: { initial?: Project; onClo
           <span className="label">Descripción (opcional)</span>
           <textarea className="input min-h-20" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
         </label>
+        <div>
+          <span className="label">Emoji y color (opcionales)</span>
+          <div className="mb-2 flex items-center gap-2">
+            <ProjectMark p={{ color, emoji: emoji || null }} size={40} />
+            <button type="button" className="glass glass-btn gb" aria-expanded={emojiOpen} onClick={() => setEmojiOpen(!emojiOpen)}>{emoji ? "Cambiar emoji" : "Elegir emoji"}</button>
+            {(color || emoji) && <button type="button" className="ml-auto py-1 text-xs text-slate-500 hover:underline" onClick={() => { setColor(null); setEmoji(""); setEmojiOpen(false); }}>Quitar</button>}
+          </div>
+          {emojiOpen && (
+            <div className="mb-2" onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}>
+              <EmojiPicker value={emoji} onPick={(x) => { setEmoji(x); setEmojiOpen(false); }} onClear={() => { setEmoji(""); setEmojiOpen(false); }} />
+            </div>
+          )}
+          <ColorPicker value={color} onChange={setColor} large />
+        </div>
         {!initial && (
           <div>
             <span className="label">Participantes</span>
@@ -248,7 +268,8 @@ export function ProjectDetailPage() {
   return (
     <div className="space-y-3">
       <section className="card">
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-3">
+          {(p.color || p.emoji) && <ProjectMark p={p} size={44} />}
           <h1 className="min-w-0 flex-1 text-xl font-bold text-slate-900">{p.name}</h1>
           {p.closedAt && <ClosedBadge />}
         </div>

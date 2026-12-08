@@ -72,7 +72,7 @@ public class ReminderSyncWorker extends Worker {
             // Próximas fechas: el aviso de cumpleaños sin regalo se actualiza (sin sonar)
             try {
                 Net.Res up = Net.request(ctx, "GET", "/api/upcoming?days=31", null, 15000);
-                if (up.ok()) { AppBadges.saveUpcoming(ctx, up.body); AppBadges.refreshBirthdays(ctx, false); AppBadges.refreshGifts(ctx, false); }
+                if (up.ok()) { AppBadges.saveUpcoming(ctx, up.body); AppBadges.refreshGifts(ctx, false); }
             } catch (Exception ignored) {
                 // se queda con lo guardado
             }

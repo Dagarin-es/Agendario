@@ -915,6 +915,8 @@ export const projects = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
+    color: text("color"),
+    emoji: text("emoji"),
     closedAt: timestamp("closed_at", { withTimezone: true }),
     ...timestamps,
   },

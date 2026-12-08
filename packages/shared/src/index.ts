@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.5.0";
+export const APP_VERSION = "2.6.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -1646,7 +1646,10 @@ export function shareGroups(c: ContactDetail): ShareGroup[] {
       title: "Datos básicos",
       options: [
         ...opt("name", "Nombre", c.displayName),
-        ...(c.hasPhoto ? [{ key: "photo", label: "Foto", value: "En el PDF y en la tarjeta" }] : []),
+        // La portada acompaña a la foto: va en la ficha en PDF (la tarjeta .vcf no tiene portada)
+        ...(c.hasPhoto || c.hasCover
+          ? [{ key: "photo", label: c.hasPhoto && c.hasCover ? "Foto y portada" : c.hasPhoto ? "Foto" : "Portada", value: !c.hasCover ? "En el PDF y en la tarjeta" : c.hasPhoto ? "En el PDF; en la tarjeta solo la foto" : "En el PDF" }]
+          : []),
         ...opt("nickname", "Apodo", c.nickname),
         ...opt("organization", "Empresa", c.organization),
         ...opt("jobTitle", "Cargo", c.jobTitle),
@@ -1859,6 +1862,9 @@ export interface StorageStatus {
 export const projectInputSchema = z.object({
   name: z.string().trim().min(1, "Pon un nombre").max(120),
   description: z.string().max(2000).default(""),
+  /** Color (los de las etiquetas) y emoji para reconocerlo de un vistazo */
+  color: z.enum(tagColors).nullable().default(null),
+  emoji: z.string().max(16).nullable().default(null),
   /** Participantes (solo al crear) */
   contactIds: z.array(z.string().uuid()).max(100).default([]),
 });
@@ -1866,6 +1872,8 @@ export const projectPatchSchema = z.object({
   name: z.string().trim().min(1, "Pon un nombre").max(120).optional(),
   description: z.string().max(2000).optional(),
   closed: z.boolean().optional(),
+  color: z.enum(tagColors).nullable().optional(),
+  emoji: z.string().max(16).nullable().optional(),
 });
 export type ProjectInput = z.infer<typeof projectInputSchema>;
 export const projectNoteInputSchema = z.object({
@@ -1884,6 +1892,8 @@ export interface Project {
   id: string;
   name: string;
   description: string;
+  color: TagColor | null;
+  emoji: string | null;
   closedAt: string | null;
   createdAt: string;
   participants: ProjectPerson[];

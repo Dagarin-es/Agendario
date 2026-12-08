@@ -35,10 +35,19 @@
             android:launchMode="singleTask"
             android:exported="false" />
 
+        <!-- Recibe lo compartido y lo pasa a la ventana de Agendario (ver CompartirActivity) -->
+        <activity
+            android:name=".CompartirActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="false" />
+
         <!-- «Compartir» desde el navegador u otra app → Añadir idea de regalo -->
         <activity-alias
             android:name=".ShareGift"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".CompartirActivity"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/share_gift">
@@ -52,7 +61,7 @@
         <!-- «Compartir» una imagen desde la galería → foto o portada de un contacto -->
         <activity-alias
             android:name=".ShareImage"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".CompartirActivity"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/share_image">
@@ -73,7 +82,9 @@
         <receiver android:name=".DismissReceiver" android:exported="false" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
         <receiver android:name=".ReminderActionReceiver" android:exported="false" />
-        <!-- 9:00: cumpleaños de esta semana sin regalo comprado -->
+        <!-- «No avisar más» de la semana del cumpleaños -->
+        <receiver android:name=".GiftActionReceiver" android:exported="false" />
+        <!-- 9:00: regalos por comprar y cumpleaños de la semana sin regalo -->
         <receiver android:name=".AppBadges$DailyReceiver" android:exported="false" />
         <receiver android:name=".OutgoingCallReceiver" android:exported="true">
             <intent-filter>

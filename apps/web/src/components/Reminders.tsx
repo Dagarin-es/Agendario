@@ -16,7 +16,7 @@ import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
-import { ProjectChip } from "./ProjectLinks";
+import { ProjectChip, useProjects } from "./ProjectLinks";
 import { SwipeRow } from "./SwipeRow";
 import { useListSwipe } from "../lib/swipePrefs";
 
@@ -63,6 +63,9 @@ type ContactRef = { id: string; displayName: string; hasPhoto: boolean; updatedA
 
 /** Crear o editar un recordatorio: qué hacer y cuándo. */
 export function ReminderDialog({ contact, initial, onClose, interactionId, projectId }: { contact?: ContactRef; initial?: Reminder; onClose: () => void; interactionId?: string; projectId?: string }) {
+  // Desde un proyecto, al elegir contacto salen primero sus participantes
+  const { data: projects = [] } = useProjects();
+  const participants = projects.find((x) => x.id === (initial ? initial.projectId : projectId))?.participants ?? [];
   const qc = useQueryClient();
   const showAlert = useAlert();
   const [kind, setKind] = useState<ReminderKind>(initial?.kind ?? "call");
@@ -130,7 +133,7 @@ export function ReminderDialog({ contact, initial, onClose, interactionId, proje
             <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>+ Elegir contacto (opcional)</button>
           )}
           {picking && (
-            <ContactPicker title="¿Con quién?" onClose={() => setPicking(false)}
+            <ContactPicker title="¿Con quién?" first={participants} onClose={() => setPicking(false)}
               onPick={(x) => { setWho({ id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }); setPicking(false); }} />
           )}
         </div>

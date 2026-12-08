@@ -33,6 +33,8 @@ export const projectRoutes = new Hono<AppEnv>()
     const set: Partial<typeof p.$inferInsert> = { updatedAt: new Date() };
     if (b.name !== undefined) set.name = b.name;
     if (b.description !== undefined) set.description = b.description;
+    if (b.color !== undefined) set.color = b.color;
+    if (b.emoji !== undefined) set.emoji = b.emoji || null;
     if (b.closed !== undefined) set.closedAt = b.closed ? (cur.closedAt ?? new Date()) : null;
     await db.update(p).set(set).where(eq(p.id, id));
     return ctx.json(await projectDetail(user.id, id));

@@ -2,7 +2,7 @@
 
 <img src="design/icons/agendario-libreta.svg" alt="" width="72">
 
-> **Tus contactos, tu servidor.** Versión estable 2.5.0 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
+> **Tus contactos, tu servidor.** Versión estable 2.6.0 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
 >
 > **[English summary below](#english)** · [Capturas y presentación](https://dagarin.es/agendario) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
 
@@ -90,7 +90,7 @@ Abre `http://IP_DEL_SERVIDOR:3002` y crea la cuenta de administrador. Para actua
 - **Copias de seguridad automáticas y cifradas** en una carpeta local, NFS, SMB o Google Drive. Ver *Copias de seguridad*.
 - **Modo oscuro** (automático, claro u oscuro) en ⚙️ Ajustes → Apariencia.
 - **Foto de contacto**: se guarda normalizada (JPEG de hasta 1024 px más una miniatura de 256 px) y va incluida en la exportación vCard.
-- **Proyectos** (2.5): bitácora personal para seguir un asunto, con participantes, citas, llamadas, apuntes y notas por fecha, pendientes y exportación a PDF.
+- **Proyectos** (2.5): bitácora personal para seguir un asunto, con participantes, citas, llamadas, apuntes y notas por fecha, pendientes y exportación a PDF. Con emoji y color propios (2.6).
 - **Gestor personal**: puede haber varios usuarios, pero cada uno con **su agenda totalmente separada** (desde la 1.6 no se comparten contactos entre usuarios).
 - **Ideas sin asignar y pestaña Ideas** (1.8), **menú de usuario como pestaña**, **gestos de deslizar en la lista** (llamar ← · escribir →) y envío de listas por todas las vías.
 - **Anotar llamadas al colgar** (1.7): pantalla sencilla con lo básico del contacto, los apuntes, «Crear aviso» (enlazado a la llamada) y «Ver ficha completa»; foto del contacto en los avisos de llamada.
@@ -736,6 +736,7 @@ Desde la 1.0 `IS_BETA = false` (sin etiqueta «Beta»). La versión está en `AP
    - ✅ 1.7: pantalla para anotar llamadas con aviso enlazado, foto del contacto en los avisos, compartir desde tiendas con precio y ocasión, nota privada en los deseos, conflictos de sincronización guardados para revisarlos, iconos de línea, descartar llamadas de desconocidos y dependencias de seguridad al día.
    - ✅ 1.6: Mis deseos, ocasiones y lista siempre abierta con enlaces personales para los invitados (subdominio propio), revelación a Recibidos, «¿Falta alguien?» y «Añadir a mi Agendario»; fuera compartir contactos y grupos.
    - ✅ 2.5: Proyectos (bitácora con participantes, pendientes y PDF), avisos puntuales en Android, avisos de regalos sin comprar y aviso de cita personalizado.
+   - ✅ 2.6: avisos de regalos por persona y con foto, configurables en la app; proyectos con emoji y color; portada en la ficha en PDF y subetiquetas en el .vcf.
    - En marcha: **Agendario Lite** (sin servidor, solo app Android, para Google Play).
    - ✅ 1.2.1: editar ideas de regalo, avisos con bola en el icono (vencidos y cumpleaños sin regalo) y correcciones de la app.
    - ✅ 1.2: adjuntos en las llamadas, «Últimas notas», avisos con pestaña propia y Todoist, selección por pulsación larga y avisos en Android Auto.

@@ -65,7 +65,7 @@ async function toProjects(userId: string, rows: Row[]): Promise<Project[]> {
     const stats = [calls, appts, notes].map((g) => g.find((v) => v.id === x.id)).filter((v) => !!v);
     const lasts = stats.map((v) => (v.last ? new Date(v.last).getTime() : 0)).filter(Boolean);
     return {
-      id: x.id, name: x.name, description: x.description,
+      id: x.id, name: x.name, description: x.description, color: x.color as Project["color"], emoji: x.emoji || null,
       closedAt: x.closedAt?.toISOString() ?? null, createdAt: x.createdAt.toISOString(),
       participants: links.filter((l) => l.projectId === x.id).map((l): ProjectPerson => ({ id: l.id, displayName: l.displayName, hasPhoto: !!l.photoKey, updatedAt: l.updatedAt.toISOString() })),
       entries: stats.reduce((n, v) => n + Number(v.n), 0),

@@ -16,7 +16,7 @@ import {
 import { api } from "../lib/api";
 import { syncNativeReminders } from "../lib/native";
 import { AlarmNotice } from "./AlarmNotice";
-import { ProjectChip, ProjectSelect, useAskJoinProject } from "./ProjectLinks";
+import { ProjectChip, ProjectSelect, useAskJoinProject, useProjects } from "./ProjectLinks";
 import { ReminderField } from "./ReminderField";
 import { AddressDialog, blankAddress } from "./AddressSearch";
 import { Avatar } from "./Avatar";
@@ -106,6 +106,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [projectId, setProjectId] = useState<string | null>(initial ? initial.projectId : preset ?? null);
+  // Con proyecto elegido, al añadir personas salen primero sus participantes
+  const { data: projects = [] } = useProjects();
+  const participants = projects.find((x) => x.id === projectId)?.participants ?? [];
   const askJoin = useAskJoinProject();
   const [reminder, setReminder] = useState<number | null>(initial ? initial.reminderMin : 30);
   const [cal, setCal] = useState<string>(initial ? (initial.calendar ? `${initial.calendar.accountId}|${initial.calendar.url}` : "") : readLast());
@@ -254,7 +257,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
             <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>+ Añadir persona</button>
           </div>
           {picking && (
-            <ContactPicker title="¿Con quién?" onClose={() => setPicking(false)}
+            <ContactPicker title="¿Con quién?" first={participants.filter((x) => !people.some((p) => p.id === x.id))} onClose={() => setPicking(false)}
               onPick={(x) => { if (!people.some((p) => p.id === x.id)) setPeople([...people, { id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }]); setPicking(false); }} />
           )}
         </div>

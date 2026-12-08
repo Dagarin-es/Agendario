@@ -177,9 +177,15 @@ public class CallLogPlugin extends Plugin {
     @PluginMethod
     public void setUpcoming(PluginCall call) {
         AppBadges.saveUpcoming(getContext(), call.getString("items", "[]"));
-        AppBadges.refreshBirthdays(getContext(), false);
         AppBadges.refreshGifts(getContext(), false);
         AppBadges.scheduleDaily(getContext());
+        call.resolve();
+    }
+
+    /** Qué notificaciones de regalos se quieren (Ajustes › Avisos). */
+    @PluginMethod
+    public void setGiftAlerts(PluginCall call) {
+        AppBadges.saveGiftConfig(getContext(), call.getString("config", "{}"));
         call.resolve();
     }
 

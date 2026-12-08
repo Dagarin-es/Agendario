@@ -176,7 +176,7 @@ def principal():
             subir("PUT", f"/personal-events/{r['id']}/photo", paisaje((255, 190, 150), (255, 235, 180), (170, 100, 130), (120, 80, 120), (70, 50, 90)))
 
     # Proyectos: uno con bitácora y dos más para la lista
-    pr = req("POST", "/projects", {"name": "Reforma del estudio", "description": "Obra de la sala de reuniones y la entrada. Presupuesto cerrado antes de febrero.", "contactIds": [carla, andres, C["Elena Soto"]]})
+    pr = req("POST", "/projects", {"name": "Reforma del estudio", "description": "Obra de la sala de reuniones y la entrada. Presupuesto cerrado antes de febrero.", "color": "turquoise", "emoji": "🏡", "contactIds": [carla, andres, C["Elena Soto"]]})
     P = pr["id"]
     req("PATCH", f"/interactions/{llamada['id']}", {"projectId": P})
     req("POST", f"/contacts/{andres}/interactions", {"kind": "call_in", "occurredAt": hora(-4), "durationMin": 6, "channel": "600 111 222", "notes": "El carpintero puede empezar el día 15.", "projectId": P})
@@ -186,8 +186,8 @@ def principal():
     cita("Visita de obra", 3, [carla, andres], "Llevar los planos")
     cita("Primera reunión", -12, [carla, andres], resultado="Se aprueba el boceto con dos cambios en la entrada.")
     req("POST", "/reminders", {"contactId": None, "kind": "other", "text": "Pedir segundo presupuesto de electricidad", "dueAt": hora(4), "projectId": P})
-    req("POST", "/projects", {"name": "Viaje a Lisboa", "description": "Fin de semana largo en primavera.", "contactIds": [carla, marcos]})
-    viejo = req("POST", "/projects", {"name": "Catálogo de otoño", "contactIds": [C["Elena Soto"]]})
+    req("POST", "/projects", {"name": "Viaje a Lisboa", "description": "Fin de semana largo en primavera.", "color": "orange", "emoji": "✈️", "contactIds": [carla, marcos]})
+    viejo = req("POST", "/projects", {"name": "Catálogo de otoño", "color": "violet", "emoji": "🍂", "contactIds": [C["Elena Soto"]]})
     req("PATCH", f"/projects/{viejo['id']}", {"closed": True})
 
     # Un cambio en una ficha, para que el historial tenga contenido

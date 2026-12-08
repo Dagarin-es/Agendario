@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Dialogs";
+import { canvasBlob } from "../lib/canvasBlob";
 
 /**
  * Mira el borde de la imagen: color de fondo si es liso (null si es transparente o variado)
@@ -37,7 +38,6 @@ function CoverGuides() {
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
       <span className={`${zone} aspect-square rounded-full`} style={{ left: "3.4%", top: "7%", width: "10.7%" }}>←</span>
-      <span className={`${zone} rounded-full`} style={{ right: "3.4%", top: "7%", width: "18%", height: "31%" }}>Editar</span>
       <span className="absolute inset-x-0 bottom-0 flex items-end justify-end border-t border-dashed border-[rgb(255_255_255)] bg-gradient-to-b from-transparent to-[rgb(255_255_255/.7)] px-2.5 pb-1.5 text-[10px] font-semibold text-[rgb(255_255_255)] [text-shadow:0_1px_3px_rgb(0_0_0)]" style={{ height: "36%" }}>Aquí se difumina</span>
       <span className={`${zone} aspect-square rounded-full !items-start pt-2`} style={{ left: "3.9%", top: "72%", width: "23.3%" }}>Foto</span>
     </div>
@@ -151,9 +151,9 @@ export function PhotoCropper({ file, onCancel, onDone, aspect = 1, title = "Encu
     ctx.translate(OUTW / 2 + off.x * k, OUTH / 2 + off.y * k);
     ctx.rotate((rot * Math.PI) / 180);
     ctx.drawImage(img, (-img.naturalWidth * s) / 2, (-img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
-    const blob = await new Promise<Blob | null>((r) => (round ? c.toBlob(r, "image/png") : c.toBlob(r, "image/jpeg", 0.9)));
+    const blob = round ? canvasBlob(c, "image/png") : canvasBlob(c, "image/jpeg", 0.9);
     setBusy(false);
-    if (blob) onDone(new File([blob], round ? "foto.png" : "portada.jpg", { type: blob.type }));
+    onDone(new File([blob], round ? "foto.png" : "portada.jpg", { type: blob.type }));
   };
 
   const sz = side();

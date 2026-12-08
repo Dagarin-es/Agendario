@@ -36,6 +36,7 @@ import { CardDavSettings } from "../components/CardDavSettings";
 import { AccountSettings, UsersSettings } from "../components/UsersSettings";
 import { ColorThemePicker, ModeSelector } from "../components/Personalize";
 import { reducedTransparency, setReducedTransparency } from "../lib/glass";
+import { GiftAlertSettings } from "../components/GiftAlertSettings";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
 import { isApp } from "../lib/platform";
@@ -681,6 +682,7 @@ const TABS = [
   { id: "apps", label: "Aplicaciones externas", icon: "💬" },
   { id: "sync", label: "Sincronización", icon: "🔄" },
   { id: "apariencia", label: "Apariencia", icon: "🎨" },
+  { id: "avisos", label: "Avisos", icon: "🔔", app: true },
   { id: "gestos", label: "Gestos", icon: "👆", app: true },
   { id: "copias", label: "Copias", icon: "🛟", admin: true },
 ] as const;
@@ -749,6 +751,7 @@ export function SettingsPage() {
           <DatesSettings />
         </>
       )}
+      {tab === "avisos" && isApp && <GiftAlertSettings />}
       {tab === "gestos" && isApp && <GestureSettings />}
       {tab === "copias" && me?.isAdmin && <><StorageSettings /><BackupJobs /></>}
     </div>

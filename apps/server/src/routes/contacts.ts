@@ -397,8 +397,9 @@ export const contactRoutes = new Hono<AppEnv>()
     const keys = new Set(ctx.req.valid("json").keys);
     const row = await loadContact(id, user.id);
     const photo = keys.has("photo") && row.contact.photoKey ? await readPhoto(row.contact.photoKey, "full").catch(() => null) : null;
+    const cover = keys.has("photo") && row.contact.coverKey ? await readPhoto(row.contact.coverKey, "full").catch(() => null) : null;
     const base = shareFileName(detail, keys);
-    const data = format === "pdf" ? await sharePdf(detail, keys, photo) : Buffer.from(shareVcf(detail, keys, photo), "utf8");
+    const data = format === "pdf" ? await sharePdf(detail, keys, photo, cover) : Buffer.from(shareVcf(detail, keys, photo), "utf8");
     return ctx.body(new Uint8Array(data), 200, {
       "Content-Type": format === "pdf" ? "application/pdf" : "text/vcard; charset=utf-8",
       "Content-Disposition": `attachment; filename="${base.replace(/[^\x20-\x7e]|["\\]/g, "_")}.${format}"; filename*=UTF-8''${encodeURIComponent(`${base}.${format}`)}`,

@@ -25,7 +25,7 @@ const chosen = (c: ContactDetail, keys: Set<string>): ShareGroup[] =>
     .map((g) => ({ ...g, options: g.options.filter((o) => keys.has(o.key) && o.key !== "name" && o.key !== "photo") }))
     .filter((g) => g.options.length);
 
-export function sharePdf(c: ContactDetail, keys: Set<string>, photo: Buffer | null): Promise<Buffer> {
+export function sharePdf(c: ContactDetail, keys: Set<string>, photo: Buffer | null, cover: Buffer | null = null): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 48, font: REGULAR, info: { Title: shareFileName(c, keys), Creator: "Agendario" } });
     const chunks: Buffer[] = [];
@@ -35,29 +35,38 @@ export function sharePdf(c: ContactDetail, keys: Set<string>, photo: Buffer | nu
 
     const left = 48;
     const width = doc.page.width - left * 2;
-    // Cabecera índigo con la foto (o la inicial) y el nombre
+    // Cabecera: la portada del contacto (3:1) o, si no la tiene, una banda índigo
     const name = clean(keys.has("name") ? c.displayName : "Contacto");
-    doc.rect(0, 0, doc.page.width, 150).fill("#4338ca");
+    const band = cover ? Math.round(doc.page.width / 3) : 150;
+    if (cover) {
+      doc.save();
+      doc.rect(0, 0, doc.page.width, band).clip();
+      doc.image(cover, 0, 0, { cover: [doc.page.width, band], align: "center", valign: "center" });
+      doc.restore();
+    } else doc.rect(0, 0, doc.page.width, band).fill("#4338ca");
+    // La foto (o la inicial) va centrada en la banda; con portada, montada sobre su borde inferior
     const cx = left + 42;
+    const cy = cover ? band : 75;
+    if (cover) doc.circle(cx, cy, 45).fill("#ffffff");
     if (photo) {
       doc.save();
-      doc.circle(cx, 75, 42).clip();
-      doc.image(photo, left, 33, { cover: [84, 84], align: "center", valign: "center" });
+      doc.circle(cx, cy, 42).clip();
+      doc.image(photo, left, cy - 42, { cover: [84, 84], align: "center", valign: "center" });
       doc.restore();
     } else {
-      doc.circle(cx, 75, 42).fill("#e0e7ff");
-      doc.font(BOLD).fontSize(34).fillColor("#3730a3").text(clean(name).slice(0, 1).toUpperCase(), left, 55, { width: 84, align: "center", lineBreak: false });
+      doc.circle(cx, cy, 42).fill("#e0e7ff");
+      doc.font(BOLD).fontSize(34).fillColor("#3730a3").text(clean(name).slice(0, 1).toUpperCase(), left, cy - 20, { width: 84, align: "center", lineBreak: false });
     }
     const tx = left + 104;
     const sub = [keys.has("jobTitle") ? c.jobTitle : "", keys.has("organization") ? c.organization : ""].filter(Boolean).join(" · ");
-    doc.font(BOLD).fontSize(22).fillColor("#ffffff");
+    doc.font(BOLD).fontSize(22).fillColor(cover ? "#0f172a" : "#ffffff");
     const h = Math.min(doc.heightOfString(name, { width: width - 104 }), 56);
-    const top = 75 - (h + (sub ? 18 : 0)) / 2;
+    const top = cover ? band + 10 : 75 - (h + (sub ? 18 : 0)) / 2;
     doc.text(name, tx, top, { width: width - 104, height: 56, ellipsis: true });
-    if (sub) doc.font(REGULAR).fontSize(12).fillColor("#e0e7ff").text(clean(sub), tx, top + h + 4, { width: width - 104, height: 16, ellipsis: true });
+    if (sub) doc.font(REGULAR).fontSize(12).fillColor(cover ? "#475569" : "#e0e7ff").text(clean(sub), tx, top + h + 4, { width: width - 104, height: 16, ellipsis: true });
 
     doc.x = left;
-    doc.y = 178;
+    doc.y = cover ? Math.max(band + 66, top + h + (sub ? 34 : 16)) : 178;
     for (const g of chosen(c, keys)) {
       const options = g.options.filter((o) => o.key !== "jobTitle" && o.key !== "organization");
       if (!options.length) continue;

@@ -1,0 +1,28 @@
+import { getCallLog } from "./native";
+
+/** Notificaciones de regalos en este móvil (Ajustes › Avisos). */
+export interface GiftAlerts {
+  regalos: boolean;
+  plazos: number[]; // días antes: 30, 15 y 7
+  semana: boolean; // cada día de la semana del cumpleaños, si falta el regalo
+}
+
+const KEY = "agendario-avisos-regalos";
+
+export function giftAlerts(): GiftAlerts {
+  const base: GiftAlerts = { regalos: true, plazos: [30, 15, 7], semana: true };
+  try {
+    return { ...base, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<GiftAlerts>) };
+  } catch {
+    return base;
+  }
+}
+
+export function saveGiftAlerts(c: GiftAlerts) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(c));
+  } catch {
+    /* sin almacenamiento */
+  }
+  void getCallLog()?.setGiftAlerts?.({ config: JSON.stringify(c) }).catch(() => undefined);
+}
