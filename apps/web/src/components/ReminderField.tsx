@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { appointmentReminderLabel, appointmentReminderOptions } from "@agendario/shared";
+import { Select } from "./Select";
 
 const UNITS = [
   { value: 1, label: "minutos" },
@@ -26,7 +27,7 @@ export function ReminderField({ value, onChange }: { value: number | null; onCha
     <div className="block">
       <label className="block">
         <span className="label">Avisarme</span>
-        <select
+        <Select
           className="input"
           value={custom ? "custom" : value === null ? "" : String(value)}
           onChange={(e) => {
@@ -47,7 +48,7 @@ export function ReminderField({ value, onChange }: { value: number | null; onCha
           {appointmentReminderOptions.map((m) => <option key={m} value={m}>{appointmentReminderLabel(m)}</option>)}
           {!custom && value !== null && !listed(value) && <option value={value}>{appointmentReminderLabel(value)}</option>}
           <option value="custom">Personalizado…</option>
-        </select>
+        </Select>
       </label>
       {custom && (
         <div className="mt-2 flex items-center gap-2">
@@ -56,9 +57,9 @@ export function ReminderField({ value, onChange }: { value: number | null; onCha
             onChange={(e) => apply(e.target.value, unit)}
             onBlur={() => setAmount(String((value ?? 0) / unit))}
           />
-          <select className="input !w-auto" value={unit} aria-label="Unidad" onChange={(e) => apply(amount, Number(e.target.value))}>
+          <Select className="input !w-auto" value={unit} aria-label="Unidad" onChange={(e) => apply(amount, Number(e.target.value))}>
             {UNITS.map((u) => <option key={u.value} value={u.value}>{u.label}</option>)}
-          </select>
+          </Select>
           <span className="text-sm text-slate-500">antes</span>
         </div>
       )}

@@ -3,6 +3,27 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import * as schema from "../../../apps/server/src/db/schema";
 import plantilla from "../plantilla.bin?url";
+import diario from "../../../apps/server/drizzle/meta/_journal.json";
+
+const SQL = import.meta.glob("../../../apps/server/drizzle/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
+/**
+ * La base de un móvil que ya usaba la Lite no sale de la plantilla: al actualizar la app hay que aplicarle
+ * las migraciones nuevas. Mismo diario y mismo criterio que usa el servidor (drizzle).
+ */
+async function migrar(client: PGlite) {
+  const { rows } = await client.query<{ ultima: string | null }>("select max(created_at) as ultima from drizzle.__drizzle_migrations");
+  const ultima = Number(rows[0]?.ultima ?? 0);
+  for (const m of diario.entries) {
+    if (m.when <= ultima) continue;
+    const sql = SQL[`../../../apps/server/drizzle/${m.tag}.sql`];
+    if (!sql) throw new Error(`Falta la actualización de la base de datos ${m.tag}`);
+    await client.transaction(async (tx) => {
+      for (const paso of sql.split("--> statement-breakpoint")) await tx.exec(paso);
+      await tx.query("insert into drizzle.__drizzle_migrations (hash, created_at) values ($1, $2)", [m.tag, m.when]);
+    });
+  }
+}
 
 const NOMBRE = "agendario-lite";
 
@@ -11,7 +32,8 @@ async function abrir() {
   const nueva = existe ? undefined : new Blob([await (await fetch(plantilla)).arrayBuffer()], { type: "application/x-gzip" });
   const client = new PGlite(`idb://${NOMBRE}`, nueva ? { loadDataDir: nueva } : {});
   await client.waitReady;
-  if (nueva) await client.syncToFs();
+  await migrar(client);
+  await client.syncToFs();
   return client;
 }
 

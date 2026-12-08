@@ -1,6 +1,6 @@
 {
   "name": "@agendario/server",
-  "version": "2.5.0",
+  "version": "2.6.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,7 +18,7 @@
     "dejavu-fonts-ttf": "^2.37.3",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.1",
-    "hono": "^4.13.23",
+    "hono": "^4.13.24",
     "pdfkit": "^0.21.0",
     "postgres": "^3.4.5",
     "sharp": "^0.35.6",

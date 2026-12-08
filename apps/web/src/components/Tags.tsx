@@ -112,7 +112,7 @@ export function descendantIds(tags: Tag[] | undefined, id: string): Set<string> 
 }
 
 /** Selector de color: dos filas de 10 círculos (en pequeño, los que quepan por fila). */
-export function ColorPicker({ value, onChange, large }: { value: TagColor; onChange: (c: TagColor) => void; large?: boolean }) {
+export function ColorPicker({ value, onChange, large }: { value: TagColor | null; onChange: (c: TagColor) => void; large?: boolean }) {
   return (
     <div className={large ? "grid max-w-[30rem] grid-cols-10 gap-2" : "flex flex-wrap gap-1.5"} role="radiogroup" aria-label="Color">
       {tagColors.map((c) => (

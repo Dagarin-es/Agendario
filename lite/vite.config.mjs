@@ -24,6 +24,7 @@ const CAMBIOS = {
   [`${SERVIDOR}/lib/projects.ts`]: "projects",
   [`${SERVIDOR}/lib/siteicon.ts`]: "siteicon",
   [`${SERVIDOR}/lib/todoist.ts`]: "todoist",
+  [`${SERVIDOR}/lib/liteImport.ts`]: "liteImport",
 };
 
 /** Las tablas de la copia de seguridad: la misma lista y el mismo orden que usa el servidor. */

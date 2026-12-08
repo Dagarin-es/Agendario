@@ -189,6 +189,7 @@ def resto(br):
     foto(p, A, "app-compartir-idea", "/share-gift?text=https%3A%2F%2Ftienda.example%2Fprismaticos&title=")
     foto(p, A, "app-ajustes-apps", "/settings?tab=apps")
     foto(p, A, "app-gestos", "/settings?tab=gestos")
+    foto(p, A, "app-ajustes-avisos", "/settings?tab=avisos")
     foto(p, A, "app-apariencia", "/settings?tab=apariencia")
     foto(p, A, "app-registro-llamadas", "/call-log")
     foto(p, A, "app-duplicados", "/duplicates")
@@ -198,6 +199,18 @@ def resto(br):
     # 2.5.0: proyectos
     foto(p, A, "app-proyectos", "/projects")
     foto(p, A, "app-proyecto", f"/projects/{ids['proyecto']}")
+    def nuevo(pg):
+        pg.get_by_role("button", name="Nuevo proyecto").first.click(); pg.wait_for_timeout(600)
+        d = pg.locator("[role=dialog]")
+        d.locator("input").first.fill("Jardín de casa")
+        d.get_by_role("button", name="Elegir emoji").click(); d.get_by_title("🌱").first.click() if d.get_by_title("🌱").count() else None
+        if not d.get_by_title("🌱").count(): d.get_by_placeholder("Buscar (tarta, coche…) o escribir un emoji").fill("primavera"); d.get_by_title("🌱").click()
+        d.get_by_role("radio", name="Verde", exact=True).click()
+    foto(p, A, "app-proyecto-nuevo", "/projects", nuevo)
+    def elegir(pg):
+        b = pg.get_by_role("button", name="Proyecto:").first
+        b.click(); pg.wait_for_timeout(500); b.evaluate("e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-150)")
+    foto(p, A, "app-proyecto-elegir", f"{ficha}/llamada/{ids['llamada']}", elegir)
     off = movil(br, ids=ids); po = off.new_page()
     def sin_conexion(pg):
         pg.wait_for_timeout(800)
@@ -240,7 +253,7 @@ def resto(br):
     web("web-sync", "/settings?tab=sync")
     web("web-carddav", "/settings?tab=sync", bajar("Contactos en el móvil (CardDAV)"))
     web("web-calendario", "/settings?tab=sync", bajar("Calendario para suscribirse"))
-    web("web-dir-listas", "/settings?tab=sync", bajar("Listas de deseos: dirección pública"))
+    web("web-dir-listas", "/settings?tab=sync", bajar("Listas de deseos: dirección pública", 170))
     web("web-apariencia", "/settings?tab=apariencia")
     web("web-copias", "/settings?tab=copias")
 

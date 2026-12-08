@@ -58,6 +58,7 @@ import { haptic } from "../lib/native";
 import { Icon, Emo } from "../components/Icon";
 import { LabelInput, useItemLabels, type LabelKind } from "../components/LabelInput";
 import { DragHandle, useSortable } from "../components/Sortable";
+import { Select } from "../components/Select";
 
 function PencilIcon({ className }: { className?: string }) {
   return (
@@ -321,9 +322,9 @@ function OtherData({ c, onChange }: { c: ContactDetail; onChange: () => void }) 
         >
           <div className="px-4 py-3">
             <label className="label">Nombre en el móvil <span className="font-normal text-slate-400">(el que verán la agenda del móvil y WhatsApp)</span></label>
-            <select className="input" value={mobile} onChange={(e) => setMobile(e.target.value as ContactDetail["mobileName"])}>
+            <Select className="input" value={mobile} onChange={(e) => setMobile(e.target.value as ContactDetail["mobileName"])}>
               {(Object.keys(mobileNameLabels) as ContactDetail["mobileName"][]).map((k) => <option key={k} value={k}>{mobileNameLabels[k]}{k === "full" ? " (por defecto)" : ""}</option>)}
-            </select>
+            </Select>
             {mobile === "nickname" && !c.nickname.trim() && <p className="mt-1 text-xs text-amber-700">Sin apodo: el móvil seguirá mostrando el nombre y apellidos.</p>}
           </div>
         </Modal>
@@ -997,9 +998,9 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
       </div>
       {adding && (
         <form onSubmit={(e) => { e.preventDefault(); if (draft.date) add.mutate(); }} className="mb-3 grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
-          <select className="input" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as DateType })}>
+          <Select className="input" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as DateType })}>
             {dateTypes.map((t) => <option key={t} value={t}>{dateTypeLabels[t]}</option>)}
-          </select>
+          </Select>
           <input className="input" placeholder="Descripción (opcional)" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
           <input className="input" type="date" required value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
           <div className="flex justify-end gap-2 sm:col-span-3">
@@ -1058,12 +1059,12 @@ function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel }: { lab
   return (
     <form className="mb-2 grid grid-cols-[1fr_auto_auto] gap-2 rounded-lg bg-indigo-50/60 p-3 text-sm" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); submit(); }} onKeyDown={(e) => e.key === "Escape" && onCancel()}>
       <input className="input col-span-3" value={name} disabled={fixedLabel} onChange={(e) => setName(e.target.value)} placeholder="Nombre de la fecha" autoFocus={!fixedLabel} />
-      <select className="input" value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label="Día">
+      <Select className="input" value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label="Día">
         {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
-      </select>
-      <select className="input" value={month} onChange={(e) => setMonth(Number(e.target.value))} aria-label="Mes">
+      </Select>
+      <Select className="input" value={month} onChange={(e) => setMonth(Number(e.target.value))} aria-label="Mes">
         {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-      </select>
+      </Select>
       <input className="input w-24" inputMode="numeric" maxLength={4} placeholder="Año" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} aria-label="Año (opcional)" />
       <div className="col-span-3 flex justify-end gap-2">
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
@@ -1096,9 +1097,9 @@ function Relationships({ c, onChange }: { c: ContactDetail; onChange: () => void
       </div>
       {adding && (
         <form onSubmit={(e) => { e.preventDefault(); if (draft.relatedContactId) add.mutate(); }} className="mb-3 grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
-          <select className="input" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as RelationshipType })}>
+          <Select className="input" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as RelationshipType })}>
             {relationshipTypes.map((t) => <option key={t} value={t}>{relationshipLabels[t]}</option>)}
-          </select>
+          </Select>
           <button type="button" className="input flex items-center gap-2 text-left" onClick={() => setPicking(true)}>
             {picked ? (
               <>

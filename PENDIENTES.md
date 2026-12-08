@@ -4,15 +4,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-La 2.5.0 está entregada. Apuntado el 08-12 (avisos de regalos por comprar, `AppBadges`):
-
-- **Fallo: avisa fuera de plazo** (saltó a 9 días). `refreshGifts` toma el plazo por tramo (`d <= 15` → 15), así que un plazo no enviado salta cualquier día del tramo (p. ej. nada más instalar). Debe avisar solo a **30, 15 y 7 días**, con como mucho 1 día de margen si el móvil no pudo a su hora.
-- **Poder configurarlo en la app**: activar o desactivar y elegir cuáles de 30, 15 y 7. Hoy solo se puede apagar el canal desde los ajustes de Android. Por decidir con Daniel: si el aviso antiguo de «cumpleaños esta semana sin regalo» (0 a 6 días, a diario) se mantiene, con su propio interruptor, o se quita.
-- **Foto del contacto en la notificación** (o iniciales), como en avisos y citas (`ContactPhotos`); con varias personas, una notificación por persona. Revisar lo mismo en la de cumpleaños de la semana.
+Nada apuntado.
 
 ## Para el próximo PDF de comprobaciones
 
-Daniel confirmó el 07-12 que de las versiones 2.x anteriores a la 2.5.0 no queda nada por probar. Lo de la 2.5.0 va en su PDF de comprobaciones. Lo que no confirme de esto se mantiene en la siguiente lista, con casillas ☐.
+Daniel dio por comprobado **todo lo de la 2.6.0** el 08-12 (y antes, todo lo anterior de las 2.x). Queda por comprobar lo de la 2.6.1 (va en su PDF) y lo de abajo, que se mantiene en la siguiente lista con casillas ☐.
 
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
@@ -36,7 +32,8 @@ Google Play se plantea con **Agendario Lite** (ver `LITE.md`), sin registro de l
 
 ## Más adelante / tareas de Daniel
 
-- **Capacitor 9, react-router 8, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
+- **Agendario Lite**: ya puede lanzarse en cuanto Daniel quiera (la 2.6.1 trae «Traer de Agendario Lite»). Si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
+- **Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
 - **Norma fija**: cada versión lleva su entrada en `CHANGELOG.md`, apuntando ahí todos los cambios de la versión.
 - **(En suspenso) Sincronizar con Outlook / Microsoft 365**, cuando llegue la cuenta de empresa: Microsoft Graph, solo Agendario → Outlook, carpeta «Agendario» y etiquetas como categorías, código de dispositivo; hace falta registrar una app en Microsoft Entra.
 - Cuando la oficina pase a Outlook (principios de 2027): añadir la Gmail normal en el nuevo Outlook y dejar visibles solo sus contactos.

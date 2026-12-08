@@ -9,6 +9,7 @@ import { getServer, isApp } from "../lib/platform";
 import { useMe } from "../lib/auth";
 import { useAlert, useConfirm } from "./Dialogs";
 import { TagChip, useTags } from "./Tags";
+import { Select } from "./Select";
 
 type SectionT = (p: { icon: ReactNode; title: string; desc?: string; children: ReactNode }) => ReactElement;
 
@@ -186,10 +187,10 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
                     <button type="button" className="btn-primary" onClick={() => connect.mutate(a.id)} disabled={connect.isPending}>Volver a conectar</button>
                   )}
                   {others.length > 0 && a.tagIds.length > 0 && (
-                    <select className="select w-auto py-1.5 text-sm" value="" disabled={move.isPending} onChange={(e) => e.target.value && void askMove(a, e.target.value)} aria-label="Pasar estas etiquetas a otra cuenta">
+                    <Select className="select w-auto py-1.5 text-sm" value="" disabled={move.isPending} onChange={(e) => e.target.value && void askMove(a, e.target.value)} aria-label="Pasar estas etiquetas a otra cuenta">
                       <option value="">Pasar estas etiquetas a…</option>
                       {others.map((o) => <option key={o.id} value={o.id}>{label(o)}</option>)}
-                    </select>
+                    </Select>
                   )}
                   <button type="button" className="btn-danger" onClick={() => void askRemove(a)}><Icon name="trash" size={16} /> Quitar cuenta</button>
                 </div>

@@ -17,7 +17,7 @@ import {
 import { api } from "../lib/api";
 import { syncNativeReminders } from "../lib/native";
 import { AlarmNotice } from "./AlarmNotice";
-import { ProjectChip, ProjectSelect, useAskJoinProject } from "./ProjectLinks";
+import { ProjectChip, ProjectSelect, useAskJoinProject, useProjects } from "./ProjectLinks";
 import { ReminderField } from "./ReminderField";
 import { AddressDialog, blankAddress } from "./AddressSearch";
 import { Avatar } from "./Avatar";
@@ -26,6 +26,7 @@ import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from ".
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
 import { MapLinks } from "./MapLinks";
+import { Select } from "./Select";
 
 // ---------- Datos ----------
 
@@ -107,6 +108,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [projectId, setProjectId] = useState<string | null>(initial ? initial.projectId : preset ?? null);
+  // Con proyecto elegido, al añadir personas salen primero sus participantes
+  const { data: projects = [] } = useProjects();
+  const participants = projects.find((x) => x.id === projectId)?.participants ?? [];
   const askJoin = useAskJoinProject();
   const [reminder, setReminder] = useState<number | null>(initial ? initial.reminderMin : 30);
   const [cal, setCal] = useState<string>(initial ? (initial.calendar ? `${initial.calendar.accountId}|${initial.calendar.url}` : "") : readLast());
@@ -222,7 +226,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
           <ReminderField value={reminder} onChange={setReminder} />
           {!isLite && <label className="block">
             <span className="label">¿En qué calendario se guarda?</span>
-            <select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
+            <Select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
               <option value="">Solo en Agendario</option>
               {calChoice && !options.some((o) => o.value === calChoice.value) && <option value={calChoice.value}>{calChoice.group} · {calChoice.name || "Calendario"}</option>}
               {cals.map((g) => g.calendars.length > 0 && (
@@ -230,7 +234,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
                   {g.calendars.map((c) => <option key={c.url} value={`${g.account.id}|${c.url}`}>{c.name}</option>)}
                 </optgroup>
               ))}
-            </select>
+            </Select>
           </label>}
         </div>
         {cals.some((g) => g.error) && <p className="text-xs text-amber-700"><Emo e="⚠️" /> No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
@@ -255,7 +259,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
             <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>+ Añadir persona</button>
           </div>
           {picking && (
-            <ContactPicker title="¿Con quién?" onClose={() => setPicking(false)}
+            <ContactPicker title="¿Con quién?" first={participants.filter((x) => !people.some((p) => p.id === x.id))} onClose={() => setPicking(false)}
               onPick={(x) => { if (!people.some((p) => p.id === x.id)) setPeople([...people, { id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }]); setPicking(false); }} />
           )}
         </div>
@@ -554,26 +558,26 @@ function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
         {suggestions.length > 0 && <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">Ya tienes enlazada {[fastmail.length ? "tu cuenta de Fastmail (Ajustes › Sincronización)" : "", google.length ? "tu cuenta de Google (Ajustes › Aplicaciones externas)" : ""].filter(Boolean).join(" y ")}: puedes usarla también como calendario, sin volver a poner contraseñas.</p>}
         <label className="block">
           <span className="label">Tipo de cuenta</span>
-          <select className="input" value={p} onChange={(e) => { const x = e.target.value as CalendarProvider; setProvider(x); setName(x === "fastmail" ? "Fastmail" : x === "google" ? "Gmail" : "Calendario"); }}>
+          <Select className="input" value={p} onChange={(e) => { const x = e.target.value as CalendarProvider; setProvider(x); setName(x === "fastmail" ? "Fastmail" : x === "google" ? "Gmail" : "Calendario"); }}>
             {(["google", "fastmail", "caldav"] as const).map((x) => <option key={x} value={x}>{providerName[x]}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block"><span className="label">Nombre</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></label>
         {p === "fastmail" && fastmail.length > 0 && (
           <label className="block">
             <span className="label">Cuenta</span>
-            <select className="input" value={reuse} onChange={(e) => setReuse(e.target.value)}>
+            <Select className="input" value={reuse} onChange={(e) => setReuse(e.target.value)}>
               {fastmail.map((r) => <option key={r.id} value={r.id}>Usar la de Sincronización: {r.name} ({r.username})</option>)}
               <option value="">Otra cuenta de Fastmail…</option>
-            </select>
+            </Select>
           </label>
         )}
         {p === "google" && (google.length > 0 ? (
           <label className="block">
             <span className="label">Cuenta de Google</span>
-            <select className="input" value={gAcc} onChange={(e) => setGAcc(e.target.value)}>
+            <Select className="input" value={gAcc} onChange={(e) => setGAcc(e.target.value)}>
               {google.map((g) => <option key={g.id} value={g.id}>Usar la de Aplicaciones externas: {g.email}{g.needsReconnect ? " (falta el permiso del calendario)" : ""}</option>)}
-            </select>
+            </Select>
           </label>
         ) : (
           <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Primero conecta tu cuenta de Google en Ajustes › Aplicaciones externas (Gmail). Con ese mismo acceso se guardan después las citas.</p>

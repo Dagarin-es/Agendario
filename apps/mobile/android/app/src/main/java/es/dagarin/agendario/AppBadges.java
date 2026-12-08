@@ -28,13 +28,12 @@ import java.util.Set;
 import java.util.TimeZone;
 
 /**
- * Avisos que ponen la bola con el número sobre el icono de Agendario:
- *  - «Recordatorios pasados de fecha»: se actualiza solo (sin sonar) cada vez que cambia la lista o vence uno.
- *  - «Cumpleaños sin regalo»: a las 9:00 de cada día, los cumpleaños de los próximos 7 días (hoy incluido)
- *    sin regalo comprado ni regalado. Suena una vez por la mañana; durante el día solo se actualiza.
- *  - «Regalos por comprar» (2.5.0): también a las 9:00, 30, 15 y 7 días antes de cualquier fecha con regalo
- *    (cumpleaños, aniversarios…) que siga sin regalo comprado ni regalado. Cada plazo avisa una sola vez.
- * Cada aviso lleva setNumber(n) para que el lanzador muestre el número.
+ * Notificaciones que ponen la bola con el número sobre el icono de Agendario:
+ *  - «Avisos pasados de fecha»: se actualiza solo (sin sonar) cada vez que cambia la lista o vence uno.
+ *  - «Regalos por comprar»: a las 9:00, solo a 30, 15 y 7 días (como mucho un día tarde) de una fecha que
+ *    sigue sin regalo. Una notificación por persona, con su foto.
+ *  - «Semana del cumpleaños sin regalo»: a las 9:00 de cada día, con «No avisar más» (solo ese cumpleaños).
+ * Las dos de regalos se encienden, apagan y ajustan en Ajustes › Avisos.
  */
 final class AppBadges {
     static final String CHANNEL = "badges";
@@ -52,7 +51,7 @@ final class AppBadges {
     static void channel(Context ctx) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Pendientes (bola en el icono)", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Avisos pasados de fecha y cumpleaños de esta semana sin regalo comprado");
+            ch.setDescription("Avisos pasados de fecha");
             ch.setShowBadge(true);
             ctx.getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
@@ -121,7 +120,7 @@ final class AppBadges {
         }
     }
 
-    // ---------- Cumpleaños sin regalo ----------
+    // ---------- Revisión diaria y próximas fechas ----------
 
     /** Programa la revisión de las 9:00 de mañana (o de hoy, si aún no son las 9). */
     static void scheduleDaily(Context ctx) {
@@ -172,154 +171,170 @@ final class AppBadges {
         }
     }
 
-    /** Cumpleaños de hoy a 6 días vista sin regalo comprado ni regalado. */
-    static List<String> birthdaysWithoutGift(Context ctx) {
-        List<String> out = new ArrayList<>();
+    // ---------- Regalos y cumpleaños: una notificación por persona, con su foto ----------
+
+    private static final String TAG_GIFT = "gift:";
+
+    /** Lo elegido en Ajustes › Avisos (por defecto, todo encendido). */
+    private static JSONObject giftConfig(Context ctx) {
         try {
-            JSONArray list = new JSONArray(prefs(ctx).getString("upcoming", "[]"));
-            for (int i = 0; i < list.length(); i++) {
-                JSONObject e = list.optJSONObject(i);
-                if (!"birthday".equals(e.optString("kind"))) continue;
-                String gift = e.optString("gift");
-                if ("bought".equals(gift) || "given".equals(gift)) continue;
-                int d = daysUntil(e.optString("date"));
-                if (d < 0 || d > 6) continue;
-                String when = d == 0 ? "hoy" : d == 1 ? "mañana" : "en " + d + " días";
-                String ideas = e.optInt("openGiftIdeas") > 0 ? " (tienes " + e.optInt("openGiftIdeas") + (e.optInt("openGiftIdeas") == 1 ? " idea)" : " ideas)") : " (sin ideas)";
-                out.add(e.optString("contactName") + " · " + when + ideas);
-            }
-        } catch (Exception ignored) {
-            // nada guardado
+            return new JSONObject(prefs(ctx).getString("giftConfig", "{}"));
+        } catch (Exception e) {
+            return new JSONObject();
         }
-        return out;
     }
 
-    /**
-     * Pone o actualiza el aviso de cumpleaños sin regalo.
-     * alert = true: el de las 9:00 (suena). false: solo actualiza o quita el que ya está.
-     */
-    static void refreshBirthdays(Context ctx, boolean alert) {
-        List<String> lines = birthdaysWithoutGift(ctx);
-        int n = lines.size();
-        if (n == 0) {
-            NotificationManagerCompat.from(ctx).cancel(BIRTHDAY_ID);
+    static void saveGiftConfig(Context ctx, String json) {
+        try {
+            new JSONObject(json);
+        } catch (Exception e) {
             return;
         }
-        if (!alert && !active(ctx, BIRTHDAY_ID)) return;
-        if (!CallNotify.allowed(ctx)) return;
-        channel(ctx);
-        String title = n == 1 ? "🎂 1 cumpleaños esta semana sin regalo" : "🎂 " + n + " cumpleaños esta semana sin regalo";
-        NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle().setBigContentTitle(title);
-        for (String l : lines) style.addLine(l);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
+        prefs(ctx).edit().putString("giftConfig", json).apply();
+        refreshGifts(ctx, false);
+    }
+
+    private static String base(JSONObject e) {
+        return e.optString("contactId") + "|" + e.optString("key") + "|" + e.optString("date");
+    }
+
+    /** Fecha que lleva regalo y aún no lo tiene (las marcadas «No regalar» llegan sin estado). */
+    private static boolean missingGift(JSONObject e) {
+        String gift = e.optString("gift");
+        return "none".equals(gift) || "ideas".equals(gift);
+    }
+
+    private static void giftChannel(Context ctx) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(GIFT_CHANNEL, "Regalos y cumpleaños", NotificationManager.IMPORTANCE_DEFAULT);
+            ch.setDescription("Regalos por comprar antes de una fecha señalada");
+            ctx.getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        }
+    }
+
+    private static boolean showing(Context ctx, String tag) {
+        if (Build.VERSION.SDK_INT < 23) return false;
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm == null) return false;
+        for (StatusBarNotification s : nm.getActiveNotifications()) if (tag.equals(s.getTag())) return true;
+        return false;
+    }
+
+    private static boolean notifyDate(Context ctx, JSONObject e, int d, boolean week, boolean alert) {
+        giftChannel(ctx);
+        String who = e.optString("contactName");
+        String cid = e.optString("contactId");
+        boolean birthday = "birthday".equals(e.optString("kind"));
+        String label = e.optString("label");
+        String what = birthday ? "Cumpleaños" : label.isEmpty() ? "Fecha señalada" : label;
+        String when = d == 0 ? "hoy" : d == 1 ? "mañana" : "en " + d + " días";
+        int ideas = e.optInt("openGiftIdeas");
+        String text = what + " " + when + " y aún sin regalo" + (ideas > 0 ? " (tienes " + ideas + (ideas == 1 ? " idea)" : " ideas)") : " (sin ideas)");
+        String tag = TAG_GIFT + base(e);
+        NotificationCompat.Builder n = new NotificationCompat.Builder(ctx, GIFT_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_note)
-            .setContentTitle(title)
-            .setContentText(lines.get(0))
-            .setStyle(style)
-            .setNumber(n)
+            .setContentTitle((birthday ? "🎂 " : "🎁 ") + who)
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(CallNotify.openPath(ctx, tag.hashCode(), cid.isEmpty() ? "/gifts" : "/contacts/" + cid))
+            .setNumber(1)
             .setOnlyAlertOnce(!alert)
             .setSilent(!alert)
             .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setContentIntent(CallNotify.openPath(ctx, BIRTHDAY_ID, "/gifts"))
             .setAutoCancel(true);
         try {
-            NotificationManagerCompat.from(ctx).notify(BIRTHDAY_ID, b.build());
+            n.setLargeIcon(ContactPhotos.round(ctx, cid, who, alert)); // solo la de las 9:00 va por la red
+        } catch (Exception ignored) {
+            // sin foto
+        }
+        if (week) {
+            Intent i = new Intent(ctx, GiftActionReceiver.class)
+                .setData(android.net.Uri.parse("gift:" + android.net.Uri.encode(base(e))))
+                .putExtra("id", base(e));
+            n.addAction(0, "No avisar más", PendingIntent.getBroadcast(ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        try {
+            NotificationManagerCompat.from(ctx).notify(tag, GIFT_ID, n.build());
+            return true;
         } catch (SecurityException ignored) {
-            // sin permiso
+            return false; // sin permiso: se volverá a intentar mañana
         }
     }
 
-    // ---------- Regalos por comprar con antelación (30, 15 y 7 días) ----------
-
-    private static String eventNoun(JSONObject e) {
-        if ("birthday".equals(e.optString("kind"))) return "Cumpleaños";
-        String label = e.optString("label");
-        return label.isEmpty() ? "Fecha señalada" : label;
-    }
-
-    private static String giftLine(JSONObject e, int d) {
-        String when = d == 0 ? "hoy" : d == 1 ? "mañana" : "en " + d + " días";
-        int ideas = e.optInt("openGiftIdeas");
-        String tail = ideas > 0 ? " (tienes " + ideas + (ideas == 1 ? " idea)" : " ideas)") : " (sin ideas)";
-        return e.optString("contactName") + " · " + eventNoun(e) + " " + when + tail;
+    /** «No avisar más»: solo ese cumpleaños de este año. */
+    static synchronized void mute(Context ctx, String id) {
+        Set<String> muted = new HashSet<>(prefs(ctx).getStringSet("giftMuted", new HashSet<>()));
+        muted.add(id);
+        prefs(ctx).edit().putStringSet("giftMuted", muted).apply();
+        NotificationManagerCompat.from(ctx).cancel(TAG_GIFT + id, GIFT_ID);
     }
 
     /**
-     * alert = true: la revisión de las 9:00 (avisa de lo que acaba de entrar en un plazo, una vez por plazo).
-     * false: solo actualiza o quita el aviso que ya está (p. ej. al marcar el regalo como comprado).
+     * alert = true: la revisión de las 9:00. Avisa a 30, 15 y 7 días (como mucho un día tarde, una vez por plazo)
+     * y cada día de la semana del cumpleaños si falta el regalo.
+     * false: solo actualiza o quita lo que ya está en pantalla (p. ej. al marcar el regalo como comprado).
      */
-    static void refreshGifts(Context ctx, boolean alert) {
+    static synchronized void refreshGifts(Context ctx, boolean alert) {
+        // Los avisos conjuntos de versiones anteriores
+        NotificationManagerCompat.from(ctx).cancel(BIRTHDAY_ID);
+        NotificationManagerCompat.from(ctx).cancel(GIFT_ID);
         SharedPreferences p = prefs(ctx);
-        Set<String> sent = new HashSet<>(p.getStringSet("giftSent", new HashSet<>()));
-        Set<String> shown = new HashSet<>(p.getStringSet("giftShown", new HashSet<>()));
-        boolean visible = active(ctx, GIFT_ID);
-        if (!alert && !visible) return;
-        List<String> lines = new ArrayList<>();
-        Set<String> nowShown = new HashSet<>();
-        Set<String> fresh = new HashSet<>();
+        JSONObject cfg = giftConfig(ctx);
+        boolean early = cfg.optBoolean("regalos", true);
+        boolean weekly = cfg.optBoolean("semana", true);
+        JSONArray plazos = cfg.optJSONArray("plazos");
+        if (plazos == null) plazos = new JSONArray().put(30).put(15).put(7);
+        Set<String> sent = new HashSet<>(p.getStringSet("giftSent2", new HashSet<>()));
+        Set<String> muted = new HashSet<>(p.getStringSet("giftMuted", new HashSet<>()));
         Set<String> alive = new HashSet<>();
+        Set<String> keep = new HashSet<>();
         try {
             JSONArray list = new JSONArray(p.getString("upcoming", "[]"));
             for (int i = 0; i < list.length(); i++) {
                 JSONObject e = list.optJSONObject(i);
-                String gift = e.optString("gift");
-                // Solo las fechas que llevan regalo y aún no lo tienen
-                if (!"none".equals(gift) && !"ideas".equals(gift)) continue;
                 int d = daysUntil(e.optString("date"));
                 if (d < 0 || d > 30) continue;
-                String base = e.optString("contactId") + "|" + e.optString("key") + "|" + e.optString("date");
-                int stage = d <= 7 ? 7 : d <= 15 ? 15 : 30;
-                String key = base + "|" + stage;
-                alive.add(key);
-                // La última semana de los cumpleaños ya la cubre «cumpleaños esta semana sin regalo»
-                boolean covered = "birthday".equals(e.optString("kind")) && d <= 6;
-                boolean isNew = alert && !covered && !sent.contains(key);
-                if (isNew) fresh.add(key);
-                if (isNew || (visible && shown.contains(base) && !covered)) {
-                    lines.add(giftLine(e, d));
-                    nowShown.add(base);
+                String b = base(e);
+                alive.add(b);
+                if (!missingGift(e)) continue;
+                String tag = TAG_GIFT + b;
+                boolean week = "birthday".equals(e.optString("kind")) && d <= 6;
+                if (week && weekly) {
+                    if (muted.contains(b)) continue;
+                    if (alert ? CallNotify.allowed(ctx) : showing(ctx, tag)) notifyDate(ctx, e, d, true, alert);
+                    keep.add(tag);
+                    continue;
                 }
+                if (!early) continue;
+                boolean fired = false;
+                for (int k = 0; alert && k < plazos.length(); k++) {
+                    int step = plazos.optInt(k);
+                    // Solo el día del plazo (o el siguiente si no se pudo a su hora)
+                    if (d != step && d != step - 1) continue;
+                    if (sent.contains(b + "#" + step) || !CallNotify.allowed(ctx)) continue;
+                    fired = notifyDate(ctx, e, d, false, true);
+                    if (fired) sent.add(b + "#" + step);
+                }
+                if (!fired && showing(ctx, tag)) notifyDate(ctx, e, d, false, false);
+                keep.add(tag);
             }
         } catch (Exception ignored) {
             return; // nada guardado
         }
-        if (alert && fresh.isEmpty() && !visible) return;
-        int n = lines.size();
-        if (n == 0) {
-            NotificationManagerCompat.from(ctx).cancel(GIFT_ID);
-            p.edit().putStringSet("giftShown", new HashSet<>()).apply();
-            return;
+        // Lo que ya tiene regalo, ha pasado o se ha apagado en Ajustes se quita de la pantalla
+        if (Build.VERSION.SDK_INT >= 23) {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm != null) {
+                for (StatusBarNotification s : nm.getActiveNotifications()) {
+                    String t = s.getTag();
+                    if (t != null && t.startsWith(TAG_GIFT) && !keep.contains(t)) nm.cancel(t, s.getId());
+                }
+            }
         }
-        if (!CallNotify.allowed(ctx)) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel ch = new NotificationChannel(GIFT_CHANNEL, "Regalos por comprar", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("30, 15 y 7 días antes de una fecha que sigue sin regalo");
-            ctx.getSystemService(NotificationManager.class).createNotificationChannel(ch);
-        }
-        String title = n == 1 ? "🎁 1 regalo por comprar" : "🎁 " + n + " regalos por comprar";
-        NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle().setBigContentTitle(title);
-        for (String l : lines) style.addLine(l);
-        boolean silent = fresh.isEmpty();
-        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, GIFT_CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_note)
-            .setContentTitle(title)
-            .setContentText(lines.get(0))
-            .setStyle(style)
-            .setNumber(n)
-            .setOnlyAlertOnce(silent)
-            .setSilent(silent)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setContentIntent(CallNotify.openPath(ctx, GIFT_ID, "/gifts"))
-            .setAutoCancel(true);
-        try {
-            NotificationManagerCompat.from(ctx).notify(GIFT_ID, b.build());
-        } catch (SecurityException ignored) {
-            return; // sin permiso: se volverá a intentar mañana
-        }
-        sent.addAll(fresh);
-        sent.retainAll(alive); // fuera lo que ya pasó o ya tiene regalo
-        p.edit().putStringSet("giftSent", sent).putStringSet("giftShown", nowShown).apply();
+        sent.removeIf(x -> !alive.contains(x.substring(0, x.lastIndexOf('#'))));
+        muted.removeIf(x -> !alive.contains(x));
+        p.edit().putStringSet("giftSent2", sent).putStringSet("giftMuted", muted).remove("giftSent").remove("giftShown").apply();
     }
 
     /** Revisión de las 9:00: trae las próximas fechas (si no hay conexión, usa las últimas guardadas). */
@@ -337,7 +352,6 @@ final class AppBadges {
                 } catch (Exception ignored) {
                     // sin conexión: se usa lo guardado
                 }
-                refreshBirthdays(ctx, true);
                 refreshGifts(ctx, true);
                 refreshOverdue(ctx);
                 pr.finish();

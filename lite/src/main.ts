@@ -11,6 +11,8 @@ try {
   const { setLocalBackend } = await import("../../apps/web/src/lib/api");
   const { programarAvisos } = await import("../../apps/web/src/lib/liteAvisos");
   const { huboCambios } = await import("../../apps/web/src/lib/liteDrive");
+  // Solo al preparar las capturas de la web y el manual (VITE_CAPTURAS): permite cargar datos inventados
+  if (import.meta.env.VITE_CAPTURAS) Object.assign(window, { __motor: motor });
   setLocalBackend(async (url, init) => {
     const res = await motor.request(url, init);
     // Cualquier cambio (un cumpleaños, un regalo, un aviso) vuelve a programar las notificaciones

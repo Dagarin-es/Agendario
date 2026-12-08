@@ -31,6 +31,8 @@ public class MainActivity extends BridgeActivity {
     /** «Compartir» → Añadir idea de regalo: se pasa el texto/enlace a la web. Y abrir una ficha desde un aviso. */
     private void handleShare(Intent intent) {
         if (intent == null) return;
+        // Al reabrir desde «recientes» Android repite lo último compartido: no se vuelve a ofrecer
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         String path = intent.getStringExtra("agendarioPath");
         // Enlace «agendario://contacts/<id>» (p. ej. desde una tarea de Todoist): abre esa pantalla
         if (path == null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null && "agendario".equals(intent.getData().getScheme())) {

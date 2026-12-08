@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.5.0";
+export const APP_VERSION = "2.6.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -1863,6 +1863,9 @@ export interface StorageStatus {
 export const projectInputSchema = z.object({
   name: z.string().trim().min(1, "Pon un nombre").max(120),
   description: z.string().max(2000).default(""),
+  /** Color (los de las etiquetas) y emoji para reconocerlo de un vistazo */
+  color: z.enum(tagColors).nullable().default(null),
+  emoji: z.string().max(16).nullable().default(null),
   /** Participantes (solo al crear) */
   contactIds: z.array(z.string().uuid()).max(100).default([]),
 });
@@ -1870,6 +1873,8 @@ export const projectPatchSchema = z.object({
   name: z.string().trim().min(1, "Pon un nombre").max(120).optional(),
   description: z.string().max(2000).optional(),
   closed: z.boolean().optional(),
+  color: z.enum(tagColors).nullable().optional(),
+  emoji: z.string().max(16).nullable().optional(),
 });
 export type ProjectInput = z.infer<typeof projectInputSchema>;
 export const projectNoteInputSchema = z.object({
@@ -1888,6 +1893,8 @@ export interface Project {
   id: string;
   name: string;
   description: string;
+  color: TagColor | null;
+  emoji: string | null;
   closedAt: string | null;
   createdAt: string;
   participants: ProjectPerson[];
@@ -1907,4 +1914,22 @@ export interface ProjectDetail extends Project {
   interactions: RecentNote[];
   appointments: Appointment[];
   reminders: Reminder[];
+}
+
+/** «Traer de Agendario Lite»: lo que hay en la copia, antes de importarla. */
+export interface LiteImportSummary extends LiteImportResult {
+  createdAt: string;
+  /** Contactos de la copia que ya se trajeron antes */
+  alreadyHere: number;
+}
+/** Lo que se ha añadido. */
+export interface LiteImportResult {
+  contacts: number;
+  tags: number;
+  gifts: number;
+  appointments: number;
+  notes: number;
+  reminders: number;
+  events: number;
+  projects: number;
 }

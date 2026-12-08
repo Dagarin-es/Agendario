@@ -6,6 +6,7 @@ import { useTags, tagTree } from "../components/Tags";
 import { api } from "../lib/api";
 import { clearImportResult, startImport, useImportJob } from "../lib/importJob";
 import { isLite } from "../lib/platform";
+import { Select } from "../components/Select";
 
 type Loaded = { files: string[]; cards: string[]; bytes: number };
 
@@ -129,20 +130,20 @@ export function ImportPage() {
             {tagMode === "new" && tags && tags.length > 0 && (
               <label className="flex items-center gap-2 pl-6 text-sm">
                 Cuelga de:
-                <select className="input" value={newParent} onChange={(e) => setNewParent(e.target.value)}>
+                <Select className="input" value={newParent} onChange={(e) => setNewParent(e.target.value)}>
                   <option value="">Ninguna</option>
                   {tagTree(tags).map((n) => <option key={n.tag.id} value={n.tag.id}>{n.path}</option>)}
-                </select>
+                </Select>
               </label>
             )}
             {tags && tags.length > 0 && (
               <label className="flex items-center gap-2 text-sm">
                 <input type="radio" checked={tagMode === "existing"} onChange={() => setTagMode("existing")} />
                 Existente:
-                <select className="input" value={existingTag} onChange={(e) => { setExistingTag(e.target.value); setTagMode("existing"); }}>
+                <Select className="input" value={existingTag} onChange={(e) => { setExistingTag(e.target.value); setTagMode("existing"); }}>
                   <option value="">Elegir…</option>
                   {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
+                </Select>
               </label>
             )}
             <label className="flex items-center gap-2 text-sm">
@@ -160,11 +161,11 @@ export function ImportPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Si un contacto ya existe</label>
-              <select className="input" value={onDuplicate} onChange={(e) => setOnDuplicate(e.target.value as DuplicateMode)}>
+              <Select className="input" value={onDuplicate} onChange={(e) => setOnDuplicate(e.target.value as DuplicateMode)}>
                 <option value="skip">Saltarlo</option>
                 <option value="update">Actualizarlo con los datos del fichero</option>
                 <option value="duplicate">Importarlo igualmente (duplicado)</option>
-              </select>
+              </Select>
               <p className="mt-1 text-[11px] text-slate-400">Se considera el mismo si coincide el UID del vCard o, si no lo tiene, el nombre y un email o teléfono.</p>
             </div>
           </div>

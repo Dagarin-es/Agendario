@@ -23,6 +23,7 @@ import { Icon, Emo, EmoText } from "./Icon";
 import { Link } from "react-router";
 import { Avatar } from "./Avatar";
 import type { UpcomingEvent } from "@agendario/shared";
+import { Select } from "./Select";
 
 /** Sube la imagen elegida al crear o regalar (multipart «photo»). */
 async function uploadIdeaImage(id: string, f: File) {
@@ -35,10 +36,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 function OccasionSelect({ value, onChange }: { value: Occasion | null; onChange: (v: Occasion | null) => void }) {
   return (
-    <select className="input" value={value ?? ""} onChange={(e) => onChange((e.target.value || null) as Occasion | null)}>
+    <Select className="input" value={value ?? ""} onChange={(e) => onChange((e.target.value || null) as Occasion | null)}>
       <option value="">Motivo…</option>
       {occasions.map((o) => <option key={o} value={o}>{occasionLabels[o]}</option>)}
-    </select>
+    </Select>
   );
 }
 
@@ -468,7 +469,7 @@ function EventForm({ idea, mode, onCancel, onSave, busy }: { idea: GiftIdea; mod
     <div className={`space-y-3 rounded-2xl p-3 ${mode === "given" ? "bg-violet-50" : "bg-emerald-50"}`}>
       <label className="block">
         <span className="label">¿Para qué es?</span>
-        <select className="input" value={value} onChange={(e) => pickEvent(e.target.value)}>
+        <Select className="input" value={value} onChange={(e) => pickEvent(e.target.value)}>
           {hasEvent && <option value="current">{idea.eventLabel || (idea.occasion ? occasionLabels[idea.occasion] : "La fecha elegida")} · {formatDate(idea.eventDate ?? idea.givenAt)}</option>}
           {upcoming.map((o) => <option key={`${o.key}|${o.date}`} value={`${o.key}|${o.date}`}>{o.label} · {formatDate(o.date)}</option>)}
           {recent.length > 0 && (
@@ -477,7 +478,7 @@ function EventForm({ idea, mode, onCancel, onSave, busy }: { idea: GiftIdea; mod
             </optgroup>
           )}
           <option value="custom">Otra fecha…</option>
-        </select>
+        </Select>
       </label>
       {value === "custom" && (
         <div className="grid gap-2 sm:grid-cols-3">

@@ -9,6 +9,7 @@ import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { ImagePicker, receivedImage, ReceivedGiftRow, StarRating } from "./GiftExtras";
 import { Icon } from "./Icon";
+import { Select } from "./Select";
 
 type Person = { id: string; displayName: string; hasPhoto?: boolean; updatedAt?: string };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -90,10 +91,10 @@ export function ReceivedGiftDialog({ gift, initialPeople = [], onClose }: { gift
           <input className="input" type="date" value={d.receivedAt} onChange={(e) => setD({ ...d, receivedAt: e.target.value })} />
         </label>
         <label><span className="label">Motivo</span>
-          <select className="input" value={d.occasion ?? ""} onChange={(e) => setD({ ...d, occasion: (e.target.value || null) as Occasion | null })}>
+          <Select className="input" value={d.occasion ?? ""} onChange={(e) => setD({ ...d, occasion: (e.target.value || null) as Occasion | null })}>
             <option value="">Sin motivo</option>
             {occasions.map((o) => <option key={o} value={o}>{occasionLabels[o]}</option>)}
-          </select>
+          </Select>
         </label>
         <div className="sm:col-span-2"><span className="label">Valoración</span>
           <StarRating value={d.rating} onChange={(rating) => setD({ ...d, rating })} size={32} />
@@ -219,10 +220,10 @@ export function ReceivedGiftsList() {
       <div className="flex flex-wrap gap-2">
         <input className="input min-w-0 basis-full sm:basis-auto sm:flex-1" type="search" placeholder="Buscar regalo o persona…" value={q} onChange={(e) => setQ(e.target.value)} />
         {people.length > 1 && (
-          <select className="input w-auto min-w-0 max-w-[14rem] flex-1 sm:flex-none" value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Filtrar por persona">
+          <Select className="input w-auto min-w-0 max-w-[14rem] flex-1 sm:flex-none" value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Filtrar por persona">
             <option value="">Todas las personas</option>
             {people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
+          </Select>
         )}
         <button className="btn-primary ml-auto shrink-0" onClick={() => setEditing("new")}>+ Regalo recibido</button>
       </div>

@@ -190,6 +190,8 @@ interface CallLogPlugin {
   /** Desde la 2.5.0: si Android deja programar alarmas a la hora exacta */
   alarmStatus?(): Promise<{ exact: boolean }>;
   openAlarmSettings?(): Promise<void>;
+  /** Desde la 2.6.0: qué notificaciones de regalos se quieren */
+  setGiftAlerts?(o: { config: string }): Promise<void>;
 }
 let callLog: CallLogPlugin | null = null;
 /**

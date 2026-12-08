@@ -5,6 +5,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { mobileNameLabels, type Contact, type ContactDetail, type ContactInput, type LabeledValue } from "@agendario/shared";
 import { api } from "../lib/api";
 import { ContactPicker } from "../components/ContactPicker";
+import { Select } from "../components/Select";
 
 const empty: ContactInput = {
   givenName: "", familyName: "", displayName: "", nickname: "", organization: "", organizationContactId: null, jobTitle: "",
@@ -122,10 +123,10 @@ export function ContactFormPage() {
           <div className="flex gap-2">
             <input className="input w-16" inputMode="numeric" placeholder="Día" value={bday.day}
               onChange={(e) => setBday({ ...bday, day: e.target.value.replace(/\D/g, "").slice(0, 2) })} />
-            <select className="input" value={bday.month} onChange={(e) => setBday({ ...bday, month: e.target.value })}>
+            <Select className="input" value={bday.month} onChange={(e) => setBday({ ...bday, month: e.target.value })}>
               <option value="">Mes</option>
               {monthNames.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-            </select>
+            </Select>
             <input className="input w-20" inputMode="numeric" placeholder="Año" value={bday.year}
               onChange={(e) => setBday({ ...bday, year: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
           </div>
@@ -153,11 +154,11 @@ export function ContactFormPage() {
       <div className="card space-y-3">
         <div>
           <label className="label">Nombre en el móvil <span className="font-normal text-slate-400">(el que verán la agenda del móvil y WhatsApp)</span></label>
-          <select className="input" value={form.mobileName} onChange={(e) => set("mobileName", e.target.value as ContactInput["mobileName"])}>
+          <Select className="input" value={form.mobileName} onChange={(e) => set("mobileName", e.target.value as ContactInput["mobileName"])}>
             {(Object.keys(mobileNameLabels) as ContactInput["mobileName"][]).map((k) => (
               <option key={k} value={k}>{mobileNameLabels[k]}{k === "full" ? " (por defecto)" : ""}</option>
             ))}
-          </select>
+          </Select>
           {form.mobileName === "nickname" && !form.nickname.trim() && <p className="mt-1 text-xs text-amber-700">Sin apodo: el móvil seguirá mostrando el nombre y apellidos.</p>}
         </div>
         <div>
