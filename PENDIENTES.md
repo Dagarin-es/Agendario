@@ -10,6 +10,7 @@ La 2.5.0 está entregada. Apuntado el 08-12 (avisos de regalos por comprar, `App
 - **Poder configurarlo en la app**: activar o desactivar y elegir cuáles de 30, 15 y 7. Hoy solo se puede apagar el canal desde los ajustes de Android. Por decidir con Daniel: si el aviso antiguo de «cumpleaños esta semana sin regalo» (0 a 6 días, a diario) se mantiene, con su propio interruptor, o se quita.
 - **Foto del contacto en la notificación** (o iniciales), como en avisos y citas (`ContactPhotos`); con varias personas, una notificación por persona. Revisar lo mismo en la de cumpleaños de la semana.
 - **Fallo: el .vcf exportado pierde la jerarquía de etiquetas** (detectado el 08-12 al pasar contactos a la Lite). `lib/export.ts` escribe solo el nombre en `CATEGORIES`; debe escribir la ruta («Personales › Plana») y la importación entenderla. Ya está hecho en la rama `lite` (`tagPaths`/`ensureTagPath` en `lib/tags.ts`, `export.ts`, `import.ts`, `dav.ts`): traer solo esos cuatro ficheros.
+- **La ficha en PDF debe incluir la portada** si el contacto la tiene (pedido el 08-12; también en Lite). Va con la casilla de la foto («Foto y portada»). Ya está hecho en la rama `lite`: traer `lib/share.ts`, el cambio de `routes/contacts.ts` (ruta `share`) y el de `shareGroups` en `packages/shared`.
 
 ## Para el próximo PDF de comprobaciones
 
