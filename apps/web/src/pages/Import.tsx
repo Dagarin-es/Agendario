@@ -4,11 +4,10 @@ import { Link } from "react-router";
 import type { DuplicateMode, ImportResult, Tag } from "@agendario/shared";
 import { useTags, tagTree } from "../components/Tags";
 import { api } from "../lib/api";
+import { clearImportResult, startImport, useImportJob } from "../lib/importJob";
+import { isLite } from "../lib/platform";
 
 type Loaded = { files: string[]; cards: string[]; bytes: number };
-
-const MAX_CARDS_PER_BATCH = 200;
-const MAX_CHARS_PER_BATCH = 8_000_000; // ~8 MB por petición (las fotos ocupan mucho)
 
 /** Lee el fichero como UTF-8 y, si no lo es (Outlook antiguo…), como Windows-1252. */
 async function readText(file: File): Promise<string> {
@@ -23,23 +22,6 @@ async function readText(file: File): Promise<string> {
 }
 
 const isVcf = (f: File) => /\.(vcf|vcard)$/i.test(f.name) || f.type === "text/vcard" || f.type === "text/x-vcard";
-
-function batches(cards: string[]): string[][] {
-  const out: string[][] = [];
-  let cur: string[] = [];
-  let size = 0;
-  for (const c of cards) {
-    if (cur.length && (cur.length >= MAX_CARDS_PER_BATCH || size + c.length > MAX_CHARS_PER_BATCH)) {
-      out.push(cur);
-      cur = [];
-      size = 0;
-    }
-    cur.push(c);
-    size += c.length;
-  }
-  if (cur.length) out.push(cur);
-  return out;
-}
 
 const today = () => new Date().toLocaleDateString("es-ES");
 
@@ -56,12 +38,13 @@ export function ImportPage() {
   const [newParent, setNewParent] = useState("");
   const [categoriesAsTags, setCategoriesAsTags] = useState(true);
   const [onDuplicate, setOnDuplicate] = useState<DuplicateMode>("skip");
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [result, setResult] = useState<(ImportResult & { tagId: string | null }) | null>(null);
-  const [error, setError] = useState("");
+  const job = useImportJob();
+  const { result } = job;
+  const [loadError, setError] = useState("");
+  const error = loadError || job.error;
 
   async function load(list: FileList | null) {
-    setResult(null);
+    clearImportResult();
     setError("");
     const files = [...(list ?? [])].filter(isVcf);
     if (!files.length) {
@@ -84,45 +67,21 @@ export function ImportPage() {
   async function run() {
     if (!loaded?.cards.length) return;
     setError("");
-    setResult(null);
-    try {
-      let tagId: string | null = null;
-      if (tagMode === "new" && newTagName.trim()) {
+    const cards = loaded.cards;
+    setLoaded(null);
+    await startImport(qc, cards, {
+      categoriesAsTags,
+      onDuplicate,
+      tag: async () => {
+        if (tagMode === "existing") return existingTag || null;
+        if (tagMode !== "new" || !newTagName.trim()) return null;
         const existing = tags?.find((t) => t.name.toLowerCase() === newTagName.trim().toLowerCase());
-        tagId = existing?.id ?? (await api.post<Tag>("/tags", { name: newTagName.trim(), color: "amber", parentId: newParent || null })).id;
-      } else if (tagMode === "existing" && existingTag) tagId = existingTag;
-
-      const total: ImportResult & { tagId: string | null } = { created: 0, updated: 0, skipped: 0, failed: [], tagId };
-      const parts = batches(loaded.cards);
-      setProgress({ done: 0, total: loaded.cards.length });
-      let done = 0;
-      for (const cards of parts) {
-        const r = await api.post<ImportResult>("/import/vcard", {
-          cards,
-          tagIds: tagId ? [tagId] : [],
-          categoriesAsTags,
-          onDuplicate,
-        });
-        total.created += r.created;
-        total.updated += r.updated;
-        total.skipped += r.skipped;
-        total.failed.push(...r.failed);
-        done += cards.length;
-        setProgress({ done, total: loaded.cards.length });
-      }
-      setResult(total);
-      setLoaded(null);
-      qc.invalidateQueries({ queryKey: ["contacts"] });
-      qc.invalidateQueries({ queryKey: ["tags"] });
-      qc.invalidateQueries({ queryKey: ["upcoming"] });
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setProgress(null);
-    }
+        return existing?.id ?? (await api.post<Tag>("/tags", { name: newTagName.trim(), color: "amber", parentId: newParent || null })).id;
+      },
+    });
   }
 
-  const busy = !!progress;
+  const busy = job.running;
   const mb = (n: number) => (n / 1024 / 1024).toFixed(1).replace(".", ",");
 
   return (
@@ -216,12 +175,13 @@ export function ImportPage() {
         </section>
       )}
 
-      {progress && (
+      {job.running && (
         <div className="card">
-          <div className="mb-2 text-sm">Importando {progress.done} de {progress.total}…</div>
+          <div className="mb-2 text-sm">Importando {job.done} de {job.total}…</div>
           <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full bg-indigo-600 transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+            <div className="h-full bg-indigo-600 transition-all" style={{ width: `${(job.done / Math.max(1, job.total)) * 100}%` }} />
           </div>
+          <p className="mt-2 text-xs text-slate-500">{isLite ? "Puedes seguir usando la agenda; arriba verás cuánto falta. No cierres la app hasta que termine." : "Puedes seguir usando la agenda mientras tanto."}</p>
         </div>
       )}
 
@@ -245,7 +205,7 @@ export function ImportPage() {
           )}
           <div className="flex flex-wrap gap-2">
             <Link to={result.tagId ? `/?tag=${result.tagId}` : "/"} className="btn-primary">Ver contactos importados</Link>
-            <button className="btn-ghost" onClick={() => setResult(null)}>Importar más</button>
+            <button className="btn-ghost" onClick={clearImportResult}>Importar más</button>
           </div>
         </section>
       )}

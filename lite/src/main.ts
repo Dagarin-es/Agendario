@@ -10,6 +10,9 @@ try {
   const { motor } = await import("./motor/app");
   const { setLocalBackend } = await import("../../apps/web/src/lib/api");
   setLocalBackend(async (url, init) => motor.request(url, init));
+  const { servirImagenes } = await import("./imagenes");
+  servirImagenes(async (url) => motor.request(url));
+  void navigator.storage?.persist?.(); // que Android no borre la agenda si le falta sitio
   await import("../../apps/web/src/main");
 } catch (e) {
   console.error(e);

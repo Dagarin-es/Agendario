@@ -135,3 +135,10 @@ select.select {
 .dark .icon-emoji { filter: drop-shadow(0 0 1px rgb(255 255 255 / .7)) drop-shadow(0 0 3px rgb(255 255 255 / .25)); }
 /* 2.4.0 · Reordenar arrastrando: la tarjeta de destino se marca */
 .sort-over { outline: 2px solid var(--color-indigo-500); outline-offset: 1px; border-radius: 12px; }
+
+/* Importación en marcha: barra bajo la cabecera, visible en cualquier pantalla */
+.import-bar { display: block; width: 100%; margin-bottom: 8px; padding: 7px 14px 9px; border-radius: 16px; text-align: left; font-size: 13px; font-weight: 600; color: #fff; background: #4338ca; cursor: pointer; box-shadow: 0 2px 6px rgb(15 23 42 / .22); }
+.import-bar.is-done { background: #047857; }
+.import-bar.is-failed { background: #dc2626; }
+.import-track { display: block; height: 5px; margin-top: 5px; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / .3); }
+.import-track > span { display: block; height: 100%; background: #fff; transition: width .3s; }

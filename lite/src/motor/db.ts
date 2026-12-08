@@ -21,6 +21,24 @@ const base = drizzle(client, { schema });
 const ejecutar = base.execute.bind(base);
 base.execute = ((q: Parameters<typeof ejecutar>[0]) => ejecutar(q).then((r) => (r as { rows: unknown[] }).rows)) as unknown as typeof base.execute;
 
+/**
+ * Para trabajos largos (importar): en vez de volcar la base al almacenamiento después de cada consulta,
+ * se vuelca una vez al terminar. Es varias veces más rápido y lo ya hecho queda igual de guardado.
+ */
+let enMarcha = 0;
+const volcar = client.syncToFs.bind(client);
+export async function enBloque(f: () => Promise<void>) {
+  if (enMarcha++ === 0) client.syncToFs = async () => {};
+  try {
+    await f();
+  } finally {
+    if (--enMarcha === 0) {
+      client.syncToFs = volcar;
+      await volcar();
+    }
+  }
+}
+
 export const db = base;
 export type DB = typeof db;
 export { schema };

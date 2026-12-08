@@ -25,6 +25,7 @@ import { AboutModal } from "./About";
 import { ChangelogModal } from "./Changelog";
 import { ContactListPage } from "../pages/ContactList";
 import { OfflineBanner } from "./OfflineBanner";
+import { ImportBar } from "./ImportBar";
 import { sortOptions, useSortPref } from "../lib/sort";
 import { giftSortOptions, useGiftSort } from "../lib/giftSort";
 
@@ -247,6 +248,7 @@ export function AppShell() {
         <h1 className="sr-only">{title}</h1>
       </div>
       <DiskAlertBanner />
+      <ImportBar />
       </header>
 
       {me?.mustChangePassword ? (
@@ -349,7 +351,7 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
       <Link replace to="/settings" className={item}><Emo e="⚙️" /> Ajustes</Link>
       <div className="my-1 h-px bg-slate-200" />
       {isApp && !isLite && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}><Emo e="🔁" /> Cambiar de servidor</button>}
-      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {isLite ? "Lite, prueba 1" : APP_VERSION}</span></button>
+      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {isLite ? "Lite, prueba 2" : APP_VERSION}</span></button>
       {!isLite && <button className={`${item} text-red-700`} onClick={() => void logout()}><Emo e="🚪" /> Salir</button>}
       </div>
     </>

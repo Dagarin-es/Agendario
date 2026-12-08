@@ -1,13 +1,12 @@
 {
   "name": "agendario-lite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "plantilla": "node scripts/plantilla.mjs",
     "build": "node scripts/plantilla.mjs && vite build",
-    "typecheck": "tsc -p .",
     "apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {

@@ -16,8 +16,10 @@ import { exportRoutes } from "../../../apps/server/src/routes/misc";
 import { refreshLinkedAddresses } from "../../../apps/server/src/lib/linkedAddresses";
 import { purgeOld } from "../../../apps/server/src/lib/history";
 import { USUARIO } from "./auth";
+import { enBloque } from "./db";
 
 const api = new Hono()
+  .use("/import/*", (_c, next) => enBloque(next))
   // Direcciones enlazadas a la empresa: al día después de cualquier cambio (como en el servidor)
   .use(async (c, next) => {
     await next();
