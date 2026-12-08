@@ -4,7 +4,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-Nada apuntado. **Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
+- **Ficha en móviles estrechos** (unos 390 px), apuntado el 08-12; pasa igual en la Lite:
+  - El nombre se corta cuando al lado está el distintivo «1 aviso» («Carla Mo…»).
+  - Las direcciones de webs y redes se parten a media palabra.
+
+**Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
 
 ## Para el próximo PDF de comprobaciones
 
