@@ -2,6 +2,18 @@
 
 Plan de la edición **Lite** (decidida por Daniel el 27-11-2026). **No se genera hasta que Daniel diga que toca esta versión.** Es la que se presentará en **Google Play**.
 
+## Decisiones del 08-12-2026
+
+- **Se empieza a preparar la Lite.** Siguiente paso: prueba técnica de la base de datos en el móvil.
+- **Citas**: entran, sin calendario externo. **Proyectos**: solo en la completa.
+- **Idioma**: solo castellano al principio.
+- **Distribución**: de momento, botón de descarga de la APK en su propia landing. Google Play, bastante más adelante. Registrar `es.dagarin.agendario.lite` en Play Console (verificación de desarrollador, misma clave). Propuesta por confirmar: que la app avise de versiones nuevas.
+- **Sincronización con la agenda del móvil**: lo último que se hace y **desactivada por defecto** (copia `.vcf` y aviso antes de activarla). Mientras tanto, importar contactos sin escribir en la agenda.
+- **Mismo repositorio**, sin rama aparte; etiquetas `lite-v*`.
+- **Landing y manual** propios. La landing anima a pasar a la completa y dice claro que exige servidor propio.
+- Ojo al probar las dos en el mismo móvil: la agenda de Android es común (la completa manda contactos a Gmail).
+- Orden: prueba técnica → app local, icono y copia en Drive → Pasar a Agendario (la completa necesita importarlo) → manual y landing → sincronización con la agenda. Play, después.
+
 ## Nombres
 
 - **Agendario Lite**: la de esta hoja.
