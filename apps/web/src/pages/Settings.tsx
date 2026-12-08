@@ -30,6 +30,7 @@ import { copyText } from "../lib/clipboard";
 import { TodoistSettings } from "../components/TodoistSettings";
 import { GmailSettings } from "../components/GmailSettings";
 import { CalendarFeedSettings } from "../components/CalendarFeedSettings";
+import { LiteImport } from "../components/LiteImport";
 import { SyncSettings } from "../components/SyncSettings";
 import { CalendarSettings } from "../components/Appointments";
 import { CardDavSettings } from "../components/CardDavSettings";
@@ -44,6 +45,7 @@ import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
 import { Icon, Emo } from "../components/Icon";
+import { Select } from "../components/Select";
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 const size = (n: number | null) => (n == null ? "" : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -81,15 +83,15 @@ function Communication() {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="label">App de correo</span>
-          <select className="input" value={p.emailApp} onChange={(e) => set({ emailApp: e.target.value as EmailApp })}>
+          <Select className="input" value={p.emailApp} onChange={(e) => set({ emailApp: e.target.value as EmailApp })}>
             {onlyInstalled(emailApps, p.emailApp).map((a) => <option key={a} value={a}>{emailAppLabels[a]}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="label">App de mensajería por defecto</span>
-          <select className="input" value={p.messagingApp} onChange={(e) => set({ messagingApp: e.target.value as MessagingApp })}>
+          <Select className="input" value={p.messagingApp} onChange={(e) => set({ messagingApp: e.target.value as MessagingApp })}>
             {onlyInstalled(messagingApps, p.messagingApp).map((a) => <option key={a} value={a}>{messagingAppLabels[a]}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="label">Prefijo para los números sin prefijo</span>
@@ -182,7 +184,7 @@ function NfsFields({ d, set }: { d: BackupConfig["dest"]; set: (v: Partial<Backu
         <label className="block">
           <span className="label">Carpeta compartida</span>
           {list && list.length > 0 && !manual ? (
-            <select
+            <Select
               className="input"
               value={inList ? d.share : ""}
               onChange={(e) => (e.target.value === "__otra" ? setManual(true) : set({ share: e.target.value }))}
@@ -192,7 +194,7 @@ function NfsFields({ d, set }: { d: BackupConfig["dest"]; set: (v: Partial<Backu
                 <option key={x.path} value={x.path}>{x.path}</option>
               ))}
               <option value="__otra">Escribir otra ruta…</option>
-            </select>
+            </Select>
           ) : (
             <input className="input" placeholder={list ? "/volume1/copias" : "Escribe el servidor y sal del campo"} value={d.share} onChange={(e) => set({ share: e.target.value })} />
           )}
@@ -534,9 +536,9 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
       )}
 
       <Sub title="Dónde se guardan">
-        <select className="input" value={cfg.dest.type} onChange={(e) => setDest({ type: e.target.value as BackupConfig["dest"]["type"], path: "" })}>
+        <Select className="input" value={cfg.dest.type} onChange={(e) => setDest({ type: e.target.value as BackupConfig["dest"]["type"], path: "" })}>
           {backupDestTypes.map((t) => <option key={t} value={t}>{backupDestLabels[t]}</option>)}
-        </select>
+        </Select>
         <DestFields cfg={cfg} set={setDest} />
         {isOauth && (
           <Connect
@@ -560,26 +562,26 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">
             <span className="label">Frecuencia</span>
-            <select className="input" value={cfg.frequency} onChange={(e) => set({ frequency: e.target.value as BackupConfig["frequency"] })}>
+            <Select className="input" value={cfg.frequency} onChange={(e) => set({ frequency: e.target.value as BackupConfig["frequency"] })}>
               <option value="daily">Cada día</option>
               <option value="weekly">Cada semana</option>
               <option value="monthly">Cada mes</option>
-            </select>
+            </Select>
           </label>
           {cfg.frequency === "weekly" && (
             <label className="block">
               <span className="label">Día</span>
-              <select className="input" value={cfg.weekday} onChange={(e) => set({ weekday: Number(e.target.value) })}>
+              <Select className="input" value={cfg.weekday} onChange={(e) => set({ weekday: Number(e.target.value) })}>
                 {weekdays.map((w, i) => <option key={w} value={i + 1}>{w}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           {cfg.frequency === "monthly" && (
             <label className="block">
               <span className="label">Día del mes</span>
-              <select className="input" value={cfg.monthDay} onChange={(e) => set({ monthDay: Number(e.target.value) })}>
+              <Select className="input" value={cfg.monthDay} onChange={(e) => set({ monthDay: Number(e.target.value) })}>
                 {Array.from({ length: 28 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           <label className="block">
@@ -736,6 +738,7 @@ export function SettingsPage() {
           <CalendarSettings />
           <CalendarFeedSettings Section={Section} />
           {me?.isAdmin && <WishPublicUrlSettings Section={Section} />}
+          <LiteImport />
           <Section icon="📇" title="Importar y exportar .vcf" desc="Para traer contactos de otra agenda o sacar una copia que abre cualquier programa de contactos.">
             <div className="flex flex-wrap gap-2">
               <Link to="/import" className="btn-ghost border border-slate-200"><Emo e="📥" /> Importar .vcf</Link>

@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.6.0";
+export const APP_VERSION = "2.6.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -1913,4 +1913,22 @@ export interface ProjectDetail extends Project {
   interactions: RecentNote[];
   appointments: Appointment[];
   reminders: Reminder[];
+}
+
+/** «Traer de Agendario Lite»: lo que hay en la copia, antes de importarla. */
+export interface LiteImportSummary extends LiteImportResult {
+  createdAt: string;
+  /** Contactos de la copia que ya se trajeron antes */
+  alreadyHere: number;
+}
+/** Lo que se ha añadido. */
+export interface LiteImportResult {
+  contacts: number;
+  tags: number;
+  gifts: number;
+  appointments: number;
+  notes: number;
+  reminders: number;
+  events: number;
+  projects: number;
 }

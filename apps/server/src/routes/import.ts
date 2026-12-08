@@ -2,12 +2,15 @@ import { FAVORITES_CATEGORY, setFavorite } from "../lib/favorites.js";
 import { zValidator } from "@hono/zod-validator";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { importRequestSchema, occasions, type ImportResult, type Occasion } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { rawContact, recordHistory } from "../lib/history.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { deletePhoto, saveCover, savePhoto } from "../lib/photos.js";
 import { addTags, assertOwnTags, ensureTagPath } from "../lib/tags.js";
+import { discard, importLiteCopy, openLiteCopy } from "../lib/liteImport.js";
+import { pushLater } from "../lib/todoist.js";
 import { parseVCard, type ParsedContact } from "../lib/vcard-parse.js";
 import { cleanupItemTags, ensureItemIds, itemIdsOf } from "../lib/items.js";
 
@@ -78,8 +81,46 @@ function contactValues(p: ParsedContact) {
  * Importa un lote de vCards (máx. 500 por petición). La web divide los ficheros grandes
  * en varios lotes y muestra el progreso, así ninguna petición se eterniza.
  */
+/** Una importación de la Lite a la vez por usuario (un doble toque no debe lanzar dos). */
+const busy = new Set<string>();
+async function oneAtATime<T>(userId: string, work: () => Promise<T>) {
+  if (busy.has(userId)) throw new HTTPException(409, { message: "Ya se está trabajando con la copia: espera un momento" });
+  busy.add(userId);
+  try {
+    return await work();
+  } catch (e) {
+    if (e instanceof HTTPException) throw e;
+    console.warn("Traer de Agendario Lite:", (e as Error).message);
+    // Los errores de la base de datos no le dicen nada a quien importa
+    const message = "query" in (e as object) || "severity" in (e as object) ? "No se ha podido importar la copia: no se ha cambiado nada" : (e as Error).message;
+    throw new HTTPException(400, { message });
+  } finally {
+    busy.delete(userId);
+  }
+}
+
 export const importRoutes = new Hono<AppEnv>()
   .use(requireAuth)
+  // Traer de Agendario Lite: primero se abre la copia y se enseña lo que trae; después se confirma
+  .post("/lite/open", async (ctx) => {
+    const form = await ctx.req.parseBody();
+    const file = form["file"];
+    const password = String(form["password"] ?? "");
+    if (!(file instanceof File)) throw new HTTPException(400, { message: "Elige el fichero de la copia" });
+    if (!password) throw new HTTPException(400, { message: "Escribe la contraseña de la copia" });
+    const userId = ctx.get("user").id;
+    return ctx.json(await oneAtATime(userId, async () => openLiteCopy(userId, Buffer.from(await file.arrayBuffer()), password)));
+  })
+  .post("/lite/run", async (ctx) => {
+    const userId = ctx.get("user").id;
+    const { result, openReminders } = await oneAtATime(userId, () => importLiteCopy(userId));
+    for (const id of openReminders) pushLater(userId, id);
+    return ctx.json(result);
+  })
+  .delete("/lite", async (ctx) => {
+    await discard(ctx.get("user").id);
+    return ctx.json({ ok: true });
+  })
   .post("/vcard", zValidator("json", importRequestSchema), async (ctx) => {
     const user = ctx.get("user");
     const req = ctx.req.valid("json");

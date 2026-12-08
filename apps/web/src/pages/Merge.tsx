@@ -10,6 +10,7 @@ import { LabelInput, useItemLabels } from "../components/LabelInput";
 import { api } from "../lib/api";
 import { formatPartialDate } from "../lib/format";
 import { Icon } from "../components/Icon";
+import { Select } from "../components/Select";
 
 type Side = "a" | "b";
 type SingleKey = "displayName" | "givenName" | "familyName" | "nickname" | "organization" | "jobTitle" | "birthday";
@@ -47,10 +48,10 @@ function AddField({ options, onAdd }: { options: { key: string; label: string }[
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-3">
       <span className="text-sm font-medium text-indigo-900">＋ Añadir un campo que no tiene ninguno:</span>
-      <select className="select w-auto py-1.5 pl-3 text-sm" value="" onChange={(e) => e.target.value && onAdd(e.target.value)} aria-label="Añadir campo">
+      <Select className="select w-auto py-1.5 pl-3 text-sm" value="" onChange={(e) => e.target.value && onAdd(e.target.value)} aria-label="Añadir campo">
         <option value="">Elige un campo…</option>
         {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-      </select>
+      </Select>
     </div>
   );
 }
@@ -458,15 +459,15 @@ export function MergePage() {
                 const mv = moves[`${tk}:${sd}`];
                 return (
                   <>
-                    <select
-                      className={`select w-full py-1.5 pl-2 text-xs ${mv ? "border-amber-400 bg-amber-50 font-medium text-amber-900" : "text-slate-600"}`}
+                    <Select
+                      className={`select w-full py-1.5 pl-2 text-xs ${mv ? "sel-warn font-medium" : "text-slate-600"}`}
                       value={mv?.to ?? ""}
                       onChange={(e) => (e.target.value ? moveTo(tk, sd, e.target.value as TextKey) : undoMove(tk, sd))}
                       aria-label={`Mover «${v}» a otro campo`}
                     >
                       <option value="">{mv ? "— No mover —" : "↪ Mover a otro campo…"}</option>
                       {textFields.filter((f) => f.key !== key).map((f) => <option key={f.key} value={f.key}>{mv ? `↪ Movido a ${f.label}` : f.label}</option>)}
-                    </select>
+                    </Select>
                     {mv && (
                       <button type="button" className="mt-1 text-xs font-medium text-amber-900 hover:underline" onClick={() => undoMove(tk, sd)}>
                         ↩ Deshacer: no mover

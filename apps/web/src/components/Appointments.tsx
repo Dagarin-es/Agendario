@@ -25,6 +25,7 @@ import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from ".
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
 import { MapLinks } from "./MapLinks";
+import { Select } from "./Select";
 
 // ---------- Datos ----------
 
@@ -224,7 +225,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
           <ReminderField value={reminder} onChange={setReminder} />
           <label className="block">
             <span className="label">¿En qué calendario se guarda?</span>
-            <select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
+            <Select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
               <option value="">Solo en Agendario</option>
               {calChoice && !options.some((o) => o.value === calChoice.value) && <option value={calChoice.value}>{calChoice.group} · {calChoice.name || "Calendario"}</option>}
               {cals.map((g) => g.calendars.length > 0 && (
@@ -232,7 +233,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
                   {g.calendars.map((c) => <option key={c.url} value={`${g.account.id}|${c.url}`}>{c.name}</option>)}
                 </optgroup>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         {cals.some((g) => g.error) && <p className="text-xs text-amber-700"><Emo e="⚠️" /> No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
@@ -556,26 +557,26 @@ function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
         {suggestions.length > 0 && <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">Ya tienes enlazada {[fastmail.length ? "tu cuenta de Fastmail (Ajustes › Sincronización)" : "", google.length ? "tu cuenta de Google (Ajustes › Aplicaciones externas)" : ""].filter(Boolean).join(" y ")}: puedes usarla también como calendario, sin volver a poner contraseñas.</p>}
         <label className="block">
           <span className="label">Tipo de cuenta</span>
-          <select className="input" value={p} onChange={(e) => { const x = e.target.value as CalendarProvider; setProvider(x); setName(x === "fastmail" ? "Fastmail" : x === "google" ? "Gmail" : "Calendario"); }}>
+          <Select className="input" value={p} onChange={(e) => { const x = e.target.value as CalendarProvider; setProvider(x); setName(x === "fastmail" ? "Fastmail" : x === "google" ? "Gmail" : "Calendario"); }}>
             {(["google", "fastmail", "caldav"] as const).map((x) => <option key={x} value={x}>{providerName[x]}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block"><span className="label">Nombre</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></label>
         {p === "fastmail" && fastmail.length > 0 && (
           <label className="block">
             <span className="label">Cuenta</span>
-            <select className="input" value={reuse} onChange={(e) => setReuse(e.target.value)}>
+            <Select className="input" value={reuse} onChange={(e) => setReuse(e.target.value)}>
               {fastmail.map((r) => <option key={r.id} value={r.id}>Usar la de Sincronización: {r.name} ({r.username})</option>)}
               <option value="">Otra cuenta de Fastmail…</option>
-            </select>
+            </Select>
           </label>
         )}
         {p === "google" && (google.length > 0 ? (
           <label className="block">
             <span className="label">Cuenta de Google</span>
-            <select className="input" value={gAcc} onChange={(e) => setGAcc(e.target.value)}>
+            <Select className="input" value={gAcc} onChange={(e) => setGAcc(e.target.value)}>
               {google.map((g) => <option key={g.id} value={g.id}>Usar la de Aplicaciones externas: {g.email}{g.needsReconnect ? " (falta el permiso del calendario)" : ""}</option>)}
-            </select>
+            </Select>
           </label>
         ) : (
           <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Primero conecta tu cuenta de Google en Ajustes › Aplicaciones externas (Gmail). Con ese mismo acceso se guardan después las citas.</p>

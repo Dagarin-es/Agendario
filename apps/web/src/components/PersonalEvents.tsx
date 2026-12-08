@@ -11,6 +11,7 @@ import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { EmojiPicker } from "./EmojiPicker";
 import { PhotoViewer } from "./PhotoViewer";
 import { Icon, Emo } from "./Icon";
+import { Select } from "./Select";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -98,10 +99,10 @@ export function PersonalEventsView({ openId, onOpen }: { openId: string | null; 
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 basis-full text-sm text-slate-500 sm:flex-1 sm:basis-auto">Tus fechas para recordar: un coche nuevo, un ascenso, un viaje…</p>
         <span className="flex-1 sm:hidden" />
-        <select className="select py-1.5 text-sm" value={sort} onChange={(e) => changeSort(e.target.value as Sort)} aria-label="Ordenar">
+        <Select className="select py-1.5 text-sm" value={sort} onChange={(e) => changeSort(e.target.value as Sort)} aria-label="Ordenar">
           <option value="next">Próximo aniversario</option>
           <option value="recent">Más recientes</option>
-        </select>
+        </Select>
         <button className="glass glass-btn gb gb-primary" onClick={() => setEditing("new")}><Icon name="plus" size={16} /> Efeméride</button>
       </div>
       {isLoading && <p className="text-slate-500">Cargando…</p>}
@@ -276,12 +277,12 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
         </div>
         {picker && <EmojiPicker value={emoji} onPick={(x) => { setEmoji(x); setPicker(false); }} onClear={() => { setEmoji(""); setPicker(false); }} />}
         <div className="grid grid-cols-[auto_1fr_auto] gap-2">
-          <select className="input" value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label="Día">
+          <Select className="input" value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label="Día">
             {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-          <select className="input" value={month} onChange={(e) => setMonth(Number(e.target.value))} aria-label="Mes">
+          </Select>
+          <Select className="input" value={month} onChange={(e) => setMonth(Number(e.target.value))} aria-label="Mes">
             {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-          </select>
+          </Select>
           <input className="input w-24" inputMode="numeric" maxLength={4} placeholder="Año" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} aria-label="Año" />
         </div>
         <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-sm">

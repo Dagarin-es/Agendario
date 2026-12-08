@@ -18,6 +18,7 @@ import { StoreLink } from "../components/StoreLink";
 import { useScrollMore } from "../lib/scrollMore";
 import { SwipeRow } from "../components/SwipeRow";
 import { useIdeaActions } from "../components/IdeaActions";
+import { Select } from "../components/Select";
 
 type Sort = "next" | "name";
 
@@ -136,10 +137,10 @@ function ToGive() {
         <p className="text-sm text-slate-500">{data ? `${data.length} ${data.length === 1 ? "persona" : "personas"} con fechas de regalo` : ""}</p>
         <label className="hidden shrink-0 items-center gap-2 text-sm text-slate-600 sm:flex">
           <span className="hidden sm:inline">Ordenar por</span>
-          <select className="input w-auto py-1.5" aria-label="Ordenar por" value={sort} onChange={(e) => pick(e.target.value as Sort)}>
+          <Select className="input w-auto py-1.5" aria-label="Ordenar por" value={sort} onChange={(e) => pick(e.target.value as Sort)}>
             <option value="next">Próximas fechas</option>
             <option value="name">Nombre</option>
-          </select>
+          </Select>
         </label>
       </div>
       {isLoading && <p className="text-slate-500">Cargando…</p>}

@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 2.6.1 — traer los datos de Agendario Lite y desplegables nuevos
+- **Traer de Agendario Lite** (Ajustes → Sincronización, en la web y en la app): eliges el fichero de copia de la Lite, escribes su contraseña, ves lo que trae y confirmas. **Solo añade datos a tu usuario**: no borra ni cambia nada de lo que ya tenías. Importar dos veces el mismo fichero no repite nada. Las personas que ya estuvieran en tu agenda se juntan en **Duplicados**.
+- **Desplegables nuevos**: todos los de la web y la app (tipo de llamada, mes, avisos, calendario, ordenar, Ajustes…) tienen ya el mismo estilo, en claro y oscuro.
+- **Arreglo**: no se podía subir una copia de seguridad de más de 32 MB para restaurarla. Ahora admite hasta 600 MB.
+- Dependencias sin cambios (`npm audit --omit=dev` limpio); las versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Sin migraciones. La APK de la 2.6.0 sigue funcionando; **instala la de esta versión** para tener en el móvil los desplegables nuevos y «Traer de Agendario Lite».
+
 ## 2.6.0 — avisos de regalos a tu manera, proyectos con color y varios arreglos
 - **Avisos de regalos por comprar (app)**: **una notificación por persona, con su foto** (o sus iniciales), que abre su ficha. Solo saltan a **30, 15 y 7 días** (como mucho un día tarde).
 - **Ajustes → Avisos** (nuevo, en la app): apagar o encender cada aviso y elegir los plazos.

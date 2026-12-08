@@ -253,7 +253,7 @@ def resto(br):
     web("web-sync", "/settings?tab=sync")
     web("web-carddav", "/settings?tab=sync", bajar("Contactos en el móvil (CardDAV)"))
     web("web-calendario", "/settings?tab=sync", bajar("Calendario para suscribirse"))
-    web("web-dir-listas", "/settings?tab=sync", bajar("Listas de deseos: dirección pública"))
+    web("web-dir-listas", "/settings?tab=sync", bajar("Listas de deseos: dirección pública", 170))
     web("web-apariencia", "/settings?tab=apariencia")
     web("web-copias", "/settings?tab=copias")
 

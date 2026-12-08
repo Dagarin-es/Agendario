@@ -31,25 +31,6 @@
   to { opacity: 1; transform: none; }
 }
 
-/* Desplegables: la misma flecha (grande y del color del texto) en toda la app */
-select.input,
-select.select {
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23475569'%3E%3Cpath d='M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.55rem center;
-  background-size: 1.15rem 1.15rem;
-  padding-right: 2.2rem;
-}
-select.select {
-  border: 1px solid var(--color-slate-300);
-  border-radius: 0.5rem;
-  background-color: var(--color-white);
-  color: var(--color-slate-900);
-  padding-left: 0.75rem;
-}
-
 /* ★ de favoritos junto al buscador (1.4) */
 @utility fav-toggle {
   @apply inline-flex h-auto min-h-[38px] w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-400 transition hover:text-amber-500;

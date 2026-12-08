@@ -20,6 +20,7 @@ import {
 import { api } from "../lib/api";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { TagChip, tagTree, useTags } from "./Tags";
+import { Select } from "./Select";
 
 const intervalLabel = (n: number) => (n === 0 ? "Solo a mano" : n < 60 ? `Cada ${n} minutos` : n === 60 ? "Cada hora" : `Cada ${n / 60} horas`);
 
@@ -231,9 +232,9 @@ function AccountEditor({ account, onClose, onSaved }: { account: SyncAccount | n
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="label">Servicio</span>
-              <select className="input" value={f.provider} onChange={(e) => { const p = e.target.value as SyncProvider; set({ provider: p, name: p === "fastmail" ? "Fastmail" : f.name === "Fastmail" ? "" : f.name }); setBooks(null); }}>
+              <Select className="input" value={f.provider} onChange={(e) => { const p = e.target.value as SyncProvider; set({ provider: p, name: p === "fastmail" ? "Fastmail" : f.name === "Fastmail" ? "" : f.name }); setBooks(null); }}>
                 {syncProviders.map((p) => <option key={p} value={p}>{syncProviderLabels[p]}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className="label">Nombre (para reconocerla)</span>
@@ -270,9 +271,9 @@ function AccountEditor({ account, onClose, onSaved }: { account: SyncAccount | n
           {connected && books && books.length > 1 && (
             <label className="block">
               <span className="label">Libreta de contactos</span>
-              <select className="input" value={f.addressBookUrl} onChange={(e) => set({ addressBookUrl: e.target.value, addressBookName: books.find((b) => b.url === e.target.value)?.name ?? "" })}>
+              <Select className="input" value={f.addressBookUrl} onChange={(e) => set({ addressBookUrl: e.target.value, addressBookName: books.find((b) => b.url === e.target.value)?.name ?? "" })}>
                 {books.map((b) => <option key={b.url} value={b.url}>{b.name}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           {connected && books && books.length === 1 && <p className="text-xs text-emerald-700">Libreta: {f.addressBookName || "Contactos"}</p>}
@@ -293,17 +294,17 @@ function AccountEditor({ account, onClose, onSaved }: { account: SyncAccount | n
           {f.tagIds.length > 1 && (
             <label className="block">
               <span className="label">Etiqueta para lo que crees en {f.name || "el servicio"}</span>
-              <select className="input" value={f.newTagId ?? ""} onChange={(e) => set({ newTagId: e.target.value })}>
+              <Select className="input" value={f.newTagId ?? ""} onChange={(e) => set({ newTagId: e.target.value })}>
                 {f.tagIds.map((id) => <option key={id} value={id}>{tags?.find((t) => t.id === id)?.name}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="label">Sincronizar automáticamente</span>
-              <select className="input" value={f.intervalMin} onChange={(e) => set({ intervalMin: Number(e.target.value) })}>
+              <Select className="input" value={f.intervalMin} onChange={(e) => set({ intervalMin: Number(e.target.value) })}>
                 {syncIntervals.map((n) => <option key={n} value={n}>{intervalLabel(n)}</option>)}
-              </select>
+              </Select>
             </label>
             {account && (
               <label className="mt-6 flex items-center gap-2 text-sm">

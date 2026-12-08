@@ -19,6 +19,7 @@ import { useNavigate } from "react-router";
 import { telLink } from "../lib/links";
 import { useListSwipe } from "../lib/swipePrefs";
 import { SwipeRow } from "./SwipeRow";
+import { Select } from "./Select";
 
 /** «2026-11-15T16:30» en hora local, para <input type="datetime-local"> */
 export const localInput = (d: Date) => {
@@ -90,11 +91,11 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
       }}
     >
       <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
-        <select className="input" value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as InteractionKind })} aria-label="Tipo">
+        <Select className="input" value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as InteractionKind })} aria-label="Tipo">
           {interactionKinds.map((k) => (
             <option key={k} value={k}>{interactionKindIcons[k]} {interactionKindLabels[k]}</option>
           ))}
-        </select>
+        </Select>
         <input className="input" type="datetime-local" value={d.at} onChange={(e) => setD({ ...d, at: e.target.value })} required aria-label="Fecha y hora" />
       </div>
       {(isCall || d.kind === "message") && (

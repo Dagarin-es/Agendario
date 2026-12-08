@@ -5,6 +5,7 @@ import { api, downloadPost } from "../lib/api";
 import { useConfirm } from "./Dialogs";
 import { TagChip, tagTree, useTags } from "./Tags";
 import { Icon, Emo } from "./Icon";
+import { Select } from "./Select";
 
 type Panel = null | "export" | "add" | "remove";
 
@@ -141,10 +142,10 @@ export function useBulkActions({
           {panel === "add" && (
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newTag.trim()) createAndAdd.mutate(); }}>
               <input className="input py-1.5" placeholder="O crea una nueva…" value={newTag} onChange={(e) => setNewTag(e.target.value)} />
-              <select className="input w-auto max-w-[45%] py-1.5 text-sm" value={newParent} onChange={(e) => setNewParent(e.target.value)} aria-label="Dentro de">
+              <Select className="input w-auto max-w-[45%] py-1.5 text-sm" value={newParent} onChange={(e) => setNewParent(e.target.value)} aria-label="Dentro de">
                 <option value="">Nivel principal</option>
                 {tagTree(tags).map((n) => <option key={n.tag.id} value={n.tag.id}>Dentro de {n.path}</option>)}
-              </select>
+              </Select>
               <button className="btn-primary shrink-0 py-1.5" disabled={!newTag.trim() || busy}>Crear y añadir</button>
             </form>
           )}

@@ -17,6 +17,7 @@ import { GmailLogo } from "../components/BrandIcons";
 import { haptic } from "../lib/native";
 import { keepInView } from "../lib/keepInView";
 import { Icon, Emo } from "../components/Icon";
+import { Select } from "../components/Select";
 
 type Drop = { id: string; zone: "before" | "after" | "inside" } | { root: true } | null;
 
@@ -478,10 +479,10 @@ function TagEditor({ model, tag, onDone }: { model: Model; tag: Tag | null; onDo
       </div>
       <label className="block">
         <span className="tag-field-label">Dentro de</span>
-        <select className="input !rounded-xl !px-4 !py-3 !text-base" value={parent} onChange={(e) => setParent(e.target.value)}>
+        <Select className="input !rounded-xl !px-4 !py-3 !text-base" value={parent} onChange={(e) => setParent(e.target.value)}>
           <option value="">— Nivel principal —</option>
           {model.tree.filter((n) => !blocked.has(n.tag.id)).map((n) => <option key={n.tag.id} value={n.tag.id}>{n.path}</option>)}
-        </select>
+        </Select>
       </label>
       {tag && model.accounts.length > 0 && (
         <div>
@@ -715,10 +716,10 @@ function TagEditDialog({ model, tag, onClose }: { model: Model; tag: Tag | null;
         </div>
         <label className="block">
           <span className="tag-field-label">Dentro de</span>
-          <select className="input" value={parent} onChange={(e) => setParent(e.target.value)}>
+          <Select className="input" value={parent} onChange={(e) => setParent(e.target.value)}>
             <option value="">— Nivel principal —</option>
             {model.tree.filter((n) => !blocked.has(n.tag.id)).map((n) => <option key={n.tag.id} value={n.tag.id}>{n.path}</option>)}
-          </select>
+          </Select>
         </label>
       </form>
     </Modal>

@@ -4,12 +4,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- **«Traer de Agendario Lite»** (08-12): en **Ajustes › Sincronización** (web y app), subir el fichero de copia de la Lite y escribir su contraseña. **Solo añade datos al usuario que importa**: no borra ni sustituye nada ni toca a otros usuarios; antes de importar, resumen (contactos, regalos, citas, apuntes) y confirmación. Los repetidos se resuelven luego en Duplicados. No sirve la restauración de copias (el manifiesto dice `app: "agendario-lite"` y debe seguir rechazándose allí). Formato: `tar.gz` cifrado con age (contraseña) con `manifest.json`, las tablas del servidor en JSON, `photos/` y `attachments/` (ver `lite/src/motor/copias.ts` en la rama `lite`). Hay que poner ids nuevos, cambiar el usuario, respetar jerarquía de etiquetas y que importar dos veces el mismo fichero no reviente. La Lite ya explica estos pasos (Beta 15): **no lanzar la Lite antes de que salga esto**.
-- **Desplegables con el mismo estilo que el de «Proyecto»** (08-12): quedan desplegables con el aspecto por defecto del sistema, como el tipo en «Llamadas y apuntes» (`Interactions.tsx`). Cambiar **todos** los `<select>` de la web y la app (ocasión de regalo, fechas y relaciones, avisos y calendarios de las citas, etiquetas, ordenar, importar, combinar, Ajustes y sincronización…) por un desplegable propio común, a partir de `ProjectSelect`. Comprobarlo en claro y oscuro, en web y app, dentro de ventanas (que la lista no se recorte) y en las listas largas (día, mes).
+Nada apuntado.
 
 ## Para el próximo PDF de comprobaciones
 
-Daniel dio por comprobado **todo lo de la 2.6.0** el 08-12 (y antes, todo lo anterior de las 2.x). Solo queda sin marcar lo de abajo, que se mantiene en la siguiente lista con casillas ☐.
+Daniel dio por comprobado **todo lo de la 2.6.0** el 08-12 (y antes, todo lo anterior de las 2.x). Queda por comprobar lo de la 2.6.1 (va en su PDF) y lo de abajo, que se mantiene en la siguiente lista con casillas ☐.
 
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
@@ -33,7 +32,8 @@ Google Play se plantea con **Agendario Lite** (ver `LITE.md`), sin registro de l
 
 ## Más adelante / tareas de Daniel
 
-- **Capacitor 9, react-router 8, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
+- **Agendario Lite**: ya puede lanzarse en cuanto Daniel quiera (la 2.6.1 trae «Traer de Agendario Lite»). Si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
+- **Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
 - **Norma fija**: cada versión lleva su entrada en `CHANGELOG.md`, apuntando ahí todos los cambios de la versión.
 - **(En suspenso) Sincronizar con Outlook / Microsoft 365**, cuando llegue la cuenta de empresa: Microsoft Graph, solo Agendario → Outlook, carpeta «Agendario» y etiquetas como categorías, código de dispositivo; hace falta registrar una app en Microsoft Entra.
 - Cuando la oficina pase a Outlook (principios de 2027): añadir la Gmail normal en el nuevo Outlook y dejar visibles solo sus contactos.

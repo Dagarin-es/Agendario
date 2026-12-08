@@ -117,8 +117,11 @@ app.use(
     maxAge: 86400,
   }),
 );
+// Las copias que se suben (restaurar, o traer las de Agendario Lite) llevan fotos y adjuntos: admiten más
+const smallBody = bodyLimit({ maxSize: 32 * 1024 * 1024 });
+const copyBody = bodyLimit({ maxSize: 600 * 1024 * 1024 });
 const api = new Hono()
-  .use(bodyLimit({ maxSize: 32 * 1024 * 1024 }))
+  .use((c, next) => (/^\/api\/(backup\/restore|import\/lite\/open)$/.test(c.req.path) ? copyBody : smallBody)(c, next))
   // Cualquier cambio en contactos o etiquetas: Gmail se pone al día al poco (solo envía lo que haya cambiado)
   .use(async (c, next) => {
     await next();

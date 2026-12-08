@@ -10,6 +10,7 @@ import { PhotoCropper } from "./PhotoCropper";
 import { Link } from "react-router";
 import { useQuery as useQ } from "@tanstack/react-query";
 import type { Contact } from "@agendario/shared";
+import { Select } from "./Select";
 
 type SectionT = (p: { title: string; icon: ReactNode; desc?: string; children: ReactNode }) => ReactNode;
 
@@ -154,9 +155,9 @@ export function UsersSettings({ Section, me }: { Section: SectionT; me: User }) 
       <button className="btn-ghost" onClick={() => setCreating(true)}>+ Crear usuario</button>
       <label className="block">
         <span className="label">Registro desde la web</span>
-        <select className="input" value={reg?.mode ?? "first"} onChange={(e) => setMode.mutate(e.target.value as RegistrationMode)}>
+        <Select className="input" value={reg?.mode ?? "first"} onChange={(e) => setMode.mutate(e.target.value as RegistrationMode)}>
           {(Object.keys(modeLabels) as RegistrationMode[]).map((m) => <option key={m} value={m}>{modeLabels[m]}</option>)}
-        </select>
+        </Select>
       </label>
       {creating && <CreateUser onClose={() => setCreating(false)} onDone={() => { setCreating(false); refresh(); }} />}
       {pwFor && (

@@ -23,6 +23,7 @@ import { StarIcon } from "../components/StarIcon";
 import { SwipeRow } from "../components/SwipeRow";
 import { useContactSwipe } from "../components/SwipeActions";
 import { useListSwipe } from "../lib/swipePrefs";
+import { Select } from "../components/Select";
 
 const PAGE_SIZES = [25, 50, 75, 100, 0] as const; // 0 = todos
 const PAGE_SIZE_KEY = "contactos.pageSize";
@@ -498,15 +499,15 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
                 <span className="flex-1" />
                 <label className="flex shrink-0 items-center gap-1.5 text-xs text-slate-500">
                   <span>Ordenar por</span>
-                  <select className="input w-auto max-w-[10rem] py-1 text-xs" value={sort} onChange={(e) => changeSort(e.target.value as SortId)} aria-label="Ordenar por">
+                  <Select className="input w-auto max-w-[10rem] py-1 text-xs" value={sort} onChange={(e) => changeSort(e.target.value as SortId)} aria-label="Ordenar por">
                     {sortOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label className={`hidden shrink-0 items-center gap-1.5 text-xs text-slate-500 ${narrow ? "" : "sm:flex"}`}>
                   <span>Mostrar</span>
-                  <select className="input w-auto py-1 text-xs" value={pageSize} onChange={(e) => changePageSize(Number(e.target.value))}>
+                  <Select className="input w-auto py-1 text-xs" value={pageSize} onChange={(e) => changePageSize(Number(e.target.value))}>
                     {PAGE_SIZES.map((n) => <option key={n} value={n}>{n || "Todos"}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </>
             )}

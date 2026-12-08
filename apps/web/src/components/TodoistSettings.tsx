@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import { getServer, isApp } from "../lib/platform";
 import { useAlert, useConfirm } from "./Dialogs";
 import { syncNativeReminders } from "../lib/native";
+import { Select } from "./Select";
 
 type SectionT = (p: { icon: ReactNode; title: string; desc?: string; children: ReactNode }) => ReactElement;
 
@@ -102,10 +103,10 @@ export function TodoistSettings({ Section }: { Section: SectionT }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="td-project">Proyecto donde van las tareas</label>
-              <select id="td-project" className="input" value={st.projectId ?? ""} onChange={(e) => save.mutate({ projectId: e.target.value || null })}>
+              <Select id="td-project" className="input" value={st.projectId ?? ""} onChange={(e) => save.mutate({ projectId: e.target.value || null })}>
                 <option value="">Bandeja de entrada</option>
                 {projects?.filter((p) => !p.inbox).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="label" htmlFor="td-label">Etiqueta en Todoist (opcional)</label>
