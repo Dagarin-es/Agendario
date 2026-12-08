@@ -130,3 +130,15 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 **Enlaces**: nivel 3 https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3 · nivel 2 https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2 · capturas con Android CLI y emulador https://developer.android.com/google/play/requirements/screenshots-android-cli · normas de capturas de Play https://support.google.com/googleplay/android-developer/answer/9866151 · preparar la app para cambio de tamaño (Android 17) https://android-developers.googleblog.com/2026/02/prepare-your-app-for-resizability-and.html
 
 **Estado comprobado en la APK actual (28-11-2026)**, la base de la que saldrá la Lite: no bloquea la orientación ni el cambio de tamaño (sin `screenOrientation` ni `resizeableActivity="false"`), así que usa toda la pantalla y admite multiventana; la actividad principal declara `configChanges` (orientación, tamaño, pantalla…), así que al girar o plegar no se recrea y no se pierde lo escrito. Falta: **subir `targetSdkVersion` de 36 a 37** antes de agosto de 2027 (cuando Capacitor lo admita), **probarla en los plegables 1:1 y 4:3 del emulador** (plegar, desplegar, girar y pantalla dividida, con un formulario a medio escribir) y **sacar las 3 capturas de plegable** para la ficha.
+
+## Primera versión local (08-12-2026)
+
+- Icono elegido: **C3** (libreta con los colores invertidos y banda rosa «LITE»): `lite/scripts/iconos.mjs`.
+- Código en `lite/`, fuera de los workspaces (no cambia cómo se compila Agendario ni la imagen Docker):
+  `src/motor/` usa las rutas reales del servidor sobre PGlite; la interfaz es `apps/web` con `VITE_LITE=1` (`isLite`).
+  Compilar: `cd lite && npm install && npm run apk`.
+- Ya funciona: contactos, etiquetas, favoritos, relaciones, fechas, direcciones, importar .vcf (sin fotos),
+  duplicados, historial y papelera.
+- Falta: fotos, exportar y compartir, regalos, fechas/calendario, avisos, citas, notas, copia en Drive,
+  Pasar a Agendario, firma definitiva (la APK de prueba habrá que desinstalarla).
+
