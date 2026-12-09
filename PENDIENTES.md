@@ -4,6 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Ventana de error del buscador de direcciones**, apuntado el 09-12 (ya hecho en la Lite 1.0.2, rama `lite`): si Photon no responde (error 424), en vez del texto rojo sale una ventana con icono de error: «Hay un error en el servicio de búsqueda… vuelve a intentarlo en unos minutos o búscala directamente en el mapa». Ficheros: `components/SearchErrorDialog.tsx` (nuevo), `AddressSearch.tsx`, `MapPicker.tsx` y la propiedad `high` de `Modal` en `Dialogs.tsx` (z-70, para ir por encima del mapa). Sin buscador de respaldo (decidido por Daniel). Photon estuvo sin contestar el 09-12 (también en la completa).
 - **Ficha en móviles estrechos** (unos 390 px), apuntado el 08-12; pasa igual en la Lite:
   - El nombre se corta cuando al lado está el distintivo «1 aviso» («Carla Mo…»).
   - Las direcciones de webs y redes se parten a media palabra.
