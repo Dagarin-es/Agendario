@@ -28,7 +28,12 @@ PANTALLAS = [
 ]
 TABLET = ["contactos", "ficha", "fechas", "regalos"]
 # Las tablets, en horizontal: se ven la lista y la ficha a la vez
-FORMATOS = {"movil": (412, 892, 2.625), "tablet7": (960, 600, 2), "tablet10": (1280, 800, 2)}
+FORMATOS = {"movil": (412, 892, 2.625), "tablet7": (960, 600, 2), "tablet10": (1280, 800, 2),
+            # Plegables: pantalla interior 1:1 y 4:3, y exterior plegada 10:16
+            "plegable11": (800, 800, 2), "plegable43": (1024, 768, 2), "plegable1016": (360, 576, 3)}
+# Qué pantallas se sacan en cada formato (el móvil, todas)
+LISTA = {"tablet7": TABLET, "tablet10": TABLET, "plegable11": ["contactos", "fechas"],
+         "plegable43": ["contactos", "ficha", "regalos"], "plegable1016": ["contactos", "ficha", "fechas"]}
 
 
 def capturar(p):
@@ -36,13 +41,13 @@ def capturar(p):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     for formato, (ancho, alto, esc) in FORMATOS.items():
         for tema in ("light", "dark"):
-            lista = [x for x in PANTALLAS if (x[0] == "oscuro") == (tema == "dark") and (formato == "movil" or x[0] in TABLET)]
+            lista = [x for x in PANTALLAS if (x[0] == "oscuro") == (tema == "dark") and (formato == "movil" or x[0] in LISTA[formato])]
             if not lista: continue
             c, pg = C.abrir(p, tema, ancho, alto, esc)
             for nombre, ruta, antes, _ in lista:
                 pg.goto(C.URL + "/"); pg.wait_for_timeout(2600)
                 C.ir(pg, ruta, 1900)
-                if formato != "movil" and nombre == "contactos":
+                if formato not in ("movil", "plegable1016") and nombre == "contactos":
                     pg.get_by_text("Ana Ruiz").first.click(); pg.wait_for_timeout(1500)
                     pg.evaluate("document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0 }); window.scrollTo(0, 0)"); pg.wait_for_timeout(700)
                 if antes: antes(pg); pg.wait_for_timeout(900)
@@ -79,12 +84,13 @@ def componer(b):
 <div style="font-size:31px;font-weight:600;line-height:1.35;margin-top:10px;color:#ffe6d9">Tu agenda, en tu móvil.<br><span style="color:#fbbf24">Y solo tuya.</span></div></div>
 <img src="{uri(f'{CRUDAS}/movil-ficha.png')}" style="position:absolute;right:70px;top:62px;width:270px;border:9px solid #1d0f0a;border-radius:42px;transform:rotate(7deg)">
 </div>""", 1024, 500, f"{SAL}/cabecera-1024x500.png")
-    medidas = {"movil": (1080, 1920), "tablet7": (1920, 1200), "tablet10": (2560, 1600)}
+    medidas = {"movil": (1080, 1920), "tablet7": (1920, 1200), "tablet10": (2560, 1600),
+               "plegable11": (1600, 1600), "plegable43": (2048, 1536), "plegable1016": (1080, 1728)}
     for i, (nombre, _, _, titulo) in enumerate(PANTALLAS, 1):
         for formato, (w, h) in medidas.items():
             cruda = f"{CRUDAS}/{formato}-{nombre}.png"
             if not os.path.exists(cruda): continue
-            im = Image.open(cruda); alargada = w > h
+            im = Image.open(cruda); alargada = w >= h
             texto = titulo.replace("<br>", " ") if alargada else titulo
             arriba = round(h * (.15 if alargada else .19)); letra = round(h * .056 if alargada else w * .066)
             ancho_img = min(round((h - arriba - round(h * .045)) * im.width / im.height), round(w * .9))

@@ -47,7 +47,7 @@ H += "<h2>2. Poner tu clave de firma (antes de subir nada)</h2>" + """<p>Así la
 H += "<h2>3. Ficha de la tienda</h2><p>En <b>Ficha de Play Store principal</b>. Los textos están en la carpeta <code>textos</code> y las imágenes en <code>imagenes</code>.</p>" + tabla([
     ("Nombre", "1-nombre.txt"), ("Descripción breve", "2-descripcion-corta.txt"), ("Descripción completa", "3-descripcion-completa.txt"),
     ("Icono", "icono-512.png"), ("Gráfico de funciones", "cabecera-1024x500.png"), ("Capturas de teléfono", "las 8 «movil-…», en orden"),
-    ("Tablet de 7 pulgadas", "las 4 «tablet7-…»"), ("Tablet de 10 pulgadas", "las 4 «tablet10-…»")]) + \
+    ("Plegables", "las 8 «plegable…»: la «plegable11» (1:1), la «plegable43» (4:3) y la «plegable1016» (10:16, pantalla exterior)"), ("Tablet de 7 pulgadas", "las 4 «tablet7-…»"), ("Tablet de 10 pulgadas", "las 4 «tablet10-…»")]) + \
     "<p>En <b>Configuración de la tienda</b>:</p>" + tabla([
     ("Tipo / categoría", "Aplicación · Productividad"), ("Correo", "agendario@dagarin.com"), ("Sitio web", "https://dagarin.es/agendario-lite"), ("Teléfono", "déjalo vacío")])
 
