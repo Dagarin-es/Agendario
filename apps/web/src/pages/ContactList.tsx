@@ -16,7 +16,7 @@ import { useDuplicateCount } from "../components/Layout";
 import { useScrollMore } from "../lib/scrollMore";
 import { TagChip, tagTree, useTagPath, useTags } from "../components/Tags";
 import { api } from "../lib/api";
-import { isApp } from "../lib/platform";
+import { isApp, isLite } from "../lib/platform";
 import { haptic } from "../lib/native";
 import { useReminders } from "../components/Reminders";
 import { StarIcon } from "../components/StarIcon";
@@ -24,6 +24,7 @@ import { SwipeRow } from "../components/SwipeRow";
 import { useContactSwipe } from "../components/SwipeActions";
 import { useListSwipe } from "../lib/swipePrefs";
 import { Select } from "../components/Select";
+import { AgendaVacia } from "../components/LiteAgendaVacia";
 
 const PAGE_SIZES = [25, 50, 75, 100, 0] as const; // 0 = todos
 const PAGE_SIZE_KEY = "contactos.pageSize";
@@ -537,7 +538,8 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
 
       {isLoading && <p className="text-slate-500">Cargando…</p>}
       {error && <p className="text-red-600">{(error as Error).message}</p>}
-      {sorted && sorted.length === 0 && (
+      {sorted && sorted.length === 0 && isLite && !q && !tag && !favOnly && <AgendaVacia />}
+      {sorted && sorted.length === 0 && !(isLite && !q && !tag && !favOnly) && (
         <div className="card text-center text-slate-500">
           {favOnly && !q && !tag ? "Aún no tienes favoritos. Márcalos con la ☆ de su ficha." : q || tag || favOnly ? "Sin resultados." : (
             <>Aún no tienes contactos. Crea el primero con «+ Nuevo» o <Link to="/import" className="text-indigo-700 underline">importa un .vcf</Link>.</>

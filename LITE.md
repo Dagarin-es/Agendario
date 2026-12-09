@@ -266,3 +266,11 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Prueba cerrada: 12 probadores o más, 14 días seguidos; luego, solicitar producción.
 - La corrección de las dos columnas (solo desde 720 px) va en el paquete de Play; la APK de la web la recibirá en su próxima versión.
 - Antes de abril de 2027: capturas de plegable (ver arriba).
+
+## Versión 1.0.1 (09-12-2026)
+
+- **Buscador de direcciones y chincheta**: no funcionaban en la app (el WebView bloquea las peticiones a otras webs). `routes/geo.ts` usa ahora la red de Android (`motor/red.ts`, que añade `json()` y un `body` con `cancel`).
+- **Copia con caja fuerte**: la ventana «haciendo la copia» lleva una muñequita guardando un sobre en una caja fuerte (SVG con CSS, sin movimiento si el móvil reduce animaciones).
+- **Agenda vacía**: aviso «Esto está muy vacío» con guía para exportar un .vcf desde Contactos e importarlo (`LiteAgendaVacia.tsx`). **Sin permiso de contactos**; el permiso llegará con la sincronización.
+- Ficha en plegable/tablet en vertical (dos columnas solo desde 720 px).
+- Salen a la vez la APK de la web (GitHub, `lite-apk.yml`) y el paquete de Play (`lite-play.yml`, versionCode 1000002).
