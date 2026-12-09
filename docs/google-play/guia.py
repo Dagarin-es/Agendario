@@ -72,7 +72,7 @@ H += "<h2>6. Prueba cerrada</h2>" + pasos(
     "<b>Probar y publicar → Pruebas → Prueba cerrada</b>, y entra en la pista (o créala).",
     "Pestaña <b>Verificadores</b>: crea una lista de correo con las cuentas de Google de tus compañeros (apunta a 15–20) y pon agendario@dagarin.com para los comentarios.",
     "Pestaña <b>Países</b>: España, y los demás donde tengas probadores.",
-    "Descarga el paquete: en github.com/Dagarin-es/Agendario/actions/runs/48371780839, abajo, en <b>Artifacts</b>, pulsa <b>Agendario-lite-play</b> (hay que estar identificado en GitHub; caduca a los 30 días). Descomprímelo: dentro está el <code>.aab</code>.",
+    "Descarga el paquete: en github.com/Dagarin-es/Agendario/actions/runs/48380857833, abajo, en <b>Artifacts</b>, pulsa <b>Agendario-lite-play</b> (hay que estar identificado en GitHub; caduca a los 30 días). Descomprímelo: dentro está el <code>.aab</code>.",
     "<b>Crear versión</b> → sube el fichero <code>.aab</code>. Notas: <code>4-notas-de-la-version.txt</code>.",
     "Comprueba que dice versión <b>1.0.2 (1000003)</b>, guarda y <b>envía a revisión</b>. Puede tardar unos días.",
     "Cuando esté aprobada, copia el <b>enlace para unirse</b> (pestaña Verificadores) y mándalo.")
