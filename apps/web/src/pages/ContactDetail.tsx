@@ -136,12 +136,12 @@ function WebRow({ label, value }: { label: string; value: string }) {
   };
   return (
     // Icono, etiqueta encima del enlace (así cabe en móviles estrechos) y botón para abrir
-    <div className="flex items-center gap-3 py-2 text-[16px] leading-snug">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[16px] leading-snug">
       <SiteIcon href={href} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-32">
         <div className="text-sm text-slate-500">{capLabel(label) || "Web"}</div>
-        <Copyable value={value}>
-          {href ? <a className="break-all text-indigo-700" href={href} target="_blank" rel="noopener noreferrer" onClick={open}>{value}</a> : <span className="break-all">{value}</span>}
+        <Copyable value={value} block>
+          {href ? <a className="break-words text-indigo-700" href={href} target="_blank" rel="noopener noreferrer" onClick={open}>{value}</a> : <span className="break-words">{value}</span>}
         </Copyable>
       </div>
       {href && (
@@ -219,9 +219,9 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
         {items.map((it, i) => {
           const ip = sort.itemProps(i);
           return (
-            <div key={it.id ?? `${kind}${i}`} data-sort-item={ip["data-sort-item"]} style={ip.style} className={`flex items-center gap-2 rounded-lg ${ip.className}`}>
+            <div key={it.id ?? `${kind}${i}`} data-sort-item={ip["data-sort-item"]} style={ip.style} className={`flex ${kind === "urls" ? "flex-wrap" : ""} items-center gap-x-2 gap-y-1 rounded-lg ${ip.className}`}>
               {edit && items.length > 1 && <DragHandle {...sort.handleProps(i)} className="-mr-1 self-start" />}
-              <div className="min-w-0 flex-1">{children(it, i)}</div>
+              <div className={`min-w-0 flex-1 ${kind === "urls" ? "basis-60" : ""}`}>{children(it, i)}</div>
               {edit && (
                 <div className="flex shrink-0 items-center gap-2">
                   <button type="button" className={iconBtn} title="Editar" aria-label={`Editar ${noun}`} onClick={() => setOpen(i)}><Icon name="edit" size={14} /></button>
@@ -585,7 +585,8 @@ export function ContactDetailPage() {
                 {c.reminders.length > 0 && (
                   <a href="#recordatorios" className={`reminder-chip ${dueNow ? "is-due" : ""}`} onClick={(e) => { e.preventDefault(); document.getElementById("recordatorios")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
                     <ReminderMark count={c.reminders.length} overdue={dueNow} className="h-4 w-4" />
-                    {c.reminders.length} {c.reminders.length === 1 ? "aviso" : "avisos"}
+                    {/* En móviles estrechos solo el número, para que el nombre no se corte */}
+                    {c.reminders.length}<span className="max-[430px]:sr-only">{c.reminders.length === 1 ? " aviso" : " avisos"}</span>
                   </a>
                 )}
               </span>
@@ -734,7 +735,7 @@ export function ContactDetailPage() {
               {(e) => (
                 <Row label={e.label}>
                   <span className="inline-flex flex-wrap items-center gap-1.5">
-                    <Copyable value={e.value}><a className="break-all text-indigo-700" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer">{e.value}</a></Copyable>
+                    <Copyable value={e.value}><a className="break-words text-indigo-700" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer">{e.value}</a></Copyable>
                     {tag(e.id)}
                   </span>
                 </Row>

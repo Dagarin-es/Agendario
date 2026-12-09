@@ -7,6 +7,7 @@ import { firstUrlIn, isGeolocated, isGoogleMapsLink, type Address, type GeoSugge
 import { api, OfflineError } from "../lib/api";
 import { lazyRetry } from "../lib/lazyRetry";
 import { Modal } from "./Dialogs";
+import { SearchErrorDialog } from "./SearchErrorDialog";
 import { Icon, Emo } from "./Icon";
 import { addressLine, MiniMap } from "./MapLinks";
 
@@ -121,6 +122,8 @@ export function AddressDialog({
   const [q, setQ] = useState(filled ? addressLine({ ...address, label: "", country: "" }) : "");
   const [results, setResults] = useState<GeoSuggestion[]>([]);
   const [status, setStatus] = useState<Status>("idle");
+  const [aviso, setAviso] = useState(false);
+  const avisado = useRef(false);
   const [map, setMap] = useState<{ center?: { lat: number; lon: number }; base: Address } | null>(null);
   const runLinkRef = useRef<(t: string) => Promise<void>>(async () => undefined);
   const seq = useRef(0);
@@ -160,7 +163,11 @@ export function AddressDialog({
       setResults(r);
       setStatus("done");
     } catch (e) {
-      if (id === seq.current) setStatus(e instanceof OfflineError ? "offline" : "error");
+      if (id === seq.current) {
+        setStatus(e instanceof OfflineError ? "offline" : "error");
+        // La ventana sale la primera vez; si se sigue escribiendo, queda solo el aviso pequeño
+        if (!(e instanceof OfflineError) && !avisado.current) { avisado.current = true; setAviso(true); }
+      }
     }
   }, []);
 
@@ -291,9 +298,10 @@ export function AddressDialog({
                     No he encontrado esa dirección. He probado también sin el piso ni la puerta. Puedes ponerla en el mapa o escribirla a mano.
                   </p>
                 )}
+                {aviso && <SearchErrorDialog onClose={() => setAviso(false)} />}
                 {(status === "error" || status === "offline") && (
                   <div className="space-y-2 rounded-xl bg-red-50 px-3 py-3 text-sm text-red-800 ring-1 ring-red-200" role="alert">
-                    <p>{status === "offline" ? "Sin conexión con tu servidor. Tu texto sigue ahí." : "El buscador no responde. Tu texto sigue ahí."}</p>
+                    <p>{status === "offline" ? "Sin conexión con tu servidor. Tu texto sigue ahí." : "El servicio de búsqueda no responde. Tu texto sigue ahí."}</p>
                     <button type="button" className="btn-ghost border border-red-200" onClick={() => void run(q)}>Reintentar</button>
                   </div>
                 )}

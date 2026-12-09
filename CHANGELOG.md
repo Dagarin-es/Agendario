@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 2.6.2 — aviso claro cuando falla el buscador de direcciones y arreglos de pantalla
+- **Buscador de direcciones**: si el servicio de búsqueda (Photon) no responde, sale una **ventana con un icono de error** que explica que no es culpa tuya, que lo intentes de nuevo dentro de unos minutos o que busques el sitio directamente en el mapa. Sale una vez; si sigues escribiendo, queda solo el aviso pequeño. No hay buscador de respaldo.
+- **Ficha en plegables y tablets en vertical** (app, de 600 a 720 px de ancho): la lista y la ficha ya no salen a la vez cuando la ficha no cabe; las dos columnas empiezan en 720 px.
+- **Ficha en móviles estrechos**: con el distintivo de avisos, el nombre ya no se corta (en pantallas estrechas el distintivo muestra solo el número), y las direcciones de webs, redes y correos pasan entera a la línea siguiente en vez de partirse a media palabra.
+- Dependencias: postgres 3.4.11 y tar 8.1.6; `npm audit --omit=dev` limpio. Las versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Sin migraciones. **Instala la APK de esta versión** para el arreglo de plegables; el servidor funciona igual con la anterior.
+
 ## 2.6.1 — traer los datos de Agendario Lite y desplegables nuevos
 - **Traer de Agendario Lite** (Ajustes → Sincronización, en la web y en la app): eliges el fichero de copia de la Lite, escribes su contraseña, ves lo que trae y confirmas. **Solo añade datos a tu usuario**: no borra ni cambia nada de lo que ya tenías. Importar dos veces el mismo fichero no repite nada. Las personas que ya estuvieran en tu agenda se juntan en **Duplicados**.
 - **Desplegables nuevos**: todos los de la web y la app (tipo de llamada, mes, avisos, calendario, ordenar, Ajustes…) tienen ya el mismo estilo, en claro y oscuro.
