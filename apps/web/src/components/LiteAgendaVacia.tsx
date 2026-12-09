@@ -11,6 +11,7 @@ export function AgendaVacia() {
       <p className="text-3xl" aria-hidden>🌵</p>
       <p className="font-semibold text-slate-900">Esto está muy vacío</p>
       <p className="text-sm text-slate-600">¿Quieres que copiemos los contactos que tienes en el móvil?</p>
+      <p className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-900">🔒 Tus datos son tuyos: Agendario Lite solo los guarda en tu móvil.</p>
       <div className="flex flex-wrap justify-center gap-2">
         <button type="button" className="btn-primary" onClick={() => setGuia(true)}>Sí, guíame</button>
         <button type="button" className="btn-ghost" onClick={() => nav("/contacts/new")}>Prefiero crear uno</button>
@@ -27,7 +28,7 @@ export function AgendaVacia() {
           }
         >
           <div className="space-y-3 text-left text-sm text-slate-700">
-            <p>Agendario Lite no entra en tu agenda del móvil: eso es parte de su privacidad. Lo haces tú en dos pasos y no tarda nada.</p>
+            <p className="rounded-lg bg-indigo-50 px-3 py-2 font-medium text-indigo-900">🔒 Tus datos son tuyos. Agendario Lite solo los guarda en tu móvil: no los envía a ningún sitio ni entra en tu agenda por su cuenta. Por eso lo haces tú, en dos pasos.</p>
             <p className="font-semibold text-slate-900">1. Saca tus contactos a un fichero</p>
             <ol className="list-decimal space-y-1 pl-5">
               <li>Abre la app <b>Contactos</b> del móvil.</li>
@@ -37,7 +38,7 @@ export function AgendaVacia() {
             </ol>
             <p className="text-xs text-slate-500">Los nombres de los menús cambian según la marca del móvil. Si no lo encuentras, busca «exportar» dentro de los ajustes de Contactos.</p>
             <p className="font-semibold text-slate-900">2. Tráelos aquí</p>
-            <p>Pulsa «Ya lo tengo» y elige ese fichero. Se importan con sus fotos, cumpleaños y direcciones, y puedes seguir usando la app mientras tanto.</p>
+            <p>Pulsa «Ya lo tengo» y elige ese fichero. Se importan con sus fotos, cumpleaños y direcciones, y puedes seguir usando la app mientras tanto. El fichero se lee en tu móvil y no sale de él.</p>
           </div>
         </Modal>
       )}

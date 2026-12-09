@@ -8,8 +8,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
  * en escritorio se centra. Se cierra con Esc o tocando el fondo.
  */
 export function Modal({
-  title, onClose, children, footer, size = "md", full, animate = true,
+  title, onClose, children, footer, size = "md", full, animate = true, high,
 }: {
+  /** Por encima de pantallas completas como el mapa (z-60) */
+  high?: boolean;
   title?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -34,7 +36,7 @@ export function Modal({
   const width = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" }[size];
   // Se pinta en <body>: un recuadro de cristal (backdrop-filter) o con overflow oculto lo recortaría
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4" onMouseDown={onClose} role="presentation">
+    <div className={`fixed inset-0 ${high ? "z-[70]" : "z-50"} flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4`} onMouseDown={onClose} role="presentation">
       <div
         role="dialog"
         aria-modal="true"

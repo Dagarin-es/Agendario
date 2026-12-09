@@ -6,7 +6,7 @@ export const isApp = import.meta.env.VITE_APP === "1";
 /** Agendario Lite: la misma app, sin servidor ni cuentas (todo vive en el móvil; ver lite/). */
 export const isLite = import.meta.env.VITE_LITE === "1";
 /** Versión que enseña Agendario Lite (en el menú y en «Acerca de»). */
-export const LITE_VERSION = "1.0.1";
+export const LITE_VERSION = "1.0.2";
 
 /** Páginas de Lite en la web (se abren en el navegador). */
 export const LITE_WEB = "https://dagarin.es/agendario-lite";

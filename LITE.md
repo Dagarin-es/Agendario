@@ -274,3 +274,9 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - **Agenda vacía**: aviso «Esto está muy vacío» con guía para exportar un .vcf desde Contactos e importarlo (`LiteAgendaVacia.tsx`). **Sin permiso de contactos**; el permiso llegará con la sincronización.
 - Ficha en plegable/tablet en vertical (dos columnas solo desde 720 px).
 - Salen a la vez la APK de la web (GitHub, `lite-apk.yml`) y el paquete de Play (`lite-play.yml`, versionCode 1000002).
+
+## Versión 1.0.2 (09-12-2026)
+
+- Si el buscador de direcciones (Photon) no responde, sale una ventana con icono de error: «Hay un error en el servicio de búsqueda… vuelve en unos minutos o búscala en el mapa» (`SearchErrorDialog.tsx`; `Modal` con `high` para ir por encima del mapa). Solo con el error 424 del servidor; sin conexión sigue el aviso pequeño. Decidido **no** añadir buscador de respaldo (Daniel, 09-12): Photon falló ese día (conecta pero no contesta).
+- El aviso de agenda vacía recalca: «Tus datos son tuyos: Agendario Lite solo los guarda en tu móvil».
+- Probado por Daniel: mapa en la ficha con chincheta y «Sí, guíame».

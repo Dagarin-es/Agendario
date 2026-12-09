@@ -74,7 +74,7 @@ H += "<h2>6. Prueba cerrada</h2>" + pasos(
     "Pestaña <b>Países</b>: España, y los demás donde tengas probadores.",
     "Descarga el paquete: en github.com/Dagarin-es/Agendario/actions/runs/48371780839, abajo, en <b>Artifacts</b>, pulsa <b>Agendario-lite-play</b> (hay que estar identificado en GitHub; caduca a los 30 días). Descomprímelo: dentro está el <code>.aab</code>.",
     "<b>Crear versión</b> → sube el fichero <code>.aab</code>. Notas: <code>4-notas-de-la-version.txt</code>.",
-    "Comprueba que dice versión <b>1.0.1 (1000002)</b>, guarda y <b>envía a revisión</b>. Puede tardar unos días.",
+    "Comprueba que dice versión <b>1.0.2 (1000003)</b>, guarda y <b>envía a revisión</b>. Puede tardar unos días.",
     "Cuando esté aprobada, copia el <b>enlace para unirse</b> (pestaña Verificadores) y mándalo.")
 
 H += """<h2>7. Qué tienen que hacer los probadores</h2><div class=nota>Texto para enviarles:<br><br><i>«¿Me ayudas a probar mi app, Agendario Lite? 1) Abre este enlace en el móvil con tu cuenta de Google y pulsa para ser verificador: [ENLACE]. 2) Instálala desde Google Play. 3) Úsala de vez en cuando y <b>no te des de baja ni la desinstales en 14 días</b>. Cualquier fallo o idea, a agendario@dagarin.com.»</i></div>

@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import type { Address, GeoSuggestion } from "@agendario/shared";
 import { api } from "../lib/api";
 import { addressLine } from "./MapLinks";
+import { SearchErrorDialog, esErrorDeBuscador } from "./SearchErrorDialog";
 
 /** Capas de mapa disponibles (sin claves ni registro). La elegida se recuerda en cada dispositivo. */
 type LayerDef = { id: string; name: string; hint: string; tiles: { url: string; maxNativeZoom?: number; subdomains?: string }[]; attribution: string };
@@ -146,6 +147,7 @@ export function MapPicker({
   const [results, setResults] = useState<GeoSuggestion[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
+  const [avisoBuscador, setAvisoBuscador] = useState(false);
   const [fill, setFill] = useState<GeoSuggestion | null>(null);
   const [locating, setLocating] = useState(false);
 
@@ -230,7 +232,8 @@ export function MapPicker({
       }
       if (!auto && r.length === 0) setError("Sin resultados. Prueba con menos datos, o mueve el mapa y toca el sitio.");
     } catch (e) {
-      setError((e as Error).message);
+      if (esErrorDeBuscador(e)) setAvisoBuscador(true);
+      else setError((e as Error).message);
     } finally {
       setSearching(false);
     }
@@ -299,6 +302,7 @@ export function MapPicker({
             </div>
           )}
           {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
+          {avisoBuscador && <SearchErrorDialog onClose={() => setAvisoBuscador(false)} />}
         </div>
 
         <div className="relative flex-1">
