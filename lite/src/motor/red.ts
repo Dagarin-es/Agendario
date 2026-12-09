@@ -1,4 +1,4 @@
-/** «fetch» con la red de Android (sin las restricciones de la web), con lo justo que usa lib/linkpreview. */
+/** «fetch» con la red de Android (sin las restricciones de la web), con lo justo que usan lib/linkpreview y routes/geo (buscador de direcciones). */
 import { CapacitorHttp } from "@capacitor/core";
 
 // Al guardar se vuelve a leer la página que ya se leyó para la vista previa: se recuerda un par de minutos
@@ -36,5 +36,7 @@ async function pedir(url: URL | string, init: { headers?: Record<string, string>
   } catch {
     datos = new TextEncoder().encode(texto);
   }
-  return { status: r.status, ok: r.status >= 200 && r.status < 300, headers, body: [datos] };
+  // Lo justo de una respuesta de fetch: lo que usan lib/linkpreview (body) y routes/geo (json, cancel)
+  const body = { async *[Symbol.asyncIterator]() { yield datos; }, cancel: async () => undefined };
+  return { status: r.status, ok: r.status >= 200 && r.status < 300, headers, body, json: async () => JSON.parse(new TextDecoder().decode(datos)) as unknown };
 }

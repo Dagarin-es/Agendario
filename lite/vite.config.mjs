@@ -61,7 +61,7 @@ function motorLocal() {
     },
     transform(code, id) {
       // La web no deja pedir páginas de otros sitios: se piden con la red de Android
-      if (id !== `${SERVIDOR}/lib/linkpreview.ts`) return null;
+      if (id !== `${SERVIDOR}/lib/linkpreview.ts` && id !== `${SERVIDOR}/routes/geo.ts`) return null;
       return { code: `import { fetch } from ${JSON.stringify(aqui("src/motor/red.ts"))};\n${code}`, map: null };
     },
     // La página es la de la web, pero arranca por lite/src/main.ts
