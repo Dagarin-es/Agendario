@@ -4,7 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-Nada pendiente de código: la 2.6.2 recogió el aviso del buscador, la ficha en plegables y la ficha en móviles estrechos.
+- **Nueva cita: elegir participantes por etiqueta y en bloque** (pedido el 10-12): en el desplegable de participantes al crear una cita, poder **filtrar los contactos por etiqueta** y **marcar varios a la vez** (con «marcar todos los que se ven» al filtrar). También se apunta para la Lite (ver `LITE.md`, rama `lite`).
 
 **Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
 
