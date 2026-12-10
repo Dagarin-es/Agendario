@@ -4,6 +4,12 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Avisos: terminar, posponer y ver los terminados** (pedido el 10-12, tras un aviso cuya notificación se descartó sin tocar sus botones y luego, al abrir el aviso para editarlo, no había forma de darlo por hecho ni de moverlo):
+  - **Al abrir/editar un aviso**: botones **Hecho**, **Posponer** (otro día u hora, con atajos como «Mañana» y «Elegir…») y **Reabrir** si ya estaba hecho. Si el aviso está enlazado con Todoist, todo se refleja allí (cerrar, reabrir, cambiar la fecha); si no, funciona igual sin Todoist.
+  - **Notificación del móvil**: además de «✓ Hecho» y «+1 hora», poder elegir otro día (p. ej. «Mañana» y «Elegir…», que abra el aviso con el selector de fecha).
+  - **Ver los avisos terminados**: ahora desaparecen de la lista y no hay dónde verlos. Añadir un filtro/pestaña «Hechos» en Avisos (y en la ficha del contacto), con «Reabrir». El servidor ya guarda `doneAt` y ya sabe reabrir en Todoist; falta la vista. A decidir con Daniel: cuánto tiempo se conservan los hechos.
+  - También se apunta para la Lite (sin Todoist) en `LITE.md`.
+
 **Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
 
 - **Nueva cita: elegir participantes por etiqueta y en bloque** (pedido el 10-12): en el desplegable de participantes al crear una cita, poder **filtrar los contactos por etiqueta** y **marcar varios a la vez** (con «marcar todos los que se ven» al filtrar). También se apunta para la Lite (ver `LITE.md`, rama `lite`).
