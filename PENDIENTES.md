@@ -7,7 +7,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Avisos: terminar, posponer y ver los terminados** (pedido el 10-12, tras un aviso cuya notificación se descartó sin tocar sus botones y luego, al abrir el aviso para editarlo, no había forma de darlo por hecho ni de moverlo):
   - **Al abrir/editar un aviso**: botones **Hecho**, **Posponer** (otro día u hora, con atajos como «Mañana» y «Elegir…») y **Reabrir** si ya estaba hecho. Si el aviso está enlazado con Todoist, todo se refleja allí (cerrar, reabrir, cambiar la fecha); si no, funciona igual sin Todoist.
   - **Notificación del móvil**: además de «✓ Hecho» y «+1 hora», poder elegir otro día (p. ej. «Mañana» y «Elegir…», que abra el aviso con el selector de fecha).
-  - **Ver los avisos terminados**: ahora desaparecen de la lista y no hay dónde verlos. Añadir un filtro/pestaña «Hechos» en Avisos (y en la ficha del contacto), con «Reabrir». El servidor ya guarda `doneAt` y ya sabe reabrir en Todoist; falta la vista. A decidir con Daniel: cuánto tiempo se conservan los hechos.
+  - **Ver los avisos terminados**: ahora desaparecen de la lista y no hay dónde verlos. Añadir un filtro/pestaña «Hechos» en Avisos (y en la ficha del contacto), con «Reabrir». El servidor ya guarda `doneAt` y ya sabe reabrir en Todoist; falta la vista. **Decidido el 10-12: los hechos se conservan para siempre** (de momento).
   - También se apunta para la Lite (sin Todoist) en `LITE.md`.
 
 **Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
@@ -44,6 +44,7 @@ Daniel dio por comprobado **todo lo de la 2.6.1** el 08-12 (y antes, todo lo ant
 
 ## Más adelante / tareas de Daniel
 
+- **Purgar datos antiguos** (idea del 10-12, para más adelante): una opción en Ajustes para limpiar a mano (y quizá automática, con plazo elegido) los **avisos hechos**, el **registro de llamadas** y el **historial de modificaciones de los contactos**. Hoy los avisos hechos y las llamadas se guardan para siempre y el historial de contactos 60 días. Avisar antes de borrar y valorar copia previa. Aplicaría también a la Lite (anotado en `LITE.md`).
 - **Revisión de seguridad cada dos meses** (pedida el 08-12): tarea programada el día 8 de los meses pares, la primera el 08-02-2027. Solo informa; no cambia nada.
 - **Importar desde la Lite**: comprobado en la 2.6.1 (lo demás de la Lite, Google Play incluido, se lleva en otro chat). Si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
 - **Cambios de la completa que también valen para la Lite**: se apuntan en `LITE.md` (rama `lite`, sección «Pendiente para la próxima versión de la Lite»); la Lite no se toca hasta que Google Play la apruebe y Daniel lo diga.
