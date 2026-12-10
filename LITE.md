@@ -78,9 +78,11 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 - La página de invitado de las listas de deseos tiene que abrir también la Lite (otro `applicationId`).
 - Play: justificar el permiso de contactos (gestor de contactos) al apuntar a Android 17; prueba cerrada con al menos 12 testers 14 días seguidos (reclutar 15–20).
 
-## Donaciones (decidido el 09-12-2026)
+## Donaciones (decidido el 09-12-2026; actualizado el 10-12-2026)
 
-- **Ko-fi solo en la web (dagarin.es/agendario) y en la versión completa.** **Ni botón ni enlace en la Lite, en Google Play ni en iOS**: la política de pagos de Play puede dar aviso por enlazar a otro método de pago, y Apple tampoco los admite bien. Daniel prefiere no arriesgar la Lite.
+- **Ko-fi solo en la web (dagarin.es/agendario) y en la versión completa.** **Ni botón ni enlace en la app Lite, en Google Play ni en iOS**: la política de pagos de Play puede dar aviso por enlazar a otro método de pago, y Apple tampoco los admite bien. Daniel prefiere no arriesgar la Lite.
+- **10-12**: página creada, **ko-fi.com/dagarin**, con la meta de **150 €** «¿Quieres Agendario Lite en tu iPhone?» (cuenta de Apple Developer, unos 120 €/año, más comisiones de PayPal). Mensaje: solo una propina, la Lite es y seguirá siendo gratis, y la versión para iPhone **solo se hará si se llega a la meta**.
+- **Landing de la Lite**: Daniel pidió la sección «Solo si te apetece» (`#cafe`) y el enlace en el pie; está preparada en `docs/web/lite-landing.html`, pero **esa landing es la web que Google Play enseña en la ficha**, y choca con lo decidido arriba. **No publicarla en WordPress hasta que Google apruebe la producción** (o decidirlo de nuevo). Dentro de la app Lite, nada.
 - **F-Droid descartado** (ni oficial ni repositorio propio por ahora).
 
 ## Técnica (a valorar al empezar)
@@ -93,7 +95,7 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 
 **Estado**: solo una posibilidad lejana. Daniel lo valoraría únicamente si compensa el coste, porque estar en la App Store sería un **capricho propio, no una necesidad**. No se prepara nada para iOS: la Lite se hace primero para Android (plan de arriba) y, con la app ya estable, se vuelve a valorar.
 
-**Financiación con Ko-fi (idea del 09-12-2026, para más adelante)**: abrir en Ko-fi una **meta («Goal») «Agendario para iPhone»** cuyo primer objetivo sea la cuenta de Apple Developer (99 €/año), **solo cuando la Lite esté estable en Android** y solo visible en la web y en la versión completa (nunca en la Lite, Play ni iOS). Dejar claro en la meta que, si no se llega, el dinero va a mantener Agendario; no prometer fecha ni aprobación de Apple. Nada decidido: Daniel dijo que lo de las metas queda para después.
+**Financiación con Ko-fi (meta abierta el 10-12-2026; la idea era del 09-12)**: abrir en Ko-fi una **meta («Goal») «Agendario para iPhone»** cuyo primer objetivo sea la cuenta de Apple Developer (99 €/año), **solo cuando la Lite esté estable en Android** y solo visible en la web y en la versión completa (nunca en la Lite, Play ni iOS). Dejar claro en la meta que, si no se llega, el dinero va a mantener Agendario; no prometer fecha ni aprobación de Apple. Nada decidido: Daniel dijo que lo de las metas queda para después.
 
 **Alternativa ya disponible para iPhone**: la edición con servidor funciona como PWA (añadir a pantalla de inicio), sin pasar por la App Store.
 
