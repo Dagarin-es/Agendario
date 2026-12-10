@@ -78,6 +78,11 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 - La página de invitado de las listas de deseos tiene que abrir también la Lite (otro `applicationId`).
 - Play: justificar el permiso de contactos (gestor de contactos) al apuntar a Android 17; prueba cerrada con al menos 12 testers 14 días seguidos (reclutar 15–20).
 
+## Donaciones (decidido el 09-12-2026)
+
+- **Ko-fi solo en la web (dagarin.es/agendario) y en la versión completa.** **Ni botón ni enlace en la Lite, en Google Play ni en iOS**: la política de pagos de Play puede dar aviso por enlazar a otro método de pago, y Apple tampoco los admite bien. Daniel prefiere no arriesgar la Lite.
+- **F-Droid descartado** (ni oficial ni repositorio propio por ahora).
+
 ## Técnica (a valorar al empezar)
 
 - Reaprovechar el código del servidor con **PGlite** (Postgres dentro de la app) + Drizzle, o SQLite nativo. Decidir con una prueba antes de empezar.
@@ -87,6 +92,10 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 ## iPhone / App Store (idea posible, no probable; apuntado el 03-12-2026)
 
 **Estado**: solo una posibilidad lejana. Daniel lo valoraría únicamente si compensa el coste, porque estar en la App Store sería un **capricho propio, no una necesidad**. No se prepara nada para iOS: la Lite se hace primero para Android (plan de arriba) y, con la app ya estable, se vuelve a valorar.
+
+**Financiación con Ko-fi (idea del 09-12-2026, para más adelante)**: abrir en Ko-fi una **meta («Goal») «Agendario para iPhone»** cuyo primer objetivo sea la cuenta de Apple Developer (99 €/año), **solo cuando la Lite esté estable en Android** y solo visible en la web y en la versión completa (nunca en la Lite, Play ni iOS). Dejar claro en la meta que, si no se llega, el dinero va a mantener Agendario; no prometer fecha ni aprobación de Apple. Nada decidido: Daniel dijo que lo de las metas queda para después.
+
+**Alternativa ya disponible para iPhone**: la edición con servidor funciona como PWA (añadir a pantalla de inicio), sin pasar por la App Store.
 
 **¿Entraría en la App Store?** Probablemente sí, pero sin garantía. Conclusiones de la consulta (03-12-2026; no se leyó el texto oficial completo de las normas, solo fuentes que lo citan; **volver a comprobar antes de decidir**):
 - Una agenda de contactos es una categoría normal. La Lite no tiene registro de llamadas (iOS no lo permite), servidor ni cuentas, y los datos quedan en el móvil: la ficha de privacidad sería sencilla.

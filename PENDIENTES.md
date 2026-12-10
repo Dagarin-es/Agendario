@@ -4,9 +4,17 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+**Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
+
 - **Nueva cita: elegir participantes por etiqueta y en bloque** (pedido el 10-12): en el desplegable de participantes al crear una cita, poder **filtrar los contactos por etiqueta** y **marcar varios a la vez** (con «marcar todos los que se ven» al filtrar). También se apunta para la Lite (ver `LITE.md`, rama `lite`).
 
-**Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
+- **Donaciones con Ko-fi** (pedido el 09-12): enlace a la página de Ko-fi de Daniel **solo en la web (landing dagarin.es/agendario) y en la versión completa** (sección Acerca de / ajustes, enlace que abre el navegador). **Nada en la Lite ni en Google Play** (la política de pagos de Play puede dar aviso por enlazar a otro método de pago). Pendiente de Daniel: crear la cuenta de Ko-fi y dar la URL.
+
+## Decisiones tomadas el 09-12
+
+- **F-Droid descartado** (ni oficial ni repositorio propio por ahora).
+- **iOS**: se sigue como en `LITE.md` (idea lejana, solo con la Lite estable). Se valora usar Ko-fi (meta de apoyo) para costear la cuenta de Apple Developer (99 €/año); nada decidido.
+- **Donaciones**: ni botón ni enlace en la Lite ni en iOS (Apple también rechaza a menudo los enlaces a Ko-fi).
 
 ## Para el próximo PDF de comprobaciones
 
@@ -32,6 +40,7 @@ Daniel dio por comprobado **todo lo de la 2.6.1** el 08-12 (y antes, todo lo ant
 
 - **Revisión de seguridad cada dos meses** (pedida el 08-12): tarea programada el día 8 de los meses pares, la primera el 08-02-2027. Solo informa; no cambia nada.
 - **Importar desde la Lite**: comprobado en la 2.6.1 (lo demás de la Lite, Google Play incluido, se lleva en otro chat). Si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
+- **Cambios de la completa que también valen para la Lite**: se apuntan en `LITE.md` (rama `lite`, sección «Pendiente para la próxima versión de la Lite»); la Lite no se toca hasta que Google Play la apruebe y Daniel lo diga.
 - **Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
 - **Norma fija**: cada versión lleva su entrada en `CHANGELOG.md`, apuntando ahí todos los cambios de la versión.
 - **(En suspenso) Sincronizar con Outlook / Microsoft 365**, cuando llegue la cuenta de empresa: Microsoft Graph, solo Agendario → Outlook, carpeta «Agendario» y etiquetas como categorías, código de dispositivo; hace falta registrar una app en Microsoft Entra.
