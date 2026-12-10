@@ -10,6 +10,14 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **Ver los avisos terminados**: ahora desaparecen de la lista y no hay dónde verlos. Añadir un filtro/pestaña «Hechos» en Avisos (y en la ficha del contacto), con «Reabrir». El servidor ya guarda `doneAt` y ya sabe reabrir en Todoist; falta la vista. **Decidido el 10-12: los hechos se conservan para siempre** (de momento).
   - También se apunta para la Lite (sin Todoist) en `LITE.md`.
 
+- **Citas: traer eventos de un calendario a Agendario** (idea del 10-12; hoy solo van de Agendario al calendario, y solo las creadas en Agendario). Decidido con Daniel:
+  - **Entrada**: las dos formas. **Importación automática opcional por calendario** (se marca qué calendarios se traen) y **traer a mano** eventos sueltos («Traer a Agendario» desde la lista de eventos del calendario).
+  - **Qué trae el evento**: título, inicio y fin, todo el día, lugar, notas, aviso (alarma) e **invitados** (con su email). Lo que **no** viene del calendario y se completa en Agendario: contactos, proyecto, resultado de la cita y adjuntos (siguen viviendo solo en Agendario, como hasta ahora).
+  - **Contactos**: se emparejan los **invitados por email** con los contactos de Daniel; los que no se reconozcan, y si no hay invitados, se **sugiere un contacto según el nombre del título** para confirmarlo a mano (sin asignar nada a ciegas).
+  - **Cambios después**: la cita **se mantiene sincronizada en las dos direcciones** (fecha, título, lugar, notas, aviso); lo añadido solo en Agendario (contactos, resultado, proyecto, adjuntos) se conserva. Evento borrado en el calendario → a decidir al hacerlo (p. ej. la cita queda sin calendario, como ya pasa hoy).
+  - **Técnica a tener en cuenta**: cambia la regla actual «solo citas creadas en Agendario» (`CLAUDE.md`, «Citas y calendarios»); `lib/ical.ts` y `lib/gcal.ts` tendrían que leer también los invitados (ATTENDEE / `attendees`); evitar duplicados con un identificador por evento; filtrar por rango de fechas al importar (no traer años de historia) y cuidar el volumen; los eventos repetidos del calendario (Agendario no tiene repetición) hay que decidir cómo se tratan; no traer los eventos que ya son citas de Agendario. Probar con Fastmail (CalDAV) y Google Calendar.
+  - **Lite**: no aplica (la Lite tiene citas sin calendario externo).
+
 **Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
 
 - **Nueva cita: elegir participantes por etiqueta y en bloque** (pedido el 10-12): en el desplegable de participantes al crear una cita, poder **filtrar los contactos por etiqueta** y **marcar varios a la vez** (con «marcar todos los que se ven» al filtrar). También se apunta para la Lite (ver `LITE.md`, rama `lite`).
