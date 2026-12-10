@@ -22,13 +22,17 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 - **Nueva cita: elegir participantes por etiqueta y en bloque** (pedido el 10-12): en el desplegable de participantes al crear una cita, poder **filtrar los contactos por etiqueta** y **marcar varios a la vez** (con «marcar todos los que se ven» al filtrar). También se apunta para la Lite (ver `LITE.md`, rama `lite`).
 
-- **Donaciones con Ko-fi** (pedido el 09-12): enlace a la página de Ko-fi de Daniel **solo en la web (landing dagarin.es/agendario) y en la versión completa** (sección Acerca de / ajustes, enlace que abre el navegador). **Nada en la Lite ni en Google Play** (la política de pagos de Play puede dar aviso por enlazar a otro método de pago). Pendiente de Daniel: crear la cuenta de Ko-fi y dar la URL.
+- **Donaciones con Ko-fi** (pedido el 09-12; página creada el 10-12): **ko-fi.com/dagarin** («Agendario - By Dagarin»), con PayPal (Daniel no usa Stripe por ahora), café por defecto de 3 € y **meta de 150 € «¿Quieres Agendario Lite en tu iPhone?»** (cubre la cuenta de Apple Developer, unos 120 €/año, más las comisiones de PayPal). Mensaje fijo en todas partes: **es solo una propina, Agendario y Lite son y seguirán siendo gratis, y la versión para iPhone (será la Lite; la completa necesita servidor y permisos que no encajan en las tiendas) solo se hará si se llega a la meta.** Queda:
+  - **Landings** (preparadas el 10-12; Daniel las sube a WordPress): sección nueva `#cafe` («Solo si te apetece») justo antes del pie y enlace «☕ Invítame a un café» en el pie, en `docs/web/agendario-landing.html`, `agendario_en.html` (en inglés) y `regalario-landing.html`. Pasarlas al repositorio con la próxima versión (el zip las sustituye; si no van dentro se pierde el cambio).
+  - **App completa**: enlace a Ko-fi en Acerca de / Ajustes (abre el navegador; solo la completa).
+  - **Lite**: ver `LITE.md`. Daniel pidió también la sección en la landing de la Lite (`lite-landing.html`, rama `lite`), pero choca con lo decidido el 09-12 («ni enlace en la Lite ni en Play»): esa landing es la web que Google Play enseña como contacto de la app. **Recomendado no publicarla en WordPress hasta que Google apruebe la producción** (o decidirlo de nuevo).
+  - La página de Ko-fi lleva textos en castellano con una línea en inglés (Ko-fi solo existe en inglés) y dos galerías de capturas (Agendario y Lite).
 
 ## Decisiones tomadas el 09-12
 
 - **F-Droid descartado** (ni oficial ni repositorio propio por ahora).
-- **iOS**: se sigue como en `LITE.md` (idea lejana, solo con la Lite estable). Se valora usar Ko-fi (meta de apoyo) para costear la cuenta de Apple Developer (99 €/año); nada decidido.
-- **Donaciones**: ni botón ni enlace en la Lite ni en iOS (Apple también rechaza a menudo los enlaces a Ko-fi).
+- **iOS**: se sigue como en `LITE.md` (idea lejana, solo con la Lite estable). **Actualizado el 10-12**: ya hay meta en Ko-fi (150 €) para costear la cuenta de Apple Developer y hacer la **Lite** para iPhone, solo si se llega; la versión completa no irá a ninguna tienda.
+- **Donaciones**: ni botón ni enlace en la Lite ni en iOS (Apple también rechaza a menudo los enlaces a Ko-fi). *Matizado el 10-12: la landing de la Lite sí llevaría la sección del café, pero no se publica hasta tener producción en Google Play.*
 
 ## Para el próximo PDF de comprobaciones
 
