@@ -270,7 +270,25 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - **Avisos: terminar, posponer y ver los terminados** (pedido el 10-12; sin Todoist, que la Lite no lo tiene): al abrir/editar un aviso, botones Hecho, Posponer (otro día u hora, «Mañana» y «Elegir…») y Reabrir; la notificación, además de «Hecho» y «+1 hora», con opción de otro día; y un filtro «Hechos» en Avisos con «Reabrir». Se hace primero en la completa (`PENDIENTES.md`). Los hechos se conservan para siempre (decidido el 10-12). Mirar antes cómo guarda la Lite los avisos hechos.
 - **Nueva cita: participantes por etiqueta y en bloque** (pedido el 10-12): en el desplegable de participantes al crear una cita, filtrar los contactos por etiqueta y marcar varios a la vez (con «marcar todos los que se ven»). Se hace primero en la completa (`PENDIENTES.md`). **Daniel avisará cuando Google Play apruebe la Lite; hasta entonces no se toca**, y entonces se hacen de golpe todos los cambios apuntados aquí.
 - **Purgar datos antiguos** (idea del 10-12, para más adelante): opción en Ajustes para limpiar avisos hechos, registro de llamadas (no hay en la Lite) e historial de modificaciones de contactos. Se hace primero en la completa (`PENDIENTES.md`).
+- **Cumpleaños dentro de «Fechas importantes»** (pedido el 11-12 por un tester de la beta): hoy el cumpleaños se escribe en la ficha («Editar») y las demás fechas importantes van en su apartado. Pasarlo a **Fechas importantes** para que todas las fechas se vean y se editen en el mismo sitio. A decidir al hacerlo: seguir guardándolo en el campo `birthday` del contacto (así no cambia la copia de seguridad, la importación/exportación .vcf `BDAY`, «Pasar a Agendario» ni la sincronización con el móvil) y solo mover dónde se muestra y se edita, con el contacto con cumpleaños apareciendo como una fila más («Cumpleaños») con su regalo, emoji y recordatorio. Al editar, quitar el campo de «Editar». Valdría también para la completa (apuntado en `PENDIENTES.md`).
+- **Widgets de Android** (pedido el 11-12, «de lo primero que me han pedido»). Propuesta de Daniel: **dos widgets**, con **semáforo** en ambos (**rojo** si falta regalo y quedan **menos de 15 días**; **verde** si ya está comprado):
+  - **Pequeño/sencillo**: próximas fechas importantes de contactos, con nombre, fecha, días que faltan y, si hay que regalar, si está **pendiente de comprar o comprado**.
+  - **Grande**: el regalo comprado (si lo hay) con su **foto y enlace**, la foto del contacto en pequeño, y el mismo semáforo.
+  - **Más widgets que se sugieren** (a elegir): **Favoritos** (4–6 contactos con foto, tocar = ficha o llamar/WhatsApp con la acción por defecto; es de los más usados en agendas), **Avisos de hoy** (con «Hecho» desde el widget), **Próxima cita**, y un botón rápido de **«Apuntar idea de regalo / apunte»**. Orden sugerido: los dos de Daniel, después Favoritos.
+  - **Técnica a tener en cuenta**: los datos viven en PGlite dentro del WebView, que el widget nativo no puede leer. Hay que hacer como con los avisos (`ReminderStore`): la app web guarda una **foto reducida de los datos del widget** (JSON en preferencias nativas, miniaturas con `ContactPhotos`) cada vez que cambian y a diario (`DailyReceiver`), y el widget (`AppWidgetProvider`, tamaños redimensionables) solo la pinta. Sin conexión, sin servidor. A decidir: qué color si faltan más de 15 días y no está comprado (neutro o ámbar) y qué se muestra en fechas sin regalo. Valdría también para la completa.
+
 - Ficha en móviles estrechos (unos 390 px): el nombre se corta junto al distintivo «1 aviso» y las direcciones de webs y redes se parten a media palabra. Pasa igual en la completa (apuntado también en `PENDIENTES.md`).
+
+## Comentarios de la beta (para el informe a Google)
+
+Al pedir el acceso a producción, Google pregunta por la prueba cerrada (cómo se reclutó a los testers, qué comentarios llegaron y qué se cambió). Aquí se van apuntando, con fecha, para redactar el informe sin tener que acordarse.
+
+- **Cómo se reclutó**: lista de correos de Google de conocidos y compañeros (18 en la lista el 10-12), invitados por WhatsApp (estado del 10-12) y por correo con el enlace de Play. Canal «Prueba cerrada - Alpha», versión 1.0.2.
+- **Fechas**: prueba publicada el 10-12-2026; 4 testers aceptados el 10-12 por la noche. Anotar aquí el día en que se llegue a 12 y el de fin de los 14 días. Seguimiento en el Excel de Daniel.
+- **Comentarios recibidos**:
+  - 11-12: pedir que el **cumpleaños** esté en «Fechas importantes» y no en la ficha → apuntado arriba.
+  - 11-12: **widgets** (lo primero que piden) → apuntado arriba con la propuesta de dos widgets y semáforo.
+- **Cambios hechos por los comentarios**: (se rellena al hacerlos).
 
 ## Envío a Google Play (preparado el 08-12-2026)
 
