@@ -20,6 +20,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 **Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
 
+- **Cumpleaños dentro de «Fechas importantes» y widgets de Android** (pedidos el 11-12 por testers de la beta de la Lite): el detalle y las dudas están en `LITE.md` (rama `lite`, sección «Pendiente para la próxima versión de la Lite»). En la completa: el cumpleaños se podría mostrar y editar entre las fechas importantes sin cambiar el campo `birthday` (que usan Gmail, CardDAV, .vcf y las copias), y los widgets (fechas con semáforo de regalo, y uno grande con la foto y el enlace del regalo) valdrían también para la APK.
+
 - **Nueva cita: elegir participantes por etiqueta y en bloque** (pedido el 10-12): en el desplegable de participantes al crear una cita, poder **filtrar los contactos por etiqueta** y **marcar varios a la vez** (con «marcar todos los que se ven» al filtrar). También se apunta para la Lite (ver `LITE.md`, rama `lite`).
 
 - **Donaciones con Ko-fi** (pedido el 09-12; página creada el 10-12): **ko-fi.com/dagarin** («Agendario - By Dagarin»), con PayPal (Daniel no usa Stripe por ahora), café por defecto de 3 € y **meta de 150 € «¿Quieres Agendario Lite en tu iPhone?»** (cubre la cuenta de Apple Developer, unos 120 €/año, más las comisiones de PayPal). Mensaje fijo en todas partes: **es solo una propina, Agendario y Lite son y seguirán siendo gratis, y la versión para iPhone (será la Lite; la completa necesita servidor y permisos que no encajan en las tiendas) solo se hará si se llega a la meta.** Queda:
