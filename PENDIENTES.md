@@ -7,6 +7,12 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 *(La 2.9.0 recoge todo lo que había aquí: origen de direcciones, botón «Solo con anotaciones», efemérides con galería y Editar, selector múltiple en Avisos, cumpleaños en Fechas importantes, widgets, felicitación y traer eventos del calendario.)*
 
 - **Probar con uso real la 2.9.0**: Google Calendar (traer eventos; solo probado con CalDAV/Radicale), widgets y felicitación en un móvil real (solo compilados, no probados en un dispositivo).
+- **Tanda del 12-12 (noche)**, apuntada por Daniel:
+  - **Citas: ver más claro qué calendario se ha elegido** al crear una cita (hoy no destaca).
+  - **Intro cierra la selección**: al elegir con Intro una dirección, un calendario o cualquier sugerencia, se da por cerrada y lo que se escriba después no vuelve a abrir la búsqueda (como en las direcciones).
+  - **Ctrl+Intro / Cmd+Intro** en el diálogo de la cita: da la cita por creada (guarda).
+  - **Efemérides: el lápiz de editar** se descuadra en algunas fichas (se monta sobre el contenido); colocarlo **arriba a la derecha** en vez de abajo.
+  - **«Felicitar el mismo día» como casilla en Fechas importantes**: cada fecha importante (aniversario, etc.) podría marcarse para felicitar a las 9:00, no solo el cumpleaños. Hoy `felicitar` solo mira el cumpleaños (`Felicitacion.java`, `lib/widgets.ts` y `giftConfig`); habrá que guardar la marca por fecha (migración) y que la notificación avise de las marcadas.
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
 ## Cosas para más adelante
