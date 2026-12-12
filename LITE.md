@@ -289,7 +289,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 Al pedir el acceso a producción, Google pregunta por la prueba cerrada (cómo se reclutó a los testers, qué comentarios llegaron y qué se cambió). Aquí se van apuntando, con fecha, para redactar el informe sin tener que acordarse.
 
 - **Cómo se reclutó**: lista de correos de Google de conocidos y compañeros (18 en la lista el 10-12), invitados por WhatsApp (estado del 10-12) y por correo con el enlace de Play. Canal «Prueba cerrada - Alpha», versión 1.0.2.
-- **Fechas**: prueba publicada el 10-12-2026; 4 testers aceptados el 10-12 por la noche. Anotar aquí el día en que se llegue a 12 y el de fin de los 14 días. Seguimiento en el Excel de Daniel.
+- **Fechas**: prueba publicada el 10-12-2026; 4 testers aceptados el 10-12 por la noche. **12 testers aceptados el 12-12-2026** (la noche del 11-12 eran 11; el tick del panel apareció el 12-12 por la mañana, al instalarla un par de personas más). Fin de los 14 días, contando con prudencia desde el 12-12: **26-12-2026**; el botón «Solicitar acceso a producción» se activará solo cuando Google lo dé por cumplido. En Play, la lista «Testers Lite» tiene 22 correos y Estadísticas marcaba 6 usuarios con la app descargada el 10-12 (los datos llegan con 1–2 días de retraso; Google no muestra quién es quién). Seguimiento en el Excel de Daniel.
 - **Comentarios recibidos**:
   - 11-12: pedir que el **cumpleaños** esté en «Fechas importantes» y no en la ficha → apuntado arriba.
   - 11-12: **widgets** (lo primero que piden) → apuntado arriba con la propuesta de dos widgets y semáforo.
