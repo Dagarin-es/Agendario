@@ -11,8 +11,8 @@ type Pickable = Pick<ContactSummary, "id" | "displayName" | "hasPhoto" | "update
 
 /** Buscador de contactos en una ventana (p. ej. para enlazar la empresa). */
 export function ContactPicker({
-  title, initial = "", excludeId, first = [], onPick, onClose,
-}: { title: string; initial?: string; excludeId?: string; first?: Pickable[]; onPick: (c: ContactSummary) => void; onClose: () => void }) {
+  title, initial = "", excludeId, first = [], firstTitle = "Participantes del proyecto", onPick, onClose,
+}: { title: string; initial?: string; excludeId?: string; first?: Pickable[]; firstTitle?: string; onPick: (c: ContactSummary) => void; onClose: () => void }) {
   const [q, setQ] = useState(initial);
   const deferred = useDeferredValue(q);
   const { data, isLoading } = useQuery({
@@ -44,7 +44,7 @@ export function ContactPicker({
         {isLoading && <p className="text-sm text-slate-500">Buscando…</p>}
         {!isLoading && results.length === 0 && top.length === 0 && <p className="text-sm text-slate-500">Sin resultados.</p>}
         <ul className="max-h-[50vh] divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
-          {top.length > 0 && <>{header("Participantes del proyecto")}{top.map(row)}{results.length > 0 && header("Resto de contactos")}</>}
+          {top.length > 0 && <>{header(firstTitle)}{top.map(row)}{results.length > 0 && header("Resto de contactos")}</>}
           {results.map(row)}
         </ul>
       </div>

@@ -397,13 +397,17 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
         </div>
 
 
-        <div className="flex flex-wrap justify-end gap-2">
-          {initial && <button type="button" className="glass glass-btn gb gb-danger order-last ml-2" onClick={async () => { if (await confirm({ title: "¿Borrar la cita?", message: initial.calendar ? "También se borrará del calendario." : undefined, confirmText: "Borrar", danger: true })) del.mutate(); }}>Borrar</button>}
-          <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
-          <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            {initial && <button type="button" className="glass glass-btn gb gb-danger" onClick={async () => { if (await confirm({ title: "¿Borrar la cita?", message: initial.calendar ? "También se borrará del calendario." : undefined, confirmText: "Borrar", danger: true })) del.mutate(); }}>Borrar</button>}
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
+            <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+          </div>
         </div>
       </form>
-      {placeContact && <ContactPicker title="¿Qué contacto es el lugar?" first={people} onClose={() => setPlaceContact(false)} onPick={(c) => void choosePlaceContact(c)} />}
+      {placeContact && <ContactPicker title="¿Qué contacto es el lugar?" first={people} firstTitle="Participantes de la cita" onClose={() => setPlaceContact(false)} onPick={(c) => void choosePlaceContact(c)} />}
       {placeChoice && (
         <Modal title={`¿Qué dirección de ${placeChoice.who.displayName}?`} onClose={() => setPlaceChoice(null)} size="md">
           <ul className="space-y-1.5 p-4">

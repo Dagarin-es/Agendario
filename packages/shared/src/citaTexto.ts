@@ -88,8 +88,8 @@ class Trabajo {
   }
   /** Apunta una marca recortando los espacios de los bordes. */
   marcar(tipo: Marca["tipo"], ini: number, fin: number, idx?: number) {
-    while (ini < fin && /\s/.test(this.orig[ini]!)) ini++;
-    while (fin > ini && /\s/.test(this.orig[fin - 1]!)) fin--;
+    while (ini < fin && /\s/.test(this.o[ini]!)) ini++;
+    while (fin > ini && /\s/.test(this.o[fin - 1]!)) fin--;
     if (fin > ini) this.marcas.push(idx === undefined ? { tipo, ini, fin } : { tipo, ini, fin, idx });
   }
   /** Tapa con espacios lo reconocido (misma longitud). */
@@ -314,7 +314,7 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
 
   // ---- Lugar: «en …»
   let lugar: LugarTexto | null = null;
-  const raw = w.quitarGrupo(/\ben\s+(.+?)(?=\s+(?:con|para|a las?|el|que)\s|[,;]|$)/, 1, "lugar");
+  const raw = w.quitarGrupo(/\ben\s+(.+?)(?=\s+(?:con|para|a las?|el|que)\s|\s{2,}|[,;]|$)/, 1, "lugar");
   if (raw) lugar = clasificarLugar(raw);
 
   // ---- Título: lo que queda sin las palabras vacías

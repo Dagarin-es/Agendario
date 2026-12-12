@@ -169,10 +169,22 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
   const Wrap = embedded ? "div" : "section";
   return (
     <Wrap className={embedded ? "" : "card"}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        {embedded ? <span /> : <h2 className="section-title mb-0">Llamadas y apuntes</h2>}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {embedded ? null : <h2 className="section-title mb-0">Llamadas y apuntes</h2>}
+        {c.interactions.length > 1 && !adding ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" aria-pressed={soloNotas} className={`glass glass-btn gb ${soloNotas ? "gb-primary" : ""}`} onClick={() => setSoloNotas(!soloNotas)}>📝 Solo con anotaciones</button>
+            {proyectosUsados.length > 0 && (
+              <Select className="input !w-auto min-w-40" value={proyecto} onChange={(e) => setProyecto(e.target.value)} aria-label="Filtrar por proyecto">
+                <option value="">Todos los proyectos</option>
+                {proyectosUsados.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Select>
+            )}
+            {(soloNotas || proyecto) && <span className="text-sm text-slate-500" aria-live="polite">{filtradas.length} de {c.interactions.length}</span>}
+          </div>
+        ) : <span />}
         {!adding && (
-          <div className="flex flex-wrap gap-2">
+          <div className="ml-auto flex flex-wrap gap-2">
             <button className="glass glass-btn add-btn" onClick={() => setAdding(emptyDraft({ kind: "call_out", channel: c.phones[0]?.value }))}><Icon name="plus" size={16} /> Añadir llamada</button>
             <button className="glass glass-btn add-btn" onClick={() => setAdding(emptyDraft({ kind: "note" }))}><Icon name="plus" size={16} /> Añadir apunte</button>
           </div>
@@ -181,17 +193,6 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
       {adding && (
         <div className="mb-3">
           <InteractionForm c={c} initial={adding} onCancel={() => setAdding(null)} onDone={() => { setAdding(null); refresh(); }} />
-        </div>
-      )}
-      {c.interactions.length > 1 && !adding && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <button type="button" aria-pressed={soloNotas} className={`glass glass-btn gb ${soloNotas ? "gb-primary" : ""}`} onClick={() => setSoloNotas(!soloNotas)}>📝 Solo con anotaciones</button>
-          {proyectosUsados.length > 0 && (
-            <Select className="input !w-auto min-w-40" value={proyecto} onChange={(e) => setProyecto(e.target.value)} aria-label="Filtrar por proyecto">
-              <option value="">Todos los proyectos</option>
-              {proyectosUsados.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
-          )}
         </div>
       )}
       {c.interactions.length > 0 && filtradas.length === 0 && <p className="text-sm text-slate-500">Nada con esos filtros.</p>}

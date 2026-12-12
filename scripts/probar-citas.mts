@@ -30,6 +30,7 @@ const casos: Caso[] = [
   { texto: "Reunión para ver el tema de la nave con JOAQUIN NAVE,Josep Salada y FERNANDO flores en TECNOVISIÓN, dentro del proyecto Integración, a de 13:00 a 14:00 el día 23 de diciembre", inicio: "2026-12-23 13:00", fin: "2026-12-23 14:00", personas: ["JOAQUIN NAVE", "Josep Salada", "FERNANDO flores"], proyecto: "Integración", lugar: "texto:TECNOVISIÓN", titulo: "Reunión para ver el tema de la nave" },
   { texto: "mañana a las 10 reunión con Marta en el calendario Trabajo", inicio: "2026-12-15 10:00", personas: ["Marta"], lugar: null, calendario: "Trabajo", titulo: "Reunión", marcas: ["dia:mañana", "hora:a las 10", "persona:Marta", "calendario:Trabajo"] },
   { texto: "el viernes comida con Ana al calendario Familia en el Bar Pepe", inicio: "2026-12-18 09:00", personas: ["Ana"], calendario: "Familia", lugar: "texto:el Bar Pepe", titulo: "Comida" },
+  { texto: "mañana a las 10 reunión en Tecnovisión con Mar", inicio: "2026-12-15 10:00", personas: ["Mar"], lugar: "texto:Tecnovisión", marcas: ["dia:mañana", "hora:a las 10", "lugar:Tecnovisión", "persona:Mar"] },
   { texto: "mañana a las 10 cita con Josep y", inicio: "2026-12-15 10:00", personas: ["Josep"], marcas: ["dia:mañana", "hora:a las 10", "persona:Josep"] },
 ];
 

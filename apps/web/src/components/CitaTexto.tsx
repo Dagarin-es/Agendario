@@ -147,7 +147,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
   }
 
   const personas = resolved.people.map((p, i) => ({ ...p, picked: picks[plano(p.name)] ?? p.picked, i }));
-  const lugarRaw = resolved.lugar?.raw ?? parsed?.lugar?.raw ?? null;
+  const lugarRaw = parsed?.lugar?.raw ?? resolved.lugar?.raw ?? null;
   const lugarFinal: Place | null = lugarElegido && lugarRaw && lugarElegido.raw === lugarRaw ? lugarElegido.place : resolved.place;
   const projectId = resolved.projectId;
 
@@ -195,6 +195,17 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
   const qPersona = useDeferredValue(cur?.tipo === "persona" && trozo.length >= 2 ? trozo : "");
   const { data: personHits = [] } = useQuery({ queryKey: ["cita-texto-personas", qPersona], queryFn: () => searchContacts(qPersona), enabled: !!qPersona });
 
+  // Elegir un lugar de la lista: en la línea queda escrito su nombre (no lo tecleado a medias) y el campo recibe la dirección
+  const elegirLugar = (o: PlaceOption, marca: { ini: number; fin: number }) => {
+    if (!lugarRaw) return;
+    const libre = parsed?.lugar?.clase === "texto";
+    const nombre = (o.group === "contactos" ? o.label.split(": ")[0]! : o.label.split(",")[0]!).trim();
+    if (libre && nombre) {
+      setLugarElegido({ raw: nombre, place: o.place });
+      reemplazar(marca.ini, marca.fin, nombre);
+    } else setLugarElegido({ raw: lugarRaw, place: o.place });
+  };
+
   const reemplazar = (ini: number, fin: number, nuevo: string) => {
     const t = text.slice(0, ini) + nuevo + text.slice(fin);
     const pos = ini + nuevo.length;
@@ -239,7 +250,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
       items = resolved.placeOptions.map((o, i) => ({
         key: `${i}`,
         node: <><span aria-hidden="true">📍</span><span className="min-w-0 flex-1">{o.label}</span><span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{o.group === "contactos" ? "contacto" : "buscador"}</span></>,
-        pick: () => { if (lugarRaw) setLugarElegido({ raw: lugarRaw, place: o.place }); },
+        pick: () => elegirLugar(o, cur),
       }));
       ctxKey = `lugar|${lugarRaw}`;
     }

@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 2.8.1 — «Escribe la cita»: el lugar elegido queda escrito con su nombre y ya no se come lo que sigue
+- **Al elegir un lugar de la lista** (contacto o dirección del buscador), en la línea queda escrito **su nombre** en vez de lo que habías tecleado a medias («Tecnovis» → «Tecnovisión»).
+- **Arreglo**: después de un lugar, lo que escribías a continuación («con Mar…») se marcaba en rojo como parte del lugar y no salía la lista de personas. Ahora el lugar termina donde debe, la persona se marca aparte y su lista sale bien.
+- **Citas**: el botón **«Borrar»** de la ventana de editar cita va ahora a la **izquierda**, separado de Cancelar y Guardar.
+- **Citas**: en «Un contacto» del lugar, el grupo de delante se llama **«Participantes de la cita»** (antes decía «del proyecto»).
+- **Llamadas y apuntes** (ficha): «Solo con anotaciones» y el desplegable de proyectos van **en la misma fila que «Añadir llamada» y «Añadir apunte»**, y al filtrar sale cuántas quedan («6 de 18»).
+- Sin migraciones. Solo cambia la web (y el lector compartido); la APK 2.8.0 funciona igual.
+
 ## 2.8.0 — Fotos (descargar y reutilizar), citas con «Ver más» y calendario, y «Escribe la cita» más fino
 - **Descargar la foto de un contacto en la mayor resolución**: en el visor de la foto (toca la foto en la ficha), botón **«Descargar foto»**. Desde ahora Agendario guarda además la imagen original (hasta 4096 px) para esto; las fotos subidas antes se descargan con el tamaño que ya tenían guardado. En la app se abre con el visor del móvil para guardarla. La foto que se envía a Gmail, Fastmail o CardDAV no cambia.
 - **Reutilizar la foto de otro contacto**: **«Usar la de otro contacto»** en el visor de la foto, y un botón **«Foto de otro contacto»** en la ficha cuando aún no tiene foto. Eliges el contacto, encuadras la foto y queda como copia independiente (si luego cambias la de uno, la otra no se toca). El recorte de fotos ahora conserva más resolución.
