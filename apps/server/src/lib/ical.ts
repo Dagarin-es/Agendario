@@ -133,6 +133,8 @@ export interface ParsedEvent {
   alarmMin: number | null;
   lastModified: Date | null;
   recurring: boolean;
+  /** Invitados con correo (sin los que no lo tienen) */
+  attendees: { email: string; name: string }[];
 }
 
 /** Líneas del evento principal (sin las repeticiones modificadas), con las alarmas aparte. */
@@ -165,6 +167,7 @@ export function parseEvent(ics: string): ParsedEvent | null {
   let alarmMin: number | null = null;
   let lastModified: Date | null = null;
   let recurring = false;
+  const attendees: { email: string; name: string }[] = [];
   let inAlarm = false;
   for (const line of m.event) {
     const u = line.toUpperCase();
@@ -189,6 +192,7 @@ export function parseEvent(ics: string): ParsedEvent | null {
       case "DTEND": dtend = p; break;
       case "DURATION": duration = parseDuration(p.value); break;
       case "RRULE": case "RDATE": recurring = true; break;
+      case "ATTENDEE": { const mm = /^mailto:(.+)$/i.exec(p.value.trim()); if (mm) attendees.push({ email: mm[1]!.trim().toLowerCase(), name: unesc(p.params.CN ?? "") }); break; }
       case "LAST-MODIFIED": { const w = parseWhen(p); if (w) lastModified = w.at; break; }
     }
   }
@@ -200,7 +204,7 @@ export function parseEvent(ics: string): ParsedEvent | null {
   else if (duration !== null) endsAt = new Date(a.at.getTime() + duration);
   else endsAt = a.allDay ? new Date(a.at.getTime() + 86400000) : a.at;
   if (endsAt.getTime() < a.at.getTime()) endsAt = a.at;
-  return { uid, summary, description, location, lat, lon, startsAt: a.at, endsAt, allDay: a.allDay, alarmMin, lastModified, recurring };
+  return { uid, summary, description, location, lat, lon, startsAt: a.at, endsAt, allDay: a.allDay, alarmMin, lastModified, recurring, attendees };
 }
 
 // ---------- Escribir ----------

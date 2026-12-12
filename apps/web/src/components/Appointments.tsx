@@ -1,4 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CalendarImportDialog } from "./CalendarImport";
+import { OrigenTag } from "./OrigenTag";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -364,7 +366,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
                     <li key={`${k.who}${i}`}>
                       <button type="button" aria-pressed={on} onClick={() => pickPlace(k.address)}
                         className={`w-full rounded-lg border px-3 py-1.5 text-left text-sm ${on ? "border-indigo-600 bg-indigo-50" : "border-slate-200 hover:bg-slate-50"}`}>
-                        <span className="font-medium">{k.who}</span>{k.address.label && <span className="text-slate-500"> · {k.address.label}</span>}
+                        <OrigenTag origen="contacto" nombre={k.who} />{k.address.label && <span className="text-slate-500"> · {k.address.label}</span>}
                         <span className="block text-slate-600">{line}</span>
                       </button>
                     </li>
@@ -677,6 +679,7 @@ export function CalendarSettings() {
   const showAlert = useAlert();
   const { data: accounts = [] } = useCalendarAccounts();
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState<CalendarAccount | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["calendar-accounts"] });
   const sync = useMutation({ mutationFn: (id: string) => api.post<CalendarAccount>(`/calendar-accounts/${id}/sync`, {}), onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["appointments"] }); void syncNativeReminders(); }, onError: (e) => showAlert("No se ha podido sincronizar", (e as Error).message) });
   const toggle = useMutation({ mutationFn: (a: CalendarAccount) => api.patch(`/calendar-accounts/${a.id}`, { enabled: !a.enabled }), onSuccess: refresh });
@@ -698,6 +701,7 @@ export function CalendarSettings() {
                   {!a.enabled ? "Desactivada" : a.lastStatus === "error" ? `⚠️ ${a.lastError}` : a.lastSyncAt ? `Última revisión: ${new Date(a.lastSyncAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Conectada"}
                 </div>
               </div>
+              <button className="btn-ghost px-2 text-sm" disabled={!a.enabled} onClick={() => setImporting(a)}><Emo e="📥" /> Traer eventos</button>
               <button className="btn-ghost px-2 text-sm" disabled={sync.isPending || !a.enabled} onClick={() => sync.mutate(a.id)}>{sync.isPending && sync.variables === a.id ? "Revisando…" : "Revisar ahora"}</button>
               <button className="btn-ghost px-2 text-sm" onClick={() => toggle.mutate(a)}>{a.enabled ? "Desactivar" : "Activar"}</button>
               <button className="btn-ghost px-2" aria-label="Quitar" title="Quitar" onClick={async () => { if (await confirm({ title: `¿Quitar «${a.name}»?`, message: "Las citas se quedan en Agendario y los eventos en el calendario, pero dejarán de estar enlazados.", confirmText: "Quitar", danger: true })) remove.mutate(a.id); }}><Icon name="trash" /></button>
@@ -705,6 +709,7 @@ export function CalendarSettings() {
           ))}
         </ul>
       )}
+      {importing && <CalendarImportDialog account={accounts.find((x) => x.id === importing.id) ?? importing} onClose={() => setImporting(null)} />}
       {adding && <AddCalendarDialog onClose={() => setAdding(false)} onAdded={() => { setAdding(false); refresh(); }} />}
     </section>
   );

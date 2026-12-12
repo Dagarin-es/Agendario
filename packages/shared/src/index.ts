@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.8.1";
+export const APP_VERSION = "2.9.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -604,6 +604,8 @@ export const reminderKindIcons: Record<ReminderKind, string> = { call: "📞", e
 
 export const reminderInputSchema = z.object({
   contactId: z.string().uuid().nullable().default(null),
+  /** Otras personas del aviso, además de la principal (2.9.0) */
+  otherContactIds: z.array(z.string().uuid()).max(50).default([]),
   /** La llamada (o apunte) desde la que se creó, si es el caso */
   interactionId: z.string().uuid().nullable().default(null),
   /** Proyecto al que pertenece (si es un pendiente de un proyecto) */
@@ -619,6 +621,8 @@ export interface Reminder extends ReminderInput {
   doneAt: string | null;
   createdAt: string;
   contact: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string } | null;
+  /** Las demás personas del aviso, ya resueltas (2.9.0) */
+  others?: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string }[];
   /** La llamada a la que va enlazado (si sigue existiendo) */
   call?: { id: string; kind: string; occurredAt: string } | null;
   /** Enlazado con una tarea de Todoist */
@@ -702,10 +706,35 @@ export interface CalendarAccount {
   username: string;
   syncAccountId: string | null;
   googleAccountId: string | null;
+  /** Calendarios de los que se traen los eventos solos (2.9.0) */
+  importUrls: string[];
   enabled: boolean;
   lastSyncAt: string | null;
   lastStatus: string;
   lastError: string;
+}
+
+/** Un evento de un calendario que se puede traer a Agendario (2.9.0). */
+export interface ImportCandidate {
+  href: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  location: string;
+  /** Contactos encontrados por el correo de los invitados */
+  matched: { id: string; displayName: string }[];
+  /** Contactos que se parecen a lo escrito en el título (hay que confirmarlos) */
+  suggested: { id: string; displayName: string }[];
+  /** Invitados sin contacto */
+  unknownGuests: string[];
+}
+export interface ImportPreview {
+  candidates: ImportCandidate[];
+  /** Eventos que no se traen por repetirse cada cierto tiempo */
+  skippedRecurring: number;
+  /** Eventos que ya están en Agendario */
+  alreadyHere: number;
 }
 export interface CalendarInfo {
   url: string;
@@ -912,6 +941,8 @@ export interface PersonalEvent {
   description: string | null;
   comment: string | null;
   hasPhoto: boolean;
+  /** Galería: fotos, PDF y otros archivos (2.9.0) */
+  attachments: InteractionAttachment[];
   /** Contactos relacionados (solo los que el usuario puede ver) */
   contacts: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string }[];
   createdAt: string;

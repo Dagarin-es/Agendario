@@ -13,6 +13,7 @@ import {
 import { api } from "../lib/api";
 import { syncNativeReminders } from "../lib/native";
 import { Avatar } from "./Avatar";
+import { ContactMultiPicker } from "./ContactMultiPicker";
 import { ContactPicker } from "./ContactPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
@@ -126,6 +127,8 @@ export function ReminderDialog({ contact, initial, onClose, interactionId, proje
   const [kind, setKind] = useState<ReminderKind>(initial?.kind ?? "call");
   const [text, setText] = useState(initial?.text ?? "");
   const [who, setWho] = useState<ContactRef>(initial?.contact ?? contact ?? null);
+  // 2.9.0 · más personas, además de la principal
+  const [others, setOthers] = useState<NonNullable<ContactRef>[]>(initial?.others ?? []);
   const [picking, setPicking] = useState(false);
   const quick = quickTimes();
   const [when, setWhen] = useState(localInput(initial ? new Date(initial.dueAt) : quick.find((q) => q.label === "Mañana")!.date));
@@ -133,12 +136,12 @@ export function ReminderDialog({ contact, initial, onClose, interactionId, proje
     mutationFn: () => {
       // Enlazado a la llamada desde la que se crea (si se cambia de contacto, deja de estarlo)
       const call = initial ? initial.interactionId : interactionId ?? null;
-      const body: ReminderInput = { contactId: who?.id ?? null, interactionId: call && who?.id === (initial?.contactId ?? contact?.id) ? call : null, kind, text: text.trim(), dueAt: new Date(when).toISOString(), projectId: initial ? initial.projectId : projectId ?? null };
+      const body: ReminderInput = { contactId: who?.id ?? null, otherContactIds: who ? others.filter((o) => o.id !== who.id).map((o) => o.id) : [], interactionId: call && who?.id === (initial?.contactId ?? contact?.id) ? call : null, kind, text: text.trim(), dueAt: new Date(when).toISOString(), projectId: initial ? initial.projectId : projectId ?? null };
       return initial ? api.patch<Reminder>(`/reminders/${initial.id}`, body) : api.post<Reminder>("/reminders", body);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["reminders"] });
-      if (who) qc.invalidateQueries({ queryKey: ["contact", who.id] });
+      for (const p of [who, ...others, ...(initial?.others ?? [])]) if (p) qc.invalidateQueries({ queryKey: ["contact", p.id] });
       qc.invalidateQueries({ queryKey: ["projects"] });
       qc.invalidateQueries({ queryKey: ["project"] });
       if (initial?.contactId && initial.contactId !== who?.id) qc.invalidateQueries({ queryKey: ["contact", initial.contactId] });
@@ -195,19 +198,34 @@ export function ReminderDialog({ contact, initial, onClose, interactionId, proje
           <input type="datetime-local" className="input" value={when} onChange={(e) => setWhen(e.target.value)} aria-label="Fecha y hora" />
         </div>
         <div>
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">Contacto</span>
-          {who ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-1 pr-1.5 text-sm">
-              <Avatar id={who.id} name={who.displayName} hasPhoto={who.hasPhoto} size={24} version={who.updatedAt} />
-              {who.displayName}
-              {!contact && <button type="button" className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200" onClick={() => setWho(null)} aria-label="Quitar contacto">✕</button>}
-            </span>
-          ) : (
-            <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>+ Elegir contacto (opcional)</button>
-          )}
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">{others.length > 0 ? "Personas" : "Contacto"}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {who && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-1 pr-1.5 text-sm">
+                <Avatar id={who.id} name={who.displayName} hasPhoto={who.hasPhoto} size={24} version={who.updatedAt} />
+                {who.displayName}
+                {!contact && <button type="button" className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200" onClick={() => { const [n, ...rest] = others; setWho(n ?? null); setOthers(rest); }} aria-label={`Quitar a ${who.displayName}`}>✕</button>}
+              </span>
+            )}
+            {others.map((p) => (
+              <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-1 pr-1.5 text-sm">
+                <Avatar id={p.id} name={p.displayName} hasPhoto={p.hasPhoto} size={24} version={p.updatedAt} />
+                {p.displayName}
+                <button type="button" className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200" onClick={() => setOthers(others.filter((x) => x.id !== p.id))} aria-label={`Quitar a ${p.displayName}`}>✕</button>
+              </span>
+            ))}
+            <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>{who ? "+ Añadir persona" : "+ Elegir contacto (opcional)"}</button>
+          </div>
           {picking && (
-            <ContactPicker title="¿Con quién?" first={participants} onClose={() => setPicking(false)}
-              onPick={(x) => { setWho({ id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }); setPicking(false); }} />
+            <ContactMultiPicker title="¿Con quién?" first={participants} firstTitle="Participantes del proyecto"
+              already={[who, ...others].filter((x): x is NonNullable<ContactRef> => !!x).map((x) => x.id)}
+              confirmText="Añadir personas seleccionadas" onClose={() => setPicking(false)}
+              onConfirm={(chosen) => {
+                const list = chosen.map((x) => ({ id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }));
+                if (!who) { const [f, ...rest] = list; setWho(f ?? null); setOthers([...others, ...rest]); }
+                else setOthers([...others, ...list.filter((x) => !others.some((o) => o.id === x.id))]);
+                setPicking(false);
+              }} />
           )}
         </div>
         <p className="text-xs text-slate-500"><Emo e="📱" /> En la app de Android te llegará una notificación a esa hora.</p>
@@ -247,7 +265,7 @@ export function ReminderRow({ r, showContact = true, showProject = true, startSn
       <div className="min-w-0 flex-1">
         <div className="text-sm">
           <span aria-hidden="true">{reminderKindIcons[r.kind]}</span> <span className="font-medium">{reminderKindLabels[r.kind]}</span>
-          {showContact && r.contact && <> · <Link to={`/contacts/${r.contact.id}`} className="text-indigo-700 hover:underline">{r.contact.displayName}</Link></>}
+          {showContact && r.contact && <> · <Link to={`/contacts/${r.contact.id}`} className="text-indigo-700 hover:underline">{r.contact.displayName}</Link>{(r.others ?? []).map((o) => <span key={o.id}>, <Link to={`/contacts/${o.id}`} className="text-indigo-700 hover:underline">{o.displayName}</Link></span>)}</>}
         </div>
         {r.text && <p className="whitespace-pre-line text-sm text-slate-700">{r.text}</p>}
         {r.call && r.contactId && (
@@ -302,7 +320,7 @@ export function ContactReminders({ contact, reminders, autoOpen = false, onAutoO
       <div className="mb-1 flex items-center justify-between gap-2">
         <h2 className="section-title mb-0"><Emo e="⏰" /> Avisos</h2>
         <div className="flex gap-1">
-          <button className={`btn-ghost px-2 text-sm ${doneOpen ? "bg-indigo-50 text-indigo-800" : ""}`} aria-pressed={doneOpen} onClick={() => setDoneOpen(!doneOpen)}>✓ Hechos</button>
+          <button className="btn-ghost px-2 text-sm" style={doneOpen ? { background: "#4338ca", color: "#fff" } : undefined} aria-pressed={doneOpen} onClick={() => setDoneOpen(!doneOpen)}>✓ Hechos</button>
           <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Añadir</button>
         </div>
       </div>

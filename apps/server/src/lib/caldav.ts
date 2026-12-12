@@ -123,3 +123,18 @@ export async function getEvent(href: string, auth: DavAuth): Promise<RemoteEvent
   if (res.status >= 300) throw new DavError(`No se ha podido leer el evento (respuesta ${res.status}).`, res.status);
   return { href, etag: res.headers.get("etag") ?? "", data: await res.text() };
 }
+
+const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+
+/** Eventos que caen entre dos fechas, con sus datos (calendar-query con filtro de fechas). */
+export async function listRange(calUrl: string, auth: DavAuth, from: Date, to: Date): Promise<RemoteEvent[]> {
+  const body = `<?xml version="1.0" encoding="utf-8"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${stamp(from)}" end="${stamp(to)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
+  const { res, url } = await dav("REPORT", calUrl, auth, { body, depth: "1" });
+  if (res.status !== 207) throw new DavError(`No se han podido leer los eventos (respuesta ${res.status}).`, res.status);
+  const out: RemoteEvent[] = [];
+  for (const r of parseMultistatus(await res.text(), url)) {
+    const data = text(r.props["calendar-data"]);
+    if (data) out.push({ href: r.href, etag: text(r.props.getetag), data });
+  }
+  return out;
+}

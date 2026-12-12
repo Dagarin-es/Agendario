@@ -39,6 +39,9 @@ export function GiftAlertSettings() {
       <div className="border-t border-slate-100 pt-4">
         <Switch label="Semana del cumpleaños" hint="Cada día mientras falte el regalo. La propia notificación trae «No avisar más»." checked={cfg.semana} onChange={(v) => change({ ...cfg, semana: v })} />
       </div>
+      <div className="border-t border-slate-100 pt-4">
+        <Switch label="Felicitar el mismo día" hint="A las 9:00, «Hoy es el cumpleaños de…» con botones para escribir, llamar o mandar un correo. No envía nada solo." checked={cfg.felicitar} onChange={(v) => change({ ...cfg, felicitar: v })} />
+      </div>
     </Section>
   );
 }

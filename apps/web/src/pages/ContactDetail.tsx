@@ -996,6 +996,7 @@ function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetai
 
 function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => void }) {
   const showAlert = useAlert();
+  const confirm = useConfirm();
   const { data: userPrefs } = useUserPrefs();
   const qc = useQueryClient();
   const saint = c.givenName ? saintDateFor(c.givenName) : null;
@@ -1006,13 +1007,20 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
     onSuccess: () => { onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); },
   });
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState<{ label: string; type: DateType; date: string }>({ label: "", type: "anniversary", date: "" });
+  const [draft, setDraft] = useState<{ label: string; type: DateType | "birthday"; date: string }>({ label: "", type: c.birthday ? "anniversary" : "birthday", date: "" });
   const add = useMutation({
-    mutationFn: () => api.post(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] }),
-    onSuccess: () => { setAdding(false); setDraft({ label: "", type: "anniversary", date: "" }); onChange(); },
+    // El cumpleaños sigue guardándose en el contacto; aquí solo se elige junto a las demás fechas
+    mutationFn: () => draft.type === "birthday"
+      ? api.patch(`/contacts/${c.id}`, { birthday: draft.date })
+      : api.post(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] }),
+    onSuccess: () => { setAdding(false); setDraft({ label: "", type: "anniversary", date: "" }); onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); qc.invalidateQueries({ queryKey: ["gifts-overview"] }); },
     onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
   });
   const remove = useMutation({ mutationFn: (sub: string) => api.del(`/contacts/${c.id}/dates/${sub}`), onSuccess: onChange });
+  const removeBirthday = useMutation({
+    mutationFn: () => api.patch(`/contacts/${c.id}`, { birthday: null }),
+    onSuccess: () => { onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); qc.invalidateQueries({ queryKey: ["gifts-overview"] }); },
+  });
   const [editing, setEditing] = useState<string | null>(null); // id de la fecha o "birthday"
   const saveDate = useMutation({
     mutationFn: ({ id, label, date }: { id: string; label: string; date: string }) =>
@@ -1030,10 +1038,11 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
       </div>
       {adding && (
         <form onSubmit={(e) => { e.preventDefault(); if (draft.date) add.mutate(); }} className="mb-3 grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
-          <Select className="input" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as DateType })}>
+          <Select className="input" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as DateType | "birthday" })}>
+            {!c.birthday && <option value="birthday">Cumpleaños</option>}
             {dateTypes.map((t) => <option key={t} value={t}>{dateTypeLabels[t]}</option>)}
           </Select>
-          <input className="input" placeholder="Descripción (opcional)" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
+          {draft.type === "birthday" ? <span aria-hidden="true" /> : <input className="input" placeholder="Descripción (opcional)" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />}
           <input className="input" type="date" required value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
           <div className="flex justify-end gap-2 sm:col-span-3">
             <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancelar</button>
@@ -1048,6 +1057,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           <span className="flex-1">{c.prefs.events?.birthday?.emoji ?? "🎂"} Cumpleaños <span className="text-slate-500">· <Copyable value={longDate(c.birthday)}>{formatPartialDate(c.birthday)}</Copyable></span></span>
           <EventControls c={c} eventKey="birthday" defaultGift onChange={onChange} />
           {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing("birthday")}><Icon name="edit" /></button>}
+          {c.canEdit && <button aria-label="Quitar el cumpleaños" title="Quitar el cumpleaños" className="btn-danger text-xs" onClick={async () => { if (await confirm({ title: "¿Quitar el cumpleaños?", confirmText: "Quitar", danger: true })) removeBirthday.mutate(); }}><Icon name="trash" size={16} /></button>}
         </div>
       ))}
       {showAuto && (
@@ -1059,7 +1069,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => toggleAuto.mutate(!c.prefs.autoSaint)}>{c.prefs.autoSaint ? "Quitar" : "Volver a poner"}</button>
         </div>
       )}
-      {c.importantDates.length === 0 && !adding && !showAuto && !c.birthday && <p className="text-sm text-slate-500">Ninguna. El cumpleaños va en los datos del contacto.</p>}
+      {c.importantDates.length === 0 && !adding && !showAuto && !c.birthday && <p className="text-sm text-slate-500">Ninguna. Pulsa «Añadir» para poner el cumpleaños u otra fecha.</p>}
       <ul className="space-y-1">
         {c.importantDates.map((d) => editing === d.id ? (
           <li key={d.id}><DateEditForm label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></li>

@@ -1,5 +1,17 @@
 # Historial de cambios
 
+## 2.9.0 — Traer eventos del calendario, widgets y felicitación del día en Android, avisos con varias personas y más
+- **Traer eventos de un calendario a Agendario** (Ajustes › Calendarios › «📥 Traer eventos»): eliges las fechas y los eventos que quieres (de Fastmail, Google Calendar o CalDAV) y se convierten en citas con su título, hora, lugar, notas y aviso. Los **invitados se emparejan por email con tus contactos**; si no hay invitados, Agendario **sugiere** un contacto según el título y tú lo confirmas. Además, cada calendario puede traer **automáticamente** lo próximo (hoy y los 6 meses siguientes). Las citas traídas quedan **sincronizadas en las dos direcciones**. Los eventos repetidos se omiten (Agendario no tiene repetición) y no se duplican los que ya son citas. *Google Calendar está hecho pero aún sin probar con una cuenta real; Fastmail/CalDAV, probado.*
+- **Widgets de Android** (hace falta la APK 2.9.0): **Próximas fechas** (con semáforo: gris si falta mucho, ámbar a ≤30 días sin regalo, rojo a ≤15 sin regalo y verde con el regalo comprado), **Regalo comprado** (con su foto y botón al enlace de la tienda), **Favoritos** y **Nueva idea de regalo**.
+- **Felicitar el mismo día** (APK 2.9.0): a las 9:00, «Hoy es el cumpleaños de…», con botones para **escribir** (con la app de mensajería de ese contacto), **llamar** o **mandar un correo**, y **«Más tarde»** (vuelve a avisar a las 3 horas). No envía nada solo. Se activa o apaga en Ajustes › Avisos.
+- **Avisos con varias personas**: un aviso puede ir con varios contactos («llamar a Ana y a Luis») y sale en la ficha de todos.
+- **Efemérides**: **galería de fotos y archivos** (también PDF) en cada una y botón **«Editar»** directo en cada recuadro.
+- **Cumpleaños dentro de «Fechas importantes»** de la ficha: se ve y se edita junto a las demás fechas (con su regalo, emoji y aviso), y se puede quitar. Al editar un contacto ya no aparece en el formulario.
+- **Citas**: en las listas de direcciones se ve **si cada una viene de un contacto o del buscador**.
+- Los botones de filtro activados («Solo con anotaciones», «Hechos») se ven claramente marcados, en claro y en oscuro.
+- Migraciones 0042–0044 (se aplican solas). Dependencias: tar 8.1.8; `npm audit` sin avisos.
+- **Es necesaria la APK 2.9.0** para los widgets y la felicitación; la web y el servidor funcionan con la APK anterior.
+
 ## 2.8.1 — «Escribe la cita»: el lugar elegido queda escrito con su nombre y ya no se come lo que sigue
 - **Al elegir un lugar de la lista** (contacto o dirección del buscador), en la línea queda escrito **su nombre** en vez de lo que habías tecleado a medias («Tecnovis» → «Tecnovisión»).
 - **Arreglo**: después de un lugar, lo que escribías a continuación («con Mar…») se marcaba en rojo como parte del lugar y no salía la lista de personas. Ahora el lugar termina donde debe, la persona se marca aparte y su lista sale bien.

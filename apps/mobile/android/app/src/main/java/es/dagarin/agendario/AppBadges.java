@@ -352,7 +352,9 @@ final class AppBadges {
                 } catch (Exception ignored) {
                     // sin conexión: se usa lo guardado
                 }
+                WidgetStore.fetch(ctx); // widgets y felicitación de hoy
                 refreshGifts(ctx, true);
+                Felicitacion.today(ctx);
                 refreshOverdue(ctx);
                 pr.finish();
             }).start();

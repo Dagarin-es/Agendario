@@ -12,6 +12,7 @@ import { EmojiPicker } from "./EmojiPicker";
 import { PhotoViewer } from "./PhotoViewer";
 import { Icon, Emo } from "./Icon";
 import { Select } from "./Select";
+import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -118,8 +119,8 @@ export function PersonalEventsView({ openId, onOpen }: { openId: string | null; 
           const nx = nextAnniversary(e.date);
           const a = ago(e.date);
           return (
-            <li key={e.id}>
-              <button className="card flex w-full items-center gap-3 text-left hover:border-indigo-300" onClick={() => onOpen(e.id)}>
+            <li key={e.id} className="relative">
+              <button className="card flex w-full items-center gap-3 pr-12 text-left hover:border-indigo-300" onClick={() => onOpen(e.id)}>
                 {e.hasPhoto ? (
                   <img src={personalPhoto(e, "thumb")} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
                 ) : (
@@ -147,6 +148,8 @@ export function PersonalEventsView({ openId, onOpen }: { openId: string | null; 
                   </span>
                 )}
               </button>
+              {/* Editar directamente, sin abrir antes la efeméride */}
+              <button type="button" className="glass glass-btn gb !absolute right-2 bottom-2 !h-8 !w-8 !min-w-0 !p-0" aria-label={`Editar ${e.title}`} title="Editar" onClick={() => setEditing(e)}><Icon name="edit" size={15} /></button>
             </li>
           );
         })}
@@ -193,6 +196,12 @@ function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => 
             </div>
           </div>
         )}
+        {(e.attachments?.length ?? 0) > 0 && (
+          <div>
+            <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"><Emo e="🖼️" /> Galería</div>
+            <AttachmentList items={e.attachments} canDelete={false} />
+          </div>
+        )}
         {e.comment && (
           <div className="rounded-2xl bg-amber-50/70 p-4 text-[15px] leading-relaxed text-slate-800 ring-1 ring-amber-100">
             <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-amber-800"><Emo e="🔒" /> Comentario personal</div>
@@ -233,6 +242,9 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
   const [picking, setPicking] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [dropPhoto, setDropPhoto] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const all = usePersonalEvents().data;
+  const gallery = initial ? (all?.find((x) => x.id === initial.id)?.attachments ?? initial.attachments ?? []) : [];
   const fileRef = useRef<HTMLInputElement>(null);
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   const valid = title.trim() && (!year || /^\d{4}$/.test(year));
@@ -256,6 +268,7 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
       } else if (dropPhoto && initial?.hasPhoto) {
         await api.del(`/personal-events/${ev.id}/photo`);
       }
+      if (files.length) await uploadAttachments(`/personal-events/${ev.id}/attachments`, files);
       return ev;
     },
     onSuccess: (ev) => {
@@ -329,6 +342,15 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
           <button type="button" className="btn-ghost border border-slate-200" onClick={() => fileRef.current?.click()}><Icon name="camera" /> {hasPhoto ? "Cambiar foto" : "Añadir foto"}</button>
           {hasPhoto && <button type="button" className="btn-ghost text-red-700" onClick={() => { setPhoto(null); setDropPhoto(true); }}>Quitar</button>}
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(f); setDropPhoto(false); } e.target.value = ""; }} />
+        </div>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="text-sm font-medium text-slate-700"><Emo e="🖼️" /> Galería de fotos y archivos</span>
+            <AttachButton small onFiles={(f) => setFiles((p) => [...p, ...f])} />
+          </div>
+          <AttachmentList items={gallery} onChanged={() => qc.invalidateQueries({ queryKey: ["personal-events"] })} />
+          <PendingFiles files={files} onRemove={(i) => setFiles((p) => p.filter((_, k) => k !== i))} />
+          {!gallery.length && !files.length && <p className="text-xs text-slate-500">Puedes añadir varias fotos y algún PDF u otro documento (hasta 25 MB cada uno).</p>}
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>

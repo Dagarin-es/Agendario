@@ -86,6 +86,26 @@
         <receiver android:name=".GiftActionReceiver" android:exported="false" />
         <!-- 9:00: regalos por comprar y cumpleaños de la semana sin regalo -->
         <receiver android:name=".AppBadges$DailyReceiver" android:exported="false" />
+        <!-- Felicitar el día de la fecha: «Más tarde» y su nuevo aviso -->
+        <receiver android:name=".Felicitacion$LaterReceiver" android:exported="false" />
+        <receiver android:name=".Felicitacion$ShowReceiver" android:exported="false" />
+        <!-- Widgets de la pantalla de inicio -->
+        <receiver android:name=".Widgets$NextWidget" android:exported="true" android:label="Próximas fechas">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next_info" />
+        </receiver>
+        <receiver android:name=".Widgets$GiftWidget" android:exported="true" android:label="Regalo comprado">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gift_info" />
+        </receiver>
+        <receiver android:name=".Widgets$FavsWidget" android:exported="true" android:label="Favoritos">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_favs_info" />
+        </receiver>
+        <receiver android:name=".Widgets$IdeaWidget" android:exported="true" android:label="Nueva idea de regalo">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_idea_info" />
+        </receiver>
         <receiver android:name=".OutgoingCallReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.NEW_OUTGOING_CALL" />

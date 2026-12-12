@@ -8,13 +8,15 @@ import { visibleContacts } from "../lib/access.js";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { calendarFeedSchema, personalEventInputSchema, type CalendarFeed, type PersonalEvent, patchOf } from "@agendario/shared";
+import { calendarFeedSchema, personalEventInputSchema, type CalendarFeed, type InteractionAttachment, type PersonalEvent, patchOf } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { parsePartial } from "../lib/dates.js";
 import { sources } from "../lib/events.js";
 import { deletePhoto, photoType, readPhoto, storeUpload } from "../lib/photos.js";
 import { deleteSetting, getSetting, setSetting } from "../lib/settings.js";
+
+import { attachmentsForPersonalEvents, storeAttachment } from "../lib/attachments.js";
 
 const pe = schema.personalEvents;
 const idParam = zValidator("param", z.object({ id: z.string().uuid() }));
@@ -33,7 +35,7 @@ async function linkedContacts(userId: string, rows: (typeof pe.$inferSelect)[]):
   return new Map(found.map((x) => [x.id, { id: x.id, displayName: x.displayName, hasPhoto: !!x.photoKey, updatedAt: x.updatedAt.toISOString() }]));
 }
 
-function toEvent(r: typeof pe.$inferSelect, linked: Map<string, Linked> = new Map()): PersonalEvent {
+function toEvent(r: typeof pe.$inferSelect, linked: Map<string, Linked> = new Map(), atts: Map<string, InteractionAttachment[]> = new Map()): PersonalEvent {
   return {
     id: r.id,
     title: r.title,
@@ -43,6 +45,7 @@ function toEvent(r: typeof pe.$inferSelect, linked: Map<string, Linked> = new Ma
     description: r.description,
     comment: r.comment,
     hasPhoto: !!r.photoKey,
+    attachments: atts.get(r.id) ?? [],
     contacts: (r.contactIds ?? []).map((id) => linked.get(id)).filter((x): x is Linked => !!x),
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
@@ -60,13 +63,14 @@ export const personalEventRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
     const rows = await db.select().from(pe).where(eq(pe.userId, c.get("user").id)).orderBy(desc(pe.date));
     const linked = await linkedContacts(c.get("user").id, rows);
-    return c.json(rows.map((r) => toEvent(r, linked)));
+    const atts = await attachmentsForPersonalEvents(rows.map((r) => r.id));
+    return c.json(rows.map((r) => toEvent(r, linked, atts)));
   })
   .post("/", zValidator("json", personalEventInputSchema), async (c) => {
     const userId = c.get("user").id;
     const body = c.req.valid("json");
     const [row] = await db.insert(pe).values({ ...body, contactIds: [...new Set(body.contactIds)], userId }).returning();
-    return c.json(toEvent(row!, await linkedContacts(userId, [row!])), 201);
+    return c.json(toEvent(row!, await linkedContacts(userId, [row!]), new Map()), 201);
   })
   .patch("/:id", idParam, zValidator("json", patchOf(personalEventInputSchema)), async (c) => {
     const { id } = c.req.valid("param");
@@ -77,7 +81,7 @@ export const personalEventRoutes = new Hono<AppEnv>()
       .set({ ...body, ...(body.contactIds ? { contactIds: [...new Set(body.contactIds)] } : {}), updatedAt: new Date() })
       .where(eq(pe.id, id))
       .returning();
-    return c.json(toEvent(row!, await linkedContacts(c.get("user").id, [row!])));
+    return c.json(toEvent(row!, await linkedContacts(c.get("user").id, [row!]), await attachmentsForPersonalEvents([row!.id])));
   })
   .delete("/:id", idParam, async (c) => {
     const { id } = c.req.valid("param");
@@ -85,6 +89,13 @@ export const personalEventRoutes = new Hono<AppEnv>()
     await db.delete(pe).where(eq(pe.id, id));
     if (row.photoKey) await deletePhoto(row.photoKey).catch(() => {});
     return c.body(null, 204);
+  })
+  // Galería: fotos, PDF y otros archivos (mismo sistema que los adjuntos de llamadas y citas)
+  .post("/:id/attachments", idParam, async (c) => {
+    const user = c.get("user");
+    const { id } = c.req.valid("param");
+    await own(id, user.id);
+    return c.json(await storeAttachment(c, { userId: user.id, personalEventId: id }), 201);
   })
   .get("/:id/photo", idParam, zValidator("query", z.object({ size: z.enum(["full", "thumb"]).default("thumb") })), async (c) => {
     const row = await own(c.req.valid("param").id, c.get("user").id);

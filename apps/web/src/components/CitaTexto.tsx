@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { leerCita, oneLineAddress, type Address, type CitaTexto, type ContactDetail, type ContactSummary, type GeoSuggestion, type LugarTexto, type Marca } from "@agendario/shared";
 import { useMe } from "../lib/auth";
 import { api } from "../lib/api";
+import { OrigenTag } from "./OrigenTag";
 import { rankByName } from "../lib/contactRank";
 import { isApp } from "../lib/platform";
 import { Avatar } from "./Avatar";
@@ -249,7 +250,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
     } else if (cur.tipo === "lugar" && resolved.placeOptions.length > 0 && !(lugarElegido && lugarElegido.raw === lugarRaw)) {
       items = resolved.placeOptions.map((o, i) => ({
         key: `${i}`,
-        node: <><span aria-hidden="true">📍</span><span className="min-w-0 flex-1">{o.label}</span><span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{o.group === "contactos" ? "contacto" : "buscador"}</span></>,
+        node: <><span aria-hidden="true">📍</span><span className="min-w-0 flex-1">{o.label}</span><OrigenTag origen={o.group === "contactos" ? "contacto" : "buscador"} /></>,
         pick: () => elegirLugar(o, cur),
       }));
       ctxKey = `lugar|${lugarRaw}`;
@@ -308,7 +309,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
   const calVarios = calRaw && !calFinal && calCandidatos.length > 1 && !(cur?.tipo === "calendario");
   const infos = (parsed?.avisos ?? []).filter((a) => !/^(?:El .* no es día|Esa fecha y hora ya han pasado|Ese día ya ha pasado)/.test(a));
   const botonOpcion = (o: PlaceOption, i: number) => (
-    <button key={i} type="button" className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-left text-sm font-normal hover:bg-indigo-50" onClick={() => lugarRaw && setLugarElegido({ raw: lugarRaw, place: o.place })}>{o.label}</button>
+    <button key={i} type="button" className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-left text-sm font-normal hover:bg-indigo-50" onClick={() => lugarRaw && setLugarElegido({ raw: lugarRaw, place: o.place })}><OrigenTag origen={o.group === "contactos" ? "contacto" : "buscador"} /> {o.label}</button>
   );
 
   return (

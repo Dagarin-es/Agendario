@@ -11,6 +11,7 @@ import {
 } from "../lib/appointments.js";
 import { calendarCapable, GmailError } from "../lib/gmail.js";
 import { DavError } from "../lib/carddav.js";
+import { previewImport, runImport } from "../lib/calendarImport.js";
 import { storeAttachment } from "../lib/attachments.js";
 
 const ca = schema.calendarAccounts;
@@ -28,6 +29,19 @@ async function mine(userId: string, id: string) {
 async function calendarsOf(row: typeof ca.$inferSelect): Promise<CalendarInfo[]> {
   try {
     return await (await driverOf(row)).discover();
+  } catch (e) {
+    if (e instanceof GmailError) throw new HTTPException(e.status === 401 ? 401 : 424, { message: e.message });
+    if (e instanceof DavError) throw new HTTPException(e.status === 401 || e.status === 403 ? 401 : 424, { message: e.message });
+    throw e;
+  }
+}
+
+const importRangeSchema = z.object({ calendar: z.string().min(1).max(2000), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
+
+/** Los fallos del servidor del calendario salen como avisos claros. */
+async function davGuard<T>(f: () => Promise<T>): Promise<T> {
+  try {
+    return await f();
   } catch (e) {
     if (e instanceof GmailError) throw new HTTPException(e.status === 401 ? 401 : 424, { message: e.message });
     if (e instanceof DavError) throw new HTTPException(e.status === 401 || e.status === 403 ? 401 : 424, { message: e.message });
@@ -100,7 +114,7 @@ export const appointmentRoutes = new Hono<AppEnv>()
     } else if (!b.username || !b.password) throw new HTTPException(400, { message: "Faltan el usuario y la contraseña" });
     if (b.provider === "caldav" && !b.serverUrl) throw new HTTPException(400, { message: "Falta la dirección del servidor" });
     // Se comprueba antes de guardar
-    const draft = { ...b, id: "", userId: user.id, enabled: true, lastSyncAt: null, lastStatus: "", lastError: "", createdAt: new Date(), updatedAt: new Date() };
+    const draft = { ...b, id: "", importUrls: [] as string[], userId: user.id, enabled: true, lastSyncAt: null, lastStatus: "", lastError: "", createdAt: new Date(), updatedAt: new Date() };
     await calendarsOf(draft);
     const [row] = await db.insert(ca).values({ ...b, userId: user.id, lastStatus: "ok" }).returning();
     return ctx.json(toAccount(row!), 201);
@@ -136,6 +150,25 @@ export const appointmentRoutes = new Hono<AppEnv>()
     const cur = await mine(ctx.get("user").id, ctx.req.valid("param").id);
     await syncCalendarAccount(cur.id);
     const [row] = await db.select().from(ca).where(eq(ca.id, cur.id));
+    return ctx.json(toAccount(row!));
+  })
+  // ---------- Traer eventos de un calendario (2.9.0) ----------
+  .get("/calendar-accounts/:id/import/preview", idParam, zValidator("query", importRangeSchema), async (ctx) => {
+    const cur = await mine(ctx.get("user").id, ctx.req.valid("param").id);
+    const q = ctx.req.valid("query");
+    return ctx.json(await davGuard(() => previewImport(cur, q.calendar, new Date(`${q.from}T00:00:00Z`), new Date(`${q.to}T23:59:59Z`))));
+  })
+  .post("/calendar-accounts/:id/import", idParam, zValidator("json", importRangeSchema.extend({ calendarName: z.string().max(200).default(""), items: z.array(z.object({ href: z.string().max(2000), contactIds: z.array(z.string().uuid()).max(50).default([]) })).min(1).max(300) })), async (ctx) => {
+    const cur = await mine(ctx.get("user").id, ctx.req.valid("param").id);
+    const b = ctx.req.valid("json");
+    const added = await davGuard(() => runImport(cur, b.calendar, b.calendarName, new Date(`${b.from}T00:00:00Z`), new Date(`${b.to}T23:59:59Z`), b.items));
+    return ctx.json({ added });
+  })
+  .put("/calendar-accounts/:id/import-auto", idParam, zValidator("json", z.object({ urls: z.array(z.string().max(2000)).max(50) })), async (ctx) => {
+    const cur = await mine(ctx.get("user").id, ctx.req.valid("param").id);
+    const [row] = await db.update(ca).set({ importUrls: [...new Set(ctx.req.valid("json").urls)], updatedAt: new Date() }).where(eq(ca.id, cur.id)).returning();
+    // Para que lo ya existente llegue sin esperar a los cinco minutos
+    void syncCalendarAccount(cur.id);
     return ctx.json(toAccount(row!));
   })
   .post("/calendar-sync", async (ctx) => {

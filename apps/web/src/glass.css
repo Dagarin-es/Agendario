@@ -449,3 +449,9 @@ button.sel[aria-expanded="true"], button.sel:focus-visible { border-color: var(-
 button.sel.sel-warn { border-color: var(--color-amber-400); background-color: var(--color-amber-50); color: var(--color-amber-900); }
 .dark button.sel { background-color: oklch(21% 0.028 265); color: #f1f5f9; }
 .dark button.sel.sel-warn { background-color: var(--color-amber-50); color: var(--color-amber-900); }
+
+/* 2.9.0 · Botón de filtro activado: se ve claramente (relleno índigo fuerte, borde claro y halo) en claro y en oscuro */
+.glass.glass-btn.gb[aria-pressed="true"] {
+  background: #4338ca; background-image: none; color: #fff; border-color: #a5b4fc;
+  box-shadow: 0 0 0 2px rgba(165, 180, 252, .55), 0 6px 16px -8px rgba(67, 56, 202, .8);
+}

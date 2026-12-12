@@ -4,34 +4,24 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- **Citas: distinguir si la dirección viene del buscador o de un contacto** (Daniel, 12-12): en las listas de direcciones de la cita (la que sale al escribir «en …» y la de debajo de «Dónde») que se vea más claro de dónde viene cada una: «Del buscador» frente a «De [nombre del contacto]» (rótulo o icono distinto en cada fila).
-- **«Solo con anotaciones» no muestra que está activo** (Daniel, 12-12; en modo oscuro `gb-primary` casi no se distingue del botón normal): que el botón marcado se vea claramente (relleno índigo con texto blanco, ✓ delante o borde marcado) en claro y oscuro; revisar el mismo problema en los demás botones con `aria-pressed` (`gb-primary` en oscuro).
-- **Efemérides con galería** (Daniel, 12-12): poder tener una galería de fotos con varias imágenes en cada efeméride, e incluso algún PDF. También en `LITE.md`.
-- **Botón «Editar» directo en cada recuadro de efeméride** (Daniel, 12-12): para no tener que abrirla y luego pulsar Editar.
-- **Idea por decidir: IA opcional para entender la cita** (pregunta de Daniel, 12-12; sin decidir): cada persona pondría su propia clave de API (o un modelo local tipo Ollama) para que entienda frases libres. Planteamiento a valorar: solo como **respaldo cuando el lector normal no entienda**, enviando **solo la frase** (nunca contactos ni direcciones), con respuesta en el mismo formato `CitaTexto`; personas, proyecto y lugar se siguen resolviendo en local. Apagado por defecto. En la Lite habría que declararlo en Play (datos a un tercero). No se hace hasta usar la 2.7.2 unas semanas y ver cuánto se queda corto el lector.
-- **Cita rápida en el menú desplegable de la app** (Daniel, 12-12): hoy el botón «⚡ Cita rápida» está en Fechas → Citas (hecho en la 2.7.0); cuando se haga el menú desplegable de la app, moverlo allí (`AppointmentDialog quick`).
-- **Selector múltiple en Avisos** (por decidir): un aviso solo puede ir con **un** contacto (`ReminderDialog`, `reminders.contact_id`); con el selector múltiple podrías enlazar **varias personas a un mismo aviso** («llamar a Ana y a Luis»), como ya pasa en citas, proyectos, regalos recibidos y efemérides. Exigiría tabla de enlaces y migración; Daniel no recordaba qué era (12-12). El selector de «Un contacto» del lugar de la cita es de uno solo a propósito.
-- **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (la tabla de pruebas está en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí). La pantalla en vivo (2.7.1) se juzga con el uso: si algo de la tarjeta no queda claro, apuntarlo aquí.
+*(La 2.9.0 recoge todo lo que había aquí: origen de direcciones, botón «Solo con anotaciones», efemérides con galería y Editar, selector múltiple en Avisos, cumpleaños en Fechas importantes, widgets, felicitación y traer eventos del calendario.)*
 
-- **Citas: traer eventos de un calendario a Agendario** (idea del 10-12; hoy solo van de Agendario al calendario, y solo las creadas en Agendario). Decidido con Daniel:
-  - **Entrada**: las dos formas. **Importación automática opcional por calendario** (se marca qué calendarios se traen) y **traer a mano** eventos sueltos («Traer a Agendario» desde la lista de eventos del calendario).
-  - **Qué trae el evento**: título, inicio y fin, todo el día, lugar, notas, aviso (alarma) e **invitados** (con su email). Lo que **no** viene del calendario y se completa en Agendario: contactos, proyecto, resultado de la cita y adjuntos (siguen viviendo solo en Agendario, como hasta ahora).
-  - **Contactos**: se emparejan los **invitados por email** con los contactos de Daniel; los que no se reconozcan, y si no hay invitados, se **sugiere un contacto según el nombre del título** para confirmarlo a mano (sin asignar nada a ciegas).
-  - **Cambios después**: la cita **se mantiene sincronizada en las dos direcciones** (fecha, título, lugar, notas, aviso); lo añadido solo en Agendario (contactos, resultado, proyecto, adjuntos) se conserva. Evento borrado en el calendario → a decidir al hacerlo (p. ej. la cita queda sin calendario, como ya pasa hoy).
-  - **Técnica a tener en cuenta**: cambia la regla actual «solo citas creadas en Agendario» (`CLAUDE.md`, «Citas y calendarios»); `lib/ical.ts` y `lib/gcal.ts` tendrían que leer también los invitados (ATTENDEE / `attendees`); evitar duplicados con un identificador por evento; filtrar por rango de fechas al importar (no traer años de historia) y cuidar el volumen; los eventos repetidos del calendario (Agendario no tiene repetición) hay que decidir cómo se tratan; no traer los eventos que ya son citas de Agendario. Probar con Fastmail (CalDAV) y Google Calendar.
-  - **Lite**: no aplica (la Lite tiene citas sin calendario externo).
+- **Probar con uso real la 2.9.0**: Google Calendar (traer eventos; solo probado con CalDAV/Radicale), widgets y felicitación en un móvil real (solo compilados, no probados en un dispositivo).
+- **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
-**Se retoma el desarrollo** (decidido el 12-12: lo que estaba parado desde el 08-12 se hace en la próxima versión).
+## Cosas para más adelante
 
-- **Cumpleaños dentro de «Fechas importantes» y widgets de Android** (pedidos el 11-12 por testers de la beta de la Lite): el detalle y las dudas están en `LITE.md` (rama `lite`, sección «Pendiente para la próxima versión de la Lite»). En la completa: el cumpleaños se podría mostrar y editar entre las fechas importantes sin cambiar el campo `birthday` (que usan Gmail, CardDAV, .vcf y las copias), y los widgets (fechas con semáforo de regalo, y uno grande con la foto y el enlace del regalo) valdrían también para la APK.
-- **Felicitación el mismo día** (propuesta el 11-12 por un tester de la beta de la Lite; **decidido: se hará**): no habrá envío automático de WhatsApp ni correo, pero sí una **notificación a las 9:00** («Hoy es el cumpleaños de … ¿Quieres felicitarle?») con botones según las acciones por defecto del contacto (llamar, WhatsApp, correo) y un **«Recordármelo dentro de…»**. Detalle en `LITE.md`.
-- **Semáforo de los widgets** (decidido el 11-12): gris o sin color mientras falta mucho; ámbar a un mes (≤30 días) sin regalo; rojo a 15 días (≤15) sin regalo; verde con el regalo comprado. Además, widget de **Favoritos** (tocar abre la ficha) y de **idea rápida de regalo**.
+- **IA opcional para entender la cita** (sin decidir): cada persona pondría su clave de API (o un modelo local tipo Ollama) como respaldo cuando el lector normal no entienda; solo la frase, nunca contactos; apagado por defecto. En la Lite habría que declararlo en Play. Esperar a usar la 2.7.x unas semanas.
+- **Cita rápida en el menú desplegable de la app**: hoy está en Fechas → Citas; cuando haya menú desplegable, moverla allí (`AppointmentDialog quick`).
+- **Purgar datos antiguos** (idea del 10-12): opción en Ajustes para limpiar avisos hechos, registro de llamadas e historial de contactos, a mano y quizá automática. Avisar antes y valorar copia previa. Aplicaría también a la Lite.
+- **Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7**: versiones mayores; probarlas aparte.
+- **(En suspenso) Outlook / Microsoft 365** cuando llegue la cuenta de empresa (Microsoft Graph, Agendario → Outlook, código de dispositivo, app en Entra). Cuando la oficina pase a Outlook (principios de 2027): añadir la Gmail normal en el nuevo Outlook.
+- **Revisión de seguridad cada dos meses**: tarea programada el día 8 de los meses pares (primera, 08-02-2027); solo informa.
+- **Importar desde la Lite**: si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
 
-- **Donaciones con Ko-fi** (pedido el 09-12; página creada el 10-12): **ko-fi.com/dagarin** («Agendario - By Dagarin»), con PayPal (Daniel no usa Stripe por ahora), café por defecto de 3 € y **meta de 150 € «¿Quieres Agendario Lite en tu iPhone?»** (cubre la cuenta de Apple Developer, unos 120 €/año, más las comisiones de PayPal). Mensaje fijo en todas partes: **es solo una propina, Agendario y Lite son y seguirán siendo gratis, y la versión para iPhone (será la Lite; la completa necesita servidor y permisos que no encajan en las tiendas) solo se hará si se llega a la meta.** Queda:
-  - **Landings** (preparadas el 10-12; Daniel las subió a WordPress el 11-12; **falta traer al repositorio las versiones publicadas**: Daniel debe pasarlas): sección nueva `#cafe` («Solo si te apetece») justo antes del pie y enlace «☕ Invítame a un café» en el pie, en `docs/web/agendario-landing.html`, `agendario_en.html` (en inglés) y `regalario-landing.html`. Pasarlas al repositorio con la próxima versión (el zip las sustituye; si no van dentro se pierde el cambio).
-  - **App completa**: **descartado el 12-12**: sin enlace a Ko-fi en la app; Ko-fi queda **solo en la web** (landings). La landing de la Lite no lleva la sección (política de Google Play).
-  - **Lite**: ver `LITE.md`. Daniel pidió también la sección en la landing de la Lite (`lite-landing.html`, rama `lite`), pero choca con lo decidido el 09-12 («ni enlace en la Lite ni en Play»): esa landing es la web que Google Play enseña como contacto de la app. **Recomendado no publicarla en WordPress hasta que Google apruebe la producción** (o decidirlo de nuevo).
-  - La página de Ko-fi lleva textos en castellano con una línea en inglés (Ko-fi solo existe en inglés) y dos galerías de capturas (Agendario y Lite).
+## Pendiente de la Lite
+
+Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producción y Daniel lo diga (cumpleaños en Fechas importantes, widgets, felicitación, galería en efemérides, avisos con varias personas, sincronizar los contactos del móvil…). **Ko-fi: nunca en la landing de la Lite.**
 
 ## Decisiones tomadas el 09-12
 
@@ -41,15 +31,4 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Comprobaciones
 
-Daniel dio por comprobado **todo** el 12-12 (2.8.1, 2.7.x, «Otro día…», 1.7.0 llamadas y 1.6.0 listas de deseos). **Nada pendiente de comprobar**; el próximo PDF solo llevará lo nuevo de la siguiente versión.
-
-## Más adelante / tareas de Daniel
-
-- **Purgar datos antiguos** (idea del 10-12, para más adelante): una opción en Ajustes para limpiar a mano (y quizá automática, con plazo elegido) los **avisos hechos**, el **registro de llamadas** y el **historial de modificaciones de los contactos**. Hoy los avisos hechos y las llamadas se guardan para siempre y el historial de contactos 60 días. Avisar antes de borrar y valorar copia previa. Aplicaría también a la Lite (anotado en `LITE.md`).
-- **Revisión de seguridad cada dos meses** (pedida el 08-12): tarea programada el día 8 de los meses pares, la primera el 08-02-2027. Solo informa; no cambia nada.
-- **Importar desde la Lite**: comprobado en la 2.6.1 (lo demás de la Lite, Google Play incluido, se lleva en otro chat). Si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
-- **Cambios de la completa que también valen para la Lite**: se apuntan en `LITE.md` (rama `lite`, sección «Pendiente para la próxima versión de la Lite»); la Lite no se toca hasta que Google Play la apruebe y Daniel lo diga.
-- **Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7**: versiones mayores disponibles; probarlas aparte.
-- **Norma fija**: cada versión lleva su entrada en `CHANGELOG.md`, apuntando ahí todos los cambios de la versión.
-- **(En suspenso) Sincronizar con Outlook / Microsoft 365**, cuando llegue la cuenta de empresa: Microsoft Graph, solo Agendario → Outlook, carpeta «Agendario» y etiquetas como categorías, código de dispositivo; hace falta registrar una app en Microsoft Entra.
-- Cuando la oficina pase a Outlook (principios de 2027): añadir la Gmail normal en el nuevo Outlook y dejar visibles solo sus contactos.
+Hasta la 2.8.1, todo comprobado. Lo de la 2.9.0 va en el PDF `agendario-2.9.0-comprobaciones.pdf`.

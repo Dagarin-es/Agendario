@@ -25,6 +25,13 @@ async function checkContact(contactId: string | null | undefined, userId: string
 }
 
 /** La llamada tiene que ser del usuario (y, si hay contacto, de ese contacto). */
+/** Las demás personas: sin repetir, sin la principal y todas visibles para el usuario. */
+async function cleanOthers(main: string | null, ids: string[] | undefined, userId: string) {
+  const list = [...new Set(ids ?? [])].filter((x) => x !== main);
+  for (const id of list) await checkContact(id, userId);
+  return list;
+}
+
 async function checkInteraction(interactionId: string | null | undefined, contactId: string | null, userId: string) {
   if (!interactionId) return;
   const it = schema.interactions;
@@ -55,9 +62,10 @@ export const reminderRoutes = new Hono<AppEnv>()
     const user = ctx.get("user");
     const b = ctx.req.valid("json");
     await checkContact(b.contactId, user.id);
+    const others = await cleanOthers(b.contactId, b.otherContactIds, user.id);
     await checkInteraction(b.interactionId, b.contactId, user.id);
     await checkProject(user.id, b.projectId);
-    const [row] = await db.insert(r).values({ ...b, dueAt: new Date(b.dueAt), userId: user.id }).returning();
+    const [row] = await db.insert(r).values({ ...b, otherContactIds: others, dueAt: new Date(b.dueAt), userId: user.id }).returning();
     const [out] = (await remindersOf(user.id, { contactId: row!.contactId ?? undefined })).filter((x) => x.id === row!.id);
     pushLater(user.id, row!.id);
     return ctx.json(out ?? toReminder(row!), 201);
@@ -66,12 +74,18 @@ export const reminderRoutes = new Hono<AppEnv>()
     const user = ctx.get("user");
     const { done, ...b } = ctx.req.valid("json");
     if (b.contactId) await checkContact(b.contactId, user.id);
+    if (b.otherContactIds !== undefined) {
+      // Sin contacto principal en la petición, se compara con el que ya tiene el aviso
+      const [cur] = await db.select({ contactId: r.contactId }).from(r).where(and(eq(r.id, ctx.req.valid("param").id), eq(r.userId, user.id)));
+      b.otherContactIds = await cleanOthers(b.contactId !== undefined ? b.contactId : cur?.contactId ?? null, b.otherContactIds, user.id);
+    }
     if (b.interactionId) await checkInteraction(b.interactionId, b.contactId ?? null, user.id);
     await checkProject(user.id, b.projectId);
     const set: Partial<typeof r.$inferInsert> = { updatedAt: new Date() };
     if (b.kind) set.kind = b.kind;
     if (b.text !== undefined) set.text = b.text;
     if (b.contactId !== undefined) set.contactId = b.contactId;
+    if (b.otherContactIds !== undefined) set.otherContactIds = b.otherContactIds;
     if (b.projectId !== undefined) set.projectId = b.projectId;
     if (b.dueAt) { set.dueAt = new Date(b.dueAt); set.doneAt = null; }
     if (done !== undefined) set.doneAt = done ? new Date() : null;

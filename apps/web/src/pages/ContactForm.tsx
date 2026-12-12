@@ -118,7 +118,8 @@ export function ContactFormPage() {
           <input className="input" {...text("displayName")} placeholder="p. ej. Mamá" />
         </div>
         <div><label className="label">Apodo</label><input className="input" {...text("nickname")} /></div>
-        <div>
+        {/* Al editar, el cumpleaños se cambia desde «Fechas importantes» de la ficha */}
+        {!id && <div>
           <label className="label">Cumpleaños</label>
           <div className="flex gap-2">
             <input className="input w-16" inputMode="numeric" placeholder="Día" value={bday.day}
@@ -130,7 +131,7 @@ export function ContactFormPage() {
             <input className="input w-20" inputMode="numeric" placeholder="Año" value={bday.year}
               onChange={(e) => setBday({ ...bday, year: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
           </div>
-        </div>
+        </div>}
         <div>
           <label className="label">Empresa</label>
           <div className="flex gap-2">

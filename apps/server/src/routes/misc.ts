@@ -1,3 +1,4 @@
+import { widgetData } from "../lib/widgets.js";
 import { zValidator } from "@hono/zod-validator";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { Hono } from "hono";
@@ -34,6 +35,8 @@ export const upcomingRoutes = new Hono<AppEnv>()
     if (t < f || t.getTime() - f.getTime() > 400 * 86_400_000) throw new HTTPException(400, { message: "Intervalo no válido" });
     return c.json(await eventsBetween(c.get("user").id, f, t));
   })
+  // Todo lo que necesitan los widgets de Android y la felicitación del día (2.9.0)
+  .get("/widgets", async (c) => c.json(await widgetData(c.get("user").id)))
   // Comprados sin regalar cuya fecha ya pasó
   .get("/pending-gifts", async (c) => c.json(await pendingGifts(c.get("user").id)));
 

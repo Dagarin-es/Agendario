@@ -34,7 +34,7 @@ export const FASTMAIL_CALDAV = "https://caldav.fastmail.com";
 export function toAccount(x: AccountRow): CalendarAccount {
   return {
     id: x.id, provider: x.provider as CalendarAccount["provider"], name: x.name, serverUrl: x.serverUrl, username: x.username,
-    syncAccountId: x.syncAccountId, googleAccountId: x.googleAccountId, enabled: x.enabled, lastSyncAt: x.lastSyncAt?.toISOString() ?? null, lastStatus: x.lastStatus, lastError: x.lastError,
+    syncAccountId: x.syncAccountId, googleAccountId: x.googleAccountId, importUrls: x.importUrls ?? [], enabled: x.enabled, lastSyncAt: x.lastSyncAt?.toISOString() ?? null, lastStatus: x.lastStatus, lastError: x.lastError,
   };
 }
 
@@ -61,7 +61,13 @@ export interface CalDriver {
   putEvent(href: string, ics: string, match: { etag?: string; create?: boolean }): Promise<string>;
   deleteEvent(href: string, etag?: string): Promise<void>;
   getEvent(href: string): Promise<{ href: string; etag: string; data?: string } | null>;
+  /** Eventos entre dos fechas con sus datos e invitados (para traerlos a Agendario) */
+  listRange(url: string, from: Date, to: Date): Promise<ImportEvent[]>;
+  /** Google: marca un evento ajeno como enlazado y devuelve su ETag nuevo (CalDAV no hace nada) */
+  claim(href: string, etag: string): Promise<string>;
 }
+
+export interface ImportEvent { href: string; etag: string; data: string; attendees: { email: string; name: string }[] }
 
 export async function driverOf(acc: AccountRow): Promise<CalDriver> {
   if (acc.provider === "google") {
@@ -74,6 +80,8 @@ export async function driverOf(acc: AccountRow): Promise<CalDriver> {
       putEvent: (href, ics, match) => gcal.putEvent(href, r, ics, match),
       deleteEvent: (href) => gcal.deleteEvent(href, r),
       getEvent: (href) => gcal.getEvent(href, r),
+      listRange: (url, from, to) => gcal.listRange(url, r, from, to),
+      claim: (href) => gcal.claimEvent(href, r),
     };
   }
   const { serverUrl, auth } = await connectionOf(acc);
@@ -84,6 +92,8 @@ export async function driverOf(acc: AccountRow): Promise<CalDriver> {
     putEvent: (href, ics, match) => caldav.putEvent(href, auth, ics, match),
     deleteEvent: (href, etag) => caldav.deleteEvent(href, auth, etag),
     getEvent: (href) => caldav.getEvent(href, auth),
+    listRange: async (url, from, to) => (await caldav.listRange(url, auth, from, to)).map((e) => ({ href: e.href, etag: e.etag, data: e.data!, attendees: parseEvent(e.data!)?.attendees ?? [] })),
+    claim: async (_href, etag) => etag,
   };
 }
 
@@ -103,7 +113,7 @@ export function descriptionOf(notes: string, names: string[]): string {
 }
 
 /** Lo contrario: quita el «Con: …» que añadió Agendario. */
-function stripWith(desc: string): string {
+export function stripWith(desc: string): string {
   const lines = desc.split("\n");
   while (lines.length && lines[lines.length - 1]!.trim() === "") lines.pop();
   if (lines.length && /^Con: /.test(lines[lines.length - 1]!)) {
@@ -113,11 +123,11 @@ function stripWith(desc: string): string {
   return lines.join("\n");
 }
 
-function hashOf(r: Row, names: string[]): string {
+export function hashOf(r: Row, names: string[]): string {
   return createHash("sha1").update(JSON.stringify([r.title, r.startsAt.getTime(), r.endsAt.getTime(), r.allDay, r.locationText, r.locationLat, r.locationLon, r.notes, r.reminderMin, names])).digest("hex");
 }
 
-async function namesOf(appointmentId: string): Promise<string[]> {
+export async function namesOf(appointmentId: string): Promise<string[]> {
   const rows = await db.select({ name: c.displayName }).from(ac).innerJoin(c, eq(c.id, ac.contactId)).where(eq(ac.appointmentId, appointmentId)).orderBy(asc(c.displayName));
   return rows.map((x) => x.name);
 }
@@ -411,6 +421,10 @@ export async function syncCalendarAccount(accountId: string) {
     await db.update(ca).set({ lastSyncAt: new Date(), lastStatus: "error", lastError: (e as Error).message.slice(0, 500) }).where(eq(ca.id, accountId));
     return;
   }
+  // Eventos nuevos de los calendarios marcados para traer (sin romper la sincronización si falla)
+  if (acc.importUrls.length) {
+    try { await (await import("./calendarImport.js")).autoImport(acc); } catch (e) { console.warn("Traer eventos:", (e as Error).message); }
+  }
   // Lo que esté por enviar (cambios aquí que fallaron antes, borrados pendientes…)
   const todo = await db.select({ id: a.id }).from(a).where(and(or(eq(a.calendarAccountId, accountId), eq(a.remoteAccountId, accountId)), or(isNotNull(a.deletedAt), eq(a.syncStatus, "pending"), eq(a.syncStatus, "error"))));
   for (const x of todo) await syncAppointment(x.id);
@@ -423,7 +437,8 @@ export async function syncAllCalendars() {
   try {
     // Solo las cuentas que tienen citas enlazadas o por enviar
     const accs = await db.selectDistinct({ id: ca.id }).from(ca).innerJoin(a, or(eq(a.calendarAccountId, ca.id), eq(a.remoteAccountId, ca.id))).where(eq(ca.enabled, true));
-    for (const x of accs) await syncCalendarAccount(x.id).catch((e) => console.warn("Calendario:", (e as Error).message));
+    const imp = await db.select({ id: ca.id }).from(ca).where(and(eq(ca.enabled, true), sql`cardinality(${ca.importUrls}) > 0`));
+    for (const x of [...new Map([...accs, ...imp].map((y) => [y.id, y])).values()]) await syncCalendarAccount(x.id).catch((e) => console.warn("Calendario:", (e as Error).message));
   } finally {
     running = false;
   }

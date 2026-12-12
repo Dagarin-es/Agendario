@@ -173,7 +173,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
         {embedded ? null : <h2 className="section-title mb-0">Llamadas y apuntes</h2>}
         {c.interactions.length > 1 && !adding ? (
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" aria-pressed={soloNotas} className={`glass glass-btn gb ${soloNotas ? "gb-primary" : ""}`} onClick={() => setSoloNotas(!soloNotas)}>📝 Solo con anotaciones</button>
+            <button type="button" aria-pressed={soloNotas} className={`glass glass-btn gb ${soloNotas ? "gb-primary" : ""}`} onClick={() => setSoloNotas(!soloNotas)}>{soloNotas ? "✓ " : ""}📝 Solo con anotaciones</button>
             {proyectosUsados.length > 0 && (
               <Select className="input !w-auto min-w-40" value={proyecto} onChange={(e) => setProyecto(e.target.value)} aria-label="Filtrar por proyecto">
                 <option value="">Todos los proyectos</option>

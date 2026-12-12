@@ -189,6 +189,8 @@ interface CallLogPlugin {
   /** Desde la 2.5.0: si Android deja programar alarmas a la hora exacta */
   alarmStatus?(): Promise<{ exact: boolean }>;
   openAlarmSettings?(): Promise<void>;
+  /** Desde la 2.9.0: datos de los widgets y de la felicitación del día (JSON de /upcoming/widgets) */
+  setWidgets?(o: { data: string }): Promise<void>;
   /** Desde la 2.6.0: qué notificaciones de regalos se quieren */
   setGiftAlerts?(o: { config: string }): Promise<void>;
 }
@@ -254,6 +256,11 @@ export async function syncNativeReminders() {
     if (p.setUpcoming) {
       const upcoming = await api.get<unknown[]>("/upcoming?days=31");
       await p.setUpcoming({ items: JSON.stringify(upcoming) }).catch(() => undefined);
+    }
+    // Widgets de la pantalla de inicio y felicitación del día
+    if (p.setWidgets) {
+      const widgets = await api.get<unknown>("/upcoming/widgets");
+      await p.setWidgets({ data: JSON.stringify(widgets) }).catch(() => undefined);
     }
   } catch {
     /* sin conexión: se queda con los que ya tenía */

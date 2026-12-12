@@ -76,6 +76,7 @@ public class ReminderSyncWorker extends Worker {
             } catch (Exception ignored) {
                 // se queda con lo guardado
             }
+            WidgetStore.fetch(ctx); // widgets al día (sin sonar)
             return Result.success();
         } catch (Exception e) {
             return Result.retry();

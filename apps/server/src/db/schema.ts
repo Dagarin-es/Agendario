@@ -394,6 +394,8 @@ export const reminders = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** Opcional: un recordatorio puede no ser de ningún contacto */
     contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "cascade" }),
+    /** Otras personas del aviso (2.9.0): la primera va en contactId; los borrados dejan de verse sin más */
+    otherContactIds: uuid("other_contact_ids").array().notNull().default(sql`'{}'::uuid[]`),
     /** Opcional: la llamada (o apunte) desde la que se creó */
     interactionId: uuid("interaction_id").references((): AnyPgColumn => interactions.id, { onDelete: "set null" }),
     /** call · email · message · note · other */
@@ -449,6 +451,8 @@ export const interactionAttachments = pgTable(
     unknownCallId: uuid("unknown_call_id").references(() => unknownCalls.id, { onDelete: "cascade" }),
     /** …o de una cita (2.2.1) */
     appointmentId: uuid("appointment_id").references(() => appointments.id, { onDelete: "cascade" }),
+    /** …o de una efeméride (2.9.0, galería) */
+    personalEventId: uuid("personal_event_id").references(() => personalEvents.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     mime: text("mime").notNull(),
     size: integer("size").notNull(),
@@ -457,7 +461,7 @@ export const interactionAttachments = pgTable(
     hasThumb: boolean("has_thumb").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("interaction_attachments_interaction_idx").on(t.interactionId), index("interaction_attachments_unknown_idx").on(t.unknownCallId), index("interaction_attachments_appointment_idx").on(t.appointmentId)],
+  (t) => [index("interaction_attachments_interaction_idx").on(t.interactionId), index("interaction_attachments_unknown_idx").on(t.unknownCallId), index("interaction_attachments_appointment_idx").on(t.appointmentId), index("interaction_attachments_personal_event_idx").on(t.personalEventId)],
 );
 
 // ---------- Sincronización de contactos con Gmail (solo Agendario → Google) ----------
@@ -836,6 +840,8 @@ export const calendarAccounts = pgTable(
     syncAccountId: uuid("sync_account_id").references(() => syncAccounts.id, { onDelete: "set null" }),
     /** Cuenta de Gmail (de Sincronización) que da acceso al Google Calendar (provider «google») */
     googleAccountId: text("google_account_id"),
+    /** Calendarios de los que se traen los eventos a Agendario sin preguntar (2.9.0) */
+    importUrls: text("import_urls").array().notNull().default(sql`'{}'::text[]`),
     enabled: boolean("enabled").notNull().default(true),
     lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
     lastStatus: text("last_status").notNull().default(""),
