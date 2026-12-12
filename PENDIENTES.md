@@ -10,7 +10,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Botón «Editar» directo en cada recuadro de efeméride** (Daniel, 12-12): para no tener que abrirla y luego pulsar Editar.
 - **Idea por decidir: IA opcional para entender la cita** (pregunta de Daniel, 12-12; sin decidir): cada persona pondría su propia clave de API (o un modelo local tipo Ollama) para que entienda frases libres. Planteamiento a valorar: solo como **respaldo cuando el lector normal no entienda**, enviando **solo la frase** (nunca contactos ni direcciones), con respuesta en el mismo formato `CitaTexto`; personas, proyecto y lugar se siguen resolviendo en local. Apagado por defecto. En la Lite habría que declararlo en Play (datos a un tercero). No se hace hasta usar la 2.7.2 unas semanas y ver cuánto se queda corto el lector.
 - **Cita rápida en el menú desplegable de la app** (Daniel, 12-12): hoy el botón «⚡ Cita rápida» está en Fechas → Citas (hecho en la 2.7.0); cuando se haga el menú desplegable de la app, moverlo allí (`AppointmentDialog quick`).
-- **Selector múltiple de personas**: ya lo usan citas, proyectos, regalos recibidos y efemérides (`ContactMultiPicker`). Falta decidir si también en **Avisos** (`ReminderDialog`, un solo contacto) y en el selector de contacto de la ventana de «Un contacto» del lugar (es de uno solo, a propósito).
+- **Selector múltiple en Avisos** (por decidir): un aviso solo puede ir con **un** contacto (`ReminderDialog`, `reminders.contact_id`); con el selector múltiple podrías enlazar **varias personas a un mismo aviso** («llamar a Ana y a Luis»), como ya pasa en citas, proyectos, regalos recibidos y efemérides. Exigiría tabla de enlaces y migración; Daniel no recordaba qué era (12-12). El selector de «Un contacto» del lugar de la cita es de uno solo a propósito.
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (la tabla de pruebas está en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí). La pantalla en vivo (2.7.1) se juzga con el uso: si algo de la tarjeta no queda claro, apuntarlo aquí.
 
 - **Citas: traer eventos de un calendario a Agendario** (idea del 10-12; hoy solo van de Agendario al calendario, y solo las creadas en Agendario). Decidido con Daniel:
@@ -21,15 +21,15 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **Técnica a tener en cuenta**: cambia la regla actual «solo citas creadas en Agendario» (`CLAUDE.md`, «Citas y calendarios»); `lib/ical.ts` y `lib/gcal.ts` tendrían que leer también los invitados (ATTENDEE / `attendees`); evitar duplicados con un identificador por evento; filtrar por rango de fechas al importar (no traer años de historia) y cuidar el volumen; los eventos repetidos del calendario (Agendario no tiene repetición) hay que decidir cómo se tratan; no traer los eventos que ya son citas de Agendario. Probar con Fastmail (CalDAV) y Google Calendar.
   - **Lite**: no aplica (la Lite tiene citas sin calendario externo).
 
-**Desarrollo parado por una temporada** (decidido por Daniel el 08-12, tras la 2.6.1).
+**Se retoma el desarrollo** (decidido el 12-12: lo que estaba parado desde el 08-12 se hace en la próxima versión).
 
 - **Cumpleaños dentro de «Fechas importantes» y widgets de Android** (pedidos el 11-12 por testers de la beta de la Lite): el detalle y las dudas están en `LITE.md` (rama `lite`, sección «Pendiente para la próxima versión de la Lite»). En la completa: el cumpleaños se podría mostrar y editar entre las fechas importantes sin cambiar el campo `birthday` (que usan Gmail, CardDAV, .vcf y las copias), y los widgets (fechas con semáforo de regalo, y uno grande con la foto y el enlace del regalo) valdrían también para la APK.
 - **Felicitación el mismo día** (propuesta el 11-12 por un tester de la beta de la Lite; **decidido: se hará**): no habrá envío automático de WhatsApp ni correo, pero sí una **notificación a las 9:00** («Hoy es el cumpleaños de … ¿Quieres felicitarle?») con botones según las acciones por defecto del contacto (llamar, WhatsApp, correo) y un **«Recordármelo dentro de…»**. Detalle en `LITE.md`.
 - **Semáforo de los widgets** (decidido el 11-12): gris o sin color mientras falta mucho; ámbar a un mes (≤30 días) sin regalo; rojo a 15 días (≤15) sin regalo; verde con el regalo comprado. Además, widget de **Favoritos** (tocar abre la ficha) y de **idea rápida de regalo**.
 
 - **Donaciones con Ko-fi** (pedido el 09-12; página creada el 10-12): **ko-fi.com/dagarin** («Agendario - By Dagarin»), con PayPal (Daniel no usa Stripe por ahora), café por defecto de 3 € y **meta de 150 € «¿Quieres Agendario Lite en tu iPhone?»** (cubre la cuenta de Apple Developer, unos 120 €/año, más las comisiones de PayPal). Mensaje fijo en todas partes: **es solo una propina, Agendario y Lite son y seguirán siendo gratis, y la versión para iPhone (será la Lite; la completa necesita servidor y permisos que no encajan en las tiendas) solo se hará si se llega a la meta.** Queda:
-  - **Landings** (preparadas el 10-12; Daniel las sube a WordPress): sección nueva `#cafe` («Solo si te apetece») justo antes del pie y enlace «☕ Invítame a un café» en el pie, en `docs/web/agendario-landing.html`, `agendario_en.html` (en inglés) y `regalario-landing.html`. Pasarlas al repositorio con la próxima versión (el zip las sustituye; si no van dentro se pierde el cambio).
-  - **App completa**: enlace a Ko-fi en Acerca de / Ajustes (abre el navegador; solo la completa).
+  - **Landings** (preparadas el 10-12; Daniel las subió a WordPress el 11-12; **falta traer al repositorio las versiones publicadas**: Daniel debe pasarlas): sección nueva `#cafe` («Solo si te apetece») justo antes del pie y enlace «☕ Invítame a un café» en el pie, en `docs/web/agendario-landing.html`, `agendario_en.html` (en inglés) y `regalario-landing.html`. Pasarlas al repositorio con la próxima versión (el zip las sustituye; si no van dentro se pierde el cambio).
+  - **App completa**: **descartado el 12-12**: sin enlace a Ko-fi en la app; Ko-fi queda **solo en la web** (landings). La landing de la Lite no lleva la sección (política de Google Play).
   - **Lite**: ver `LITE.md`. Daniel pidió también la sección en la landing de la Lite (`lite-landing.html`, rama `lite`), pero choca con lo decidido el 09-12 («ni enlace en la Lite ni en Play»): esa landing es la web que Google Play enseña como contacto de la app. **Recomendado no publicarla en WordPress hasta que Google apruebe la producción** (o decidirlo de nuevo).
   - La página de Ko-fi lleva textos en castellano con una línea en inglés (Ko-fi solo existe en inglés) y dos galerías de capturas (Agendario y Lite).
 
@@ -39,26 +39,9 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **iOS**: se sigue como en `LITE.md` (idea lejana, solo con la Lite estable). **Actualizado el 10-12**: ya hay meta en Ko-fi (150 €) para costear la cuenta de Apple Developer y hacer la **Lite** para iPhone, solo si se llega; la versión completa no irá a ninguna tienda.
 - **Donaciones**: ni botón ni enlace en la Lite ni en iOS (Apple también rechaza a menudo los enlaces a Ko-fi). *Matizado el 10-12: la landing de la Lite sí llevaría la sección del café, pero no se publica hasta tener producción en Google Play.*
 
-## Para el próximo PDF de comprobaciones
+## Comprobaciones
 
-Daniel dio por comprobado **todo lo de la 2.8.1 y de la 2.7.x/2.8.0** el 12-12 (PDF con ✓), **salvo**: la notificación **«Otro día…» de un aviso en la app** (necesita la APK 2.7.0 o posterior). Las pruebas de listas de deseos (regalos) las deja para más adelante. Lo que siga sin marcar:
-
-- **De la 2.7.0 (app)**: botón «Otro día…» en la notificación de un aviso.
-- **De la 1.7.0 (llamadas)**:
-  - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
-  - «Crear aviso» desde la llamada: queda en el contacto y enlazado a la llamada.
-  - En Avisos se ve «De la llamada del…» con enlace, y en la ficha el despertador.
-  - El botón «Aviso» de la notificación abre la misma pantalla, y funciona «Ver ficha completa».
-  - Foto o iniciales en la notificación al colgar, en la llamada en curso y en Android Auto.
-  - Llamadas de desconocidos: «Descartar» con Deshacer 5 s, descartar deslizando y pregunta si hay varias del mismo número.
-- **De la 1.6.0 (listas de deseos)**:
-  - «Entre varios»: un mismo deseo solo se puede elegir una vez.
-  - «La sorpresa»: tú no ves quién ha elegido qué antes de la fecha.
-  - Pasada la fecha, la revelación pasa los regalos a Recibidos.
-  - «¿Falta alguien?»: sugerir invitados (máximo 5 pendientes).
-  - «Añadir a mi Agendario» desde la página del invitado.
-  - Pegar el enlace de la lista de otra persona y apuntar un regalo como comprado.
-  - Regalos recibidos de personas que no están en tus contactos.
+Daniel dio por comprobado **todo** el 12-12 (2.8.1, 2.7.x, «Otro día…», 1.7.0 llamadas y 1.6.0 listas de deseos). **Nada pendiente de comprobar**; el próximo PDF solo llevará lo nuevo de la siguiente versión.
 
 ## Más adelante / tareas de Daniel
 
