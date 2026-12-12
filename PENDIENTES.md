@@ -6,19 +6,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 - **Cita rápida en el menú desplegable de la app** (Daniel, 12-12): hoy el botón «⚡ Cita rápida» está en Fechas → Citas (hecho en la 2.7.0); cuando se haga el menú desplegable de la app, moverlo allí (`AppointmentDialog quick`).
 - **Selector múltiple de personas**: ya lo usan citas, proyectos, regalos recibidos y efemérides (`ContactMultiPicker`). Falta decidir si también en **Avisos** (`ReminderDialog`, un solo contacto) y en el selector de contacto de la ventana de «Un contacto» del lugar (es de uno solo, a propósito).
-- **«Escribe la cita» y «Cita rápida»: ir componiendo la cita a la vista, mientras se escribe** (pedido el 12-12, tras probar la 2.7.0; **se hará**). Hoy se escribe la frase y solo se ve lo entendido al final, en un resumen; no queda claro qué ha entendido, cuántas personas ha reunido ni qué día y hora. Cambios pedidos:
-  - **Tarjeta de la cita en vivo**, debajo del cuadro de texto, que se va rellenando **según se escribe** (sin esperar a pulsar nada): **Día · Hora · Duración · Personas · Proyecto · Lugar · Título**, cada campo con su etiqueta. Lo que aún no se entiende, en gris con «—» o «sin entender»; lo entendido, en color, para que se vea cómo va a quedar la cita.
-  - **Personas como fichas (chips) con foto o iniciales**, una por persona, que se **van sumando** («con Josep y Marta» → dos fichas), con una ✕ para quitar una. Si un nombre coincide con varios contactos, la ficha sale **pendiente de elegir** («¿Qué Josep?») y se resuelve en el momento. Quien ya viene de la ficha del contacto se marca como «ya estaba».
-  - **Día y hora claros**: escribirlos completos y legibles («martes 23 de diciembre · 10:30–11:30»), no solo una frase; y el aviso de día que no cuadra («¿martes 22 o miércoles 23?») dentro de ese campo, con los dos botones para elegir.
-  - **El lugar, bien visible y que funcione mejor**: hoy la búsqueda de la dirección «no funciona muy bien» y **solo aparece al final, en el resumen**. Debe mostrarse **como un campo más, desde que se escribe «en …»**: lista de coincidencias (primero contactos y empresas, ver el apunte de la empresa; después las direcciones del buscador) para elegir en el momento, y el lugar elegido, en su campo, con su dirección. Revisar por qué falla la búsqueda con frases largas (probar con el texto que va tras «en» limpio, sin la hora ni lo demás) y con lugares que son empresas.
-  - **Rellenar el formulario en vivo**: al entender un campo, **ir rellenando ya el formulario de debajo** (fecha, hora, personas, proyecto, lugar), sin esperar a «Rellenar la cita»; lo que el usuario haya tocado a mano **no se pisa** (si escribe en un campo, ese campo deja de seguir al texto). El botón final pasa a ser solo «Listo» / «Guardar».
-  - Mantener la regla de prudencia: nada se guarda sin revisar; lo no entendido se deja en blanco.
-  - **Lite**: también aplica, menos el proyecto (anotado en `LITE.md`). Tocar `components/CitaTexto.tsx` (`CitaTextoBox`) y `AppointmentDialog` (`applyText`); `leerCita` ya devuelve todo lo necesario.
-
-- **Lugar de la cita (buscador de contactos y «Escribe la cita»): el contacto-empresa va antes que sus trabajadores** (pedido el 12-12): al buscar el lugar y escribir el nombre de una empresa, hoy salen todos los contactos que **trabajan en** esa empresa. Si existe **un contacto que ES esa empresa** (el contacto de tipo empresa, al que los otros están enlazados), debe salir **el primero**, antes de los contactos que la tienen como empresa. Orden: 1.º coincidencia con el nombre del contacto-empresa; 2.º el resto (por nombre, apodo y empresa). Afecta al buscador «En tus contactos» del lugar y a las sugerencias de «en …» del cuadro «Escribe la cita» y de «Cita rápida». Al elegir la empresa se usa su propia dirección (`CompanyAddress`).
-  - **Lite**: también aplica (anotado en `LITE.md`).
-
-- **Citas en lenguaje natural**: al abrirse desde la ficha de un contacto, esa persona ya cuenta como participante (hecho). Pendiente de pulir con el uso: frases que el lector no entienda (la tabla de pruebas está en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
+- **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (la tabla de pruebas está en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí). La pantalla en vivo (2.7.1) se juzga con el uso: si algo de la tarjeta no queda claro, apuntarlo aquí.
 
 - **Citas: traer eventos de un calendario a Agendario** (idea del 10-12; hoy solo van de Agendario al calendario, y solo las creadas en Agendario). Decidido con Daniel:
   - **Entrada**: las dos formas. **Importación automática opcional por calendario** (se marca qué calendarios se traen) y **traer a mano** eventos sueltos («Traer a Agendario» desde la lista de eventos del calendario).
@@ -47,6 +35,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Donaciones**: ni botón ni enlace en la Lite ni en iOS (Apple también rechaza a menudo los enlaces a Ko-fi). *Matizado el 10-12: la landing de la Lite sí llevaría la sección del café, pero no se publica hasta tener producción en Google Play.*
 
 ## Para el próximo PDF de comprobaciones
+
+**Nuevo de la 2.7.1 (sin comprobar)**:
+
+- «Escribe la cita» en vivo: la tarjeta «Así va quedando la cita» (Título, Día, Hora, Duración, Personas, Proyecto, Lugar) se llena según escribes; las personas salen como fichas con ✕ (probar «con Josep y Marta» y un nombre que coincida con varios); el formulario de debajo se rellena solo y **no pisa lo que cambies a mano**.
+- Lugar: al escribir «en …» salen «En tus contactos» y «Direcciones del buscador»; el contacto que **es** la empresa va antes que sus trabajadores (también en «Un contacto» y en el buscador de personas).
 
 **Nuevo de la 2.7.0 (sin comprobar)**:
 

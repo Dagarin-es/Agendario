@@ -1,3 +1,4 @@
+import { rankByName } from "../lib/contactRank";
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import type { ContactSummary } from "@agendario/shared";
@@ -21,7 +22,8 @@ export function ContactPicker({
   });
   // Sin buscar nada, delante los destacados (p. ej. los participantes del proyecto); al buscar, todos por igual
   const top = q.trim() ? [] : first;
-  const results: Pickable[] = (data ?? []).filter((c) => c.id !== excludeId && !top.some((t) => t.id === c.id)).slice(0, 50);
+  // 2.7.1 · Si lo escrito es el nombre de un contacto (p. ej. una empresa), va antes que quienes solo la tienen como empresa
+  const results: Pickable[] = rankByName((data ?? []).filter((c) => c.id !== excludeId && !top.some((t) => t.id === c.id)), deferred).slice(0, 50);
   const header = (t: string) => <li className="bg-slate-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">{t}</li>;
   const row = (c: Pickable) => (
     <li key={c.id}>

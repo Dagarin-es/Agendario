@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   appointmentReminderLabel,
@@ -101,7 +101,10 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   const [startDay, setStartDay] = useState(initial?.allDay ? utcDay(s0) : localDT(s0).slice(0, 10));
   const [endDay, setEndDay] = useState(initial?.allDay ? utcDay(new Date(e0.getTime() - 86_400_000)) : localDT(e0).slice(0, 10));
   const [people, setPeople] = useState<Person[]>(initial?.contacts ?? (contact ? [contact] : []));
-  const [place, setPlace] = useState({ text: initial?.locationText ?? "", lat: initial?.locationLat ?? null, lon: initial?.locationLon ?? null });
+  const touched = useRef(new Set<string>());
+  const [place, setPlaceRaw] = useState({ text: initial?.locationText ?? "", lat: initial?.locationLat ?? null, lon: initial?.locationLon ?? null });
+  // Lo que se cambia a mano deja de seguir al texto de «Escribe la cita»
+  const setPlace = (v: { text: string; lat: number | null; lon: number | null }) => { touched.current.add("place"); setPlaceRaw(v); };
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [result, setResult] = useState(initial?.result ?? "");
   // Archivos: en una cita ya guardada se suben al momento; en una nueva, al guardarla
@@ -143,22 +146,38 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
     setAllDay(on);
   };
 
-  /** 2.7.0 · Lo entendido del texto libre pasa al formulario (se puede retocar todo antes de guardar). */
-  const applyText = (c: CitaEntendida) => {
-    setTitle(c.title);
-    if (c.allDay) {
-      const day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-      setAllDay(true);
-      setStartDay(day(c.start));
-      setEndDay(day(new Date(c.end.getTime() - 86_400_000)));
-    } else {
-      setAllDay(false);
-      setStart(localDT(c.start));
-      setEnd(localDT(c.end));
+  /**
+   * 2.7.1 · Lo que se va entendiendo del texto libre pasa al formulario **en vivo**, sin pisar lo que se haya tocado a mano:
+   * un campo tocado («touched») ya no sigue al texto. Las personas que añade el texto se pueden quitar (y entonces no vuelven).
+   */
+  const touch = (campo: string) => { touched.current.add(campo); };
+  const livePeople = useRef(new Set<string>());
+  const dismissedPeople = useRef(new Set<string>());
+  const peopleRef = useRef(people);
+  peopleRef.current = people;
+  const applyLive = (c: CitaEntendida) => {
+    if (c.title && !touched.current.has("title")) setTitle(c.title);
+    if (c.start && c.end && !touched.current.has("when")) {
+      if (c.allDay) {
+        const day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        setAllDay(true);
+        setStartDay(day(c.start));
+        setEndDay(day(new Date(c.end.getTime() - 86_400_000)));
+      } else {
+        setAllDay(false);
+        setStart(localDT(c.start));
+        setEnd(localDT(c.end));
+      }
     }
-    if (c.people.length) setPeople((l) => [...l, ...c.people.filter((x) => !l.some((p) => p.id === x.id))]);
-    if (c.projectId) setProjectId(c.projectId);
-    if (c.place) setPlace(c.place);
+    const cur = peopleRef.current;
+    const want = c.people.filter((w) => !dismissedPeople.current.has(w.id));
+    const drop = cur.filter((p) => livePeople.current.has(p.id) && !want.some((w) => w.id === p.id)).map((p) => p.id);
+    const add = want.filter((w) => !cur.some((p) => p.id === w.id));
+    drop.forEach((id) => livePeople.current.delete(id));
+    add.forEach((w) => livePeople.current.add(w.id));
+    if (add.length || drop.length) setPeople((l) => [...l.filter((p) => !drop.includes(p.id)), ...add.filter((a) => !l.some((p) => p.id === a.id))]);
+    if (c.projectId && !touched.current.has("project")) setProjectId(c.projectId);
+    if (c.place && !touched.current.has("place")) setPlaceRaw(c.place);
   };
 
   const body = (): AppointmentInput => ({
@@ -245,21 +264,21 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   return (
     <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
-        {!initial && <CitaTextoBox people={people} onApply={applyText} autoFocus={quick} />}
-        <input className="input text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
+        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} />}
+        <input className="input text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
 
         {/* Cuándo */}
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allDay} onChange={(e) => toggleAllDay(e.target.checked)} /> Todo el día</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allDay} onChange={(e) => { touch("when"); toggleAllDay(e.target.checked); }} /> Todo el día</label>
           {allDay ? (
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="block"><span className="label">Desde</span><input type="date" className="input" value={startDay} onChange={(e) => { setStartDay(e.target.value); if (endDay < e.target.value) setEndDay(e.target.value); }} /></label>
-              <label className="block"><span className="label">Hasta</span><input type="date" className="input" value={endDay} min={startDay} onChange={(e) => setEndDay(e.target.value)} /></label>
+              <label className="block"><span className="label">Desde</span><input type="date" className="input" value={startDay} onChange={(e) => { touch("when"); setStartDay(e.target.value); if (endDay < e.target.value) setEndDay(e.target.value); }} /></label>
+              <label className="block"><span className="label">Hasta</span><input type="date" className="input" value={endDay} min={startDay} onChange={(e) => { touch("when"); setEndDay(e.target.value); }} /></label>
             </div>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="block"><span className="label">Empieza</span><input type="datetime-local" className="input" value={start} onChange={(e) => changeStart(e.target.value)} /></label>
-              <label className="block"><span className="label">Acaba</span><input type="datetime-local" className="input" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></label>
+              <label className="block"><span className="label">Empieza</span><input type="datetime-local" className="input" value={start} onChange={(e) => { touch("when"); changeStart(e.target.value); }} /></label>
+              <label className="block"><span className="label">Acaba</span><input type="datetime-local" className="input" value={end} min={start} onChange={(e) => { touch("when"); setEnd(e.target.value); }} /></label>
             </div>
           )}
         </div>
@@ -289,7 +308,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
         </p>
 
         {/* Proyecto: antes que las personas, para que al añadirlas salgan primero las de ese proyecto */}
-        <ProjectSelect value={projectId} onChange={setProjectId} contactIds={people.map((p) => p.id)} />
+        <ProjectSelect value={projectId} onChange={(v) => { touch("project"); setProjectId(v); }} contactIds={people.map((p) => p.id)} />
 
         {/* Con quién */}
         <div>
@@ -299,7 +318,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
               <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-1 pr-1.5 text-sm">
                 <Avatar id={p.id} name={p.displayName} hasPhoto={p.hasPhoto} size={24} version={p.updatedAt} />
                 {p.displayName}
-                <button type="button" className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200" onClick={() => setPeople(people.filter((x) => x.id !== p.id))} aria-label={`Quitar a ${p.displayName}`}>✕</button>
+                <button type="button" className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200" onClick={() => { if (livePeople.current.has(p.id)) { dismissedPeople.current.add(p.id); livePeople.current.delete(p.id); } setPeople(people.filter((x) => x.id !== p.id)); }} aria-label={`Quitar a ${p.displayName}`}>✕</button>
               </span>
             ))}
             <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>+ Añadir persona</button>
