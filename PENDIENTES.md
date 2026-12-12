@@ -4,6 +4,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Efemérides con galería** (Daniel, 12-12): poder tener una galería de fotos con varias imágenes en cada efeméride, e incluso algún PDF. También en `LITE.md`.
+- **Botón «Editar» directo en cada recuadro de efeméride** (Daniel, 12-12): para no tener que abrirla y luego pulsar Editar.
 - **Idea por decidir: IA opcional para entender la cita** (pregunta de Daniel, 12-12; sin decidir): cada persona pondría su propia clave de API (o un modelo local tipo Ollama) para que entienda frases libres. Planteamiento a valorar: solo como **respaldo cuando el lector normal no entienda**, enviando **solo la frase** (nunca contactos ni direcciones), con respuesta en el mismo formato `CitaTexto`; personas, proyecto y lugar se siguen resolviendo en local. Apagado por defecto. En la Lite habría que declararlo en Play (datos a un tercero). No se hace hasta usar la 2.7.2 unas semanas y ver cuánto se queda corto el lector.
 - **Cita rápida en el menú desplegable de la app** (Daniel, 12-12): hoy el botón «⚡ Cita rápida» está en Fechas → Citas (hecho en la 2.7.0); cuando se haga el menú desplegable de la app, moverlo allí (`AppointmentDialog quick`).
 - **Selector múltiple de personas**: ya lo usan citas, proyectos, regalos recibidos y efemérides (`ContactMultiPicker`). Falta decidir si también en **Avisos** (`ReminderDialog`, un solo contacto) y en el selector de contacto de la ventana de «Un contacto» del lugar (es de uno solo, a propósito).
