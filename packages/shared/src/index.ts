@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.9.0";
+export const APP_VERSION = "2.9.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -994,6 +994,8 @@ export interface UpcomingEvent {
   emoji?: string;
   /** Ideas compradas o regaladas para esta ocurrencia */
   gifts?: { id: string; title: string; status: GiftStatus }[];
+  /** Se avisa a las 9:00 del mismo día para felicitar (cumpleaños y aniversarios por defecto; cualquier fecha si se marca) */
+  felicitar?: boolean;
 }
 
 /** Regalos comprados, sin marcar como regalados, cuyo evento ya pasó. */
@@ -1224,8 +1226,8 @@ export const contactPrefsSchema = z.object({
   messagingApp: z.enum(messagingApps).nullable().default(null),
   /** false = sin santo automático para este contacto */
   autoSaint: z.boolean().default(true),
-  /** Ajustes de cada fecha (birthday · saint · date:<id>): si lleva regalo y su emoji en el calendario */
-  events: z.record(z.string().max(80), z.object({ gift: z.boolean().optional(), emoji: z.string().max(16).optional() })).prefault({}),
+  /** Ajustes de cada fecha (birthday · saint · date:<id>): si lleva regalo, su emoji en el calendario y si se avisa a las 9:00 para felicitar */
+  events: z.record(z.string().max(80), z.object({ gift: z.boolean().optional(), emoji: z.string().max(16).optional(), felicitar: z.boolean().optional() })).prefault({}),
 });
 export type ContactPrefs = z.infer<typeof contactPrefsSchema>;
 

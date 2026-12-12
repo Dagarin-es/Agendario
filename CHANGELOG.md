@@ -1,5 +1,21 @@
 # Historial de cambios
 
+## 2.9.1 — Widgets que se adaptan al tamaño, «Felicitar» en cada fecha, citas más cómodas y buscador en la cabecera web
+- **Widgets de Android** (hace falta la APK 2.9.1):
+  - **Próximas fechas** se puede **redimensionar**: según el alto que le des caben **2, 4, 6, 8 o 10 fechas** y **la letra crece** con el tamaño.
+  - **Favoritos** se reparte en filas y columnas según el tamaño y las **fotos son más grandes** (hasta 112 dp), ajustadas al hueco.
+  - Se **quita el widget «Regalo comprado»** (no aportaba nada). Quien lo tuviera puesto lo verá desaparecer; quedan Próximas fechas, Favoritos y Nueva idea de regalo.
+- **«Felicitar» en cada fecha importante**: junto a «Regalar» hay ahora un interruptor **«Felicitar»**: si está marcado, a las 9:00 del día llega el aviso con los botones de escribir, llamar o correo (y «Más tarde»). Viene marcado en **cumpleaños y aniversarios** y se puede marcar en cualquier otra fecha (santos, recuerdos…). Es personal de cada usuario. Ya no se limita al cumpleaños.
+- **Citas**:
+  - El **calendario elegido** se ve claro justo debajo del desplegable (con su cuenta y nombre), o un aviso si la cita se queda solo en Agendario.
+  - **Al elegir con Intro, Tab o un clic** (persona, proyecto, calendario o lugar) ese trozo queda **cerrado**: lo que escribas después no vuelve a abrir la lista ni a buscar.
+  - **Ctrl+Intro** (**⌘+Intro** en Mac) guarda la cita desde cualquier campo.
+- **Efemérides**: el lápiz de «Editar» va ahora **arriba a la derecha** de cada recuadro (se descuadraba en algunas fichas).
+- **Web**: la cabecera lleva un **cuadro de búsqueda de contactos** en el centro, siempre que haya sitio. Al entrar en él te lleva a Contactos con el cursor en su buscador.
+- **Ficha**: en pantallas estrechas, los botones de las fechas importantes pasan a una segunda línea en vez de salirse.
+- Sin migraciones. Dependencias al día (`npm audit` sin avisos; solo quedan versiones mayores por probar).
+- **Es necesaria la APK 2.9.1** para los widgets y la felicitación de fechas marcadas; la web y el servidor funcionan con la APK anterior.
+
 ## 2.9.0 — Traer eventos del calendario, widgets y felicitación del día en Android, avisos con varias personas y más
 - **Traer eventos de un calendario a Agendario** (Ajustes › Calendarios › «📥 Traer eventos»): eliges las fechas y los eventos que quieres (de Fastmail, Google Calendar o CalDAV) y se convierten en citas con su título, hora, lugar, notas y aviso. Los **invitados se emparejan por email con tus contactos**; si no hay invitados, Agendario **sugiere** un contacto según el título y tú lo confirmas. Además, cada calendario puede traer **automáticamente** lo próximo (hoy y los 6 meses siguientes). Las citas traídas quedan **sincronizadas en las dos direcciones**. Los eventos repetidos se omiten (Agendario no tiene repetición) y no se duplican los que ya son citas. *Google Calendar está hecho pero aún sin probar con una cuenta real; Fastmail/CalDAV, probado.*
 - **Widgets de Android** (hace falta la APK 2.9.0): **Próximas fechas** (con semáforo: gris si falta mucho, ámbar a ≤30 días sin regalo, rojo a ≤15 sin regalo y verde con el regalo comprado), **Regalo comprado** (con su foto y botón al enlace de la tienda), **Favoritos** y **Nueva idea de regalo**.

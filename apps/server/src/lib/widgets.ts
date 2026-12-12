@@ -21,10 +21,6 @@ export interface WidgetEvent {
   emoji: string;
   /** none · ideas · bought · given · null (la fecha no lleva regalo) */
   gift: string | null;
-  giftTitle: string;
-  giftUrl: string;
-  /** Hay foto del regalo comprado: /api/gift-ideas/<id>/image?size=full */
-  giftImageId: string;
 }
 
 export interface WidgetData {
@@ -42,26 +38,17 @@ export async function widgetData(userId: string): Promise<WidgetData> {
   const from = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   const events = await eventsBetween(userId, from, new Date(from.getTime() + 90 * 86_400_000));
 
-  // Regalos comprados de esas fechas (para mostrar título, enlace y foto)
-  const giftIds = events.flatMap((e) => (e.gifts ?? []).filter((g) => g.status !== "idea").map((g) => g.id));
-  const ideas = giftIds.length ? await db.select({ id: gi.id, title: gi.title, url: gi.url, imageKey: gi.imageKey }).from(gi).where(and(eq(gi.userId, userId), inArray(gi.id, giftIds))) : [];
-  const byId = new Map(ideas.map((x) => [x.id, x]));
-
-  const next: WidgetEvent[] = events.slice(0, 12).map((e) => {
-    const g = (e.gifts ?? []).find((x) => x.status !== "idea");
-    const idea = g ? byId.get(g.id) : undefined;
-    return {
-      contactId: e.contactId, name: e.contactName, label: e.label, kind: e.kind, date: e.date, daysLeft: e.daysLeft, emoji: e.emoji ?? (e.kind === "birthday" ? "🎂" : "📅"),
-      gift: e.gift, giftTitle: idea?.title ?? "", giftUrl: idea?.url ?? "", giftImageId: idea?.imageKey ? idea.id : "",
-    };
-  });
+  const next: WidgetEvent[] = events.slice(0, 12).map((e) => ({
+    contactId: e.contactId, name: e.contactName, label: e.label, kind: e.kind, date: e.date, daysLeft: e.daysLeft, emoji: e.emoji ?? (e.kind === "birthday" ? "🎂" : "📅"),
+    gift: e.gift,
+  }));
 
   const favIds = [...(await favoritesOf(userId))];
   const favs = favIds.length ? await db.select({ id: c.id, name: c.displayName }).from(c).where(and(inArray(c.id, favIds), isNull(c.deletedAt))) : [];
   favs.sort((a, b) => a.name.localeCompare(b.name, "es"));
 
-  // Felicitación de hoy: cumpleaños (y aniversarios) con el teléfono, correo y chat que se usarían por defecto
-  const todays = events.filter((e) => e.daysLeft === 0 && (e.kind === "birthday" || e.kind === "anniversary"));
+  // Felicitación de hoy: cumpleaños, aniversarios y las fechas marcadas con «Felicitar» con el teléfono, correo y chat que se usarían por defecto
+  const todays = events.filter((e) => e.daysLeft === 0 && e.felicitar);
   const ids = [...new Set(todays.map((e) => e.contactId))];
   const rows = ids.length ? await db.select({ id: c.id, phones: c.phones, emails: c.emails }).from(c).where(inArray(c.id, ids)) : [];
   const cp = ids.length ? await db.select({ id: schema.contactPrefs.contactId, prefs: schema.contactPrefs.prefs }).from(schema.contactPrefs).where(and(eq(schema.contactPrefs.userId, userId), inArray(schema.contactPrefs.contactId, ids))) : [];
@@ -83,5 +70,5 @@ export async function widgetData(userId: string): Promise<WidgetData> {
     };
   });
 
-  return { generatedAt: new Date().toISOString(), next, favorites: favs.slice(0, 8).map((f) => ({ contactId: f.id, name: f.name })), today };
+  return { generatedAt: new Date().toISOString(), next, favorites: favs.slice(0, 12).map((f) => ({ contactId: f.id, name: f.name })), today };
 }

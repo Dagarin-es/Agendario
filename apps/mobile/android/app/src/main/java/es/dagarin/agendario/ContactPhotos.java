@@ -39,6 +39,11 @@ final class ContactPhotos {
 
     /** Foto redonda (o iniciales). network=false: solo lo guardado (para el hilo principal). */
     static Bitmap round(Context ctx, String contactId, String name, boolean network) {
+        return round(ctx, contactId, name, network, SIZE);
+    }
+
+    /** Igual, con el tamaño en píxeles (los widgets lo piden a la medida del hueco). */
+    static Bitmap round(Context ctx, String contactId, String name, boolean network, int size) {
         Bitmap src = null;
         if (contactId != null && !contactId.isEmpty() && !"null".equals(contactId)) {
             File f = new File(dir(ctx), safe(contactId) + ".img");
@@ -49,7 +54,7 @@ final class ContactPhotos {
             if (network && !fresh && !knownNone) download(ctx, contactId, f, none);
             if (f.exists()) src = BitmapFactory.decodeFile(f.getAbsolutePath());
         }
-        return src != null ? circle(src) : initials(contactId, name);
+        return src != null ? circle(src, size) : initials(contactId, name, size);
     }
 
     /** Baja (en segundo plano) la foto de cada contacto de una lista de avisos/citas (JSON con contactId y contactName). */
@@ -100,7 +105,7 @@ final class ContactPhotos {
         }
     }
 
-    private static Bitmap circle(Bitmap src) {
+    private static Bitmap circle(Bitmap src, int SIZE) {
         int s = Math.min(src.getWidth(), src.getHeight());
         Bitmap out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
@@ -115,7 +120,7 @@ final class ContactPhotos {
     /** Las mismas iniciales (dos primeras palabras) y colores que la app (Avatar.tsx: indigo, sky, violet, rose, amber, emerald 600). */
     private static final int[] COLORS = { 0xFF4F46E5, 0xFF0284C7, 0xFF7C3AED, 0xFFE11D48, 0xFFD97706, 0xFF059669 };
 
-    private static Bitmap initials(String contactId, String name) {
+    private static Bitmap initials(String contactId, String name, int SIZE) {
         String n = name == null ? "" : name.trim();
         String[] parts = n.isEmpty() ? new String[0] : n.split("\\s+");
         String txt = parts.length == 0 ? "?" : parts.length == 1 ? parts[0].substring(0, 1) : parts[0].substring(0, 1) + parts[1].substring(0, 1);

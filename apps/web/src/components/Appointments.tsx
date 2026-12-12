@@ -28,6 +28,7 @@ import { CitaTextoBox, type CamposEntendidos, type CitaEntendida } from "./CitaT
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
+import { isApp } from "../lib/platform";
 import { MapLinks } from "./MapLinks";
 import { Select } from "./Select";
 
@@ -272,7 +273,8 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
 
   return (
     <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
-      <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
+      <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}
+        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); if (valid && !save.isPending && !uploading) save.mutate(); } }}>
         {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} calendars={options} />}
         <div className="relative">
           <input className="input pr-9 text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
@@ -309,6 +311,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
                 </optgroup>
               ))}
             </Select>
+            {calChoice
+              ? <span className="mt-1.5 flex items-center gap-2 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-sm font-medium text-indigo-900 ring-1 ring-indigo-300"><Emo e="📆" /><span className="min-w-0 truncate">{calChoice.group ? `${calChoice.group} · ` : ""}{calChoice.name || "Calendario"}</span></span>
+              : <span className="mt-1.5 block rounded-lg px-2.5 py-1.5 text-xs text-slate-500 ring-1 ring-slate-200">No se envía a ningún calendario: se queda solo en Agendario.</span>}
           </label>
         </div>
         {cals.some((g) => g.error) && <p className="text-xs text-amber-700"><Emo e="⚠️" /> No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
@@ -405,9 +410,10 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
-            <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+            <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading} title={isApp ? undefined : `${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} + Intro también guarda`}>{save.isPending ? "Guardando…" : "Guardar"}</button>
           </div>
         </div>
+        {!isApp && <p className="text-right text-[11px] text-slate-500">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} + Intro guarda la cita</p>}
       </form>
       {placeContact && <ContactPicker title="¿Qué contacto es el lugar?" first={people} firstTitle="Participantes de la cita" onClose={() => setPlaceContact(false)} onPick={(c) => void choosePlaceContact(c)} />}
       {placeChoice && (

@@ -149,7 +149,7 @@ export function PersonalEventsView({ openId, onOpen }: { openId: string | null; 
                 )}
               </button>
               {/* Editar directamente, sin abrir antes la efeméride */}
-              <button type="button" className="glass glass-btn gb !absolute right-2 bottom-2 !h-8 !w-8 !min-w-0 !p-0" aria-label={`Editar ${e.title}`} title="Editar" onClick={() => setEditing(e)}><Icon name="edit" size={15} /></button>
+              <button type="button" className="glass glass-btn gb !absolute right-2 top-2 !h-8 !w-8 !min-w-0 !p-0" aria-label={`Editar ${e.title}`} title="Editar" onClick={() => setEditing(e)}><Icon name="edit" size={15} /></button>
             </li>
           );
         })}
