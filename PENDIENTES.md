@@ -6,7 +6,6 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 *(La 2.9.0 recoge todo lo que había aquí: origen de direcciones, botón «Solo con anotaciones», efemérides con galería y Editar, selector múltiple en Avisos, cumpleaños en Fechas importantes, widgets, felicitación y traer eventos del calendario.)*
 
-- **Probar con uso real la 2.9.0**: Google Calendar (traer eventos; solo probado con CalDAV/Radicale), widgets y felicitación en un móvil real (solo compilados, no probados en un dispositivo).
 - **Tanda del 12-12 (noche)**, apuntada por Daniel:
   - **Citas: ver más claro qué calendario se ha elegido** al crear una cita (hoy no destaca).
   - **Intro cierra la selección**: al elegir con Intro una dirección, un calendario o cualquier sugerencia, se da por cerrada y lo que se escriba después no vuelve a abrir la búsqueda (como en las direcciones).
@@ -15,7 +14,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **«Felicitar el mismo día» como casilla en Fechas importantes**: cada fecha importante (aniversario, etc.) podría marcarse para felicitar a las 9:00, no solo el cumpleaños. Hoy `felicitar` solo mira el cumpleaños (`Felicitacion.java`, `lib/widgets.ts` y `giftConfig`); habrá que guardar la marca por fecha (migración) y que la notificación avise de las marcadas.
 - **Tanda del 12-12 (22:00)**:
   - **Widget de Favoritos más redimensionable**: que se adapte a cualquier tamaño (más filas y columnas), que las fotos se ajusten al hueco y se vean **más grandes** (hoy `widget_favs_info.xml` pide 4×2 y las fotos son pequeñas; mirar `minResizeWidth/Height`, rejilla según el tamaño con `OPTION_APPWIDGET_*` y fotos a más resolución).
-  - **Widget «Regalo comprado»: qué regalo enseña** (pregunta de Daniel, respondida en el chat): la **primera fecha próxima con regalo comprado o ya regalado** (las ideas no cuentan), por orden de cercanía entre las próximas 12; si ninguna lo tiene, la fecha más cercana con «Todavía sin regalo». Posible mejora a valorar con Daniel: poder elegir cuál mostrar (por contacto) o que avance por varios.
+  - **Quitar el widget «Regalo comprado»** (decidido el 12-12: no tiene sentido saber qué fue lo último comprado): fuera `GiftWidget`, su layout `widget_gift.xml`, `widget_gift_info.xml`, el receiver del manifiesto y lo que solo usaba él (`WidgetStore.giftImage`, `giftImageId`/`giftUrl`/`giftTitle` de `/api/upcoming/widgets` si nada más los usa). Quedan Próximas fechas, Favoritos e Idea rápida. En el manual y las landings, quitarlo de la lista de widgets. Quien lo tenga puesto en la pantalla de inicio lo verá desaparecer.
+  - **Widget de Próximas fechas redimensionable con letra más grande**: según el alto que se le dé, que muestre 2, 4, 6… fechas (las que quepan) y que la **letra crezca** con el tamaño (hoy es pequeña). Hará falta `minResizeHeight`/`maxResize`, leer el tamaño con `OPTION_APPWIDGET_MIN/MAX_HEIGHT` en `onAppWidgetOptionsChanged` y escoger el diseño o el tamaño de letra y el número de filas según el alto (`RemoteViews` por tamaños, Android 12+ admite varios; para anteriores, calcular filas).
   - **Web: buscador de contactos en el centro de la cabecera**, siempre que haya sitio (se oculta si no cabe). Al enfocarlo (o escribir), lleva directamente a la pestaña de Contactos con la búsqueda. Solo web (la app ya tiene la lupa de la píldora).
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
@@ -41,4 +41,4 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Comprobaciones
 
-Todo lo de la 2.9.0 dado por comprobado por Daniel (12-12). Solo queda lo apuntado arriba y, con uso real, Google Calendar, widgets y felicitación en móvil.
+Todo lo de la 2.9.0 dado por comprobado por Daniel (12-12). Solo queda lo apuntado arriba.
