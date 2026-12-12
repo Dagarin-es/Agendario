@@ -31,7 +31,7 @@ export interface LugarTexto {
 
 /** Trozo del texto que el lector ha entendido (posiciones en el texto original), para marcarlo en la línea. */
 export interface Marca {
-  tipo: "dia" | "hora" | "duracion" | "persona" | "proyecto" | "lugar";
+  tipo: "dia" | "hora" | "duracion" | "persona" | "proyecto" | "lugar" | "calendario";
   ini: number;
   fin: number;
   /** Solo personas: posición del nombre en `personas` */
@@ -54,6 +54,8 @@ export interface CitaTexto {
   /** Todo lo que sigue a «proyecto» (puede incluir el lugar: «integración en tecnovisión») */
   proyecto: string | null;
   lugar: LugarTexto | null;
+  /** Nombre del calendario donde anotarla: «en el calendario Trabajo» */
+  calendario: string | null;
   /** «martes 23» no cuadra: opciones para preguntar */
   diaDudoso: { dia: string; numero: number; porDiaSemana: Date; porNumero: Date } | null;
   /** La fecha queda en el pasado */
@@ -148,7 +150,7 @@ function periodoDe(a?: string, b?: string): "m" | "t" | "n" | null {
 const PARADA = "(?:para\\b|del\\s|en\\s|a\\s+las?\\s|el\\s|este\\s|esta\\s|que\\s)";
 const PALABRA = `(?!${PARADA})[^\\s,;.]+`;
 const RE_CON = new RegExp(`\\bcon\\s+(${PALABRA}(?:\\s+${PALABRA})*)`);
-const RE_COMA = new RegExp(`^\\s*,\\s*(${PALABRA}(?:\\s+${PALABRA}){0,3})`);
+const RE_COMA = new RegExp(`^\\s*,\\s*(${PALABRA}(?:\\s+${PALABRA}){0,7})`);
 
 export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   const w = new Trabajo(texto, plano(texto));
@@ -222,7 +224,7 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   }
   if (!dia) {
     // «23 de diciembre (de 2026)»
-    const f = w.quitar(new RegExp(`\\b(?:el\\s+)?(?:(${DIAS.join("|")})\\s+)?(\\d{1,2})\\s+de\\s+(${MESES.join("|")})(?:\\s+de\\s+(\\d{4}))?\\b`), "dia");
+    const f = w.quitar(new RegExp(`\\b(?:el\\s+)?(?:dia\\s+)?(?:(${DIAS.join("|")})\\s+)?(\\d{1,2})\\s+de\\s+(${MESES.join("|")})(?:\\s+de\\s+(\\d{4}))?\\b`), "dia");
     if (f) {
       const mes = MESES.indexOf(f[3]!);
       let y = f[4] ? Number(f[4]) : hoy.getFullYear();
@@ -262,6 +264,9 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
       }
     }
   }
+
+  // ---- Calendario: «en el calendario Trabajo», «al calendario Familia», «calendario Trabajo»
+  const calendario = w.quitarGrupo(/\b(?:(?:en|al|a|para)\s+)?(?:el\s+)?calendario\s+(?:de\s+)?(.+?)(?=\s+(?:con|para|a las?|el|que|en|proyecto|del)\s|[,;]|$)/, 1, "calendario");
 
   // ---- Proyecto: «para el proyecto X», «del proyecto X», «proyecto X» (hasta «con …» o el final)
   const proy = w.quitarGrupo(/\b(?:para\s+(?:el\s+)?|del\s+|de\s+(?:el\s+)?|en\s+(?:el\s+)?)?proyecto\s+(?:de\s+)?(.+?)(?=\s+con\s+|[,;]|$)/, 1, "proyecto");
@@ -313,7 +318,7 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   if (raw) lugar = clasificarLugar(raw);
 
   // ---- Título: lo que queda sin las palabras vacías
-  let resto = w.o.replace(/[\s,;.]+/g, " ").trim();
+  let resto = limpiarTitulo(w.o);
   const genericas = /^(?:(?:una|la|mi)\s+)?(?:cita|quedada|quedar)(?:\s+(?:de|el|a|para|con|en))*$/i;
   resto = resto.replace(/^(?:tengo|hay|apunta|apuntame|anota|crea|crear|pon|agenda|programa)\s+(?:una\s+|la\s+)?/i, "").replace(/\s+(?:de|el|a|para|con|en|del)$/i, "").trim();
   let title = resto && !genericas.test(plano(resto)) ? resto.charAt(0).toUpperCase() + resto.slice(1) : "";
@@ -350,7 +355,27 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   else if (enPasado) avisos.push("Esa fecha y hora ya han pasado.");
   if (diaDudoso) avisos.push(`El ${diaDudoso.dia} no es día ${diaDudoso.numero}: elige cuál querías.`);
 
-  return { title, start, end, allDay: todoDia && !!dia, horaSupuesta, duracionMin, duracionDicha: durDicha, personas, proyecto: proy, lugar, diaDudoso, enPasado, avisos, marcas: w.marcas.sort((x, y) => x.ini - y.ini) };
+  return { title, start, end, allDay: todoDia && !!dia, horaSupuesta, duracionMin, duracionDicha: durDicha, personas, proyecto: proy, lugar, calendario, diaDudoso, enPasado, avisos, marcas: w.marcas.sort((x, y) => x.ini - y.ini) };
+}
+
+/** Palabras de enlace que, solas junto a algo ya reconocido, no son parte del título («dentro», «a», «el día»…). */
+const ENLACE = new Set(["a", "al", "de", "del", "el", "la", "los", "las", "en", "para", "con", "dentro", "por", "y", "e", "que", "dia", "este", "esta", "hacia", "sobre", "entre", "desde", "hasta"]);
+
+/** Lo que queda del texto (con lo reconocido tapado con espacios) como título, sin palabras de enlace sueltas junto a lo tapado. */
+function limpiarTitulo(o: string): string {
+  const trozos = o.split(/(\s{2,})/);
+  const partes: string[] = [];
+  trozos.forEach((t, i) => {
+    if (i % 2 === 1) return;
+    let pal = t.replace(/[,;.]+/g, " ").split(/\s+/).filter(Boolean);
+    const conAntes = i > 0;
+    const conDespues = i < trozos.length - 1 || true;
+    const es = (x: string) => ENLACE.has(plano(x));
+    if (conAntes) while (pal.length && es(pal[0]!)) pal.shift();
+    if (conDespues) while (pal.length && es(pal[pal.length - 1]!)) pal.pop();
+    if (pal.length) partes.push(pal.join(" "));
+  });
+  return partes.join(" ").trim();
 }
 
 /** Próxima vez que cae ese día de la semana (siempre después de hoy). */

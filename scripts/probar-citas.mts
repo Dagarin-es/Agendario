@@ -5,7 +5,7 @@ import { leerCita } from "../packages/shared/src/citaTexto.ts";
 const ahora = new Date(2026, 11, 14, 12, 0);
 const f = (d: Date | null) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "—");
 
-type Caso = { texto: string; inicio: string; fin?: string; personas?: string[]; proyecto?: string | null; lugar?: string | null; titulo?: string; dudoso?: boolean; marcas?: string[] };
+type Caso = { texto: string; inicio: string; fin?: string; personas?: string[]; proyecto?: string | null; lugar?: string | null; titulo?: string; dudoso?: boolean; marcas?: string[]; calendario?: string | null };
 const casos: Caso[] = [
   { texto: "El martes 23 a las 10:30 cita de 1 hora con Josep para el proyecto integración en tecnovisión", inicio: "2026-12-23 10:30", fin: "2026-12-23 11:30", personas: ["Josep"], proyecto: "integración en tecnovisión", titulo: "Cita con Josep", dudoso: true },
   { texto: "mañana a las 9:15 reunión con Marta y Luis en su oficina", inicio: "2026-12-15 09:15", fin: "2026-12-15 10:15", personas: ["Marta", "Luis"], lugar: "de-persona:trabajo", titulo: "Reunión" },
@@ -26,6 +26,10 @@ const casos: Caso[] = [
   { texto: "el viernes comida con josep y marta", inicio: "2026-12-18 09:00", personas: ["josep", "marta"], titulo: "Comida", marcas: ["dia:el viernes", "persona:josep", "persona:marta"] },
   { texto: "mañana cita con Josep Pérez y Marta Vila para el proyecto Integración", inicio: "2026-12-15 09:00", personas: ["Josep Pérez", "Marta Vila"], proyecto: "Integración", marcas: ["dia:mañana", "persona:Josep Pérez", "persona:Marta Vila", "proyecto:Integración"] },
   { texto: "mañana reunión con Marta, llevar café", inicio: "2026-12-15 09:00", personas: ["Marta"], titulo: "Reunión llevar café" },
+  // 2.7.3: nombres largos, título limpio, «el día 23», calendario
+  { texto: "Reunión para ver el tema de la nave con JOAQUIN NAVE,Josep Salada y FERNANDO flores en TECNOVISIÓN, dentro del proyecto Integración, a de 13:00 a 14:00 el día 23 de diciembre", inicio: "2026-12-23 13:00", fin: "2026-12-23 14:00", personas: ["JOAQUIN NAVE", "Josep Salada", "FERNANDO flores"], proyecto: "Integración", lugar: "texto:TECNOVISIÓN", titulo: "Reunión para ver el tema de la nave" },
+  { texto: "mañana a las 10 reunión con Marta en el calendario Trabajo", inicio: "2026-12-15 10:00", personas: ["Marta"], lugar: null, calendario: "Trabajo", titulo: "Reunión", marcas: ["dia:mañana", "hora:a las 10", "persona:Marta", "calendario:Trabajo"] },
+  { texto: "el viernes comida con Ana al calendario Familia en el Bar Pepe", inicio: "2026-12-18 09:00", personas: ["Ana"], calendario: "Familia", lugar: "texto:el Bar Pepe", titulo: "Comida" },
   { texto: "mañana a las 10 cita con Josep y", inicio: "2026-12-15 10:00", personas: ["Josep"], marcas: ["dia:mañana", "hora:a las 10", "persona:Josep"] },
 ];
 
@@ -40,6 +44,7 @@ for (const c of casos) {
   if (c.proyecto !== undefined && r.proyecto !== c.proyecto) fallos.push(`proyecto ${JSON.stringify(r.proyecto)}`);
   if (c.lugar !== undefined && lug !== c.lugar) fallos.push(`lugar ${lug}`);
   if (c.titulo && r.title !== c.titulo) fallos.push(`título «${r.title}»`);
+  if (c.calendario !== undefined && r.calendario !== c.calendario) fallos.push(`calendario ${JSON.stringify(r.calendario)}`);
   if (c.marcas) {
     const got = r.marcas.map((m) => `${m.tipo}:${c.texto.slice(m.ini, m.fin)}`);
     if (JSON.stringify(got) !== JSON.stringify(c.marcas)) fallos.push(`marcas ${JSON.stringify(got)}`);

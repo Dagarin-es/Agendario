@@ -12,14 +12,14 @@ import {
 import { api, OfflineError } from "../lib/api";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { useAlert, useConfirm } from "./Dialogs";
-import { ProjectChip, ProjectSelect, useAskJoinProject } from "./ProjectLinks";
+import { ProjectChip, ProjectSelect, useAskJoinProject, useProjects } from "./ProjectLinks";
+import { Select } from "./Select";
 import { fmtDuration } from "../lib/duration";
 import { Icon, Emo } from "./Icon";
 import { useNavigate } from "react-router";
 import { telLink } from "../lib/links";
 import { useListSwipe } from "../lib/swipePrefs";
 import { SwipeRow } from "./SwipeRow";
-import { Select } from "./Select";
 
 /** «2026-11-15T16:30» en hora local, para <input type="datetime-local"> */
 export const localInput = (d: Date) => {
@@ -138,6 +138,10 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
   // Desde el aviso «¿Quieres apuntar algo?» se abre directamente esa llamada para escribir la nota
   const [editing, setEditing] = useState<string | null>(openId ?? null);
   const [showAll, setShowAll] = useState(false);
+  const [soloNotas, setSoloNotas] = useState(false);
+  const [proyecto, setProyecto] = useState("");
+  const { data: proyectos = [] } = useProjects();
+  const proyectosUsados = proyectos.filter((p) => c.interactions.some((i: Interaction) => i.projectId === p.id));
   const swipeProps = useListSwipe("llamadas");
   const nav = useNavigate();
   // Deslizar una llamada: devolverla, o anotarla y crear un recordatorio
@@ -159,7 +163,8 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
   }, [prefill, onPrefillUsed]);
 
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/interactions/${id}`), onSuccess: refresh });
-  const list = showAll ? c.interactions : c.interactions.slice(0, 5);
+  const filtradas = c.interactions.filter((i: Interaction) => (!soloNotas || i.notes.trim()) && (!proyecto || i.projectId === proyecto));
+  const list = showAll ? filtradas : filtradas.slice(0, 5);
 
   const Wrap = embedded ? "div" : "section";
   return (
@@ -178,6 +183,18 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
           <InteractionForm c={c} initial={adding} onCancel={() => setAdding(null)} onDone={() => { setAdding(null); refresh(); }} />
         </div>
       )}
+      {c.interactions.length > 1 && !adding && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <button type="button" aria-pressed={soloNotas} className={`glass glass-btn gb ${soloNotas ? "gb-primary" : ""}`} onClick={() => setSoloNotas(!soloNotas)}>📝 Solo con anotaciones</button>
+          {proyectosUsados.length > 0 && (
+            <Select className="input !w-auto min-w-40" value={proyecto} onChange={(e) => setProyecto(e.target.value)} aria-label="Filtrar por proyecto">
+              <option value="">Todos los proyectos</option>
+              {proyectosUsados.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+          )}
+        </div>
+      )}
+      {c.interactions.length > 0 && filtradas.length === 0 && <p className="text-sm text-slate-500">Nada con esos filtros.</p>}
       {!c.interactions.length && !adding && <p className="text-sm text-slate-500">Aún no hay nada. Apunta las llamadas y de qué habláis: solo lo ves tú.</p>}
       <ol className="relative space-y-3 border-l-2 border-indigo-100 pl-4">
         {list.map((it: Interaction) =>
@@ -224,9 +241,9 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
           ),
         )}
       </ol>
-      {c.interactions.length > 5 && (
+      {filtradas.length > 5 && (
         <button className="mt-3 text-sm text-indigo-700 hover:underline" onClick={() => setShowAll(!showAll)}>
-          {showAll ? "Ver menos" : `Ver las ${c.interactions.length}`}
+          {showAll ? "Ver menos" : `Ver las ${filtradas.length}`}
         </button>
       )}
     </Wrap>

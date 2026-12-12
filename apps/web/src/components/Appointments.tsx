@@ -180,6 +180,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
     if (add.length || drop.length) setPeople((l) => [...l.filter((p) => !drop.includes(p.id)), ...add.filter((a) => !l.some((p) => p.id === a.id))]);
     if (c.projectId && !touched.current.has("project")) setProjectId(c.projectId);
     if (c.place && !touched.current.has("place")) setPlaceRaw(c.place);
+    if (c.calendar && !touched.current.has("calendar")) setCal(c.calendar);
   };
 
   /** ✓ junto a un campo que se ha rellenado con lo escrito en «Escribe la cita» (y que no se ha tocado a mano después) */
@@ -270,7 +271,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   return (
     <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
-        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} />}
+        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} calendars={options} />}
         <div className="relative">
           <input className="input pr-9 text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
           {deTexto("title") && live?.title && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-semibold text-emerald-600" title="Entendido de lo que has escrito" aria-hidden="true">✓</span>}
@@ -278,17 +279,16 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
 
         {/* Cuándo */}
         <div className="space-y-2">
-          <span className="label">Cuándo{deTexto("when") && <>{tick(live?.dia, allDay ? "día · todo el día" : "día")}{allDay ? null : <>{tick(live?.hora, "hora")}{tick(live?.duracion, "duración")}</>}</>}</span>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allDay} onChange={(e) => { touch("when"); toggleAllDay(e.target.checked); }} /> Todo el día</label>
           {allDay ? (
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="block"><span className="label">Desde</span><input type="date" className="input" value={startDay} onChange={(e) => { touch("when"); setStartDay(e.target.value); if (endDay < e.target.value) setEndDay(e.target.value); }} /></label>
-              <label className="block"><span className="label">Hasta</span><input type="date" className="input" value={endDay} min={startDay} onChange={(e) => { touch("when"); setEndDay(e.target.value); }} /></label>
+              <label className="block"><span className="label">Desde{tick(deTexto("when") && live?.dia)}</span><input type="date" className="input" value={startDay} onChange={(e) => { touch("when"); setStartDay(e.target.value); if (endDay < e.target.value) setEndDay(e.target.value); }} /></label>
+              <label className="block"><span className="label">Hasta{tick(deTexto("when") && live?.dia)}</span><input type="date" className="input" value={endDay} min={startDay} onChange={(e) => { touch("when"); setEndDay(e.target.value); }} /></label>
             </div>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="block"><span className="label">Empieza</span><input type="datetime-local" className="input" value={start} onChange={(e) => { touch("when"); changeStart(e.target.value); }} /></label>
-              <label className="block"><span className="label">Acaba</span><input type="datetime-local" className="input" value={end} min={start} onChange={(e) => { touch("when"); setEnd(e.target.value); }} /></label>
+              <label className="block"><span className="label">Empieza{tick(deTexto("when") && live?.dia && live?.hora)}</span><input type="datetime-local" className="input" value={start} onChange={(e) => { touch("when"); changeStart(e.target.value); }} /></label>
+              <label className="block"><span className="label">Acaba{tick(deTexto("when") && live?.dia && live?.duracion)}</span><input type="datetime-local" className="input" value={end} min={start} onChange={(e) => { touch("when"); setEnd(e.target.value); }} /></label>
             </div>
           )}
         </div>
@@ -297,8 +297,8 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
         <div className="grid gap-3 sm:grid-cols-2">
           <ReminderField value={reminder} onChange={setReminder} />
           <label className="block">
-            <span className="label">¿En qué calendario se guarda?</span>
-            <Select className="input" value={calChoice?.value ?? ""} onChange={(e) => setCal(e.target.value)}>
+            <span className="label">¿En qué calendario se guarda?{tick(deTexto("calendar") && live?.calendar)}</span>
+            <Select className="input" value={calChoice?.value ?? ""} onChange={(e) => { touch("calendar"); setCal(e.target.value); }}>
               <option value="">Solo en Agendario</option>
               {calChoice && !options.some((o) => o.value === calChoice.value) && <option value={calChoice.value}>{calChoice.group} · {calChoice.name || "Calendario"}</option>}
               {cals.map((g) => g.calendars.length > 0 && (
@@ -353,7 +353,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
               <MapLinks address={placeAddress({ locationText: place.text, locationLat: place.lat, locationLon: place.lon })} />
             </p>
           )}
-          {known.length > 0 && (
+          {known.length > 0 && !place.text.trim() && (
             <div>
               <span className="mb-1 block text-xs text-slate-500">Direcciones de las personas de la cita (toca una para usarla):</span>
               <ul className="flex flex-col gap-1.5">
@@ -403,7 +403,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
           <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading}>{save.isPending ? "Guardando…" : "Guardar"}</button>
         </div>
       </form>
-      {placeContact && <ContactPicker title="¿Qué contacto es el lugar?" onClose={() => setPlaceContact(false)} onPick={(c) => void choosePlaceContact(c)} />}
+      {placeContact && <ContactPicker title="¿Qué contacto es el lugar?" first={people} onClose={() => setPlaceContact(false)} onPick={(c) => void choosePlaceContact(c)} />}
       {placeChoice && (
         <Modal title={`¿Qué dirección de ${placeChoice.who.displayName}?`} onClose={() => setPlaceChoice(null)} size="md">
           <ul className="space-y-1.5 p-4">
@@ -494,10 +494,13 @@ function byDay(list: Appointment[]) {
 }
 
 /** Dos columnas: próximas (la primera en llegar arriba) y pasadas (la más reciente arriba). */
+const SHOWN = 4;
+
 function TwoColumns({ next, old, loading, onOpen, showPeople = true, card }: {
   next: Appointment[]; old: Appointment[]; loading: boolean; onOpen: (x: Appointment) => void; showPeople?: boolean; card: boolean;
 }) {
-  const col = (title: string, list: Appointment[], empty: string) => (
+  const [more, setMore] = useState(false);
+  const col = (title: string, all: Appointment[], empty: string) => { const list = all.slice(0, SHOWN); return (
     <div className="min-w-0">
       <h3 className="mb-1 text-sm font-semibold text-slate-600">{title} <span className="font-normal text-slate-400">({list.length})</span></h3>
       {loading ? <p className="text-sm text-slate-400">Cargando…</p> : list.length === 0 ? <p className="py-1.5 text-sm text-slate-400">{empty}</p> : (
@@ -510,13 +513,108 @@ function TwoColumns({ next, old, loading, onOpen, showPeople = true, card }: {
           ))}
         </div>
       )}
+      {all.length > SHOWN && <button type="button" className="glass glass-btn gb mt-2 w-full" onClick={() => setMore(true)}>Ver más ({all.length - SHOWN} más)</button>}
     </div>
-  );
+  ); };
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-      {col("📅 Próximas", next, "Ninguna cita pendiente.")}
-      {col("🕘 Pasadas", old, "Todavía no hay citas pasadas.")}
-    </div>
+    <>
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+        {col("📅 Próximas", next, "Ninguna cita pendiente.")}
+        {col("🕘 Pasadas", old, "Todavía no hay citas pasadas.")}
+      </div>
+      {more && <AppointmentsMore next={next} old={old} showPeople={showPeople} onOpen={(x) => { setMore(false); onOpen(x); }} onClose={() => setMore(false)} />}
+    </>
+  );
+}
+
+// ---------- «Ver más»: calendario y lista con todas las citas ----------
+
+const dayKey = (x: Appointment) => { const d = new Date(x.startsAt); return x.allDay ? utcDay(d) : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+
+function AppointmentsMore({ next, old, showPeople, onOpen, onClose }: { next: Appointment[]; old: Appointment[]; showPeople: boolean; onOpen: (x: Appointment) => void; onClose: () => void }) {
+  const [view, setView] = useState<"cal" | "list">("cal");
+  const all = useMemo(() => [...old, ...next], [old, next]);
+  const nextIds = useMemo(() => new Set(next.map((x) => x.id)), [next]);
+  const [from, setFrom] = useState(todayKey());
+  const [onlyFuture, setOnlyFuture] = useState(false);
+  const [project, setProject] = useState("");
+  const { data: projects = [] } = useProjects();
+  const usedProjects = projects.filter((p) => all.some((x) => x.projectId === p.id));
+  const [month, setMonth] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const [sel, setSel] = useState<string | null>(null);
+  const byKey = useMemo(() => { const m = new Map<string, Appointment[]>(); for (const x of all) m.set(dayKey(x), [...(m.get(dayKey(x)) ?? []), x]); return m; }, [all]);
+  const first = new Date(month.y, month.m, 1);
+  const lead = (first.getDay() + 6) % 7;
+  const days = new Date(month.y, month.m + 1, 0).getDate();
+  const cells = Array.from({ length: Math.ceil((lead + days) / 7) * 7 }, (_, i) => i - lead + 1);
+  const move = (n: number) => { const d = new Date(month.y, month.m + n, 1); setMonth({ y: d.getFullYear(), m: d.getMonth() }); setSel(null); };
+  const selList = sel ? [...(byKey.get(sel) ?? [])].sort((a, b) => a.startsAt.localeCompare(b.startsAt)) : [];
+  const list = all
+    .filter((x) => dayKey(x) >= from && (!onlyFuture || nextIds.has(x.id)) && (!project || x.projectId === project))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const tab = (v: "cal" | "list", t: string) => <button type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`glass glass-btn gb flex-1 ${view === v ? "gb-primary" : ""}`}>{t}</button>;
+  return (
+    <Modal title="Todas las citas" size="lg" onClose={onClose}>
+      <div className="space-y-3 p-4">
+        <div className="flex gap-2">{tab("cal", "📆 Calendario")}{tab("list", "📋 Lista")}</div>
+        {view === "cal" ? (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <button type="button" className="glass glass-btn gb px-3" onClick={() => move(-1)} aria-label="Mes anterior">‹</button>
+              <span className="font-medium capitalize">{first.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</span>
+              <button type="button" className="glass glass-btn gb px-3" onClick={() => move(1)} aria-label="Mes siguiente">›</button>
+            </div>
+            <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-500">{["L", "M", "X", "J", "V", "S", "D"].map((d) => <span key={d}>{d}</span>)}</div>
+            <div className="grid grid-cols-7 gap-1">
+              {cells.map((n, i) => {
+                if (n < 1 || n > days) return <span key={i} />;
+                const key = `${month.y}-${pad(month.m + 1)}-${pad(n)}`;
+                const xs = byKey.get(key) ?? [];
+                const fut = xs.some((x) => nextIds.has(x.id));
+                const past = xs.some((x) => !nextIds.has(x.id));
+                return (
+                  <button key={i} type="button" disabled={!xs.length} onClick={() => setSel(key)} aria-label={`${n}${xs.length ? `, ${xs.length} cita(s)` : ""}`}
+                    className={`flex h-12 flex-col items-center justify-center rounded-lg border text-sm ${sel === key ? "border-indigo-600 ring-2 ring-indigo-300" : "border-slate-200"} ${key === todayKey() ? "font-bold" : ""} ${xs.length ? "hover:bg-indigo-50" : "text-slate-400"}`}>
+                    <span>{n}</span>
+                    {xs.length > 0 && <span className="flex items-center gap-0.5 text-xs leading-none">
+                      {fut && <span className="text-indigo-600" title="Futura">●</span>}
+                      {past && <span className="text-slate-400" title="Pasada">●</span>}
+                      {xs.length > 1 && <span className="text-slate-600">({xs.length})</span>}
+                    </span>}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-slate-500"><span className="text-indigo-600">●</span> futuras · <span className="text-slate-400">●</span> pasadas</p>
+            {sel && <ul className="divide-y divide-slate-100">{selList.map((x) => <AppointmentRow key={x.id} x={x} showPeople={showPeople} onOpen={() => onOpen(x)} />)}</ul>}
+          </>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="block"><span className="label">Desde</span><input type="date" className="input" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
+              <button type="button" className="glass glass-btn gb" onClick={() => setFrom(todayKey())}>Hoy</button>
+              <button type="button" aria-pressed={onlyFuture} className={`glass glass-btn gb ${onlyFuture ? "gb-primary" : ""}`} onClick={() => setOnlyFuture(!onlyFuture)}>Solo futuras</button>
+              <label className="block min-w-40 flex-1"><span className="label">Proyecto</span>
+                <Select className="input" value={project} onChange={(e) => setProject(e.target.value)}>
+                  <option value="">Todos</option>
+                  {usedProjects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </Select>
+              </label>
+            </div>
+            {list.length === 0 ? <p className="py-2 text-sm text-slate-400">No hay citas con esos filtros.</p> : (
+              <div className="space-y-2">
+                {byDay(list).map(([day, items]) => (
+                  <section key={day}><h4 className="px-1 text-xs font-semibold uppercase text-slate-400">{day}</h4>
+                    <ul className="divide-y divide-slate-100">{items.map((x) => <AppointmentRow key={x.id} x={x} showPeople={showPeople} onOpen={() => onOpen(x)} />)}</ul>
+                  </section>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 

@@ -7,6 +7,17 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
  * Ventana emergente con el estilo de la app. En el móvil ocupa toda la pantalla si `full`;
  * en escritorio se centra. Se cierra con Esc o tocando el fondo.
  */
+// Bloqueo del desplazamiento del fondo con contador: con ventanas anidadas que se cierran en otro orden,
+// guardar y restaurar el valor anterior dejaba el fondo bloqueado para siempre.
+let locks = 0;
+let before = "";
+function lockScroll() {
+  if (locks++ === 0) { before = document.body.style.overflow; document.body.style.overflow = "hidden"; }
+}
+function unlockScroll() {
+  if (locks > 0 && --locks === 0) document.body.style.overflow = before;
+}
+
 export function Modal({
   title, onClose, children, footer, size = "md", full, animate = true, high,
 }: {
@@ -25,11 +36,10 @@ export function Modal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockScroll();
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
+      unlockScroll();
     };
   }, [onClose]);
 

@@ -1,5 +1,22 @@
 # Historial de cambios
 
+## 2.8.0 — Fotos (descargar y reutilizar), citas con «Ver más» y calendario, y «Escribe la cita» más fino
+- **Descargar la foto de un contacto en la mayor resolución**: en el visor de la foto (toca la foto en la ficha), botón **«Descargar foto»**. Desde ahora Agendario guarda además la imagen original (hasta 4096 px) para esto; las fotos subidas antes se descargan con el tamaño que ya tenían guardado. En la app se abre con el visor del móvil para guardarla. La foto que se envía a Gmail, Fastmail o CardDAV no cambia.
+- **Reutilizar la foto de otro contacto**: **«Usar la de otro contacto»** en el visor de la foto, y un botón **«Foto de otro contacto»** en la ficha cuando aún no tiene foto. Eliges el contacto, encuadras la foto y queda como copia independiente (si luego cambias la de uno, la otra no se toca). El recorte de fotos ahora conserva más resolución.
+- **Foto de la empresa por defecto**: al **crear** un contacto sin foto cuya empresa es otro contacto de Agendario, se le pone una copia de la foto de la empresa. Después puedes cambiarla o quitarla.
+- **«Escribe la cita»**:
+  - Los **nombres largos** se leen enteros («con Josep Salada y Fernando Flores», con comas o sin espacios).
+  - El **título queda limpio**: ya no se cuelan palabras de enlace («dentro», «a», «el día»…) y «el día 23 de diciembre» se entiende entero.
+  - **Calendario por texto**: «en el calendario Trabajo», «al calendario Familia» o «calendario Trabajo». Se marca en la línea, sale la lista de calendarios al escribirlo y se rellena «¿En qué calendario se guarda?» con ✓. Si no existe, te avisa; si hay dos con el mismo nombre, eliges.
+  - **✓ en «Empieza» y «Acaba»** (en «Desde» y «Hasta» si es todo el día).
+  - La lista de **direcciones de las personas de la cita** solo sale mientras no hay un lugar escrito, y el botón **«Un contacto»** enseña primero los contactos de la cita.
+  - El botón **«Borrar»** pasa a la izquierda del cuadro, separado.
+- **Citas: 4 en pantalla y «Ver más»**, tanto en Fechas como en la ficha del contacto (solo las de esa persona), en próximas y pasadas (las próximas, las más cercanas primero). La ventana «Todas las citas» tiene dos vistas: **Calendario** (los días con cita llevan un punto, azul las futuras y gris las pasadas; con varias, su número entre paréntesis; al pulsar un día salen sus citas) y **Lista** (empieza en hoy, con fecha de inicio a elegir, botones **Hoy** y **Solo futuras** y desplegable de **Proyecto**).
+- **Llamadas y apuntes**: botón **«Solo con anotaciones»** y desplegable para filtrar **por proyecto**.
+- **Arreglo**: al pulsar fuera de una ventana (p. ej. «Nueva cita») la ficha podía quedarse sin desplazarse. El bloqueo del fondo ahora se cuenta y se libera siempre.
+- Dependencias: sin cambios (`npm audit --omit=dev` limpio; las versiones mayores —Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7…— siguen pendientes de probar aparte).
+- Sin migraciones. Cambian el servidor y la web; la APK de la 2.7.x funciona igual (instala la nueva para tener las mismas pantallas en el móvil).
+
 ## 2.7.2 — «Escribe la cita» sin tarjeta: lo entendido se marca en la línea y se rellena el formulario con ✓
 - **Se acabó la tarjeta «Así va quedando la cita».** Ahora todo ocurre en dos sitios: **en la propia línea que escribes** y **en los campos del formulario**.
 - **Lo entendido se marca en la línea**, con un color por tipo: el **día y la hora** (azul), los **nombres de las personas** (índigo; ámbar si no encuentra a esa persona o hay que elegir entre varias), el **proyecto** (violeta) y el **lugar** (rosa; ámbar si falta elegirlo).

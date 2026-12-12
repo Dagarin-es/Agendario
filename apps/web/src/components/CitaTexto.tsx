@@ -22,6 +22,7 @@ export interface CamposEntendidos {
   people: boolean;
   project: boolean;
   place: boolean;
+  calendar: boolean;
 }
 
 /** Lo que se pasa a la cita (al formulario) según se va entendiendo el texto. Lo que no se entiende va a null. */
@@ -34,6 +35,8 @@ export interface CitaEntendida {
   people: Person[];
   projectId: string | null;
   place: Place | null;
+  /** Calendario elegido con el texto (`cuenta|url`), si lo hay */
+  calendar: string | null;
   campos: CamposEntendidos;
 }
 
@@ -83,7 +86,9 @@ const MARCA_BASE = "text-transparent rounded-[4px]";
  * (sin pisar lo que se haya tocado a mano). Al escribir un nombre, un proyecto o un lugar sale una lista debajo del cursor:
  * en el ordenador, ↑ ↓ para moverse y Tab (o Intro) para elegir; Esc la cierra.
  */
-export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { people: Person[]; onLive: (c: CitaEntendida) => void; autoFocus?: boolean }) {
+export type CalendarioOpcion = { value: string; name: string; group: string };
+
+export function CitaTextoBox({ people: current, onLive, autoFocus = false, calendars = [] }: { people: Person[]; onLive: (c: CitaEntendida) => void; autoFocus?: boolean; calendars?: CalendarioOpcion[] }) {
   const { data: me } = useMe();
   const { data: projects = [] } = useProjects();
   const taRef = useRef<HTMLTextAreaElement>(null);
@@ -98,6 +103,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
   const [picks, setPicks] = useState<Record<string, Person>>({});
   const [lugarElegido, setLugarElegido] = useState<{ raw: string; place: Place } | null>(null);
   const [diaFix, setDiaFix] = useState<{ key: string; date: Date } | null>(null);
+  const [calElegido, setCalElegido] = useState<{ raw: string; value: string } | null>(null);
   const currentRef = useRef(current);
   currentRef.current = current;
   const onLiveRef = useRef(onLive);
@@ -145,18 +151,27 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
   const lugarFinal: Place | null = lugarElegido && lugarRaw && lugarElegido.raw === lugarRaw ? lugarElegido.place : resolved.place;
   const projectId = resolved.projectId;
 
+  // Calendario dicho en el texto («en el calendario Trabajo»): el que se llama así; si hay varios, se elige
+  const calRaw = parsed?.calendario ?? null;
+  const calCoinciden = calRaw ? calendars.filter((c) => plano(c.name) === plano(calRaw)) : [];
+  const calParecidos = calRaw && calCoinciden.length === 0 ? calendars.filter((c) => plano(c.name).includes(plano(calRaw))) : [];
+  const calCandidatos = calCoinciden.length ? calCoinciden : calParecidos;
+  const calFinal: CalendarioOpcion | null = calRaw
+    ? (calElegido && calElegido.raw === calRaw ? calendars.find((c) => c.value === calElegido.value) ?? null : calCandidatos.length === 1 ? calCandidatos[0]! : null)
+    : null;
+
   // Todo lo entendido pasa al formulario (solo cuando cambia)
   const entendida: CitaEntendida | null = parsed
     ? (() => {
         const gente = personas.flatMap((p) => (p.picked ? [p.picked] : []));
         const lugarPasa = lugarFinal ?? (lugarRaw && resolved.placeOptions.length ? { text: lugarRaw, lat: null, lon: null } : null);
         return {
-          title: parsed.title || null, allDay: parsed.allDay, start, end, people: gente, projectId, place: lugarPasa,
-          campos: { title: !!parsed.title, dia: !!start, hora: !!start && !parsed.allDay && !parsed.horaSupuesta, duracion: !!start && !parsed.allDay && parsed.duracionDicha, people: gente.length > 0, project: !!projectId, place: !!lugarPasa },
+          title: parsed.title || null, allDay: parsed.allDay, start, end, people: gente, projectId, place: lugarPasa, calendar: calFinal?.value ?? null,
+          campos: { title: !!parsed.title, dia: !!start, hora: !!start && !parsed.allDay && !parsed.horaSupuesta, duracion: !!start && !parsed.allDay && parsed.duracionDicha, people: gente.length > 0, project: !!projectId, place: !!lugarPasa, calendar: !!calFinal },
         };
       })()
     : null;
-  const firma = JSON.stringify(entendida && [entendida.title, entendida.allDay, entendida.start?.getTime(), entendida.end?.getTime(), entendida.people.map((p) => p.id), entendida.projectId, entendida.place, entendida.campos]);
+  const firma = JSON.stringify(entendida && [entendida.title, entendida.allDay, entendida.start?.getTime(), entendida.end?.getTime(), entendida.people.map((p) => p.id), entendida.projectId, entendida.place, entendida.calendar, entendida.campos]);
   useEffect(() => {
     if (entendida) onLiveRef.current(entendida);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -175,7 +190,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
   }, [parsed, resolved.projectLen, text]);
 
   // ---- Lista debajo del cursor: personas, proyecto o lugar
-  const cur = focused ? marcas.find((m) => (m.tipo === "persona" || m.tipo === "proyecto" || m.tipo === "lugar") && cursor >= m.ini && cursor <= m.fin) ?? null : null;
+  const cur = focused ? marcas.find((m) => (m.tipo === "persona" || m.tipo === "proyecto" || m.tipo === "lugar" || m.tipo === "calendario") && cursor >= m.ini && cursor <= m.fin) ?? null : null;
   const trozo = cur ? text.slice(cur.ini, cursor).trim() : "";
   const qPersona = useDeferredValue(cur?.tipo === "persona" && trozo.length >= 2 ? trozo : "");
   const { data: personHits = [] } = useQuery({ queryKey: ["cita-texto-personas", qPersona], queryFn: () => searchContacts(qPersona), enabled: !!qPersona });
@@ -215,6 +230,11 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
         items = hits.map((p) => ({ key: p.id, node: <><span aria-hidden="true">{p.emoji ?? "📁"}</span><span className="min-w-0 flex-1 truncate">{p.name}</span></>, pick: () => reemplazar(cur.ini, hasta, p.name) }));
         ctxKey = `proyecto|${q}`;
       }
+    } else if (cur.tipo === "calendario" && calendars.length > 0 && trozo.length >= 1) {
+      const q = plano(text.slice(cur.ini, cursor));
+      const hits = calendars.filter((c) => plano(c.name).includes(q) && !(calFinal && plano(c.name) === plano(text.slice(cur.ini, cur.fin)) && calCoinciden.length === 1)).slice(0, 8);
+      items = hits.map((c) => ({ key: c.value, node: <><span aria-hidden="true">📆</span><span className="min-w-0 flex-1 truncate">{c.name || "Calendario"}</span><span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{c.group}</span></>, pick: () => { setCalElegido({ raw: c.name, value: c.value }); reemplazar(cur.ini, cur.fin, c.name); } }));
+      ctxKey = `calendario|${q}`;
     } else if (cur.tipo === "lugar" && resolved.placeOptions.length > 0 && !(lugarElegido && lugarElegido.raw === lugarRaw)) {
       items = resolved.placeOptions.map((o, i) => ({
         key: `${i}`,
@@ -231,7 +251,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
   const cambiar = (v: string) => {
     const limpio = v.replace(/\s*\n+\s*/g, " ");
     setText(limpio);
-    if (!limpio.trim()) { setPicks({}); setLugarElegido(null); setDiaFix(null); }
+    if (!limpio.trim()) { setPicks({}); setLugarElegido(null); setDiaFix(null); setCalElegido(null); }
   };
   const sigueCursor = (el: HTMLTextAreaElement) => setCursor(el.selectionStart ?? el.value.length);
 
@@ -252,6 +272,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
       return p?.picked ? "bg-indigo-200/80" : busy || !p ? "bg-indigo-100" : "bg-amber-300/70";
     }
     if (m.tipo === "proyecto") return "bg-violet-200/70";
+    if (m.tipo === "calendario") return calFinal || busy ? "bg-teal-200/70" : "bg-amber-200/80";
     if (m.tipo === "lugar") return lugarFinal || busy ? "bg-rose-200/70" : "bg-amber-200/80";
     return "bg-sky-200/70";
   };
@@ -272,6 +293,8 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
   const sinElegir = personas.filter((p) => !p.picked && p.options.length > 0 && !busy && !editando(p.i));
   const noEncontrados = personas.filter((p) => !p.picked && p.options.length === 0 && !busy && !editando(p.i));
   const lugarPendiente = !!lugarRaw && !busy && resolved.placeOptions.length > 0 && !abierta && !(lugarElegido && lugarElegido.raw === lugarRaw) && (!lugarFinal || lugarFinal.lat === null);
+  const calAviso = calRaw && !calFinal && !(cur?.tipo === "calendario") ? (calendars.length === 0 ? "No tienes ningún calendario conectado (Ajustes › Sincronización › Calendarios)." : calCandidatos.length === 0 ? `No hay ningún calendario llamado «${calRaw}».` : null) : null;
+  const calVarios = calRaw && !calFinal && calCandidatos.length > 1 && !(cur?.tipo === "calendario");
   const infos = (parsed?.avisos ?? []).filter((a) => !/^(?:El .* no es día|Esa fecha y hora ya han pasado|Ese día ya ha pasado)/.test(a));
   const botonOpcion = (o: PlaceOption, i: number) => (
     <button key={i} type="button" className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-left text-sm font-normal hover:bg-indigo-50" onClick={() => lugarRaw && setLugarElegido({ raw: lugarRaw, place: o.place })}>{o.label}</button>
@@ -280,7 +303,9 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
   return (
     <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
       <label className="mb-1 block text-sm font-medium text-indigo-900" htmlFor="cita-texto"><Emo e="✍️" /> Escribe la cita</label>
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-3">
+        {/* «Borrar» a la izquierda y apartado: a la derecha se iba el ratón sin querer */}
+        {text && <button type="button" className="btn-ghost shrink-0" onClick={() => { cambiar(""); taRef.current?.focus(); }}>Borrar</button>}
         <div className="group relative min-w-0 flex-1">
           <div className="input pointer-events-none absolute inset-0 group-focus-within:border-indigo-600 group-focus-within:ring-2 group-focus-within:ring-indigo-600/20" aria-hidden="true" />
           <div className="cita-line pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words text-transparent" aria-hidden="true">{linea}</div>
@@ -305,11 +330,10 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
             </ul>
           )}
         </div>
-        {text && <button type="button" className="btn-ghost shrink-0" onClick={() => { cambiar(""); taRef.current?.focus(); }}>Borrar</button>}
       </div>
       {!text && <p className="mt-1.5 text-xs text-slate-500">Prueba: «mañana a las 9 reunión con Marta y Ana en su oficina» o «el viernes de 10 a 11 comida con Ana». Lo que entienda se marca aquí y se rellena debajo. Se lee en el propio aparato, sin enviar nada fuera.</p>}
 
-      {parsed && (dd || parsed.enPasado || sinElegir.length > 0 || noEncontrados.length > 0 || resolved.projectNote || resolved.placeNote || lugarPendiente || infos.length > 0) && (
+      {parsed && (dd || calAviso || calVarios || parsed.enPasado || sinElegir.length > 0 || noEncontrados.length > 0 || resolved.projectNote || resolved.placeNote || lugarPendiente || infos.length > 0) && (
         <div className="mt-2 space-y-1.5 text-xs" role="status" aria-live="polite">
           {dd && !fix && (
             <div className="rounded-lg bg-amber-50 p-2 text-amber-900">
@@ -320,6 +344,13 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
             </div>
           )}
           {parsed.enPasado && <p className="text-amber-700">⚠ Esa fecha y hora ya han pasado.</p>}
+          {calAviso && <p className="text-amber-700">{calAviso}</p>}
+          {calVarios && (
+            <div className="rounded-lg bg-amber-50 p-2">
+              <p className="mb-1 text-amber-900">¿Qué calendario «{calRaw}»?</p>
+              <div className="flex flex-wrap gap-1.5">{calCandidatos.map((c) => <button key={c.value} type="button" className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-sm hover:bg-indigo-50" onClick={() => setCalElegido({ raw: calRaw!, value: c.value })}>📆 {c.name} <span className="text-xs text-slate-500">· {c.group}</span></button>)}</div>
+            </div>
+          )}
           {sinElegir.map((p) => (
             <div key={p.name} className="rounded-lg bg-amber-50 p-2">
               <p className="mb-1 text-amber-900">¿Qué «{p.name}»?</p>

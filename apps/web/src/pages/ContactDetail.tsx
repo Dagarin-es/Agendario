@@ -37,6 +37,7 @@ import { UseCompanyAddress } from "../components/CompanyAddress";
 import { Copyable } from "../components/Copyable";
 import { ShareContact } from "../components/ShareContact";
 import { openExternal, webHref } from "../lib/open";
+import { nativeApi } from "../lib/native";
 import { ContactPicker } from "../components/ContactPicker";
 import { byNextAnniversary, usePersonalEvents } from "../components/PersonalEvents";
 import { PhotoCropper } from "../components/PhotoCropper";
@@ -467,6 +468,26 @@ export function ContactDetailPage() {
     onSuccess: refresh,
     onError: (e) => showAlert("No se ha podido subir la foto", (e as Error).message),
   });
+  // 2.8 · Descargar la foto en la mayor resolución guardada, y reutilizar la de otro contacto
+  const [pickPhotoFrom, setPickPhotoFrom] = useState(false);
+  const downloadPhoto = () => {
+    const url = apiUrl(`/contacts/${id}/photo?size=original&download=1`);
+    const name = "foto.jpg";
+    if (isApp && nativeApi.openFile) { void nativeApi.openFile(url, name, "image/*").catch((e) => showAlert("No se ha podido descargar la foto", (e as Error).message)); return; }
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  };
+  const copyPhotoFrom = async (from: { id: string; displayName: string; hasPhoto: boolean }) => {
+    setPickPhotoFrom(false);
+    if (!from.hasPhoto) { showAlert("Sin foto", `${from.displayName} no tiene foto.`); return; }
+    try {
+      const res = await fetch(apiUrl(`/contacts/${from.id}/photo?size=original`), { credentials: "include" });
+      if (!res.ok) throw new Error(`el servidor responde ${res.status}`);
+      const blob = await res.blob();
+      setViewer(null);
+      setCropFile(new File([blob], "foto", { type: blob.type || "image/jpeg" }));
+    } catch (e) { showAlert("No se ha podido copiar la foto", (e as Error).message); }
+  };
   const removePhoto = useMutation({ mutationFn: () => api.del(`/contacts/${id}/photo`), onSuccess: () => { setViewer(null); refresh(); } });
   // Visor de la foto y de la portada; la portada se recorta apaisada (3:1)
   const [viewer, setViewer] = useState<"photo" | "cover" | null>(null);
@@ -547,6 +568,7 @@ export function ContactDetailPage() {
           )}
         </button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setViewer(null); setCropFile(f); } e.target.value = ""; }} />
+        {pickPhotoFrom && <ContactPicker title="¿De qué contacto copias la foto?" excludeId={c.id} onClose={() => setPickPhotoFrom(false)} onPick={(p) => void copyPhotoFrom(p)} />}
         {cropFile && <PhotoCropper file={cropFile} onCancel={() => setCropFile(null)} onDone={(f) => { setCropFile(null); setViewer(null); uploadPhoto.mutate(f); }} />}
         <input ref={coverRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setViewer(null); setCoverFile(f); } e.target.value = ""; }} />
         {coverFile && <PhotoCropper file={coverFile} aspect={3} title="Encuadrar la portada" onCancel={() => setCoverFile(null)} onDone={(f) => { setCoverFile(null); setViewer(null); uploadCover.mutate(f); }} />}
@@ -556,10 +578,14 @@ export function ContactDetailPage() {
             alt={c.displayName}
             round
             onClose={() => setViewer(null)}
-            actions={c.canEdit && (
+            actions={(
               <>
+                <button className={viewerBtn} onClick={downloadPhoto}><Emo e="⬇️" /> Descargar foto</button>
+                {c.canEdit && <>
                 <button className={viewerBtn} onClick={() => fileRef.current?.click()}><Icon name="camera" /> Cambiar foto</button>
+                <button className={viewerBtn} onClick={() => { setViewer(null); setPickPhotoFrom(true); }}><Emo e="👤" /> Usar la de otro contacto</button>
                 <button className={viewerBtn} onClick={() => removePhoto.mutate()}><Icon name="trash" /> Quitar foto</button>
+                </>}
               </>
             )}
           />
@@ -690,6 +716,11 @@ export function ContactDetailPage() {
         <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios">
           <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
         </Link>
+        {c.canEdit && !c.hasPhoto && (
+          <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => setPickPhotoFrom(true)} title="Copiar la foto de otro contacto (p. ej. de su empresa)">
+            <Emo e="👤" /> Foto de otro contacto
+          </button>
+        )}
         {c.canEdit && !c.hasCover && (
           <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => coverRef.current?.click()} title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
             <Icon name="image" size={16} /> {uploadCover.isPending ? "Subiendo…" : "Portada"}

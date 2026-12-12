@@ -41,7 +41,7 @@ import { idsWithHistory, rawContact, recordHistory } from "../lib/history.js";
 import { contactPrefsOf, interactionsOf, saveTastes, tastesOf } from "../lib/personal.js";
 import { favoritesOf, setFavorite } from "../lib/favorites.js";
 import { adoptUnknownCalls, remindersOf } from "../lib/reminders.js";
-import { deletePhoto, photoType, readPhoto, saveCover, storeUpload } from "../lib/photos.js";
+import { copyPhoto, deletePhoto, photoType, readPhoto, saveCover, storeUpload } from "../lib/photos.js";
 
 import { shareFileName, sharePdf, shareVcf } from "../lib/share.js";
 
@@ -316,9 +316,16 @@ export const contactRoutes = new Hono<AppEnv>()
   .post("/", zValidator("json", contactInputSchema), async (ctx) => {
     const user = ctx.get("user");
     await checkOrgLink(ctx.req.valid("json").organizationContactId, null, user.id);
+    // Sin foto y con empresa enlazada que tiene foto: se le pone por defecto una copia de la de la empresa
+    let photoKey: string | null = null;
+    const orgId = ctx.req.valid("json").organizationContactId;
+    if (orgId) {
+      const [o] = await db.select({ k: c.photoKey }).from(c).where(eq(c.id, orgId));
+      if (o?.k) photoKey = await copyPhoto(o.k).catch(() => null);
+    }
     const [created] = await db
       .insert(c)
-      .values({ ...ensureItemIds(ctx.req.valid("json")), ownerId: user.id })
+      .values({ ...ensureItemIds(ctx.req.valid("json")), ownerId: user.id, ...(photoKey ? { photoKey } : {}) })
       .returning();
     await recordHistory(db, { contactId: created.id, userId: user.id, action: "create", after: created });
     await adoptUnknownCalls(user.id, created.id, created.phones);
@@ -408,13 +415,16 @@ export const contactRoutes = new Hono<AppEnv>()
   })
 
   // ---------- Foto ----------
-  .get("/:id/photo", idParam, zValidator("query", z.object({ size: z.enum(["full", "thumb"]).default("thumb") })), async (ctx) => {
+  .get("/:id/photo", idParam, zValidator("query", z.object({ size: z.enum(["full", "thumb", "original"]).default("thumb"), download: z.string().optional() })), async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
     const row = await loadContact(id, user.id);
     if (!row.contact.photoKey) throw new HTTPException(404, { message: "Sin foto" });
-    const data = await readPhoto(row.contact.photoKey, ctx.req.valid("query").size);
+    const q = ctx.req.valid("query");
+    const data = await readPhoto(row.contact.photoKey, q.size);
+    const name = `${(row.contact.displayName || "foto").replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "foto"}.${photoType(row.contact.photoKey) === "image/png" ? "png" : "jpg"}`;
     return ctx.body(new Uint8Array(data), 200, {
+      ...(q.download ? { "Content-Disposition": `attachment; filename="foto.${name.split(".").pop()}"; filename*=UTF-8''${encodeURIComponent(name)}` } : {}),
       "Content-Type": photoType(row.contact.photoKey),
       "Cache-Control": "private, max-age=86400",
       ETag: `"${row.contact.photoKey}"`,
