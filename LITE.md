@@ -266,6 +266,8 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Pendiente para la próxima versión de la Lite
 
+- **«Escribe la cita» 2.ª vuelta** (pedido por Daniel el 12-12 para Agendario; **encaja en la Lite**): varias personas en la misma línea («con Josep y Marta»), rellenar los campos del formulario con un ✓ en cada uno en vez de la tarjeta resumen, y en la web de ordenador sugerencias con ↑/↓ y Tab/Enter que dejan el nombre marcado en la línea. **IA opcional** (clave propia o modelo local): por decidir; en la Lite obligaría a declarar en Play que la frase se envía a un tercero, así que no se plantea por ahora.
+
 - **Foto del contacto: descargar en máxima resolución y reutilizar en otro contacto** (pedido por Daniel el 12-12 para Agendario; **encaja en la Lite**, todo es local): botón «Descargar foto» en el visor (guardar en descargas/galería con el máximo tamaño guardado; revisar si la Lite también reduce al guardar) y, en el selector de foto, opción «Usar la foto de otro contacto» (copia independiente, con recorte). No se hace hasta que Google Play apruebe la Lite y Daniel lo diga.
 
 - **Hecho ya en la completa 2.7.0 (13-12, entregada pero aún sin instalar/etiquetar), para reutilizar en la Lite cuando Google la apruebe**: lector de citas `packages/shared/src/citaTexto.ts` (código puro; la Lite no tiene proyectos, así que ignorar `proyecto`) con su tabla de pruebas `scripts/probar-citas.mts`; selector múltiple `ContactMultiPicker.tsx`; avisos Hecho/Posponer/Reabrir y pestaña «Hechos» (`Reminders.tsx`, sin Todoist). Lo demás de esa versión (Sincronizar todo, Todoist, calendarios) no aplica. La Lite no se toca hasta que Daniel lo diga.
