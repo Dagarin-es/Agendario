@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 2.9.2 — Retoques de las citas, la cabecera web y el widget de fechas
+- **«Todas las citas» (Ver más)**: se abre con la **Lista** a la izquierda y como vista inicial; el **Calendario** queda a su derecha.
+- **«Escribe la cita»**:
+  - El **calendario elegido** se ve más: el trozo del texto se marca con más fuerza y debajo aparece una etiqueta «Calendario: cuenta · nombre ✓». Al escogerlo, la lista se cierra.
+  - **Ctrl+Intro** (**⌘+Intro** en Mac) guarda la cita **solo desde este cuadro** (ya no desde el resto de campos); la pista del atajo está justo debajo del cuadro.
+- **Web**: se quita el cuadro «Buscar contacto…» de la cabecera. En su lugar, **al pulsar la pestaña Contactos se va siempre directo al cuadro de búsqueda** (también estando ya en Contactos).
+- **Widget Próximas fechas (APK 2.9.2)**: la **letra es algo más grande** en todos los tamaños (de 15 a 22 sp); con poca altura caben menos filas, pero se leen mejor.
+- Dependencias: sin cambios (`npm audit` limpio; solo quedan versiones mayores sin tocar).
+
 ## 2.9.1 — Widgets que se adaptan al tamaño, «Felicitar» en cada fecha, citas más cómodas y buscador en la cabecera web
 - **Widgets de Android** (hace falta la APK 2.9.1):
   - **Próximas fechas** se puede **redimensionar**: según el alto que le des caben **2, 4, 6, 8 o 10 fechas** y **la letra crece** con el tamaño.

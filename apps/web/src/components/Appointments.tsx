@@ -273,9 +273,8 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
 
   return (
     <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
-      <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}
-        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); if (valid && !save.isPending && !uploading) save.mutate(); } }}>
-        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} calendars={options} />}
+      <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
+        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} calendars={options} onGuardar={() => { if (valid && !save.isPending && !uploading) save.mutate(); }} />}
         <div className="relative">
           <input className="input pr-9 text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
           {deTexto("title") && live?.title && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-semibold text-emerald-600" title="Entendido de lo que has escrito" aria-hidden="true">✓</span>}
@@ -410,10 +409,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
-            <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading} title={isApp ? undefined : `${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} + Intro también guarda`}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+            <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading}>{save.isPending ? "Guardando…" : "Guardar"}</button>
           </div>
         </div>
-        {!isApp && <p className="text-right text-[11px] text-slate-500">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} + Intro guarda la cita</p>}
       </form>
       {placeContact && <ContactPicker title="¿Qué contacto es el lugar?" first={people} firstTitle="Participantes de la cita" onClose={() => setPlaceContact(false)} onPick={(c) => void choosePlaceContact(c)} />}
       {placeChoice && (
@@ -545,7 +543,7 @@ const dayKey = (x: Appointment) => { const d = new Date(x.startsAt); return x.al
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 function AppointmentsMore({ next, old, showPeople, onOpen, onClose }: { next: Appointment[]; old: Appointment[]; showPeople: boolean; onOpen: (x: Appointment) => void; onClose: () => void }) {
-  const [view, setView] = useState<"cal" | "list">("cal");
+  const [view, setView] = useState<"cal" | "list">("list");
   const all = useMemo(() => [...old, ...next], [old, next]);
   const nextIds = useMemo(() => new Set(next.map((x) => x.id)), [next]);
   const [from, setFrom] = useState(todayKey());
@@ -569,7 +567,7 @@ function AppointmentsMore({ next, old, showPeople, onOpen, onClose }: { next: Ap
   return (
     <Modal title="Todas las citas" size="lg" onClose={onClose}>
       <div className="space-y-3 p-4">
-        <div className="flex gap-2">{tab("cal", "📆 Calendario")}{tab("list", "📋 Lista")}</div>
+        <div className="flex gap-2">{tab("list", "📋 Lista")}{tab("cal", "📆 Calendario")}</div>
         {view === "cal" ? (
           <>
             <div className="flex items-center justify-between gap-2">

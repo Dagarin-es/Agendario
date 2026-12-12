@@ -59,7 +59,7 @@ public final class Widgets {
 
     /**
      * Según el alto: 2, 4, 6, 8 o 10 fechas, con la letra lo más grande que deje el hueco
-     * (de 13 a 20 sp, sin pasar de lo que cabe a lo ancho).
+     * (de 15 a 22 sp, sin pasar de lo que cabe a lo ancho).
      */
     private static RemoteViews next(Context ctx, int w, int h) {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_next);
@@ -69,11 +69,11 @@ public final class Widgets {
         int rows = 0;
         float size = 12;
         for (int c : cand) {
-            float s = (usable / c - 6) / 2.5f;
-            if (s >= 13) { rows = c; size = s; break; }
+            float s = (usable / c - 5) / 2.4f;
+            if (s >= 15) { rows = c; size = s; break; }
         }
         if (rows == 0) rows = Math.max(1, (int) (usable / 36f));
-        size = Math.max(12, Math.min(size, Math.min(20, w / 10f)));
+        size = Math.max(14, Math.min(size, Math.min(22, w / 9f)));
         v.setViewVisibility(R.id.nx_head, head ? View.VISIBLE : View.GONE);
         v.removeAllViews(R.id.nx_list);
         JSONArray list = WidgetStore.array(ctx, "next");
@@ -90,7 +90,7 @@ public final class Widgets {
             r.setTextViewText(R.id.nx_name, e.optString("emoji") + " " + e.optString("name"));
             r.setTextViewTextSize(R.id.nx_name, TypedValue.COMPLEX_UNIT_SP, size);
             r.setTextViewText(R.id.nx_sub, e.optString("label") + " · " + WidgetStore.when(d) + state);
-            r.setTextViewTextSize(R.id.nx_sub, TypedValue.COMPLEX_UNIT_SP, Math.max(11, size - 2));
+            r.setTextViewTextSize(R.id.nx_sub, TypedValue.COMPLEX_UNIT_SP, Math.max(12, size - 2));
             r.setInt(R.id.nx_dot, "setColorFilter", WidgetStore.color(st));
             r.setOnClickPendingIntent(R.id.nx_row, open(ctx, contactPath(e.optString("contactId"))));
             v.addView(R.id.nx_list, r);

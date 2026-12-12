@@ -89,7 +89,7 @@ const MARCA_BASE = "text-transparent rounded-[4px]";
  */
 export type CalendarioOpcion = { value: string; name: string; group: string };
 
-export function CitaTextoBox({ people: current, onLive, autoFocus = false, calendars = [] }: { people: Person[]; onLive: (c: CitaEntendida) => void; autoFocus?: boolean; calendars?: CalendarioOpcion[] }) {
+export function CitaTextoBox({ people: current, onLive, autoFocus = false, calendars = [], onGuardar }: { people: Person[]; onLive: (c: CitaEntendida) => void; autoFocus?: boolean; calendars?: CalendarioOpcion[]; onGuardar?: () => void }) {
   const { data: me } = useMe();
   const { data: projects = [] } = useProjects();
   const taRef = useRef<HTMLTextAreaElement>(null);
@@ -276,8 +276,8 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
   const elegir = (it: Item) => { if (cur) setCierre({ tipo: cur.tipo, ini: cur.ini }); it.pick(); };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Ctrl/Cmd + Intro: lo recoge el diálogo de la cita para guardarla
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return; }
+    // Ctrl/Cmd + Intro: guarda la cita, y solo desde este cuadro
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); onGuardar?.(); return; }
     if (abierta) {
       if (e.key === "ArrowDown") { e.preventDefault(); setActive((activa + 1) % items.length); return; }
       if (e.key === "ArrowUp") { e.preventDefault(); setActive((activa - 1 + items.length) % items.length); return; }
@@ -294,7 +294,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
       return p?.picked ? "bg-indigo-200/80" : busy || !p ? "bg-indigo-100" : "bg-amber-300/70";
     }
     if (m.tipo === "proyecto") return "bg-violet-200/70";
-    if (m.tipo === "calendario") return calFinal || busy ? "bg-teal-200/70" : "bg-amber-200/80";
+    if (m.tipo === "calendario") return calFinal ? "bg-teal-300/90 ring-1 ring-teal-500" : busy ? "bg-teal-200/70" : "bg-amber-200/80";
     if (m.tipo === "lugar") return lugarFinal || busy ? "bg-rose-200/70" : "bg-amber-200/80";
     return "bg-sky-200/70";
   };
@@ -353,6 +353,8 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
           )}
         </div>
       </div>
+      {!isApp && <p className="mt-1.5 text-[11px] text-slate-500">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} + Intro guarda la cita</p>}
+      {calFinal && <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-teal-500 bg-teal-100 px-2.5 py-0.5 text-xs font-medium text-teal-900"><span aria-hidden="true">📆</span><span className="min-w-0 truncate">Calendario: {calFinal.group ? `${calFinal.group} · ` : ""}{calFinal.name || "Calendario"} ✓</span></p>}
       {!text && <p className="mt-1.5 text-xs text-slate-500">Prueba: «mañana a las 9 reunión con Marta y Ana en su oficina» o «el viernes de 10 a 11 comida con Ana». Lo que entienda se marca aquí y se rellena debajo. Se lee en el propio aparato, sin enviar nada fuera.</p>}
 
       {parsed && (dd || calAviso || calVarios || parsed.enPasado || sinElegir.length > 0 || noEncontrados.length > 0 || resolved.projectNote || resolved.placeNote || lugarPendiente || infos.length > 0) && (

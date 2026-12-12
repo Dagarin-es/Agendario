@@ -166,16 +166,8 @@ export function Layout() {
         <OfflineBanner />
         <span className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900 sm:hidden">{title}</span>
         <span className="w-11 shrink-0 sm:hidden" aria-hidden="true" />
-        {/* Buscador siempre a mano: al entrar en él se va a Contactos con el cursor en su buscador. Se oculta si no cabe. */}
-        <div className="@container hidden min-w-0 flex-[1_1_0] sm:block">
-          <label className="relative mx-auto hidden w-full max-w-xs @[9rem]:block">
-            <span className="sr-only">Buscar contacto</span>
-            <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
-            <input type="search" className="input !h-9 w-full !rounded-full !py-0 pl-9 text-sm" placeholder="Buscar contacto…" autoComplete="off" onFocus={() => openSearch()} />
-          </label>
-        </div>
         <nav className="lg-webnav ml-auto hidden min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 sm:flex">
-          <NavLink to="/" end className={link("indigo")}>Contactos</NavLink>
+          <NavLink to="/" end className={link("indigo")} onClick={(e) => { e.preventDefault(); openSearch(); }}>Contactos</NavLink>
           <NavLink to="/gifts" className={link("rose")}>Regalos</NavLink>
           <NavLink to="/upcoming" className={link("amber")} title={[gifts.title, pendingGifts ? `${pendingGifts} comprado(s) sin marcar como regalado` : ""].filter(Boolean).join(" · ") || undefined}>
             Fechas
