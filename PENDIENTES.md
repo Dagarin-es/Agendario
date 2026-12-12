@@ -6,6 +6,9 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 - **Cita rápida en el menú desplegable de la app** (Daniel, 12-12): hoy el botón «⚡ Cita rápida» está en Fechas → Citas (hecho en la 2.7.0); cuando se haga el menú desplegable de la app, moverlo allí (`AppointmentDialog quick`).
 - **Selector múltiple de personas**: ya lo usan citas, proyectos, regalos recibidos y efemérides (`ContactMultiPicker`). Falta decidir si también en **Avisos** (`ReminderDialog`, un solo contacto) y en el selector de contacto de la ventana de «Un contacto» del lugar (es de uno solo, a propósito).
+- **Lugar de la cita (buscador de contactos y «Escribe la cita»): el contacto-empresa va antes que sus trabajadores** (pedido el 12-12): al buscar el lugar y escribir el nombre de una empresa, hoy salen todos los contactos que **trabajan en** esa empresa. Si existe **un contacto que ES esa empresa** (el contacto de tipo empresa, al que los otros están enlazados), debe salir **el primero**, antes de los contactos que la tienen como empresa. Orden: 1.º coincidencia con el nombre del contacto-empresa; 2.º el resto (por nombre, apodo y empresa). Afecta al buscador «En tus contactos» del lugar y a las sugerencias de «en …» del cuadro «Escribe la cita» y de «Cita rápida». Al elegir la empresa se usa su propia dirección (`CompanyAddress`).
+  - **Lite**: también aplica (anotado en `LITE.md`).
+
 - **Citas en lenguaje natural**: al abrirse desde la ficha de un contacto, esa persona ya cuenta como participante (hecho). Pendiente de pulir con el uso: frases que el lector no entienda (la tabla de pruebas está en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
 - **Citas: traer eventos de un calendario a Agendario** (idea del 10-12; hoy solo van de Agendario al calendario, y solo las creadas en Agendario). Decidido con Daniel:
