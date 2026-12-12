@@ -6,7 +6,7 @@ import { formatPartialDate } from "../lib/format";
 import { apiUrl } from "../lib/platform";
 import { Link } from "react-router";
 import { Avatar } from "./Avatar";
-import { ContactPicker } from "./ContactPicker";
+import { ContactMultiPicker } from "./ContactMultiPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { EmojiPicker } from "./EmojiPicker";
 import { PhotoViewer } from "./PhotoViewer";
@@ -310,11 +310,13 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
             <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>+ Añadir persona</button>
           </div>
           {picking && (
-            <ContactPicker
+            <ContactMultiPicker
               title="¿Quién está relacionado?"
+              already={people.map((p) => p.id)}
+              confirmText="Añadir personas seleccionadas"
               onClose={() => setPicking(false)}
-              onPick={(x) => {
-                if (!people.some((p) => p.id === x.id)) setPeople([...people, { id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }]);
+              onConfirm={(chosen) => {
+                setPeople([...people, ...chosen.filter((x) => !people.some((p) => p.id === x.id)).map((x) => ({ id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }))]);
                 setPicking(false);
               }}
             />

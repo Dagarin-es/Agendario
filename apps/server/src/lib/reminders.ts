@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { Reminder } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 
@@ -34,11 +34,12 @@ export function toReminder(x: Row, ct?: ContactLite | null, call?: { id: string;
 }
 
 /** Recordatorios de un usuario (pendientes, o todos), con el contacto. */
-export async function remindersOf(userId: string, opts: { contactId?: string; projectId?: string; pendingOnly?: boolean } = {}) {
+export async function remindersOf(userId: string, opts: { contactId?: string; projectId?: string; pendingOnly?: boolean; doneOnly?: boolean } = {}) {
   const conds = [eq(r.userId, userId)];
   if (opts.contactId) conds.push(eq(r.contactId, opts.contactId));
   if (opts.projectId) conds.push(eq(r.projectId, opts.projectId));
   if (opts.pendingOnly) conds.push(isNull(r.doneAt));
+  if (opts.doneOnly) conds.push(isNotNull(r.doneAt));
   const rows = await db.select().from(r).where(and(...conds)).orderBy(asc(r.dueAt)).limit(1000);
   const ids = [...new Set(rows.map((x) => x.contactId).filter((x): x is string => !!x))];
   const contacts = ids.length

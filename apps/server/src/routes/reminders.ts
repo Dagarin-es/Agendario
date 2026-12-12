@@ -40,9 +40,12 @@ export const reminderRoutes = new Hono<AppEnv>()
   .use(requireAuth)
 
   // ---------- Recordatorios ----------
-  .get("/reminders", zValidator("query", z.object({ status: z.enum(["pending", "all"]).default("pending") })), async (ctx) => {
+  // 2.7.0 · status=done: los avisos terminados (se conservan para siempre), el último hecho primero
+  .get("/reminders", zValidator("query", z.object({ status: z.enum(["pending", "all", "done"]).default("pending"), contactId: z.string().uuid().optional() })), async (ctx) => {
     const user = ctx.get("user");
-    const list = await remindersOf(user.id, { pendingOnly: ctx.req.valid("query").status === "pending" });
+    const q = ctx.req.valid("query");
+    const list = await remindersOf(user.id, { pendingOnly: q.status === "pending", doneOnly: q.status === "done", contactId: q.contactId });
+    if (q.status === "done") list.sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
     // Con Todoist conectado y los avisos del móvil apagados, la app no programa alarma para los enlazados
     const td = await loadTodoist(user.id);
     if (td?.token && !td.phoneAlerts) for (const x of list) if (x.todoist) x.phoneAlert = false;

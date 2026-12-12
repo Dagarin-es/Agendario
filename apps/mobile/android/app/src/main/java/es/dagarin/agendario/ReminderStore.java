@@ -336,7 +336,9 @@ final class ReminderStore {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .addAction(doneAction)
-            .addAction(new NotificationCompat.Action(0, "+1 hora", PendingIntent.getBroadcast(ctx, nid + 3, later, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)));
+            .addAction(new NotificationCompat.Action(0, "+1 hora", PendingIntent.getBroadcast(ctx, nid + 3, later, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)))
+            // 2.7.0 · «Otro día…»: abre la app en el aviso, con la ventana de posponer (mañana, otro día y hora…)
+            .addAction(new NotificationCompat.Action(0, "Otro día…", CallNotify.openPath(ctx, nid + 5, "/reminders?posponer=" + id)));
         if (photo != null) b.setLargeIcon(photo);
         if (!cid.isEmpty()) {
             // Responder (en el coche, dictando): lo dicho se guarda como apunte en la ficha del contacto

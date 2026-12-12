@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.6.2";
+export const APP_VERSION = "2.7.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -1932,3 +1932,15 @@ export interface LiteImportResult {
   events: number;
   projects: number;
 }
+
+// ---------- Sincronizar todo ahora (2.7.0) ----------
+
+/** Resultado de una vía en «Sincronizar todo ahora». */
+export interface SyncAllResult {
+  channel: "contacts" | "gmail" | "calendar" | "todoist";
+  name: string;
+  ok: boolean;
+  /** Qué ha pasado (o el motivo del fallo) */
+  detail: string;
+}
+export * from "./citaTexto";

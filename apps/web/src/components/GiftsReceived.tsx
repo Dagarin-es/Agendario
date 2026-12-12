@@ -5,7 +5,7 @@ import { occasionLabels, occasions, type GiftReceived, type Occasion } from "@ag
 import { api } from "../lib/api";
 import { formatDate } from "../lib/format";
 import { Avatar } from "./Avatar";
-import { ContactPicker } from "./ContactPicker";
+import { ContactMultiPicker } from "./ContactMultiPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { ImagePicker, receivedImage, ReceivedGiftRow, StarRating } from "./GiftExtras";
 import { Icon } from "./Icon";
@@ -112,10 +112,12 @@ export function ReceivedGiftDialog({ gift, initialPeople = [], onClose }: { gift
         </div>
       </form>
       {picking && (
-        <ContactPicker
+        <ContactMultiPicker
           title="¿Quién te lo regaló?"
+          already={people.map((p) => p.id)}
+          confirmText="Añadir personas seleccionadas"
           onClose={() => setPicking(false)}
-          onPick={(c) => { if (!people.some((p) => p.id === c.id)) setPeople([...people, { id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }]); setPicking(false); }}
+          onConfirm={(chosen) => { setPeople([...people, ...chosen.filter((c) => !people.some((p) => p.id === c.id)).map((c) => ({ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }))]); setPicking(false); }}
         />
       )}
     </Modal>

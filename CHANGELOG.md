@@ -1,5 +1,21 @@
 # Historial de cambios
 
+## 2.7.0 — citas escritas con tus palabras, avisos que se pueden terminar y «Sincronizar todo ahora»
+- **Escribe la cita** (arriba del formulario de cita nueva): escribe, por ejemplo, «El martes 23 a las 10:30 cita de 1 hora con Josep para el proyecto Integración en Tecnovisión» y Agendario lo entiende: **día y hora, duración, personas, proyecto y lugar**. Te enseña lo entendido para que lo revises y, al pulsar **Rellenar la cita**, pasa al formulario (todo se puede retocar). Se lee en tu propio aparato: **sin IA y sin enviar nada fuera**.
+  - Entiende «hoy», «mañana», «pasado mañana», «el martes», «el próximo viernes», «el 23», «23 de diciembre», «23/12», «dentro de 3 días»; horas como «a las 10:30», «a las 5 de la tarde», «a las 10 y media», «de 10 a 11»; duraciones como «de 1 hora», «hora y media», «45 minutos»; y «todo el día».
+  - Si dices un día de la semana que no cuadra con el número (el 23 de diciembre de 2026 es miércoles, no martes), **te pregunta cuál querías**.
+  - **Personas**: al escribir «con…» salen los contactos que coinciden y los eliges con un toque; si hay varios «Josep», te los enseña. Se pueden poner varios («con Ana y Luis»).
+  - **Proyecto**: al escribir «proyecto…» salen los que coinciden; si no existe, te avisa.
+  - **Lugar** con «en…»: busca también entre tus contactos (un restaurante, un local). «**en su casa / su oficina**» usa la dirección de la persona de la cita; «**en casa de Josep**», la de ese contacto; «**en mi casa / mi oficina**», la de tu propio contacto; «**en el trabajo / en la oficina**» mira entre todos los de la cita y, si hay varias, te deja elegir. Si falta la dirección, te lo dice en vez de inventarla.
+- **Cita rápida** (pestaña Citas de Fechas): abre la cita ya con el cuadro «Escribe la cita» activo, sin elegir antes ningún contacto.
+- **Elegir varias personas a la vez** (citas, proyectos, regalos recibidos y efemérides): buscas, filtras por **etiqueta** si quieres, **marcas** y suben a la lista de «Elegidos»; puedes quitar uno por error y confirmas con **Añadir seleccionados** (o Cancelar).
+- **Citas**: lo primero que se pregunta es el **proyecto**, así que al elegir personas salen antes las de ese proyecto. El **lugar** también se puede elegir **entre tus contactos** («Un contacto»): se pone su nombre y su dirección (con coordenadas si las tiene) y te ofrece añadirlo a la cita.
+- **Avisos**: al abrir un aviso para editarlo ya están **Hecho**, **Posponer…** (en 1 hora, mañana, en una semana u **otro día y hora**) y **Reabrir**; se reflejan en Todoist si el aviso está enlazado. Nueva pestaña **✓ Hechos** en Avisos y botón **Hechos** en la ficha de cada contacto, con **Reabrir**. Los hechos **se guardan para siempre** (más adelante habrá forma de purgarlos).
+- **Notificación de aviso (app)**: botón nuevo **Otro día…**, que abre la ventana de posponer de ese aviso.
+- **Sincronizar todo ahora** (Ajustes → Sincronización): un botón que lanza de una vez los contactos con Fastmail/CardDAV, Gmail, los calendarios y Todoist, y te dice cómo ha ido **cada vía** (con el error concreto si alguna falla). Ojo: lo que tarda después en llegar al móvil (los contactos en WhatsApp, por ejemplo) depende de la sincronización propia de Google o de DAVx5, que Agendario no puede forzar.
+- Dependencias: tar 8.1.7, lucide-react 1.91 y Capacitor 8.7; `npm audit --omit=dev` limpio. Las versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Sin migraciones. **Instala la APK de esta versión** para el botón «Otro día…» de las notificaciones; el servidor funciona igual con la anterior.
+
 ## 2.6.2 — aviso claro cuando falla el buscador de direcciones y arreglos de pantalla
 - **Buscador de direcciones**: si el servicio de búsqueda (Photon) no responde, sale una **ventana con un icono de error** que explica que no es culpa tuya, que lo intentes de nuevo dentro de unos minutos o que busques el sitio directamente en el mapa. Sale una vez; si sigues escribiendo, queda solo el aviso pequeño. No hay buscador de respaldo.
 - **Ficha en plegables y tablets en vertical** (app, de 600 a 720 px de ancho): la lista y la ficha ya no salen a la vez cuando la ficha no cabe; las dos columnas empiezan en 720 px.

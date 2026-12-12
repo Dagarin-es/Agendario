@@ -9,7 +9,7 @@ import { isApp } from "../lib/platform";
 import { showToast } from "../lib/toast";
 import { AppointmentDialog, AppointmentRow } from "../components/Appointments";
 import { Avatar } from "../components/Avatar";
-import { ContactPicker } from "../components/ContactPicker";
+import { ContactMultiPicker } from "../components/ContactMultiPicker";
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { Icon, Emo } from "../components/Icon";
 import { localInput } from "../components/Interactions";
@@ -158,7 +158,7 @@ function ProjectDialog({ initial, onClose, onSaved }: { initial?: Project; onClo
               ))}
               <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>+ Añadir persona</button>
             </div>
-            {picking && <ContactPicker title="¿Quién participa?" onClose={() => setPicking(false)} onPick={(x) => { setPeople((l) => (l.some((p) => p.id === x.id) ? l : [...l, person(x)])); setPicking(false); }} />}
+            {picking && <ContactMultiPicker title="¿Quién participa?" already={people.map((p) => p.id)} confirmText="Añadir participantes seleccionados" onClose={() => setPicking(false)} onConfirm={(chosen) => { setPeople((l) => [...l, ...chosen.filter((x) => !l.some((p) => p.id === x.id)).map(person)]); setPicking(false); }} />}
           </div>
         )}
         <div className="flex justify-end gap-2">
@@ -225,7 +225,7 @@ export function ProjectDetailPage() {
     qc.invalidateQueries({ queryKey: ["projects"] });
   };
   const fail = (title: string) => (e: unknown) => void showAlert(title, (e as Error).message);
-  const addPerson = useMutation({ mutationFn: (contactId: string) => api.post(`/projects/${id}/contacts`, { contactIds: [contactId] }), onSuccess: refresh, onError: fail("No se ha podido añadir") });
+  const addPeople = useMutation({ mutationFn: (contactIds: string[]) => api.post(`/projects/${id}/contacts`, { contactIds }), onSuccess: refresh, onError: fail("No se ha podido añadir") });
   const removePerson = useMutation({ mutationFn: (contactId: string) => api.del(`/projects/${id}/contacts/${contactId}`), onSuccess: refresh, onError: fail("No se ha podido quitar") });
   const close = useMutation({ mutationFn: (closed: boolean) => api.patch(`/projects/${id}`, { closed }), onSuccess: refresh, onError: fail("No se ha podido cambiar") });
   const removeNote = useMutation({ mutationFn: (noteId: string) => api.del(`/project-notes/${noteId}`), onSuccess: refresh, onError: fail("No se ha podido borrar") });
@@ -356,7 +356,7 @@ export function ProjectDetailPage() {
       </ol>
 
       {editing && <ProjectDialog initial={p} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} />}
-      {picking && <ContactPicker title="¿Quién participa?" onClose={() => setPicking(false)} onPick={(x) => { setPicking(false); addPerson.mutate(x.id); }} />}
+      {picking && <ContactMultiPicker title="¿Quién participa?" already={p.participants.map((x) => x.id)} confirmText="Añadir participantes seleccionados" onClose={() => setPicking(false)} onConfirm={(chosen) => { setPicking(false); addPeople.mutate(chosen.map((x) => x.id)); }} />}
       {reminder && <ReminderDialog projectId={p.id} onClose={() => { setReminder(false); refresh(); }} />}
       {note && <NoteDialog projectId={p.id} initial={note === "new" ? undefined : note} onClose={() => setNote(null)} onSaved={refresh} />}
       {appt && <AppointmentDialog initial={appt === "new" ? undefined : appt} projectId={p.id} onClose={() => { setAppt(null); refresh(); }} />}

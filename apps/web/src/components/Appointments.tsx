@@ -21,6 +21,8 @@ import { ReminderField } from "./ReminderField";
 import { AddressDialog, blankAddress } from "./AddressSearch";
 import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
+import { ContactMultiPicker } from "./ContactMultiPicker";
+import { CitaTextoBox, type CitaEntendida } from "./CitaTexto";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
@@ -81,7 +83,7 @@ type Person = { id: string; displayName: string; hasPhoto: boolean; updatedAt: s
 const LAST_CAL = "agendario-calendario-citas";
 const readLast = () => { try { return localStorage.getItem(LAST_CAL) ?? ""; } catch { return ""; } };
 
-export function AppointmentDialog({ initial, contact, projectId: preset, onClose }: { initial?: Appointment; contact?: Person; projectId?: string; onClose: () => void }) {
+export function AppointmentDialog({ initial, contact, projectId: preset, quick = false, onClose }: { initial?: Appointment; contact?: Person; projectId?: string; quick?: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const showAlert = useAlert();
   const confirm = useConfirm();
@@ -115,6 +117,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
   const [cal, setCal] = useState<string>(initial ? (initial.calendar ? `${initial.calendar.accountId}|${initial.calendar.url}` : "") : readLast());
   const [picking, setPicking] = useState(false);
   const [searching, setSearching] = useState(false);
+  // 2.7.0 · El lugar puede ser un contacto (un restaurante, un local…): se elige y se coge su dirección
+  const [placeContact, setPlaceContact] = useState(false);
+  const [placeChoice, setPlaceChoice] = useState<{ who: Person; addresses: Address[] } | null>(null);
 
   // Direcciones de las personas de la cita: todas, para elegir una
   const details = useQueries({ queries: people.map((p) => ({ queryKey: ["contact", p.id], queryFn: () => api.get<ContactDetail>(`/contacts/${p.id}`), staleTime: 60_000 })) });
@@ -136,6 +141,24 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
     if (on) { setStartDay(start.slice(0, 10)); setEndDay(end.slice(0, 10) < start.slice(0, 10) ? start.slice(0, 10) : end.slice(0, 10)); }
     else { setStart(`${startDay}T09:00`); setEnd(`${endDay}T10:00`); }
     setAllDay(on);
+  };
+
+  /** 2.7.0 · Lo entendido del texto libre pasa al formulario (se puede retocar todo antes de guardar). */
+  const applyText = (c: CitaEntendida) => {
+    setTitle(c.title);
+    if (c.allDay) {
+      const day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      setAllDay(true);
+      setStartDay(day(c.start));
+      setEndDay(day(new Date(c.end.getTime() - 86_400_000)));
+    } else {
+      setAllDay(false);
+      setStart(localDT(c.start));
+      setEnd(localDT(c.end));
+    }
+    if (c.people.length) setPeople((l) => [...l, ...c.people.filter((x) => !l.some((p) => p.id === x.id))]);
+    if (c.projectId) setProjectId(c.projectId);
+    if (c.place) setPlace(c.place);
   };
 
   const body = (): AppointmentInput => ({
@@ -199,10 +222,31 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
 
   const pickPlace = (a: Address) => setPlace({ text: oneLineAddress({ ...a, label: "" }), lat: typeof a.lat === "number" ? a.lat : null, lon: typeof a.lon === "number" ? a.lon : null });
 
+  /** El lugar es un contacto: «Nombre, dirección». Si no está en la cita, se propone añadirlo como participante. */
+  const usePlaceOf = async (who: Person, a: Address | null) => {
+    const line = a ? oneLineAddress({ ...a, label: "" }) : "";
+    setPlace({ text: line ? `${who.displayName}, ${line}` : who.displayName, lat: a && typeof a.lat === "number" ? a.lat : null, lon: a && typeof a.lon === "number" ? a.lon : null });
+    if (!people.some((p) => p.id === who.id)) {
+      const yes = await confirm({ title: "¿Añadirlo también a la cita?", message: `${who.displayName} es el lugar de la cita. ¿Quieres añadirlo además como participante?`, confirmText: "Añadir", cancelText: "No" });
+      if (yes) setPeople((l) => (l.some((p) => p.id === who.id) ? l : [...l, who]));
+    }
+  };
+  const choosePlaceContact = async (c: Person) => {
+    setPlaceContact(false);
+    let addresses: Address[] = [];
+    try { addresses = (await api.get<ContactDetail>(`/contacts/${c.id}`)).addresses.filter((a) => oneLineAddress({ ...a, label: "" })); }
+    catch (e) { await showAlert("No se ha podido leer el contacto", (e as Error).message); return; }
+    const who: Person = { id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt };
+    if (addresses.length === 0) { await showAlert("Este contacto no tiene dirección", `Se pone solo el nombre de «${c.displayName}» como lugar. Puedes añadirle una dirección en su ficha.`); await usePlaceOf(who, null); }
+    else if (addresses.length === 1) await usePlaceOf(who, addresses[0]!);
+    else setPlaceChoice({ who, addresses });
+  };
+
   return (
     <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
-        <input className="input text-base font-medium" autoFocus={!initial} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
+        {!initial && <CitaTextoBox people={people} onApply={applyText} autoFocus={quick} />}
+        <input className="input text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
 
         {/* Cuándo */}
         <div className="space-y-2">
@@ -244,6 +288,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
           {people.length > 0 && " Las personas van en la descripción del evento; no se envía ninguna invitación."}
         </p>
 
+        {/* Proyecto: antes que las personas, para que al añadirlas salgan primero las de ese proyecto */}
+        <ProjectSelect value={projectId} onChange={setProjectId} contactIds={people.map((p) => p.id)} />
+
         {/* Con quién */}
         <div>
           <span className="label">Con quién</span>
@@ -258,8 +305,8 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
             <button type="button" className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50" onClick={() => setPicking(true)}>+ Añadir persona</button>
           </div>
           {picking && (
-            <ContactPicker title="¿Con quién?" first={participants.filter((x) => !people.some((p) => p.id === x.id))} onClose={() => setPicking(false)}
-              onPick={(x) => { if (!people.some((p) => p.id === x.id)) setPeople([...people, { id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }]); setPicking(false); }} />
+            <ContactMultiPicker title="¿Con quién?" already={people.map((p) => p.id)} confirmText="Añadir participantes seleccionados" first={participants.filter((x) => !people.some((p) => p.id === x.id))} onClose={() => setPicking(false)}
+              onConfirm={(chosen) => { setPeople([...people, ...chosen.filter((x) => !people.some((p) => p.id === x.id)).map((x) => ({ id: x.id, displayName: x.displayName, hasPhoto: x.hasPhoto, updatedAt: x.updatedAt }))]); setPicking(false); }} />
           )}
         </div>
 
@@ -268,6 +315,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
           <span className="label">Dónde</span>
           <div className="flex gap-2">
             <input className="input" value={place.text} onChange={(e) => setPlace({ text: e.target.value, lat: null, lon: null })} maxLength={500} placeholder="Lugar o dirección" aria-label="Lugar" />
+            <button type="button" className="btn shrink-0 rounded-lg border border-indigo-300 bg-white px-3 text-indigo-800 hover:bg-indigo-50" onClick={() => setPlaceContact(true)}><span aria-hidden="true">👤</span> <span className="hidden sm:inline">Un contacto</span><span className="sm:hidden">Contacto</span></button>
             <button type="button" className="btn shrink-0 rounded-lg border border-indigo-300 bg-white px-3 text-indigo-800 hover:bg-indigo-50" onClick={() => setSearching(true)}><Icon name="map" /> <span className="hidden sm:inline">Buscar en el mapa</span><span className="sm:hidden">Mapa</span></button>
           </div>
           {place.text.trim() && (
@@ -303,8 +351,6 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
           <textarea className="input min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={10000} placeholder="Qué hay que llevar, de qué hablar…" />
         </label>
 
-        <ProjectSelect value={projectId} onChange={setProjectId} contactIds={people.map((p) => p.id)} />
-
         <label className="block">
           <span className="label">Resultado de la cita</span>
           <textarea className="input min-h-20" value={result} onChange={(e) => setResult(e.target.value)} maxLength={10000} placeholder="Cómo fue, qué se acordó… (se queda en Agendario; no va al calendario)" />
@@ -328,6 +374,20 @@ export function AppointmentDialog({ initial, contact, projectId: preset, onClose
           <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading}>{save.isPending ? "Guardando…" : "Guardar"}</button>
         </div>
       </form>
+      {placeContact && <ContactPicker title="¿Qué contacto es el lugar?" onClose={() => setPlaceContact(false)} onPick={(c) => void choosePlaceContact(c)} />}
+      {placeChoice && (
+        <Modal title={`¿Qué dirección de ${placeChoice.who.displayName}?`} onClose={() => setPlaceChoice(null)} size="md">
+          <ul className="space-y-1.5 p-4">
+            {placeChoice.addresses.map((a, i) => (
+              <li key={i}>
+                <button type="button" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-sm hover:bg-indigo-50" onClick={() => { const w = placeChoice.who; setPlaceChoice(null); void usePlaceOf(w, a); }}>
+                  {a.label && <span className="font-medium">{a.label} · </span>}{oneLineAddress({ ...a, label: "" })}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
       {searching && (
         <AddressDialog
           address={place.text ? { ...blankAddress(""), country: "", street: place.text, lat: place.lat ?? undefined, lon: place.lon ?? undefined } : blankAddress("")}
@@ -453,6 +513,7 @@ export function ContactAppointments({ contact }: { contact: Person }) {
 /** Pestaña «Citas» de Fechas: todas las citas de todos los contactos, en dos columnas. */
 export function AppointmentsView({ openId, onOpened }: { openId?: string | null; onOpened?: () => void }) {
   const [adding, setAdding] = useState(false);
+  const [quick, setQuick] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
   const next = useAppointments("upcoming");
   const old = useAppointments("past");
@@ -463,11 +524,15 @@ export function AppointmentsView({ openId, onOpened }: { openId?: string | null;
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="section-title mb-0"><Emo e="📅" /> Citas</h2>
-        <button className="glass glass-btn gb gb-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Nueva cita</button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button className="glass glass-btn gb" onClick={() => setQuick(true)}><span aria-hidden="true">⚡</span> Cita rápida</button>
+          <button className="glass glass-btn gb gb-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Nueva cita</button>
+        </div>
       </div>
       <AlarmNotice />
       <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card />
       {adding && <AppointmentDialog onClose={() => setAdding(false)} />}
+      {quick && <AppointmentDialog quick onClose={() => setQuick(false)} />}
       {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}
     </div>
   );

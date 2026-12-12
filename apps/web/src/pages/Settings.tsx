@@ -32,6 +32,7 @@ import { GmailSettings } from "../components/GmailSettings";
 import { CalendarFeedSettings } from "../components/CalendarFeedSettings";
 import { LiteImport } from "../components/LiteImport";
 import { SyncSettings } from "../components/SyncSettings";
+import { SyncAll } from "../components/SyncAll";
 import { CalendarSettings } from "../components/Appointments";
 import { CardDavSettings } from "../components/CardDavSettings";
 import { AccountSettings, UsersSettings } from "../components/UsersSettings";
@@ -733,6 +734,7 @@ export function SettingsPage() {
       )}
       {tab === "sync" && (
         <>
+          <SyncAll Section={Section} />
           <SyncSettings Section={Section} />
           {me && <CardDavSettings Section={Section} me={me} />}
           <CalendarSettings />

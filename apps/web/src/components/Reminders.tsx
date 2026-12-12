@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   reminderKindIcons,
   reminderKindLabels,
@@ -59,6 +59,61 @@ export function dueText(iso: string, now = new Date()) {
   return `${d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })} ${time}`;
 }
 
+/** 2.7.0 · Los avisos terminados (se conservan para siempre), el último hecho primero. */
+export const useDoneReminders = (contactId?: string, enabled = true) =>
+  useQuery({ queryKey: ["reminders", "done", contactId ?? null], queryFn: () => api.get<Reminder[]>(`/reminders?status=done${contactId ? `&contactId=${contactId}` : ""}`), enabled });
+
+/** Hecho, reabrir, posponer y borrar un aviso (en Todoist se refleja solo, si está enlazado). */
+function useReminderActions(r: Reminder, onChanged?: () => void) {
+  const qc = useQueryClient();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["reminders"] });
+    if (r.contactId) qc.invalidateQueries({ queryKey: ["contact", r.contactId] });
+    if (r.projectId) {
+      qc.invalidateQueries({ queryKey: ["projects"] });
+      qc.invalidateQueries({ queryKey: ["project", r.projectId] });
+    }
+    void syncNativeReminders();
+    onChanged?.();
+  };
+  const showAlert = useAlert();
+  const fail = (e: unknown) => void showAlert("No se ha podido cambiar el aviso", (e as Error).message);
+  return {
+    refresh,
+    done: useMutation({ mutationFn: () => api.patch(`/reminders/${r.id}`, { done: true }), onSuccess: refresh, onError: fail }),
+    reopen: useMutation({ mutationFn: () => api.patch(`/reminders/${r.id}`, { done: false }), onSuccess: refresh, onError: fail }),
+    snooze: useMutation({ mutationFn: (d: Date) => api.patch(`/reminders/${r.id}`, { dueAt: d.toISOString() }), onSuccess: refresh, onError: fail }),
+    del: useMutation({ mutationFn: () => api.del(`/reminders/${r.id}`), onSuccess: refresh, onError: fail }),
+  };
+}
+
+/** Posponer: atajos («en 1 hora», «mañana»…) o elegir otro día y hora. */
+export function SnoozeDialog({ r, onClose, onDone }: { r: Reminder; onClose: () => void; onDone?: () => void }) {
+  const { snooze } = useReminderActions(r, onDone);
+  const [custom, setCustom] = useState(localInput(new Date(Math.max(Date.now(), new Date(r.dueAt).getTime()) + 86_400_000)));
+  const go = (d: Date) => snooze.mutate(d, { onSuccess: onClose });
+  const options = quickTimes().filter((q) => q.label !== "Esta tarde" || true);
+  return (
+    <Modal title="Posponer el aviso" onClose={onClose}>
+      <div className="grid gap-2 p-4">
+        {options.map((q) => (
+          <button key={q.label} type="button" className="btn-ghost justify-between border border-slate-200 py-3" disabled={snooze.isPending} onClick={() => go(q.date)}>
+            <span className="font-medium">{q.label}</span><span className="text-sm text-slate-500">{dueText(q.date.toISOString())}</span>
+          </button>
+        ))}
+        <div className="mt-1 rounded-lg border border-slate-200 p-3">
+          <span className="label">Otro día y hora</span>
+          <div className="flex gap-2">
+            <input type="datetime-local" className="input" value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="Otro día y hora" />
+            <button type="button" className="btn-primary shrink-0" disabled={!custom || snooze.isPending} onClick={() => go(new Date(custom))}>Posponer</button>
+          </div>
+        </div>
+        {r.todoist && <p className="text-xs text-slate-500">También se cambia la fecha en Todoist.</p>}
+      </div>
+    </Modal>
+  );
+}
+
 type ContactRef = { id: string; displayName: string; hasPhoto: boolean; updatedAt: string } | null;
 
 /** Crear o editar un recordatorio: qué hacer y cuándo. */
@@ -93,9 +148,27 @@ export function ReminderDialog({ contact, initial, onClose, interactionId, proje
     onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
   });
   const valid = !!when && (kind !== "other" || !!text.trim());
+  const [snoozing, setSnoozing] = useState(false);
+  const acts = useReminderActions(initial ?? ({ id: "", contactId: null, projectId: null } as unknown as Reminder), onClose);
   return (
     <Modal title={initial ? "Editar aviso" : "⏰ Nuevo aviso"} onClose={onClose} size="md">
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
+        {initial && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2">
+            {initial.doneAt ? (
+              <>
+                <span className="text-sm text-slate-600">✓ Hecho el {new Date(initial.doneAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                <button type="button" className="glass glass-btn gb ml-auto" disabled={acts.reopen.isPending} onClick={() => acts.reopen.mutate()}>↩ Reabrir</button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="glass glass-btn gb" disabled={acts.done.isPending} onClick={() => acts.done.mutate()}>✓ Hecho</button>
+                <button type="button" className="glass glass-btn gb" onClick={() => setSnoozing(true)}>⏰ Posponer…</button>
+                {initial.todoist && <span className="ml-auto text-xs text-slate-500">Se refleja en Todoist</span>}
+              </>
+            )}
+          </div>
+        )}
         <div>
           <span className="mb-1.5 block text-sm font-medium text-slate-700">¿Qué tienes que hacer?</span>
           <div className="flex flex-wrap gap-2">
@@ -143,40 +216,34 @@ export function ReminderDialog({ contact, initial, onClose, interactionId, proje
           <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
         </div>
       </form>
+      {snoozing && initial && <SnoozeDialog r={initial} onClose={() => setSnoozing(false)} onDone={onClose} />}
     </Modal>
   );
 }
 
 /** Una fila de recordatorio con «Hecho», editar y borrar. */
-export function ReminderRow({ r, showContact = true, showProject = true }: { r: Reminder; showContact?: boolean; showProject?: boolean }) {
-  const qc = useQueryClient();
+export function ReminderRow({ r, showContact = true, showProject = true, startSnoozing = false, onSnoozeClosed }: { r: Reminder; showContact?: boolean; showProject?: boolean; startSnoozing?: boolean; onSnoozeClosed?: () => void }) {
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
-  const [snoozing, setSnoozing] = useState(false);
+  const [snoozing, setSnoozing] = useState(startSnoozing);
   const swipeProps = useListSwipe("recordatorios");
-  const overdue = new Date(r.dueAt).getTime() <= Date.now();
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["reminders"] });
-    if (r.contactId) qc.invalidateQueries({ queryKey: ["contact", r.contactId] });
-    if (r.projectId) {
-      qc.invalidateQueries({ queryKey: ["projects"] });
-      qc.invalidateQueries({ queryKey: ["project", r.projectId] });
-    }
-    void syncNativeReminders();
-  };
-  const done = useMutation({ mutationFn: () => api.patch(`/reminders/${r.id}`, { done: true }), onSuccess: refresh });
-  const del = useMutation({ mutationFn: () => api.del(`/reminders/${r.id}`), onSuccess: refresh });
-  const snooze = useMutation({ mutationFn: (d: Date) => api.patch(`/reminders/${r.id}`, { dueAt: d.toISOString() }), onSuccess: () => { setSnoozing(false); refresh(); } });
-  const later = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(9, 0, 0, 0); return d; };
+  const finished = !!r.doneAt;
+  const overdue = !finished && new Date(r.dueAt).getTime() <= Date.now();
+  const { done, reopen, del } = useReminderActions(r);
   return (
     <li>
       <SwipeRow {...swipeProps(
-        { label: "Hecho", icon: "check", color: "#047857", run: () => done.mutate() },
+        finished ? { label: "Reabrir", icon: "clock", color: "#047857", run: () => reopen.mutate() } : { label: "Hecho", icon: "check", color: "#047857", run: () => done.mutate() },
         { label: "Posponer", icon: "clock", color: "#92400e", run: () => setSnoozing(true) },
       )}>
       <div className="flex items-start gap-3 py-2.5">
-      <button type="button" onClick={() => done.mutate()} disabled={done.isPending} title="Marcar como hecho" aria-label="Marcar como hecho"
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 text-transparent transition hover:border-emerald-500 hover:text-emerald-600">✓</button>
+      {finished ? (
+        <button type="button" onClick={() => reopen.mutate()} disabled={reopen.isPending} title="Reabrir el aviso" aria-label="Reabrir el aviso"
+          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-emerald-500 bg-emerald-500 text-white transition hover:bg-white hover:text-emerald-600">✓</button>
+      ) : (
+        <button type="button" onClick={() => done.mutate()} disabled={done.isPending} title="Marcar como hecho" aria-label="Marcar como hecho"
+          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 text-transparent transition hover:border-emerald-500 hover:text-emerald-600">✓</button>
+      )}
       <div className="min-w-0 flex-1">
         <div className="text-sm">
           <span aria-hidden="true">{reminderKindIcons[r.kind]}</span> <span className="font-medium">{reminderKindLabels[r.kind]}</span>
@@ -190,7 +257,7 @@ export function ReminderRow({ r, showContact = true, showProject = true }: { r: 
         )}
         {showProject && r.projectId && <div><ProjectChip id={r.projectId} /></div>}
         <p className={`text-xs ${overdue ? "font-medium text-red-700" : "text-slate-500"}`}>
-          {overdue ? "⚠️ " : "⏰ "}{dueText(r.dueAt)}
+          {finished ? `✓ Hecho el ${new Date(r.doneAt!).toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}` : <>{overdue ? "⚠️ " : "⏰ "}{dueText(r.dueAt)}</>}
           {r.todoist && <span className="ml-1.5 rounded bg-red-50 px-1 py-px font-medium text-red-700 ring-1 ring-red-200" title="Enlazado con una tarea de Todoist">✓ Todoist</span>}
           {r.todoistUnlinked && <span className="ml-1.5 rounded bg-slate-100 px-1 py-px text-slate-500" title="La tarea se borró en Todoist">desvinculado de Todoist</span>}
         </p>
@@ -203,18 +270,24 @@ export function ReminderRow({ r, showContact = true, showProject = true }: { r: 
       </div>
       </SwipeRow>
       {editing && <ReminderDialog initial={r} onClose={() => setEditing(false)} />}
-      {snoozing && (
-        <Modal title="Posponer el aviso" onClose={() => setSnoozing(false)}>
-          <div className="grid gap-2 p-4">
-            {([["Mañana", 1], ["La semana que viene", 7]] as const).map(([label, days]) => (
-              <button key={label} type="button" className="btn-ghost justify-between border border-slate-200 py-3" disabled={snooze.isPending} onClick={() => snooze.mutate(later(days))}>
-                <span className="font-medium">{label}</span><span className="text-sm text-slate-500">{dueText(later(days).toISOString())}</span>
-              </button>
-            ))}
-          </div>
-        </Modal>
-      )}
+      {snoozing && <SnoozeDialog r={r} onClose={() => { setSnoozing(false); onSnoozeClosed?.(); }} />}
     </li>
+  );
+}
+
+/** 2.7.0 · Avisos terminados (se conservan para siempre): se pueden reabrir o borrar. */
+export function DoneReminders({ contactId, showContact = true }: { contactId?: string; showContact?: boolean }) {
+  const { data, isLoading } = useDoneReminders(contactId);
+  const list = data ?? [];
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, 30);
+  if (isLoading) return <p className="text-sm text-slate-500">Cargando…</p>;
+  if (list.length === 0) return <p className="text-sm text-slate-500">Todavía no has terminado ningún aviso.</p>;
+  return (
+    <>
+      <ul className="divide-y divide-slate-100">{shown.map((r) => <ReminderRow key={r.id} r={r} showContact={showContact} />)}</ul>
+      {list.length > shown.length && <button type="button" className="btn-ghost mt-2 w-full text-sm" onClick={() => setAll(true)}>Ver los {list.length} hechos</button>}
+    </>
   );
 }
 
@@ -223,13 +296,19 @@ export function ContactReminders({ contact, reminders, autoOpen = false, onAutoO
   contact: NonNullable<ContactRef>; reminders: Reminder[]; autoOpen?: boolean; onAutoOpened?: () => void;
 }) {
   const [adding, setAdding] = useState(autoOpen);
+  const [doneOpen, setDoneOpen] = useState(false);
   return (
     <section className="card">
       <div className="mb-1 flex items-center justify-between gap-2">
         <h2 className="section-title mb-0"><Emo e="⏰" /> Avisos</h2>
-        <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Añadir</button>
+        <div className="flex gap-1">
+          <button className={`btn-ghost px-2 text-sm ${doneOpen ? "bg-indigo-50 text-indigo-800" : ""}`} aria-pressed={doneOpen} onClick={() => setDoneOpen(!doneOpen)}>✓ Hechos</button>
+          <button className="btn-ghost px-2 text-sm" onClick={() => setAdding(true)}>+ Añadir</button>
+        </div>
       </div>
-      {reminders.length === 0 ? (
+      {doneOpen ? (
+        <DoneReminders contactId={contact.id} showContact={false} />
+      ) : reminders.length === 0 ? (
         <p className="text-sm text-slate-500">Nada pendiente con {contact.displayName}.</p>
       ) : (
         <ul className="divide-y divide-slate-100">{reminders.map((r) => <ReminderRow key={r.id} r={r} showContact={false} />)}</ul>
@@ -324,6 +403,10 @@ export function RemindersView() {
   const { data, isLoading } = useReminders();
   const { data: unknown } = useUnknownCalls();
   const [adding, setAdding] = useState(false);
+  // Desde la notificación del móvil: /reminders?posponer=<id> abre «Posponer» de ese aviso
+  const [params, setParams] = useSearchParams();
+  const snoozeId = params.get("posponer");
+  const [showDone, setShowDone] = useState(false);
   const now = Date.now();
   const list = data ?? [];
   const overdue = list.filter((r) => new Date(r.dueAt).getTime() <= now);
@@ -331,30 +414,38 @@ export function RemindersView() {
   const calls = (unknown ?? []).slice(0, 30);
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-2" role="tablist" aria-label="Avisos">
+          <button role="tab" aria-selected={!showDone} className={`rounded-full border px-3 py-1.5 text-sm ${!showDone ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-slate-200"}`} onClick={() => setShowDone(false)}>Pendientes</button>
+          <button role="tab" aria-selected={showDone} className={`rounded-full border px-3 py-1.5 text-sm ${showDone ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-slate-200"}`} onClick={() => setShowDone(true)}>✓ Hechos</button>
+        </div>
         <button className="btn-primary" onClick={() => setAdding(true)}>+ Aviso</button>
       </div>
-      {isLoading && <p className="text-slate-500">Cargando…</p>}
-      {!isLoading && list.length === 0 && (
+      {snoozeId && list.find((x) => x.id === snoozeId) && (
+        <SnoozeDialog r={list.find((x) => x.id === snoozeId)!} onClose={() => { params.delete("posponer"); setParams(params, { replace: true }); }} />
+      )}
+      {showDone && <section className="card"><DoneReminders /></section>}
+      {!showDone && isLoading && <p className="text-slate-500">Cargando…</p>}
+      {!showDone && !isLoading && list.length === 0 && (
         <div className="card space-y-2 py-8 text-center text-slate-500">
           <div className="text-4xl" aria-hidden="true">⏰</div>
           <p>No tienes nada pendiente.</p>
           <p className="text-sm">Crea avisos desde aquí, desde la ficha de un contacto o desde la notificación al colgar una llamada.</p>
         </div>
       )}
-      {overdue.length > 0 && (
+      {!showDone && overdue.length > 0 && (
         <section className="card border-red-200">
           <h2 className="mb-1 font-semibold text-red-800">Para ya ({overdue.length})</h2>
           <ul className="divide-y divide-slate-100">{overdue.map((r) => <ReminderRow key={r.id} r={r} />)}</ul>
         </section>
       )}
-      {next.length > 0 && (
+      {!showDone && next.length > 0 && (
         <section className="card">
           <h2 className="mb-1 font-semibold">Próximos ({next.length})</h2>
           <ul className="divide-y divide-slate-100">{next.map((r) => <ReminderRow key={r.id} r={r} />)}</ul>
         </section>
       )}
-      {calls.length > 0 && <UnknownCallsBox calls={calls} />}
+      {!showDone && calls.length > 0 && <UnknownCallsBox calls={calls} />}
       {adding && <ReminderDialog onClose={() => setAdding(false)} />}
     </div>
   );
