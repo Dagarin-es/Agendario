@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { leerCita, oneLineAddress, type Address, type CitaTexto, type ContactDetail, type ContactSummary, type GeoSuggestion, type LugarTexto } from "@agendario/shared";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { leerCita, oneLineAddress, type Address, type CitaTexto, type ContactDetail, type ContactSummary, type GeoSuggestion, type LugarTexto, type Marca } from "@agendario/shared";
 import { useMe } from "../lib/auth";
 import { api } from "../lib/api";
 import { rankByName } from "../lib/contactRank";
+import { isApp } from "../lib/platform";
 import { Avatar } from "./Avatar";
 import { Emo } from "./Icon";
 import { useProjects } from "./ProjectLinks";
@@ -11,6 +12,17 @@ import { useProjects } from "./ProjectLinks";
 type Person = { id: string; displayName: string; hasPhoto: boolean; updatedAt: string };
 type Place = { text: string; lat: number | null; lon: number | null };
 type PlaceOption = { label: string; place: Place; group: "contactos" | "direcciones" };
+
+/** Qué campos del formulario vienen de lo escrito (para ponerles el ✓) */
+export interface CamposEntendidos {
+  title: boolean;
+  dia: boolean;
+  hora: boolean;
+  duracion: boolean;
+  people: boolean;
+  project: boolean;
+  place: boolean;
+}
 
 /** Lo que se pasa a la cita (al formulario) según se va entendiendo el texto. Lo que no se entiende va a null. */
 export interface CitaEntendida {
@@ -22,6 +34,7 @@ export interface CitaEntendida {
   people: Person[];
   projectId: string | null;
   place: Place | null;
+  campos: CamposEntendidos;
 }
 
 const plano = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -49,28 +62,40 @@ interface Resolved {
   /** Una por nombre escrito: la elegida sola, o las opciones, o ninguna */
   people: { name: string; picked: Person | null; options: Person[] }[];
   projectId: string | null;
+  /** Cuántas letras del texto son el nombre del proyecto (lo que sigue, tras «en», es el lugar) */
+  projectLen: number;
   projectNote: string | null;
+  /** El lugar tal como se escribió (tras «en», o tras el proyecto) */
+  lugar: LugarTexto | null;
   place: Place | null;
   placeOptions: PlaceOption[];
   placeNote: string | null;
 }
-const vacio: Resolved = { people: [], projectId: null, projectNote: null, place: null, placeOptions: [], placeNote: null };
+const vacio: Resolved = { people: [], projectId: null, projectLen: 0, projectNote: null, lugar: null, place: null, placeOptions: [], placeNote: null };
+
+
+const MARCA_BASE = "text-transparent rounded-[4px]";
 
 /**
- * «Escribe la cita»: texto libre («El martes 23 a las 10:30 cita de 1 hora con Josep para el proyecto…»).
- * Se lee en local (sin IA) y la cita se va **componiendo a la vista mientras se escribe**: una tarjeta con Día, Hora,
- * Duración, Personas, Proyecto y Lugar, y el formulario de debajo se va rellenando solo con lo entendido
- * (sin pisar lo que se haya tocado a mano). Tras «con» y «proyecto» se ofrecen los nombres que existen.
+ * «Escribe la cita»: texto libre («El martes 23 a las 10:30 cita de 1 hora con Josep y Marta para el proyecto…»).
+ * Se lee en local (sin IA) y **todo se va viendo según se escribe**: lo entendido se marca en la propia línea
+ * (nombres, día, hora, proyecto, lugar) y el formulario de debajo se rellena solo, con un ✓ en cada campo que sale del texto
+ * (sin pisar lo que se haya tocado a mano). Al escribir un nombre, un proyecto o un lugar sale una lista debajo del cursor:
+ * en el ordenador, ↑ ↓ para moverse y Tab (o Intro) para elegir; Esc la cierra.
  */
 export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { people: Person[]; onLive: (c: CitaEntendida) => void; autoFocus?: boolean }) {
   const { data: me } = useMe();
   const { data: projects = [] } = useProjects();
+  const taRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [active, setActive] = useState(0);
+  const [cerrada, setCerrada] = useState<string | null>(null);
   const [resolved, setResolved] = useState<Resolved>(vacio);
   const [busy, setBusy] = useState(false);
-  // Lo que Daniel decide en la tarjeta: elegir a quién se refiere, quitar a alguien, dónde, qué día
+  // Lo que se decide con la lista: a quién se refiere un nombre, dónde es, qué día
   const [picks, setPicks] = useState<Record<string, Person>>({});
-  const [quitados, setQuitados] = useState<string[]>([]);
   const [lugarElegido, setLugarElegido] = useState<{ raw: string; place: Place } | null>(null);
   const [diaFix, setDiaFix] = useState<{ key: string; date: Date } | null>(null);
   const currentRef = useRef(current);
@@ -96,6 +121,14 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
     // parsed cambia con cada letra; projects y meContactId solo al cargar
   }, [parsed, projects, me?.meContactId]);
 
+  // El cuadro crece con lo escrito
+  useLayoutEffect(() => {
+    const ta = taRef.current;
+    if (!ta) return;
+    ta.style.height = "auto";
+    ta.style.height = `${ta.scrollHeight + 2}px`;
+  }, [text]);
+
   // Día dudoso («martes 23» no cuadra): la elección vale mientras siga siendo la misma duda
   const dd = parsed?.diaDudoso ?? null;
   const ddKey = dd ? `${dd.dia}|${dd.numero}` : "";
@@ -107,155 +140,209 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
     end = new Date(start.getTime() + parsed.duracionMin * 60000);
   }
 
-  const personas = resolved.people.filter((p) => !quitados.includes(plano(p.name))).map((p) => ({ ...p, picked: picks[plano(p.name)] ?? p.picked }));
-  const lugar = parsed?.lugar ?? null;
-  const lugarFinal: Place | null = lugarElegido && lugar && lugarElegido.raw === lugar.raw ? lugarElegido.place : resolved.place;
+  const personas = resolved.people.map((p, i) => ({ ...p, picked: picks[plano(p.name)] ?? p.picked, i }));
+  const lugarRaw = resolved.lugar?.raw ?? parsed?.lugar?.raw ?? null;
+  const lugarFinal: Place | null = lugarElegido && lugarRaw && lugarElegido.raw === lugarRaw ? lugarElegido.place : resolved.place;
   const projectId = resolved.projectId;
 
   // Todo lo entendido pasa al formulario (solo cuando cambia)
   const entendida: CitaEntendida | null = parsed
-    ? { title: parsed.title || null, allDay: parsed.allDay, start, end, people: personas.flatMap((p) => (p.picked ? [p.picked] : [])), projectId, place: lugarFinal ?? (lugar && resolved.placeOptions.length ? { text: lugar.raw, lat: null, lon: null } : null) }
+    ? (() => {
+        const gente = personas.flatMap((p) => (p.picked ? [p.picked] : []));
+        const lugarPasa = lugarFinal ?? (lugarRaw && resolved.placeOptions.length ? { text: lugarRaw, lat: null, lon: null } : null);
+        return {
+          title: parsed.title || null, allDay: parsed.allDay, start, end, people: gente, projectId, place: lugarPasa,
+          campos: { title: !!parsed.title, dia: !!start, hora: !!start && !parsed.allDay && !parsed.horaSupuesta, duracion: !!start && !parsed.allDay && parsed.duracionDicha, people: gente.length > 0, project: !!projectId, place: !!lugarPasa },
+        };
+      })()
     : null;
-  const firma = JSON.stringify(entendida && [entendida.title, entendida.allDay, entendida.start?.getTime(), entendida.end?.getTime(), entendida.people.map((p) => p.id), entendida.projectId, entendida.place]);
+  const firma = JSON.stringify(entendida && [entendida.title, entendida.allDay, entendida.start?.getTime(), entendida.end?.getTime(), entendida.people.map((p) => p.id), entendida.projectId, entendida.place, entendida.campos]);
   useEffect(() => {
     if (entendida) onLiveRef.current(entendida);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firma]);
 
-  // Sugerencias mientras se escribe: el último trozo tras «con» o tras «proyecto»
-  const fragPerson = /\bcon\s+(?:[^,]*\s+y\s+)?([^,]*?)$/i.exec(text)?.[1]?.trim() ?? "";
-  const fragProject = /\bproyecto\s+(.*)$/i.exec(text)?.[1]?.trim() ?? "";
-  const qPerson = useDeferredValue(fragPerson.length >= 2 && !fragProject ? fragPerson : "");
-  const { data: personHits = [] } = useQuery({ queryKey: ["cita-texto-personas", qPerson], queryFn: () => searchContacts(qPerson), enabled: !!qPerson });
-  const projectHits = fragProject ? projects.filter((p) => plano(p.name).includes(plano(fragProject)) && plano(p.name) !== plano(fragProject)).slice(0, 5) : [];
-  const personChips = rankByName(personHits, qPerson).slice(0, 5);
-  const completar = (nombre: string, trozo: string) => setText((t) => t.slice(0, t.length - trozo.length) + nombre + " ");
+  // ---- Marcas en la línea: lo que se ha entendido (el proyecto se parte en nombre + lugar si el lugar va pegado: «integración en tecnovisión»)
+  const marcas: Marca[] = useMemo(() => {
+    if (!parsed) return [];
+    return parsed.marcas.flatMap((m): Marca[] => {
+      if (m.tipo !== "proyecto" || resolved.projectLen <= 0 || resolved.projectLen > m.fin - m.ini) return [m];
+      const nombre: Marca = { ...m, fin: m.ini + resolved.projectLen };
+      const resto = text.slice(nombre.fin, m.fin).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const en = /^\s+en\s+/.exec(resto);
+      return en && nombre.fin + en[0].length < m.fin ? [nombre, { tipo: "lugar", ini: nombre.fin + en[0].length, fin: m.fin }] : [nombre];
+    });
+  }, [parsed, resolved.projectLen, text]);
+
+  // ---- Lista debajo del cursor: personas, proyecto o lugar
+  const cur = focused ? marcas.find((m) => (m.tipo === "persona" || m.tipo === "proyecto" || m.tipo === "lugar") && cursor >= m.ini && cursor <= m.fin) ?? null : null;
+  const trozo = cur ? text.slice(cur.ini, cursor).trim() : "";
+  const qPersona = useDeferredValue(cur?.tipo === "persona" && trozo.length >= 2 ? trozo : "");
+  const { data: personHits = [] } = useQuery({ queryKey: ["cita-texto-personas", qPersona], queryFn: () => searchContacts(qPersona), enabled: !!qPersona });
+
+  const reemplazar = (ini: number, fin: number, nuevo: string) => {
+    const t = text.slice(0, ini) + nuevo + text.slice(fin);
+    const pos = ini + nuevo.length;
+    setText(t);
+    setCursor(pos);
+    requestAnimationFrame(() => { const ta = taRef.current; if (ta) { ta.focus(); ta.setSelectionRange(pos, pos); } });
+  };
+
+  type Item = { key: string; node: ReactNode; pick: () => void };
+  let items: Item[] = [];
+  let ctxKey = "";
+  if (cur && parsed) {
+    if (cur.tipo === "persona" && qPersona) {
+      const entero = plano(text.slice(cur.ini, cur.fin));
+      const hits = rankByName(personHits, qPersona);
+      const yaElegido = cursor === cur.fin && hits.some((h) => plano(h.displayName) === entero);
+      if (!yaElegido) {
+        items = hits.slice(0, 6).map((c) => ({
+          key: c.id,
+          node: <><Avatar id={c.id} name={c.displayName} hasPhoto={c.hasPhoto} size={24} version={c.updatedAt} /><span className="min-w-0 flex-1 truncate">{c.displayName}</span></>,
+          pick: () => { setPicks((x) => ({ ...x, [plano(c.displayName)]: asPerson(c) })); reemplazar(cur.ini, cur.fin, c.displayName); },
+        }));
+        ctxKey = `persona|${qPersona}`;
+      }
+    } else if (cur.tipo === "proyecto" && trozo.length >= 1) {
+      const entero = text.slice(cur.ini, cur.fin);
+      const corte = plano(entero).search(/\s+en\s+/);
+      const nombre = corte >= 0 ? entero.slice(0, corte) : entero;
+      const hasta = cur.ini + nombre.length;
+      if (cursor <= hasta) {
+        const q = plano(text.slice(cur.ini, cursor));
+        const hits = projects.filter((p) => plano(p.name).includes(q) && plano(p.name) !== plano(nombre)).slice(0, 6);
+        items = hits.map((p) => ({ key: p.id, node: <><span aria-hidden="true">{p.emoji ?? "📁"}</span><span className="min-w-0 flex-1 truncate">{p.name}</span></>, pick: () => reemplazar(cur.ini, hasta, p.name) }));
+        ctxKey = `proyecto|${q}`;
+      }
+    } else if (cur.tipo === "lugar" && resolved.placeOptions.length > 0 && !(lugarElegido && lugarElegido.raw === lugarRaw)) {
+      items = resolved.placeOptions.map((o, i) => ({
+        key: `${i}`,
+        node: <><span aria-hidden="true">📍</span><span className="min-w-0 flex-1">{o.label}</span><span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{o.group === "contactos" ? "contacto" : "buscador"}</span></>,
+        pick: () => { if (lugarRaw) setLugarElegido({ raw: lugarRaw, place: o.place }); },
+      }));
+      ctxKey = `lugar|${lugarRaw}`;
+    }
+  }
+  const abierta = items.length > 0 && cerrada !== ctxKey;
+  useEffect(() => { setActive(0); }, [ctxKey]);
+  const activa = Math.min(active, Math.max(0, items.length - 1));
 
   const cambiar = (v: string) => {
-    setText(v);
-    if (!v.trim()) { setPicks({}); setQuitados([]); setLugarElegido(null); setDiaFix(null); }
+    const limpio = v.replace(/\s*\n+\s*/g, " ");
+    setText(limpio);
+    if (!limpio.trim()) { setPicks({}); setLugarElegido(null); setDiaFix(null); }
   };
-  const elegirPersona = (name: string, p: Person) => setPicks((x) => ({ ...x, [plano(name)]: p }));
+  const sigueCursor = (el: HTMLTextAreaElement) => setCursor(el.selectionStart ?? el.value.length);
 
-  const fila = (etiqueta: string, entendido: boolean, contenido: ReactNode, vacioTxt: string) => (
-    <>
-      <dt className="pt-0.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{etiqueta}</dt>
-      <dd className="min-w-0">
-        {entendido ? <div className="flex items-start gap-1.5"><span className="mt-0.5 text-emerald-600" aria-hidden="true">✓</span><div className="min-w-0 flex-1 font-medium">{contenido}</div></div>
-          : <div className="text-slate-400">— <span className="text-xs">{vacioTxt}</span></div>}
-      </dd>
-    </>
-  );
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (abierta) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setActive((activa + 1) % items.length); return; }
+      if (e.key === "ArrowUp") { e.preventDefault(); setActive((activa - 1 + items.length) % items.length); return; }
+      if ((e.key === "Tab" && !e.shiftKey) || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); items[activa]!.pick(); return; }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setCerrada(ctxKey); return; }
+    }
+    if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); }
+  };
 
-  const sinElegir = personas.filter((p) => !p.picked && p.options.length > 0);
-  const opcionesContacto = resolved.placeOptions.filter((o) => o.group === "contactos");
-  const opcionesDireccion = resolved.placeOptions.filter((o) => o.group === "direcciones");
+  // ---- Lo que se pinta
+  const claseMarca = (m: Marca) => {
+    if (m.tipo === "persona") {
+      const p = m.idx !== undefined ? personas[m.idx] : undefined;
+      return p?.picked ? "bg-indigo-200/80" : busy || !p ? "bg-indigo-100" : "bg-amber-300/70";
+    }
+    if (m.tipo === "proyecto") return "bg-violet-200/70";
+    if (m.tipo === "lugar") return lugarFinal || busy ? "bg-rose-200/70" : "bg-amber-200/80";
+    return "bg-sky-200/70";
+  };
+  const linea: ReactNode[] = [];
+  {
+    let pos = 0;
+    for (const m of marcas) {
+      if (m.ini < pos || m.fin > text.length) continue;
+      linea.push(text.slice(pos, m.ini));
+      linea.push(<mark key={m.ini} className={`${MARCA_BASE} ${claseMarca(m)}`}>{text.slice(m.ini, m.fin)}</mark>);
+      pos = m.fin;
+    }
+    linea.push(text.slice(pos));
+  }
+
+  // Avisos cortos bajo la línea (solo lo que hay que decidir o saber)
+  const editando = (i: number) => cur?.tipo === "persona" && cur.idx === i;
+  const sinElegir = personas.filter((p) => !p.picked && p.options.length > 0 && !busy && !editando(p.i));
+  const noEncontrados = personas.filter((p) => !p.picked && p.options.length === 0 && !busy && !editando(p.i));
+  const lugarPendiente = !!lugarRaw && !busy && resolved.placeOptions.length > 0 && !abierta && !(lugarElegido && lugarElegido.raw === lugarRaw) && (!lugarFinal || lugarFinal.lat === null);
+  const infos = (parsed?.avisos ?? []).filter((a) => !/^(?:El .* no es día|Esa fecha y hora ya han pasado|Ese día ya ha pasado)/.test(a));
   const botonOpcion = (o: PlaceOption, i: number) => (
-    <button key={i} type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-left font-normal hover:bg-indigo-50"
-      onClick={() => setLugarElegido({ raw: lugar!.raw, place: o.place })}>{o.label}</button>
+    <button key={i} type="button" className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-left text-sm font-normal hover:bg-indigo-50" onClick={() => lugarRaw && setLugarElegido({ raw: lugarRaw, place: o.place })}>{o.label}</button>
   );
 
   return (
     <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
       <label className="mb-1 block text-sm font-medium text-indigo-900" htmlFor="cita-texto"><Emo e="✍️" /> Escribe la cita</label>
-      <div className="flex gap-2">
-        <input id="cita-texto" className="input" autoFocus={autoFocus} value={text} onChange={(e) => cambiar(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); } }}
-          placeholder="El martes 23 a las 10:30 cita de 1 hora con Josep para el proyecto…" />
-        {text && <button type="button" className="btn-ghost shrink-0" onClick={() => cambiar("")}>Borrar</button>}
-      </div>
-      {personChips.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Contactos que coinciden">
-          {personChips.map((c) => (
-            <button key={c.id} type="button" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2.5 text-sm hover:bg-indigo-50" onClick={() => completar(c.displayName, fragPerson)}>
-              <Avatar id={c.id} name={c.displayName} hasPhoto={c.hasPhoto} size={22} version={c.updatedAt} />{c.displayName}
-            </button>
-          ))}
-        </div>
-      )}
-      {projectHits.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Proyectos que coinciden">
-          {projectHits.map((p) => <button key={p.id} type="button" className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-sm hover:bg-indigo-50" onClick={() => completar(p.name, fragProject)}>{p.emoji ?? "📁"} {p.name}</button>)}
-        </div>
-      )}
-      {!text && <p className="mt-1.5 text-xs text-slate-500">Prueba: «mañana a las 9 reunión con Marta en su oficina» o «el viernes de 10 a 11 comida con Ana». La cita se va montando debajo mientras escribes. Se lee en el propio aparato, sin enviar nada fuera.</p>}
-
-      {parsed && (
-        <div className="mt-3 rounded-lg bg-white p-3 text-sm shadow-sm" role="status" aria-live="polite">
-          <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-indigo-800">Así va quedando la cita{busy && <span className="font-normal normal-case text-slate-400">· buscando…</span>}</p>
-          <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5">
-            {fila("Título", !!parsed.title, parsed.title, "se pondrá lo que no encaje en nada más")}
-
-            {fila("Día", !!start, <>
-              {start && <span>{fecha(start)}{parsed.allDay && " · todo el día"}</span>}
-              {parsed.enPasado && <span className="ml-2 text-xs font-normal text-amber-700">⚠ ya ha pasado</span>}
-              {dd && !fix && (
-                <div className="mt-1 rounded-lg bg-amber-50 p-2 font-normal text-amber-900">
-                  <p className="mb-1">El {dd.dia} no es día {dd.numero}. ¿Cuál querías?</p>
-                  <div className="flex flex-wrap gap-2">
-                    {[dd.porDiaSemana, dd.porNumero].map((d, i) => <button key={i} type="button" className="glass glass-btn gb" onClick={() => setDiaFix({ key: ddKey, date: d })}>{fecha(d)}</button>)}
-                  </div>
-                </div>
-              )}
-            </>, "di el día: «mañana», «el martes 23»…")}
-
-            {fila("Hora", !!start && !parsed.allDay, start && end && <>
-              {hora(start)} – {hora(end)}{parsed.horaSupuesta && <span className="ml-2 text-xs font-normal text-slate-500">(supuesta: no has dicho la hora)</span>}
-            </>, parsed.allDay ? "todo el día" : "di la hora: «a las 10:30»…")}
-
-            {fila("Duración", !!start && !parsed.allDay, <>{duracion(parsed.duracionMin)}{!parsed.duracionDicha && <span className="ml-2 text-xs font-normal text-slate-500">(la de siempre)</span>}</>, parsed.allDay ? "todo el día" : "di cuánto dura: «de 1 hora»…")}
-
-            {fila("Personas", personas.some((p) => p.picked), <div className="flex flex-wrap gap-1.5 font-normal">
-              {personas.filter((p) => p.picked).map((p) => (
-                <span key={p.picked!.id} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-1">
-                  <Avatar id={p.picked!.id} name={p.picked!.displayName} hasPhoto={p.picked!.hasPhoto} size={22} version={p.picked!.updatedAt} />{p.picked!.displayName}
-                  {p.options.length > 1 && <button type="button" className="text-xs text-indigo-700 underline" onClick={() => { setPicks((x) => { const y = { ...x }; delete y[plano(p.name)]; return y; }); setResolved((r) => ({ ...r, people: r.people.map((q) => (q.name === p.name ? { ...q, picked: null } : q)) })); }}>cambiar</button>}
-                  <button type="button" className="flex h-5 w-5 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200" onClick={() => setQuitados((q) => [...q, plano(p.name)])} aria-label={`Quitar a ${p.picked!.displayName}`}>✕</button>
-                </span>
+      <div className="flex items-start gap-2">
+        <div className="group relative min-w-0 flex-1">
+          <div className="input pointer-events-none absolute inset-0 group-focus-within:border-indigo-600 group-focus-within:ring-2 group-focus-within:ring-indigo-600/20" aria-hidden="true" />
+          <div className="cita-line pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words text-transparent" aria-hidden="true">{linea}</div>
+          <textarea
+            id="cita-texto" ref={taRef} rows={1} className="cita-line relative block w-full resize-none overflow-hidden bg-transparent outline-none"
+            autoFocus={autoFocus} autoComplete="off" value={text} spellCheck={false}
+            role="combobox" aria-expanded={abierta} aria-controls="cita-sugerencias" aria-autocomplete="list" aria-activedescendant={abierta ? `cita-sug-${activa}` : undefined}
+            onChange={(e) => { cambiar(e.target.value); sigueCursor(e.target); }}
+            onSelect={(e) => sigueCursor(e.currentTarget)} onKeyUp={(e) => sigueCursor(e.currentTarget)} onClick={(e) => sigueCursor(e.currentTarget)}
+            onFocus={(e) => { setFocused(true); sigueCursor(e.currentTarget); }} onBlur={() => setFocused(false)}
+            onKeyDown={onKeyDown}
+            placeholder="El martes 23 a las 10:30 cita de 1 hora con Josep y Marta para el proyecto…" />
+          {abierta && (
+            <ul id="cita-sugerencias" role="listbox" className="menu-glass absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl py-1 shadow-lg">
+              {items.map((it, i) => (
+                <li key={it.key} id={`cita-sug-${i}`} role="option" aria-selected={i === activa}>
+                  <button type="button" tabIndex={-1} className={`flex min-h-[40px] w-full items-center gap-2 px-3 py-1 text-left text-sm ${i === activa ? "bg-indigo-100" : "hover:bg-indigo-50"}`}
+                    onMouseDown={(e) => { e.preventDefault(); it.pick(); }} onMouseEnter={() => setActive(i)}>{it.node}</button>
+                </li>
               ))}
-            </div>, parsed.personas.length ? (busy ? "buscando contactos…" : "elige abajo a quién te refieres") : "di con quién: «con Josep y Marta»")}
-            {sinElegir.length + personas.filter((p) => !p.picked && p.options.length === 0).length > 0 && (
-              <>
-                <dt />
-                <dd className="space-y-2">
-                  {sinElegir.map((p) => (
-                    <div key={p.name} className="rounded-lg bg-amber-50 p-2">
-                      <p className="mb-1 text-amber-900">¿Qué «{p.name}»?</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {p.options.map((o) => (
-                          <button key={o.id} type="button" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-0.5 pl-0.5 pr-2.5 hover:bg-indigo-50" onClick={() => elegirPersona(p.name, o)}>
-                            <Avatar id={o.id} name={o.displayName} hasPhoto={o.hasPhoto} size={22} version={o.updatedAt} />{o.displayName}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                  {personas.filter((p) => !p.picked && p.options.length === 0 && !busy).map((p) => <p key={p.name} className="text-amber-700">No encuentro a «{p.name}» en tus contactos.</p>)}
-                </dd>
-              </>
-            )}
+              {!isApp && <li role="presentation" className="px-3 pb-1 pt-0.5 text-[11px] text-slate-500">↑ ↓ moverse · Tab o Intro elegir · Esc cerrar</li>}
+            </ul>
+          )}
+        </div>
+        {text && <button type="button" className="btn-ghost shrink-0" onClick={() => { cambiar(""); taRef.current?.focus(); }}>Borrar</button>}
+      </div>
+      {!text && <p className="mt-1.5 text-xs text-slate-500">Prueba: «mañana a las 9 reunión con Marta y Ana en su oficina» o «el viernes de 10 a 11 comida con Ana». Lo que entienda se marca aquí y se rellena debajo. Se lee en el propio aparato, sin enviar nada fuera.</p>}
 
-            {(projectId || resolved.projectNote || parsed.proyecto) && fila("Proyecto", !!projectId, <><Emo e="📁" /> {projects.find((x) => x.id === projectId)?.name}</>, resolved.projectNote ?? "buscando el proyecto…")}
-
-            {fila("Lugar", !!lugarFinal, <>
-              <span><Emo e="📍" /> {lugarFinal?.text}</span>
-              {lugarFinal && <span className={`ml-2 text-xs font-normal ${lugarFinal.lat !== null ? "text-emerald-700" : "text-slate-500"}`}>{lugarFinal.lat !== null ? "ubicado en el mapa" : "sin ubicar en el mapa"}</span>}
-            </>, lugar ? (busy ? "buscando el sitio…" : resolved.placeNote ?? "elige abajo dónde es") : "di dónde: «en su oficina», «en el Bar Pepe»")}
-            {lugar && resolved.placeNote && !lugarFinal && <><dt /><dd className="text-amber-700">{resolved.placeNote}</dd></>}
-            {lugar && resolved.placeOptions.length > 0 && (
-              <>
-                <dt />
-                <dd className="space-y-2">
-                  <p className="text-amber-800">{lugarFinal && lugarFinal.lat === null && !lugarElegido ? "¿Es alguno de estos sitios?" : lugarFinal ? "Otras opciones:" : "¿Dónde exactamente?"}</p>
-                  {opcionesContacto.length > 0 && <div><p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">En tus contactos</p><div className="flex flex-col gap-1.5">{opcionesContacto.map(botonOpcion)}</div></div>}
-                  {opcionesDireccion.length > 0 && <div><p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">Direcciones del buscador</p><div className="flex flex-col gap-1.5">{opcionesDireccion.map(botonOpcion)}</div></div>}
-                  {lugar.clase === "texto" && <button type="button" className="rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-left font-normal text-slate-600 hover:bg-slate-50" onClick={() => setLugarElegido({ raw: lugar.raw, place: { text: lugar.raw, lat: null, lon: null } })}>Dejar «{lugar.raw}» solo como texto</button>}
-                </dd>
-              </>
-            )}
-          </dl>
-          {parsed.avisos.filter((a) => !a.startsWith("El ") || !dd).map((a, i) => <p key={i} className="mt-2 text-xs text-slate-600">ℹ️ {a}</p>)}
-          <p className="mt-2 text-xs text-slate-500">El formulario de abajo se va rellenando solo. Lo que cambies a mano ya no se toca desde aquí.</p>
+      {parsed && (dd || parsed.enPasado || sinElegir.length > 0 || noEncontrados.length > 0 || resolved.projectNote || resolved.placeNote || lugarPendiente || infos.length > 0) && (
+        <div className="mt-2 space-y-1.5 text-xs" role="status" aria-live="polite">
+          {dd && !fix && (
+            <div className="rounded-lg bg-amber-50 p-2 text-amber-900">
+              <p className="mb-1">El {dd.dia} no es día {dd.numero}. ¿Cuál querías?</p>
+              <div className="flex flex-wrap gap-2">
+                {[dd.porDiaSemana, dd.porNumero].map((d, i) => <button key={i} type="button" className="glass glass-btn gb" onClick={() => setDiaFix({ key: ddKey, date: d })}>{fecha(d)}</button>)}
+              </div>
+            </div>
+          )}
+          {parsed.enPasado && <p className="text-amber-700">⚠ Esa fecha y hora ya han pasado.</p>}
+          {sinElegir.map((p) => (
+            <div key={p.name} className="rounded-lg bg-amber-50 p-2">
+              <p className="mb-1 text-amber-900">¿Qué «{p.name}»?</p>
+              <div className="flex flex-wrap gap-1.5">
+                {p.options.map((o) => (
+                  <button key={o.id} type="button" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-0.5 pl-0.5 pr-2.5 text-sm hover:bg-indigo-50" onClick={() => setPicks((x) => ({ ...x, [plano(p.name)]: o }))}>
+                    <Avatar id={o.id} name={o.displayName} hasPhoto={o.hasPhoto} size={22} version={o.updatedAt} />{o.displayName}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {noEncontrados.map((p) => <p key={p.name} className="text-amber-700">No encuentro a «{p.name}» en tus contactos.</p>)}
+          {resolved.projectNote && <p className="text-amber-700">{resolved.projectNote}</p>}
+          {resolved.placeNote && !lugarFinal && <p className="text-amber-700">{resolved.placeNote}</p>}
+          {lugarPendiente && (
+            <div className="rounded-lg bg-amber-50 p-2">
+              <p className="mb-1 text-amber-900">{lugarFinal ? "¿Es alguno de estos sitios?" : "¿Dónde exactamente?"}</p>
+              <div className="flex flex-col items-start gap-1.5">{resolved.placeOptions.map(botonOpcion)}</div>
+              {resolved.lugar?.clase === "texto" && lugarRaw && <button type="button" className="mt-1.5 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-left text-slate-600 hover:bg-white" onClick={() => setLugarElegido({ raw: lugarRaw, place: { text: lugarRaw, lat: null, lon: null } })}>Dejar «{lugarRaw}» solo como texto</button>}
+            </div>
+          )}
+          {infos.map((a, i) => <p key={i} className="text-slate-600">ℹ️ {a}</p>)}
         </div>
       )}
     </div>
@@ -264,7 +351,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false }: { p
 
 /** Busca en el servidor lo que el texto nombra: contactos, proyecto y lugar. */
 async function resolver(parsed: CitaTexto, current: Person[], projects: { id: string; name: string }[], meId: string | null): Promise<Resolved> {
-  const d: Resolved = { people: [], projectId: null, projectNote: null, place: null, placeOptions: [], placeNote: null };
+  const d: Resolved = { ...vacio, people: [], placeOptions: [] };
 
   // Personas
   await Promise.all(parsed.personas.map(async (name, i) => {
@@ -285,19 +372,21 @@ async function resolver(parsed: CitaTexto, current: Person[], projects: { id: st
     const found = projects.filter((p) => raw === plano(p.name) || raw.startsWith(plano(p.name) + " ")).sort((a, b) => b.name.length - a.name.length)[0];
     if (found) {
       d.projectId = found.id;
+      d.projectLen = found.name.length;
       const rest = parsed.proyecto.slice(found.name.length).trim();
       const m = /^en\s+(.+)$/i.exec(rest);
       if (m) sobra = m[1]!.trim();
     } else {
       const partes = /^(.*?)\s+en\s+(.+)$/i.exec(parsed.proyecto);
       const cand = partes ? projects.find((p) => plano(p.name) === plano(partes[1]!)) : undefined;
-      if (cand) { d.projectId = cand.id; sobra = partes![2]!.trim(); }
+      if (cand) { d.projectId = cand.id; d.projectLen = partes![1]!.length; sobra = partes![2]!.trim(); }
       else d.projectNote = `no hay ningún proyecto llamado «${parsed.proyecto}»: elígelo a mano abajo`;
     }
   }
 
   // Lugar
   const lugar: LugarTexto | null = parsed.lugar ?? (sobra ? { raw: sobra, clase: "texto" } : null);
+  d.lugar = lugar;
   if (lugar) await resolverLugar(lugar, d, everyone(), meId);
   return d;
 }

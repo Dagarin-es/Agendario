@@ -4,12 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-- **«Escribe la cita» 2.ª vuelta** (Daniel, 12-12, tras probar la 2.7.1: «va algo mejor»):
-  - **Varias personas en la misma línea**: hoy no deja escribir dos contactos seguidos (sugerencias solo tras el primer «con»). Debe admitir «con Josep y Marta», «con Josep, Marta y Ana», cada nombre con su propia sugerencia.
-  - **Sin tarjeta resumen: se rellenan los campos** del formulario según se escribe y **cada campo muestra un ✓ (check)** cuando viene de lo escrito (título, día, hora, duración, personas, proyecto, lugar). Quitar la tarjeta «Así va quedando la cita» (o dejarla mínima).
-  - **Teclado en la web (ordenador)**: al escribir un nombre, lista de sugerencias justo debajo del cursor; **↑/↓ para moverse, Tab (y Enter) para elegir**; el nombre elegido **queda marcado dentro de la propia línea** (como una «ficha» incrustada en el texto, no solo en un panel aparte); Esc cierra la lista. Lo mismo para proyecto y lugar. En la app, tocar la sugerencia.
-  - **Lite**: encaja (anotado en `LITE.md`).
-- **Idea por decidir: IA opcional para entender la cita** (pregunta de Daniel, 12-12; sin decidir): cada persona pondría su propia clave de API (o un modelo local tipo Ollama) para que entienda frases libres. Planteamiento a valorar: solo como **respaldo cuando el lector normal no entienda**, enviando **solo la frase** (nunca contactos ni direcciones), con respuesta en el mismo formato `CitaTexto`; personas, proyecto y lugar se siguen resolviendo en local. Apagado por defecto. En la Lite habría que declararlo en Play (datos a un tercero). No se hace hasta cerrar la 2.ª vuelta de arriba y ver cuánto sigue quedándose corto el lector.
+- **Idea por decidir: IA opcional para entender la cita** (pregunta de Daniel, 12-12; sin decidir): cada persona pondría su propia clave de API (o un modelo local tipo Ollama) para que entienda frases libres. Planteamiento a valorar: solo como **respaldo cuando el lector normal no entienda**, enviando **solo la frase** (nunca contactos ni direcciones), con respuesta en el mismo formato `CitaTexto`; personas, proyecto y lugar se siguen resolviendo en local. Apagado por defecto. En la Lite habría que declararlo en Play (datos a un tercero). No se hace hasta usar la 2.7.2 unas semanas y ver cuánto se queda corto el lector.
 - **Fotos de contacto: descargar en máxima resolución y reutilizar en otro contacto** (Daniel, 12-12): (1) botón **«Descargar foto»** en el visor de la foto (y en la ficha) que baje la imagen en la mayor resolución guardada (hoy se guarda reducida con sharp: comprobar qué tamaño se conserva y, si hace falta, guardar también el original o subir el límite); en la APK, guardar en descargas/galería (`MaterialYouPlugin`). (2) **«Usar la foto de otro contacto»**: en el selector de foto (`ImagePicker`/`PhotoCropper`), opción para elegir un contacto y copiar su foto (con recorte) al contacto actual; la copia es independiente (no enlazada) y el historial lo anota. Valorar lo mismo para la portada. **Lite**: encaja (anotado en `LITE.md`).
 - **Cita rápida en el menú desplegable de la app** (Daniel, 12-12): hoy el botón «⚡ Cita rápida» está en Fechas → Citas (hecho en la 2.7.0); cuando se haga el menú desplegable de la app, moverlo allí (`AppointmentDialog quick`).
 - **Selector múltiple de personas**: ya lo usan citas, proyectos, regalos recibidos y efemérides (`ContactMultiPicker`). Falta decidir si también en **Avisos** (`ReminderDialog`, un solo contacto) y en el selector de contacto de la ventana de «Un contacto» del lugar (es de uno solo, a propósito).
@@ -42,6 +37,14 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **Donaciones**: ni botón ni enlace en la Lite ni en iOS (Apple también rechaza a menudo los enlaces a Ko-fi). *Matizado el 10-12: la landing de la Lite sí llevaría la sección del café, pero no se publica hasta tener producción en Google Play.*
 
 ## Para el próximo PDF de comprobaciones
+
+**Nuevo de la 2.7.2 (sin comprobar)**:
+
+- «Escribe la cita» **sin tarjeta**: lo entendido se marca en la línea (día y hora azul, nombres índigo, proyecto violeta, lugar rosa; ámbar si falta decidir) y el formulario lleva ✓ en título, Cuándo (día/hora/duración), Proyecto, Con quién y Dónde; la ✓ desaparece si tocas el campo a mano.
+- Varias personas en la misma línea: «con Josep y Marta», «con Josep, Marta y Ana», «con josep y marta» (en minúsculas), y «con Marta, llevar café» deja «llevar café» en el título.
+- Teclado en la web: al escribir un nombre, un proyecto tras «proyecto» o un lugar tras «en» sale la lista debajo; ↑ ↓ para moverse, Tab o Intro elige (el nombre queda completo y marcado en la línea), Esc cierra la lista sin cerrar la ventana. En el móvil, tocar la sugerencia.
+- Avisos cortos bajo el cuadro: día que no cuadra, fecha pasada, «¿Qué “Josep”?», «no encuentro a…», «¿Dónde exactamente?».
+- Frases largas: el cuadro crece y las marcas siguen alineadas con el texto (también en el móvil y en modo oscuro).
 
 **Nuevo de la 2.7.1 (sin comprobar)**:
 

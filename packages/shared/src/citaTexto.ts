@@ -29,6 +29,15 @@ export interface LugarTexto {
   persona?: string;
 }
 
+/** Trozo del texto que el lector ha entendido (posiciones en el texto original), para marcarlo en la línea. */
+export interface Marca {
+  tipo: "dia" | "hora" | "duracion" | "persona" | "proyecto" | "lugar";
+  ini: number;
+  fin: number;
+  /** Solo personas: posición del nombre en `personas` */
+  idx?: number;
+}
+
 export interface CitaTexto {
   title: string;
   /** Fecha y hora de inicio (hora local); null si no se entendió ningún día */
@@ -50,6 +59,8 @@ export interface CitaTexto {
   /** La fecha queda en el pasado */
   enPasado: boolean;
   avisos: string[];
+  /** Lo entendido, con su posición en el texto (ordenado); no se solapan */
+  marcas: Marca[];
 }
 
 const DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
@@ -66,28 +77,41 @@ const num = (s: string) => (/^\d+$/.test(s) ? Number(s) : NUM[s] ?? NaN);
 class Trabajo {
   o: string;
   n: string;
+  readonly orig: string;
+  marcas: Marca[] = [];
   constructor(o: string, n: string) {
     this.o = o;
     this.n = n;
+    this.orig = o;
   }
-  /** Busca `re` en la versión plana; si está, lo tapa y devuelve el resultado. */
-  quitar(re: RegExp): RegExpExecArray | null {
+  /** Apunta una marca recortando los espacios de los bordes. */
+  marcar(tipo: Marca["tipo"], ini: number, fin: number, idx?: number) {
+    while (ini < fin && /\s/.test(this.orig[ini]!)) ini++;
+    while (fin > ini && /\s/.test(this.orig[fin - 1]!)) fin--;
+    if (fin > ini) this.marcas.push(idx === undefined ? { tipo, ini, fin } : { tipo, ini, fin, idx });
+  }
+  /** Tapa con espacios lo reconocido (misma longitud). */
+  tapar(ini: number, fin: number) {
+    const blank = " ".repeat(fin - ini);
+    this.o = this.o.slice(0, ini) + blank + this.o.slice(fin);
+    this.n = this.n.slice(0, ini) + blank + this.n.slice(fin);
+  }
+  /** Busca `re` en la versión plana; si está, lo tapa (y lo marca, si se dice de qué tipo) y devuelve el resultado. */
+  quitar(re: RegExp, tipo?: Marca["tipo"]): RegExpExecArray | null {
     const m = re.exec(this.n);
     if (!m) return null;
-    const blank = " ".repeat(m[0].length);
-    this.o = this.o.slice(0, m.index) + blank + this.o.slice(m.index + m[0].length);
-    this.n = this.n.slice(0, m.index) + blank + this.n.slice(m.index + m[0].length);
+    if (tipo) this.marcar(tipo, m.index, m.index + m[0].length);
+    this.tapar(m.index, m.index + m[0].length);
     return m;
   }
   /** Igual que `quitar`, pero devuelve el trozo ORIGINAL (con mayúsculas y tildes) de un grupo. */
-  quitarGrupo(re: RegExp, g: number): string | null {
+  quitarGrupo(re: RegExp, g: number, tipo?: Marca["tipo"]): string | null {
     const m = re.exec(this.n);
     if (!m) return null;
     const ini = m.index + m[0].indexOf(m[g]!, 0);
     const txt = this.o.slice(ini, ini + m[g]!.length).trim();
-    const blank = " ".repeat(m[0].length);
-    this.o = this.o.slice(0, m.index) + blank + this.o.slice(m.index + m[0].length);
-    this.n = this.n.slice(0, m.index) + blank + this.n.slice(m.index + m[0].length);
+    if (tipo) this.marcar(tipo, ini, ini + m[g]!.length);
+    this.tapar(m.index, m.index + m[0].length);
     return txt;
   }
 }
@@ -120,18 +144,24 @@ function periodoDe(a?: string, b?: string): "m" | "t" | "n" | null {
   return p === "manana" || p === "am" ? "m" : p === "tarde" || p === "pm" ? "t" : "n";
 }
 
+// Un nombre es una o más palabras hasta que empieza otra cosa («para», «del», «en», «a las», «el», «este», «esta», «que»)
+const PARADA = "(?:para\\b|del\\s|en\\s|a\\s+las?\\s|el\\s|este\\s|esta\\s|que\\s)";
+const PALABRA = `(?!${PARADA})[^\\s,;.]+`;
+const RE_CON = new RegExp(`\\bcon\\s+(${PALABRA}(?:\\s+${PALABRA})*)`);
+const RE_COMA = new RegExp(`^\\s*,\\s*(${PALABRA}(?:\\s+${PALABRA}){0,3})`);
+
 export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   const w = new Trabajo(texto, plano(texto));
   const avisos: string[] = [];
   const hoy = dayStart(ahora);
 
   // ---- Todo el día
-  const todoDia = !!w.quitar(/\b(?:todo el dia|dia completo)\b/);
+  const todoDia = !!w.quitar(/\b(?:todo el dia|dia completo)\b/, "dia");
 
   // ---- Hora (rango «de 10:30 a 11:30» o «a las 10:30»)
   let ini: { h: number; m: number; supuesta: boolean } | null = null;
   let fin: { h: number; m: number; supuesta: boolean } | null = null;
-  const rango = w.quitar(new RegExp(`\\bde\\s+(?:las\\s+)?${HORA}${PERIODO}\\s+a\\s+(?:las\\s+)?${HORA}${PERIODO}\\b`));
+  const rango = w.quitar(new RegExp(`\\bde\\s+(?:las\\s+)?${HORA}${PERIODO}\\s+a\\s+(?:las\\s+)?${HORA}${PERIODO}\\b`), "hora");
   if (rango) {
     const p2 = periodoDe(rango[5], rango[6]);
     const p1 = periodoDe(rango[2], rango[3]) ?? p2;
@@ -141,25 +171,25 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
     if (!ini || !fin) { ini = null; fin = null; }
   }
   if (!ini) {
-    const a = w.quitar(new RegExp(`\\b(?:a|sobre|hacia)\\s+las?\\s+${HORA}${PERIODO}`));
+    const a = w.quitar(new RegExp(`\\b(?:a|sobre|hacia)\\s+las?\\s+${HORA}${PERIODO}`), "hora");
     if (a) ini = leerHora(a[1]!, periodoDe(a[2], a[3]));
-    else if (w.quitar(/\b(?:al\s+)?mediodia\b/)) ini = { h: 12, m: 0, supuesta: false };
+    else if (w.quitar(/\b(?:al\s+)?mediodia\b/, "hora")) ini = { h: 12, m: 0, supuesta: false };
     else {
-      const b = w.quitar(new RegExp(`\\b(\\d{1,2}[:.]\\d{2})${PERIODO}`));
+      const b = w.quitar(new RegExp(`\\b(\\d{1,2}[:.]\\d{2})${PERIODO}`), "hora");
       if (b) ini = leerHora(b[1]!, periodoDe(b[2], b[3]));
     }
   }
   // «por la tarde» suelto, sin hora: no cambia nada, solo se tapa
-  w.quitar(/\bpor la (?:manana|tarde|noche)\b/);
+  w.quitar(/\bpor la (?:manana|tarde|noche)\b/, "hora");
 
   // ---- Duración
   let dur = 0;
   let durDicha = false;
-  const d1 = w.quitar(/\b(?:de|durante|con una duracion de)?\s*(\d+|un|una|dos|tres|cuatro|cinco|seis)\s*(?:horas?|h)\s+y\s+(media|cuarto)\b/);
-  const d2 = d1 ? null : w.quitar(/\b(?:de|durante)?\s*(\d+|un|una|dos|tres|cuatro|cinco|seis)\s*(horas?|h)\b\s*(?:y\s*(\d{1,2})\s*(?:min\w*)?)?/);
-  const d3 = d1 || d2 ? null : w.quitar(/\b(?:de|durante)?\s*(\d+|quince|veinte|treinta)\s*(?:minutos?|mins?)\b/);
-  const d4 = d1 || d2 || d3 ? null : w.quitar(/\b(?:de\s+)?(?:una\s+)?hora\s+y\s+(media|cuarto)\b/);
-  const d5 = d1 || d2 || d3 || d4 ? null : w.quitar(/\b(?:de\s+)?(?:media hora)\b/);
+  const d1 = w.quitar(/\b(?:de|durante|con una duracion de)?\s*(\d+|un|una|dos|tres|cuatro|cinco|seis)\s*(?:horas?|h)\s+y\s+(media|cuarto)\b/, "duracion");
+  const d2 = d1 ? null : w.quitar(/\b(?:de|durante)?\s*(\d+|un|una|dos|tres|cuatro|cinco|seis)\s*(horas?|h)\b\s*(?:y\s*(\d{1,2})\s*(?:min\w*)?)?/, "duracion");
+  const d3 = d1 || d2 ? null : w.quitar(/\b(?:de|durante)?\s*(\d+|quince|veinte|treinta)\s*(?:minutos?|mins?)\b/, "duracion");
+  const d4 = d1 || d2 || d3 ? null : w.quitar(/\b(?:de\s+)?(?:una\s+)?hora\s+y\s+(media|cuarto)\b/, "duracion");
+  const d5 = d1 || d2 || d3 || d4 ? null : w.quitar(/\b(?:de\s+)?(?:media hora)\b/, "duracion");
   if (d1) { dur = num(d1[1]!) * 60 + (d1[2] === "media" ? 30 : 15); durDicha = true; }
   else if (d2) { dur = num(d2[1]!) * 60 + (d2[3] ? Number(d2[3]) : 0); durDicha = true; }
   else if (d3) { dur = num(d3[1]!); durDicha = true; }
@@ -169,12 +199,12 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   // ---- Día
   let dia: Date | null = null;
   let diaDudoso: CitaTexto["diaDudoso"] = null;
-  const pasadoManana = w.quitar(/\bpasado\s+manana\b/);
+  const pasadoManana = w.quitar(/\bpasado\s+manana\b/, "dia");
   if (pasadoManana) dia = addDays(hoy, 2);
-  else if (w.quitar(/\bhoy\b/)) dia = hoy;
-  else if (w.quitar(/\bmanana\b/)) dia = addDays(hoy, 1);
+  else if (w.quitar(/\bhoy\b/, "dia")) dia = hoy;
+  else if (w.quitar(/\bmanana\b/, "dia")) dia = addDays(hoy, 1);
   if (!dia) {
-    const rel = w.quitar(/\b(?:dentro de|en)\s+(\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince)\s+(dias?|semanas?|meses|mes)\b/);
+    const rel = w.quitar(/\b(?:dentro de|en)\s+(\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince)\s+(dias?|semanas?|meses|mes)\b/, "dia");
     if (rel) {
       const n = num(rel[1]!);
       const u = rel[2]!;
@@ -183,7 +213,7 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   }
   if (!dia) {
     // «23/12», «23/12/2026», «23-12»
-    const f = w.quitar(/\b(?:el\s+)?(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/);
+    const f = w.quitar(/\b(?:el\s+)?(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/, "dia");
     if (f) {
       const y = f[3] ? (Number(f[3]) < 100 ? 2000 + Number(f[3]) : Number(f[3])) : hoy.getFullYear();
       dia = new Date(y, Number(f[2]) - 1, Number(f[1]));
@@ -192,7 +222,7 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   }
   if (!dia) {
     // «23 de diciembre (de 2026)»
-    const f = w.quitar(new RegExp(`\\b(?:el\\s+)?(?:(${DIAS.join("|")})\\s+)?(\\d{1,2})\\s+de\\s+(${MESES.join("|")})(?:\\s+de\\s+(\\d{4}))?\\b`));
+    const f = w.quitar(new RegExp(`\\b(?:el\\s+)?(?:(${DIAS.join("|")})\\s+)?(\\d{1,2})\\s+de\\s+(${MESES.join("|")})(?:\\s+de\\s+(\\d{4}))?\\b`), "dia");
     if (f) {
       const mes = MESES.indexOf(f[3]!);
       let y = f[4] ? Number(f[4]) : hoy.getFullYear();
@@ -205,7 +235,7 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   }
   if (!dia) {
     // «el (próximo) martes (23)»
-    const f = w.quitar(new RegExp(`\\b(?:el\\s+)?(?:(proximo|que viene)\\s+)?(${DIAS.join("|")})(?:\\s+(?:dia\\s+)?(\\d{1,2}))?(?:\\s+(que viene|proximo))?\\b`));
+    const f = w.quitar(new RegExp(`\\b(?:el\\s+)?(?:(proximo|que viene)\\s+)?(${DIAS.join("|")})(?:\\s+(?:dia\\s+)?(\\d{1,2}))?(?:\\s+(que viene|proximo))?\\b`), "dia");
     if (f) {
       const sem = DIAS.indexOf(f[2]!);
       if (f[3]) {
@@ -223,7 +253,7 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   }
   if (!dia) {
     // «el 23» (el día 23 del mes)
-    const f = w.quitar(/\b(?:el\s+)?dia\s+(\d{1,2})\b|\bel\s+(\d{1,2})\b(?!\s*(?:[:.]|h\b))/);
+    const f = w.quitar(/\b(?:el\s+)?dia\s+(\d{1,2})\b|\bel\s+(\d{1,2})\b(?!\s*(?:[:.]|h\b))/, "dia");
     if (f) {
       const n = Number(f[1] ?? f[2]);
       if (n >= 1 && n <= 31) {
@@ -234,19 +264,52 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   }
 
   // ---- Proyecto: «para el proyecto X», «del proyecto X», «proyecto X» (hasta «con …» o el final)
-  const proy = w.quitarGrupo(/\b(?:para\s+(?:el\s+)?|del\s+|de\s+(?:el\s+)?|en\s+(?:el\s+)?)?proyecto\s+(?:de\s+)?(.+?)(?=\s+con\s+|[,;]|$)/, 1);
+  const proy = w.quitarGrupo(/\b(?:para\s+(?:el\s+)?|del\s+|de\s+(?:el\s+)?|en\s+(?:el\s+)?)?proyecto\s+(?:de\s+)?(.+?)(?=\s+con\s+|[,;]|$)/, 1, "proyecto");
 
-  // ---- Personas: «con Josep», «con Ana y Luis»
+  // ---- Personas: «con Josep», «con Ana y Luis», «con Josep, Marta y Ana» (cada nombre queda marcado en el texto)
   const personas: string[] = [];
   for (let k = 0; k < 3; k++) {
-    const g = w.quitarGrupo(/\bcon\s+(.+?)(?=\s+(?:para|del|en|a las?|el|este|esta|que)\s|\s+para\b|[,;.]|$)/, 1);
-    if (!g) break;
-    for (const p of g.split(/\s*,\s*|\s+y\s+|\s+e\s+/)) if (p.trim() && !/^(?:el|la|los|las|mi|su)$/i.test(p.trim())) personas.push(p.trim());
+    const m = RE_CON.exec(w.n);
+    if (!m) break;
+    let fin = m.index + m[0].length;
+    const trozos: [number, number][] = [[fin - m[1]!.length, fin]];
+    // Tras una coma puede seguir otro nombre (corto, y con mayúscula o de una sola palabra: si no, es otra cosa del título)
+    for (;;) {
+      const c = RE_COMA.exec(w.n.slice(fin));
+      if (!c) break;
+      const ini2 = fin + c[0].length - c[1]!.length;
+      const fin2 = fin + c[0].length;
+      const txt = w.orig.slice(ini2, fin2);
+      if (!(/^\p{Lu}/u.test(txt) || !/\s/.test(txt) || /^\S+(?:\s+[ye]\s+\S+)+$/i.test(txt))) break;
+      trozos.push([ini2, fin2]);
+      fin = fin2;
+    }
+    for (const [ti, tf] of trozos) {
+      // «con Josep y» (a medio escribir): la «y» final no es un nombre
+      const tfin = ti + w.n.slice(ti, tf).replace(/\s+[ye]$/, "").length;
+      const sep = /\s*,\s*|\s+y\s+|\s+e\s+/g;
+      let desde = ti;
+      const corta = (hasta: number) => {
+        const nombre = w.orig.slice(desde, hasta).trim();
+        if (nombre && !/^(?:el|la|los|las|mi|su)$/i.test(nombre)) {
+          w.marcar("persona", desde, hasta, personas.length);
+          personas.push(nombre);
+        }
+      };
+      const sub = w.n.slice(ti, tfin);
+      let r: RegExpExecArray | null;
+      while ((r = sep.exec(sub))) {
+        corta(ti + r.index);
+        desde = ti + r.index + r[0].length;
+      }
+      corta(tfin);
+    }
+    w.tapar(m.index, fin);
   }
 
   // ---- Lugar: «en …»
   let lugar: LugarTexto | null = null;
-  const raw = w.quitarGrupo(/\ben\s+(.+?)(?=\s+(?:con|para|a las?|el|que)\s|[,;]|$)/, 1);
+  const raw = w.quitarGrupo(/\ben\s+(.+?)(?=\s+(?:con|para|a las?|el|que)\s|[,;]|$)/, 1, "lugar");
   if (raw) lugar = clasificarLugar(raw);
 
   // ---- Título: lo que queda sin las palabras vacías
@@ -287,7 +350,7 @@ export function leerCita(texto: string, ahora: Date = new Date()): CitaTexto {
   else if (enPasado) avisos.push("Esa fecha y hora ya han pasado.");
   if (diaDudoso) avisos.push(`El ${diaDudoso.dia} no es día ${diaDudoso.numero}: elige cuál querías.`);
 
-  return { title, start, end, allDay: todoDia && !!dia, horaSupuesta, duracionMin, duracionDicha: durDicha, personas, proyecto: proy, lugar, diaDudoso, enPasado, avisos };
+  return { title, start, end, allDay: todoDia && !!dia, horaSupuesta, duracionMin, duracionDicha: durDicha, personas, proyecto: proy, lugar, diaDudoso, enPasado, avisos, marcas: w.marcas.sort((x, y) => x.ini - y.ini) };
 }
 
 /** Próxima vez que cae ese día de la semana (siempre después de hoy). */

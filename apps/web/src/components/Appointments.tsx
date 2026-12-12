@@ -22,7 +22,7 @@ import { AddressDialog, blankAddress } from "./AddressSearch";
 import { Avatar } from "./Avatar";
 import { ContactPicker } from "./ContactPicker";
 import { ContactMultiPicker } from "./ContactMultiPicker";
-import { CitaTextoBox, type CitaEntendida } from "./CitaTexto";
+import { CitaTextoBox, type CamposEntendidos, type CitaEntendida } from "./CitaTexto";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
@@ -155,7 +155,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   const dismissedPeople = useRef(new Set<string>());
   const peopleRef = useRef(people);
   peopleRef.current = people;
+  const [live, setLive] = useState<CamposEntendidos | null>(null);
   const applyLive = (c: CitaEntendida) => {
+    setLive(c.campos);
     if (c.title && !touched.current.has("title")) setTitle(c.title);
     if (c.start && c.end && !touched.current.has("when")) {
       if (c.allDay) {
@@ -179,6 +181,10 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
     if (c.projectId && !touched.current.has("project")) setProjectId(c.projectId);
     if (c.place && !touched.current.has("place")) setPlaceRaw(c.place);
   };
+
+  /** ✓ junto a un campo que se ha rellenado con lo escrito en «Escribe la cita» (y que no se ha tocado a mano después) */
+  const tick = (ok: boolean | undefined, texto?: string) => (ok ? <span className="ml-1.5 font-semibold text-emerald-600" title="Entendido de lo que has escrito">✓{texto ? ` ${texto}` : ""}</span> : null);
+  const deTexto = (campo: string) => !!live && !touched.current.has(campo);
 
   const body = (): AppointmentInput => ({
     title: title.trim(),
@@ -265,10 +271,14 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
     <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
         {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} />}
-        <input className="input text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
+        <div className="relative">
+          <input className="input pr-9 text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
+          {deTexto("title") && live?.title && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-semibold text-emerald-600" title="Entendido de lo que has escrito" aria-hidden="true">✓</span>}
+        </div>
 
         {/* Cuándo */}
         <div className="space-y-2">
+          <span className="label">Cuándo{deTexto("when") && <>{tick(live?.dia, allDay ? "día · todo el día" : "día")}{allDay ? null : <>{tick(live?.hora, "hora")}{tick(live?.duracion, "duración")}</>}</>}</span>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allDay} onChange={(e) => { touch("when"); toggleAllDay(e.target.checked); }} /> Todo el día</label>
           {allDay ? (
             <div className="grid gap-2 sm:grid-cols-2">
@@ -308,11 +318,11 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
         </p>
 
         {/* Proyecto: antes que las personas, para que al añadirlas salgan primero las de ese proyecto */}
-        <ProjectSelect value={projectId} onChange={(v) => { touch("project"); setProjectId(v); }} contactIds={people.map((p) => p.id)} />
+        <ProjectSelect value={projectId} onChange={(v) => { touch("project"); setProjectId(v); }} contactIds={people.map((p) => p.id)} tick={tick(deTexto("project") && live?.project)} />
 
         {/* Con quién */}
         <div>
-          <span className="label">Con quién</span>
+          <span className="label">Con quién{tick(!!live?.people && people.some((p) => livePeople.current.has(p.id)))}</span>
           <div className="flex flex-wrap items-center gap-2">
             {people.map((p) => (
               <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-1 pl-1 pr-1.5 text-sm">
@@ -331,7 +341,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
 
         {/* Dónde */}
         <div className="space-y-2">
-          <span className="label">Dónde</span>
+          <span className="label">Dónde{tick(deTexto("place") && live?.place)}</span>
           <div className="flex gap-2">
             <input className="input" value={place.text} onChange={(e) => setPlace({ text: e.target.value, lat: null, lon: null })} maxLength={500} placeholder="Lugar o dirección" aria-label="Lugar" />
             <button type="button" className="btn shrink-0 rounded-lg border border-indigo-300 bg-white px-3 text-indigo-800 hover:bg-indigo-50" onClick={() => setPlaceContact(true)}><span aria-hidden="true">👤</span> <span className="hidden sm:inline">Un contacto</span><span className="sm:hidden">Contacto</span></button>

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Project } from "@agendario/shared";
 import { api } from "../lib/api";
@@ -29,7 +29,7 @@ export function ProjectMark({ p, size = 28 }: { p?: Look | null; size?: number }
  * Solo salen los abiertos (y el ya elegido). Sin ningún proyecto no se muestra nada.
  * Es propio (el de Android no pinta colores) y se abre en el propio hueco, para no cortarse en una ventana.
  */
-export function ProjectSelect({ value, onChange, contactIds }: { value: string | null; onChange: (id: string | null) => void; contactIds: string[] }) {
+export function ProjectSelect({ value, onChange, contactIds, tick }: { value: string | null; onChange: (id: string | null) => void; contactIds: string[]; tick?: ReactNode }) {
   const { data = [] } = useProjects();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -60,7 +60,7 @@ export function ProjectSelect({ value, onChange, contactIds }: { value: string |
   const header = (t: string) => <li role="presentation" className="px-2.5 pb-0.5 pt-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">{t}</li>;
   return (
     <div ref={ref}>
-      <span className="label">Proyecto</span>
+      <span className="label">Proyecto{tick}</span>
       <button type="button" className={`flex min-h-[44px] w-full items-center gap-2 rounded-xl border bg-white px-2.5 py-1.5 text-left text-sm ${open ? "border-indigo-600 ring-1 ring-indigo-600" : "border-slate-300"}`} aria-haspopup="listbox" aria-expanded={open} aria-label={`Proyecto: ${name(current)}`} onClick={() => setOpen(!open)}>
         {current && <ProjectMark p={current} size={26} />}
         <span className={`min-w-0 flex-1 truncate ${current ? "font-medium" : "text-slate-500"}`}>{name(current)}</span>

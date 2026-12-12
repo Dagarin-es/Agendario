@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## 2.7.2 — «Escribe la cita» sin tarjeta: lo entendido se marca en la línea y se rellena el formulario con ✓
+- **Se acabó la tarjeta «Así va quedando la cita».** Ahora todo ocurre en dos sitios: **en la propia línea que escribes** y **en los campos del formulario**.
+- **Lo entendido se marca en la línea**, con un color por tipo: el **día y la hora** (azul), los **nombres de las personas** (índigo; ámbar si no encuentra a esa persona o hay que elegir entre varias), el **proyecto** (violeta) y el **lugar** (rosa; ámbar si falta elegirlo).
+- **Cada campo del formulario lleva una ✓** cuando se ha rellenado con lo que escribiste: el título, **Cuándo** (✓ día, ✓ hora, ✓ duración), **Proyecto**, **Con quién** y **Dónde**. Si cambias un campo a mano, la ✓ desaparece y el texto deja de tocarlo.
+- **Varias personas en la misma línea**: «con Josep y Marta», «con Josep, Marta y Ana» o «con josep y marta». Cada nombre se reconoce, se marca y se busca por separado, y cada uno tiene su lista al escribirlo.
+- **Lista de sugerencias debajo de lo que escribes** (nombres, proyecto y lugar) y **manejable con el teclado en el ordenador**: **↑ ↓** para moverte, **Tab** (o Intro) para elegir y **Esc** para cerrarla (sin cerrar la ventana). El nombre elegido queda escrito completo y marcado en la línea. En el móvil, toca la sugerencia.
+- Los avisos que antes ocupaban la tarjeta (día que no cuadra, fecha pasada, «¿Qué “Josep”?», «no encuentro a…», dónde exactamente) salen ahora como **líneas cortas bajo el cuadro**, solo cuando hay algo que decidir.
+- El cuadro de texto crece con lo que escribes (ya no se corta una frase larga).
+- Dependencias: Hono 4.13.26 (parche); `npm audit --omit=dev` limpio. Las versiones mayores (Capacitor 9, react-router 8, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Sin migraciones. **Solo cambia la web**: la APK de la 2.7.0 funciona igual; instala la de esta versión para tener la misma pantalla en el móvil.
+
 ## 2.7.1 — «Escribe la cita» se va montando a la vista, y la empresa va antes que sus trabajadores
 - **La cita se compone a la vista mientras escribes.** Debajo del cuadro «Escribe la cita» aparece una tarjeta «Así va quedando la cita» con **Título, Día, Hora, Duración, Personas, Proyecto y Lugar**, cada uno con su etiqueta. Lo entendido sale con una ✓; lo que aún no, en gris y con una pista de qué decir («di la hora: “a las 10:30”…»). Se actualiza letra a letra; no hay que pulsar «Entender».
 - **Personas como fichas** con su foto (o iniciales): «con Josep y Marta» da **dos fichas**, cada una con su ✕ para quitarla. Si un nombre sirve para varios contactos, pregunta «¿Qué “Josep”?» allí mismo y eliges con un toque.

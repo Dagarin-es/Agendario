@@ -16,6 +16,9 @@
 @utility input {
   @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20;
 }
+/* «Escribe la cita»: cuadro de texto con lo entendido marcado por detrás (misma letra y mismos márgenes en los dos) */
+.cita-line { font-size: .875rem; line-height: 1.25rem; padding: .5rem .75rem; border: 1px solid transparent; min-height: 2.375rem; }
+.app .cita-line { font-size: 16px; line-height: 24px; min-height: 48px; padding-top: 11px; padding-bottom: 11px; }
 @utility label {
   @apply mb-1 block text-xs font-medium text-slate-600;
 }

@@ -5,7 +5,7 @@ import { leerCita } from "../packages/shared/src/citaTexto.ts";
 const ahora = new Date(2026, 11, 14, 12, 0);
 const f = (d: Date | null) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "—");
 
-type Caso = { texto: string; inicio: string; fin?: string; personas?: string[]; proyecto?: string | null; lugar?: string | null; titulo?: string; dudoso?: boolean };
+type Caso = { texto: string; inicio: string; fin?: string; personas?: string[]; proyecto?: string | null; lugar?: string | null; titulo?: string; dudoso?: boolean; marcas?: string[] };
 const casos: Caso[] = [
   { texto: "El martes 23 a las 10:30 cita de 1 hora con Josep para el proyecto integración en tecnovisión", inicio: "2026-12-23 10:30", fin: "2026-12-23 11:30", personas: ["Josep"], proyecto: "integración en tecnovisión", titulo: "Cita con Josep", dudoso: true },
   { texto: "mañana a las 9:15 reunión con Marta y Luis en su oficina", inicio: "2026-12-15 09:15", fin: "2026-12-15 10:15", personas: ["Marta", "Luis"], lugar: "de-persona:trabajo", titulo: "Reunión" },
@@ -21,6 +21,12 @@ const casos: Caso[] = [
   { texto: "el lunes a las 8:00 cita para el proyecto Web nueva con Marta", inicio: "2026-12-21 08:00", personas: ["Marta"], proyecto: "Web nueva" },
   { texto: "el 22 a las 12:00 comida", inicio: "2026-12-22 12:00", titulo: "Comida" },
   { texto: "sin día a las 10", inicio: "—" },
+  // 2.7.2: varias personas en la misma línea y marcas con su posición
+  { texto: "mañana a las 9 reunión con Josep, Marta y Ana en su oficina", inicio: "2026-12-15 09:00", personas: ["Josep", "Marta", "Ana"], lugar: "de-persona:trabajo", titulo: "Reunión", marcas: ["dia:mañana", "hora:a las 9", "persona:Josep", "persona:Marta", "persona:Ana", "lugar:su oficina"] },
+  { texto: "el viernes comida con josep y marta", inicio: "2026-12-18 09:00", personas: ["josep", "marta"], titulo: "Comida", marcas: ["dia:el viernes", "persona:josep", "persona:marta"] },
+  { texto: "mañana cita con Josep Pérez y Marta Vila para el proyecto Integración", inicio: "2026-12-15 09:00", personas: ["Josep Pérez", "Marta Vila"], proyecto: "Integración", marcas: ["dia:mañana", "persona:Josep Pérez", "persona:Marta Vila", "proyecto:Integración"] },
+  { texto: "mañana reunión con Marta, llevar café", inicio: "2026-12-15 09:00", personas: ["Marta"], titulo: "Reunión llevar café" },
+  { texto: "mañana a las 10 cita con Josep y", inicio: "2026-12-15 10:00", personas: ["Josep"], marcas: ["dia:mañana", "hora:a las 10", "persona:Josep"] },
 ];
 
 let mal = 0;
@@ -34,6 +40,10 @@ for (const c of casos) {
   if (c.proyecto !== undefined && r.proyecto !== c.proyecto) fallos.push(`proyecto ${JSON.stringify(r.proyecto)}`);
   if (c.lugar !== undefined && lug !== c.lugar) fallos.push(`lugar ${lug}`);
   if (c.titulo && r.title !== c.titulo) fallos.push(`título «${r.title}»`);
+  if (c.marcas) {
+    const got = r.marcas.map((m) => `${m.tipo}:${c.texto.slice(m.ini, m.fin)}`);
+    if (JSON.stringify(got) !== JSON.stringify(c.marcas)) fallos.push(`marcas ${JSON.stringify(got)}`);
+  }
   if (c.dudoso !== undefined && !!r.diaDudoso !== c.dudoso) fallos.push(`dudoso ${!!r.diaDudoso}`);
   console.log(fallos.length ? "✗" : "✓", c.texto, fallos.length ? "\n    " + fallos.join("\n    ") : "");
   if (fallos.length) mal++;
