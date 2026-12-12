@@ -6,6 +6,7 @@
  * - Si cambias la cita de calendario, el evento se mueve (se borra del antiguo y se crea en el nuevo).
  * - Si borras la cita aquí, se borra el evento. Si lo borras en el calendario, la cita se queda aquí sin calendario.
  */
+import { config } from "../config.js";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
@@ -275,6 +276,7 @@ export async function alarmsOf(userId: string): Promise<AppointmentAlarm[]> {
 const pending = new Map<string, NodeJS.Timeout>();
 /** Envía la cita al calendario en segundo plano, un instante después (junta varios cambios seguidos). */
 export function syncLater(id: string) {
+  if (config.testMode) return;
   clearTimeout(pending.get(id));
   pending.set(id, setTimeout(() => {
     pending.delete(id);

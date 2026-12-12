@@ -151,8 +151,19 @@ export async function setSecondPass(blob: string, s: Opened, newPass: string, cu
 
 // ---------- Elementos ----------
 
+/** Tipos que se pueden crear a mano dentro del espacio privado. */
 export const privateKinds = ["nota", "regalo", "cita", "fecha"] as const;
-export type PrivateKind = (typeof privateKinds)[number];
+export type PrivateKind = (typeof privateKinds)[number] | "contacto";
+/**
+ * Lo que había antes de pasarlo a privado (los mismos datos que acepta la API al crearlo), para poder devolverlo a normal.
+ * Las fotos y los adjuntos no se pasan.
+ */
+export type MoveSrc =
+  | { t: "interaction"; input: Record<string, unknown> }
+  | { t: "gift"; input: Record<string, unknown> }
+  | { t: "appointment"; input: Record<string, unknown> }
+  | { t: "date"; input: Record<string, unknown> }
+  | { t: "contact"; input: Record<string, unknown>; dates: Record<string, unknown>[]; ideas: Record<string, unknown>[]; notes: Record<string, unknown>[] };
 export type PrivateItem = {
   v: 1;
   /** Contacto al que pertenece (null = suelto) */
@@ -164,6 +175,8 @@ export type PrivateItem = {
   date?: string;
   level: 1 | 2;
   at: string;
+  /** Si viene de un elemento que ya existía: cómo era, para devolverlo a normal */
+  src?: MoveSrc;
 };
 
 export async function encryptItem(s: Opened, item: PrivateItem): Promise<string> {
@@ -243,4 +256,32 @@ export function useVaultLevel(): 0 | 1 | 2 {
 }
 export function useVaultManual(): boolean {
   return useSyncExternalStore(subscribe, () => session?.manual ?? false);
+}
+
+// ---------- Atajo de teclado (web de escritorio) ----------
+
+export type Shortcut = { ctrl: boolean; alt: boolean; shift: boolean; meta: boolean; code: string };
+const SHORTCUT_KEY = "agendario-atajo-privado";
+export const defaultShortcut: Shortcut = { ctrl: true, alt: true, shift: false, meta: false, code: "KeyP" };
+
+export function getShortcut(): Shortcut {
+  try {
+    const v = JSON.parse(localStorage.getItem(SHORTCUT_KEY) ?? "null") as Shortcut | null;
+    if (v && typeof v.code === "string") return { ctrl: !!v.ctrl, alt: !!v.alt, shift: !!v.shift, meta: !!v.meta, code: v.code };
+  } catch { /* sin guardar */ }
+  return defaultShortcut;
+}
+export function setShortcut(s: Shortcut | null) {
+  try { s ? localStorage.setItem(SHORTCUT_KEY, JSON.stringify(s)) : localStorage.removeItem(SHORTCUT_KEY); } catch { /* sin almacenamiento */ }
+}
+export const matchShortcut = (e: KeyboardEvent, s = getShortcut()) =>
+  e.code === s.code && e.ctrlKey === s.ctrl && e.altKey === s.alt && e.shiftKey === s.shift && e.metaKey === s.meta;
+const codeName = (c: string) => c.replace(/^Key/, "").replace(/^Digit/, "");
+export const shortcutText = (s: Shortcut) =>
+  [s.ctrl && "Ctrl", s.alt && "Alt", s.shift && "Mayús", s.meta && "Cmd", codeName(s.code)].filter(Boolean).join("+");
+/** Del evento de teclado a atajo; null si no vale (hace falta Ctrl, Alt o Cmd más una letra o cifra). */
+export function shortcutFrom(e: KeyboardEvent): Shortcut | null {
+  if (!/^(Key[A-Z]|Digit\d)$/.test(e.code)) return null;
+  if (!(e.ctrlKey || e.altKey || e.metaKey)) return null;
+  return { ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey, code: e.code };
 }

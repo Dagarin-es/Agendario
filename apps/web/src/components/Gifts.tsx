@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PrivacySelect } from "./Vault";
+import { giftSrc } from "../lib/vaultMove";
 import { Chevron } from "./Chevron";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -391,6 +393,7 @@ export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftId
         <label><span className="label">Notas</span>
           <input className="input" placeholder="Talla, color…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />
         </label>
+        <div className="sm:col-span-2"><PrivacySelect contactId={idea.contactId ?? null} src={() => giftSrc(idea)} remove={() => api.del(`/gift-ideas/${idea.id}`)} onMoved={() => { onSaved(); onClose(); }} /></div>
         <div className="mt-1 sm:col-span-2"><span className="label">Foto</span>
           <ImagePicker
             current={currentImage}

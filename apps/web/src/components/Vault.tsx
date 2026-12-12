@@ -6,9 +6,12 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api";
 import {
-  checkPass, createVaultBlob, decryptItem, encryptItem, lockVault, onVaultLock, openVaultBlob, privateKinds, rewrapBlob, setSecondPass,
-  unlockVault, useVaultLevel, useVaultManual, vaultSession, type Opened, type PrivateItem, type PrivateKind,
+  checkPass, createVaultBlob, decryptItem, defaultShortcut, encryptItem, getShortcut, lockVault, matchShortcut, onVaultLock, openVaultBlob, privateKinds,
+  rewrapBlob, setSecondPass, setShortcut, shortcutFrom, shortcutText, unlockVault, useVaultLevel, useVaultManual, vaultSession,
+  type MoveSrc, type Opened, type PrivateItem, type PrivateKind,
 } from "../lib/vault";
+import { moveContactToVault, moveToVault, restoreFromVault } from "../lib/vaultMove";
+import { isApp } from "../lib/platform";
 import { showToast } from "../lib/toast";
 import { Modal, useConfirm } from "./Dialogs";
 import { Select } from "./Select";
@@ -49,9 +52,15 @@ export function VaultHost() {
       if (times.length >= 5) { times.length = 0; setOpen(true); }
     };
     const onOpen = () => setOpen(true);
+    const onKey = (e: KeyboardEvent) => {
+      if (isApp || !matchShortcut(e)) return;
+      e.preventDefault();
+      setOpen(true);
+    };
     document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
     window.addEventListener(OPEN_EVENT, onOpen);
-    return () => { document.removeEventListener("click", onClick); window.removeEventListener(OPEN_EVENT, onOpen); };
+    return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); window.removeEventListener(OPEN_EVENT, onOpen); };
   }, []);
   return open ? <UnlockDialog onClose={() => setOpen(false)} /> : null;
 }
@@ -190,7 +199,7 @@ export function VaultSettings({ Section }: { Section: SectionType }) {
   const manual = useVaultManual();
   const [dlg, setDlg] = useState<"unlock" | "pass1" | "pass2" | "second" | null>(null);
   return (
-    <Section icon="🔒" title="Espacio privado" desc="Guarda cosas cifradas que solo se ven con tu clave. Para abrirlo desde cualquier pantalla, toca 5 veces seguidas el título de la cabecera.">
+    <Section icon="🔒" title="Espacio privado" desc="Guarda cosas cifradas que solo se ven con tu clave. Para abrirlo: en el móvil, toca 5 veces seguidas el título de la cabecera; en la web, usa el atajo de teclado.">
       <div className="flex flex-wrap gap-2">
         {!level && <button className="btn-ghost" onClick={() => setDlg("unlock")}>Abrir o crear…</button>}
         {level === 1 && (
@@ -207,6 +216,7 @@ export function VaultSettings({ Section }: { Section: SectionType }) {
         )}
         {level > 0 && <button className="btn-ghost" onClick={lockVault}>Bloquear</button>}
       </div>
+      <ShortcutSetting />
       {dlg === "unlock" && <UnlockDialog create onClose={() => setDlg(null)} />}
       {dlg === "pass1" && <ChangePassDialog which={1} onClose={() => setDlg(null)} />}
       {dlg === "pass2" && <ChangePassDialog which={2} onClose={() => setDlg(null)} />}
@@ -323,7 +333,7 @@ function SecondPassDialog({ onClose }: { onClose: () => void }) {
 // ---------- Elementos privados ----------
 
 type Row = { id: string; item: PrivateItem };
-const kindLabel: Record<PrivateKind, string> = { nota: "📝 Nota", regalo: "🎁 Regalo", cita: "📅 Cita", fecha: "⭐ Fecha" };
+const kindLabel: Record<PrivateKind, string> = { nota: "📝 Nota", regalo: "🎁 Regalo", cita: "📅 Cita", fecha: "⭐ Fecha", contacto: "👤 Contacto" };
 
 /** Descifra todos los elementos que esta sesión puede leer. Los del otro nivel simplemente no aparecen. */
 function useVaultItems() {
@@ -355,7 +365,7 @@ export function PrivateItemsBox({ contactId }: { contactId: string }) {
   const qc = useQueryClient();
   const ask = useConfirm();
   if (!level) return null;
-  const mine = (data ?? []).filter((r) => r.item.contact === contactId);
+  const mine = (data ?? []).filter((r) => r.item.contact === contactId && r.item.kind !== "contacto");
 
   const remove = async (r: Row) => {
     if (!(await ask({ title: "¿Borrar este elemento privado?", message: "No se puede deshacer.", confirmText: "Borrar", danger: true }))) return;
@@ -402,22 +412,23 @@ function ItemDialog({ contactId, row, onClose }: { contactId: string; row: Row |
   const [title, setTitle] = useState(row?.item.title ?? "");
   const [text, setText] = useState(row?.item.text ?? "");
   const [date, setDate] = useState(row?.item.date ?? "");
-  const [lv, setLv] = useState<1 | 2>(row?.item.level ?? 1);
+  const [lv, setLv] = useState<0 | 1 | 2>(row?.item.level ?? 1);
   const [error, setError] = useState("");
   const save = useMutation({
     mutationFn: async () => {
       const s = vaultSession()?.opened as Opened | undefined;
       if (!s) throw new Error("Vuelve a entrar");
       if (!title.trim()) throw new Error("Pon un título");
+      if (lv === 0 && row) { await restoreFromVault(row.id, row.item); return; }
       const item: PrivateItem = {
         v: 1, contact: contactId, kind, title: title.trim(), text, date: kind === "cita" || kind === "fecha" ? date || undefined : undefined,
-        level: level === 2 ? lv : 1, at: row?.item.at ?? new Date().toISOString(),
+        level: level === 2 && lv === 2 ? 2 : 1, at: row?.item.at ?? new Date().toISOString(), src: row?.item.src,
       };
       const blob = await encryptItem(s, item);
       if (row) await api.put(`/vault/items/${row.id}`, { blob });
       else await api.post("/vault/items", { blob });
     },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["vault-items"] }); onClose(); },
+    onSuccess: () => { void qc.invalidateQueries(); onClose(); },
     onError: (e) => setError(e instanceof Error ? e.message : "No se ha podido guardar"),
   });
   return (
@@ -438,14 +449,198 @@ function ItemDialog({ contactId, row, onClose }: { contactId: string; row: Row |
         <input className="input" placeholder="Título" value={title} onChange={(e) => setTitle(e.target.value)} />
         {(kind === "cita" || kind === "fecha") && <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />}
         <textarea className="input min-h-24" placeholder="Texto" value={text} onChange={(e) => setText(e.target.value)} />
-        {level === 2 && (
-          <Select className="input" value={String(lv)} onChange={(e) => setLv(e.target.value === "2" ? 2 : 1)}>
+        {(level === 2 || row?.item.src) && (
+          <Select className="input" value={String(lv)} onChange={(e) => setLv(e.target.value === "2" ? 2 : e.target.value === "0" ? 0 : 1)}>
+            {row?.item.src && <option value="0">Normal (sacarlo del espacio privado)</option>}
             <option value="1">Privado</option>
-            <option value="2">Más privado</option>
+            {level === 2 && <option value="2">Más privado</option>}
           </Select>
         )}
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
       </div>
     </Modal>
+  );
+}
+
+// ---------- Pasar a privado lo que ya existe ----------
+
+/**
+ * Selector «Normal / Privado / Más privado» para un elemento que ya existe (regalo, cita, fecha, nota).
+ * Solo aparece con el espacio abierto. Elegir privado lo guarda cifrado y lo quita de aquí (fotos y adjuntos no se pasan).
+ */
+export function PrivacySelect({ contactId, src, remove, onMoved }: { contactId: string | null; src: () => MoveSrc; remove: () => Promise<unknown>; onMoved: () => void }) {
+  const level = useVaultLevel();
+  const qc = useQueryClient();
+  const ask = useConfirm();
+  const [error, setError] = useState("");
+  if (!level) return null;
+  const change = async (v: string) => {
+    if (v === "0") return;
+    const lv: 1 | 2 = v === "2" ? 2 : 1;
+    if (!(await ask({ title: "¿Pasarlo a privado?", message: "Se guarda cifrado y desaparece de aquí. Se pierden sus fotos y adjuntos. Podrás devolverlo a normal desde el recuadro «Privado» de la ficha.", confirmText: "Pasar a privado" }))) return;
+    try {
+      await moveToVault(contactId, src(), lv, remove);
+      void qc.invalidateQueries();
+      showToast("Pasado a privado");
+      onMoved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se ha podido pasar a privado");
+    }
+  };
+  return (
+    <div className="space-y-1">
+      <span className="label flex items-center gap-1"><LockIcon className="h-3.5 w-3.5 text-blue-600" /> Privacidad</span>
+      <Select className="input" value="0" onChange={(e) => void change(e.target.value)}>
+        <option value="0">Normal</option>
+        <option value="1">Privado</option>
+        {level === 2 && <option value="2">Más privado</option>}
+      </Select>
+      {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+/** Botón de la ficha: pasa el contacto entero (con sus fechas, ideas de regalo y apuntes) al espacio privado. */
+export function MakeContactPrivateButton({ contactId, name, onMoved }: { contactId: string; name: string; onMoved: () => void }) {
+  const level = useVaultLevel();
+  const qc = useQueryClient();
+  const ask = useConfirm();
+  const [open, setOpen] = useState(false);
+  if (!level) return null;
+  const go = async (lv: 1 | 2) => {
+    setOpen(false);
+    if (!(await ask({
+      title: `¿Pasar a ${name} a privado?`,
+      message: "El contacto, sus fechas, ideas de regalo y apuntes se guardan cifrados y desaparecen de la agenda (y de Gmail, Fastmail y los calendarios). No se pasan: foto, etiquetas, citas, avisos, regalos recibidos ni relaciones. Se borra del todo, sin pasar por la papelera.",
+      confirmText: "Pasar a privado", danger: true,
+    }))) return;
+    try {
+      await moveContactToVault(contactId, lv);
+      void qc.invalidateQueries();
+      showToast("Contacto pasado a privado");
+      onMoved();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "No se ha podido");
+    }
+  };
+  return (
+    <>
+      <button type="button" className="glass glass-btn flex items-center gap-1 px-3 py-2 text-sm" onClick={() => (level === 2 ? setOpen(true) : void go(1))}>
+        <LockIcon className="h-4 w-4 text-blue-600" /> Hacer privado
+      </button>
+      {open && (
+        <Modal size="sm" title="Hacer privado" onClose={() => setOpen(false)}>
+          <div className="flex flex-col gap-2 p-4">
+            <button className="btn-ghost" onClick={() => void go(1)}>Privado</button>
+            <button className="btn-ghost" onClick={() => void go(2)}>Más privado</button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/** Lista de contactos: los contactos privados que esta sesión puede ver. */
+export function PrivateContactsBox() {
+  const level = useVaultLevel();
+  const { data } = useVaultItems();
+  const [view, setView] = useState<Row | null>(null);
+  if (!level) return null;
+  const rows = (data ?? []).filter((r) => r.item.kind === "contacto");
+  if (!rows.length) return null;
+  return (
+    <section className="card space-y-2">
+      <h2 className="flex items-center gap-2 text-base font-semibold text-indigo-950"><span className="text-blue-600"><LockIcon className="h-4 w-4" /></span> Contactos privados</h2>
+      <ul className="divide-y divide-slate-100">
+        {rows.map((r) => (
+          <li key={r.id}>
+            <button type="button" className="w-full py-2 text-left" onClick={() => setView(r)}>
+              <span className="font-medium text-slate-900">{r.item.title}</span>
+              {r.item.text && <span className="ml-2 text-sm text-slate-500">{r.item.text}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {view && <PrivateContactDialog row={view} onClose={() => setView(null)} />}
+    </section>
+  );
+}
+
+const lv = (a: unknown): { value: string; label?: string }[] => (Array.isArray(a) ? (a as { value: string; label?: string }[]) : []);
+
+function PrivateContactDialog({ row, onClose }: { row: Row; onClose: () => void }) {
+  const qc = useQueryClient();
+  const ask = useConfirm();
+  const src = row.item.src?.t === "contact" ? row.item.src : null;
+  const i = (src?.input ?? {}) as Record<string, unknown>;
+  const [error, setError] = useState("");
+  const normal = async () => {
+    try { await restoreFromVault(row.id, row.item); void qc.invalidateQueries(); showToast("Contacto devuelto a normal"); onClose(); } catch (e) { setError(e instanceof Error ? e.message : "No se ha podido"); }
+  };
+  const del = async () => {
+    if (!(await ask({ title: "¿Borrar este contacto privado?", message: "No se puede deshacer.", confirmText: "Borrar", danger: true }))) return;
+    await api.del(`/vault/items/${row.id}`);
+    void qc.invalidateQueries({ queryKey: ["vault-items"] });
+    onClose();
+  };
+  const line = (label: string, v: unknown) => (v ? <p><span className="text-slate-500">{label}: </span><span className="break-words">{String(v)}</span></p> : null);
+  return (
+    <Modal
+      title={`🔒 ${row.item.title}`}
+      onClose={onClose}
+      footer={
+        <div className="flex w-full justify-between gap-2">
+          <button className="btn-ghost" onClick={() => void del()}>Borrar</button>
+          <div className="flex gap-2">
+            <button className="btn-ghost" onClick={onClose}>Cerrar</button>
+            <button className="btn-primary" onClick={() => void normal()}>Hacer normal</button>
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-1 text-sm text-slate-800">
+        {line("Empresa", i.organization)}{line("Cargo", i.jobTitle)}{line("Cumpleaños", i.birthday)}
+        {lv(i.phones).map((p, k) => <p key={`p${k}`}><span className="text-slate-500">Teléfono{p.label ? ` (${p.label})` : ""}: </span>{p.value}</p>)}
+        {lv(i.emails).map((p, k) => <p key={`e${k}`}><span className="text-slate-500">Email{p.label ? ` (${p.label})` : ""}: </span>{p.value}</p>)}
+        {line("Notas", i.notes)}
+        {(src?.dates.length ?? 0) > 0 && <p className="pt-2 font-medium">Fechas</p>}
+        {src?.dates.map((d, k) => <p key={`d${k}`}>{String(d.label)}: {String(d.date)}</p>)}
+        {(src?.ideas.length ?? 0) > 0 && <p className="pt-2 font-medium">Ideas de regalo</p>}
+        {src?.ideas.map((g, k) => <p key={`g${k}`}>{String(g.title)}</p>)}
+        {(src?.notes.length ?? 0) > 0 && <p className="pt-2 font-medium">Apuntes</p>}
+        {src?.notes.map((n, k) => <p key={`n${k}`} className="whitespace-pre-wrap">{String(n.notes)}</p>)}
+        {error && <p className="text-red-600" role="alert">{error}</p>}
+      </div>
+    </Modal>
+  );
+}
+
+/** Ajustes: atajo de teclado de la web de escritorio (configurable). */
+export function ShortcutSetting() {
+  const [sc, setSc] = useState(getShortcut());
+  const [capturing, setCapturing] = useState(false);
+  useEffect(() => {
+    if (!capturing) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Escape") return setCapturing(false);
+      const n = shortcutFrom(e);
+      if (!n) return; // aún no vale (hace falta Ctrl, Alt o Cmd más una letra o cifra)
+      setShortcut(n);
+      setSc(n);
+      setCapturing(false);
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [capturing]);
+  if (isApp) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+      <span>Atajo de teclado para abrirlo:</span>
+      <kbd className="rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-xs">{capturing ? "Pulsa la combinación…" : shortcutText(sc)}</kbd>
+      <button className="btn-ghost" onClick={() => setCapturing((c) => !c)}>{capturing ? "Cancelar" : "Cambiar"}</button>
+      {shortcutText(sc) !== shortcutText(defaultShortcut) && !capturing && <button className="btn-ghost" onClick={() => { setShortcut(null); setSc(defaultShortcut); }}>Restablecer</button>}
+    </div>
   );
 }

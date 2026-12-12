@@ -8,6 +8,7 @@
  *
  * La clave personal de Todoist de cada usuario se guarda en settings («todoist.user.<id>») y nunca se devuelve a la web.
  */
+import { config } from "../config.js";
 import { reminderKindLabels, type Reminder, type TodoistStatus } from "@agendario/shared";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "../db/index.js";
@@ -200,6 +201,7 @@ export async function deleteTask(userId: string, todoistId: string | null) {
 
 /** Envía en segundo plano (la respuesta a la web no espera a Todoist). */
 export function pushLater(userId: string, reminderId: string) {
+  if (config.testMode) return;
   void pushReminder(userId, reminderId).catch(() => undefined);
 }
 

@@ -158,7 +158,7 @@ export function Layout() {
             </span>
           ) : (
             <span className="hidden flex-col items-start leading-none lg:flex">
-              <span data-vault-tap className="text-[17px] font-semibold tracking-tight text-indigo-900">{APP_NAME}</span>
+              <span className="text-[17px] font-semibold tracking-tight text-indigo-900">{APP_NAME}</span>
               <BetaBadge size="xs" />
             </span>
           )}

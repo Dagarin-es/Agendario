@@ -19,6 +19,8 @@ export const config = {
   geocoderUrl: (process.env.GEOCODER_URL ?? "https://photon.komoot.io").replace(/\/+$/, ""),
   /** "off" desactiva el buscador de direcciones. */
   geocoderEnabled: process.env.GEOCODER !== "off",
+  /** MODO_PRUEBA=1 (servidor de pruebas, p. ej. la beta con datos copiados): no escribe en cuentas externas ni lanza tareas programadas */
+  testMode: process.env.MODO_PRUEBA === "1",
   /** Punto (lat,lon) hacia el que se priorizan los resultados. Por defecto, el centro de España. */
   geocoderBias: process.env.GEOCODER_BIAS ?? "40.2,-3.7",
   webDir: resolve(process.env.WEB_DIR ?? resolve(import.meta.dirname, "../public")),

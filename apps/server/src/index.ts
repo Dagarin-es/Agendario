@@ -126,7 +126,7 @@ const api = new Hono()
   // Cualquier cambio en contactos o etiquetas: Gmail se pone al día al poco (solo envía lo que haya cambiado)
   .use(async (c, next) => {
     await next();
-    if (c.req.method !== "GET" && c.res.status < 400 && /^\/api\/(contacts|tags|import|duplicates|trash)/.test(c.req.path)) void kickGmail();
+    if (c.req.method !== "GET" && c.res.status < 400 && /^\/api\/(contacts|tags|import|duplicates|trash)/.test(c.req.path) && !config.testMode) void kickGmail();
   })
   // Direcciones enlazadas a la empresa: al día después de cualquier cambio en los contactos
   .use(async (c, next) => {
@@ -208,14 +208,18 @@ const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
 });
 startPurgeJob();
 startAttachmentSweep();
-startTodoistScheduler();
-startGmailScheduler();
 startSessionCleanup();
-startBackupScheduler();
-startSyncScheduler();
-startCalendarScheduler();
-startWishScheduler();
-startStorageMonitor();
+if (config.testMode) {
+  console.log("MODO_PRUEBA activo: sin sincronizaciones externas, copias programadas ni tareas con cuentas de fuera.");
+} else {
+  startTodoistScheduler();
+  startGmailScheduler();
+  startBackupScheduler();
+  startSyncScheduler();
+  startCalendarScheduler();
+  startWishScheduler();
+  startStorageMonitor();
+}
 
 const shutdown = async () => {
   console.log("Cerrando…");

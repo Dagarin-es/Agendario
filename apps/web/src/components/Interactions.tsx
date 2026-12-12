@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PrivacySelect } from "./Vault";
+import { interactionSrc } from "../lib/vaultMove";
 import { useEffect, useState } from "react";
 import {
   interactionKindIcons,
@@ -116,6 +118,7 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
         </div>
       )}
       <textarea className="input min-h-24" placeholder="¿De qué habéis hablado? Acuerdos, pendientes…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} aria-label="Apuntes" />
+      {editing && <PrivacySelect contactId={c.id} src={() => interactionSrc({ kind: d.kind, occurredAt: new Date(d.at).toISOString(), durationMin: isCall && d.durationMin ? Number(d.durationMin) : null, channel: d.channel, notes: d.notes, projectId })} remove={() => api.del(`/interactions/${editing}`)} onMoved={onDone} />}
       <ProjectSelect value={projectId} onChange={(v) => setD({ ...d, projectId: v })} contactIds={[c.id]} />
       {attachments && attachments.length > 0 && <AttachmentList items={attachments} onChanged={onAttachmentsChanged} />}
       <PendingFiles files={files} onRemove={(i) => setFiles(files.filter((_, k) => k !== i))} />

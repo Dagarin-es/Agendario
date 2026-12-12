@@ -1,4 +1,6 @@
 import { PrivateItemsBox } from "../components/Vault";
+import { MakeContactPrivateButton, PrivacySelect } from "../components/Vault";
+import { dateSrc } from "../lib/vaultMove";
 import { useLeaveTo } from "../lib/nav";
 import { capLabel } from "../lib/text";
 import { Chevron } from "../components/Chevron";
@@ -714,6 +716,7 @@ export function ContactDetailPage() {
             <Icon name="edit" size={16} /> Editar
           </Link>
         )}
+        {c.canEdit && <MakeContactPrivateButton contactId={c.id} name={c.displayName} onMoved={() => nav("/")} />}
         <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios">
           <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
         </Link>
@@ -1074,7 +1077,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
       {c.importantDates.length === 0 && !adding && !showAuto && !c.birthday && <p className="text-sm text-slate-500">Ninguna. Pulsa «Añadir» para poner el cumpleaños u otra fecha.</p>}
       <ul className="space-y-1">
         {c.importantDates.map((d) => editing === d.id ? (
-          <li key={d.id}><DateEditForm label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></li>
+          <li key={d.id}><DateEditForm extra={<PrivacySelect contactId={c.id} src={() => dateSrc(d)} remove={() => api.del(`/contacts/${c.id}/dates/${d.id}`)} onMoved={() => { setEditing(null); onChange(); }} />} label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></li>
         ) : (
           <li key={d.id} className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
             <span className="flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
@@ -1091,7 +1094,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /** Editar una fecha: nombre, día, mes y año (opcional; sin año no se calcula la edad). */
-function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel }: { label: string; date: string; fixedLabel?: boolean; busy: boolean; onSave: (label: string, date: string) => void; onCancel: () => void }) {
+function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel, extra }: { extra?: ReactNode; label: string; date: string; fixedLabel?: boolean; busy: boolean; onSave: (label: string, date: string) => void; onCancel: () => void }) {
   const m0 = date.match(/^(\d{4}|-)-?(\d{2})-(\d{2})$/);
   const [name, setName] = useState(label);
   const [year, setYear] = useState(m0 && m0[1] !== "-" ? m0[1]! : "");
@@ -1110,6 +1113,7 @@ function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel }: { lab
         {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
       </Select>
       <input className="input w-24" inputMode="numeric" maxLength={4} placeholder="Año" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} aria-label="Año (opcional)" />
+      {extra && <div className="col-span-3">{extra}</div>}
       <div className="col-span-3 flex justify-end gap-2">
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
         <button className="btn-primary" disabled={!valid || busy}>{busy ? "Guardando…" : "Guardar"}</button>

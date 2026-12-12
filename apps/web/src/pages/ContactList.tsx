@@ -1,4 +1,5 @@
 import { ListWebLinks } from "../components/SiteIcon";
+import { PrivateContactsBox } from "../components/Vault";
 import { keepInView } from "../lib/keepInView";
 import { ReminderMark } from "../components/ReminderMark";
 import { LetterIndex } from "../components/LetterIndex";
@@ -383,6 +384,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   return (
     <div className="space-y-4" ref={topRef}>
       {/* Buscador, etiquetas y barra de la lista: siempre visibles al desplazar */}
+      <PrivateContactsBox />
       <div className={`list-sticky banda-fija sticky z-[5] -mx-4 space-y-2 bg-slate-50 px-4 ${isApp ? "-mt-3 pt-0.5" : "-mt-4 pt-4"}`} style={{ top: "var(--header-h, 68px)" }}>
       <div className={`flex gap-2 ${showSearch ? "" : "hidden"}`}>
         <input id="buscador" className="input" placeholder="Buscar por nombre, email, teléfono…" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
