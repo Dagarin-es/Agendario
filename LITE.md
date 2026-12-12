@@ -279,6 +279,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 - **Felicitación el mismo día** (propuesta de un tester de la beta, 11-12; **decidido por Daniel el 11-12: se hará**). Daniel **no quiere envíos automáticos** de WhatsApp o correo, pero sí una **notificación por la mañana, sobre las 9:00**, del tipo «Hoy es el cumpleaños de … ¿Quieres felicitarle?», con botones según las **acciones por defecto** del contacto (**llamar, WhatsApp, correo**) y un botón **«Recordármelo dentro de…»** (posponer unas horas o a otro momento). Encaja con lo que ya hay: `DailyReceiver` (9:00) y las acciones por defecto de Ajustes. A decidir al hacerlo: si vale para aniversarios y otras fechas importantes (no solo cumpleaños), si se une a la notificación de regalo ya existente, y los plazos del «Recordármelo». Valdría también para la completa (apuntado en `PENDIENTES.md`).
 
+- **Botón «Sincronizar todo ahora»** (pedido el 12-12 para la completa; ver `PENDIENTES.md`): en la Lite solo tendría sentido cuando exista la sincronización con la agenda del móvil (y, si se quiere, para lanzar a la vez la copia en Drive). Valorarlo entonces.
 - Ficha en móviles estrechos (unos 390 px): el nombre se corta junto al distintivo «1 aviso» y las direcciones de webs y redes se parten a media palabra. Pasa igual en la completa (apuntado también en `PENDIENTES.md`).
 
 ## Comentarios de la beta (para el informe a Google)
