@@ -26,7 +26,7 @@ docker compose -f docker-compose.beta.yml logs --tail=30 app
 
 Debe salir «MODO_PRUEBA activo» y «Agendario escuchando». Abre `http://IP_DEL_SERVIDOR:3003` y crea la cuenta de administrador.
 
-Si la publicas con Nginx Proxy Manager (HTTPS), apunta un dominio nuevo (p. ej. `beta.…`) a `IP:3003` y pon `SECURE_COOKIES=true` en el `.env` (después: `docker compose -f docker-compose.beta.yml up -d`).
+**Importante: el espacio privado necesita HTTPS** (o `localhost`). Con `http://IP:3003` el navegador desactiva el cifrado y no se puede crear la clave. Publica la beta con Nginx Proxy Manager (HTTPS), apunta un dominio nuevo (p. ej. `beta.…`) a `IP:3003` y pon `SECURE_COOKIES=true` en el `.env` (después: `docker compose -f docker-compose.beta.yml up -d`).
 
 ## 2. Con qué datos probar
 

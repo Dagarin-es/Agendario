@@ -30,7 +30,7 @@ export function appointmentSrc(a: object): MoveSrc {
 const day = (s: unknown) => (typeof s === "string" ? s.slice(0, 10) : undefined);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-function describe(src: MoveSrc, name = ""): { kind: PrivateKind; title: string; text: string; date?: string } {
+export function describeSrc(src: MoveSrc, name = ""): { kind: PrivateKind; title: string; text: string; date?: string } {
   const i = src.t === "contact" ? src.input : src.input;
   switch (src.t) {
     case "interaction": {
@@ -45,10 +45,15 @@ function describe(src: MoveSrc, name = ""): { kind: PrivateKind; title: string; 
   }
 }
 
+/** Guarda un elemento nuevo directamente cifrado (no existe en claro en ningún momento). */
+export async function storePrivate(contact: string | null, src: MoveSrc, level: 1 | 2) {
+  return store(contact, src, level);
+}
+
 async function store(contact: string | null, src: MoveSrc, level: 1 | 2, name?: string) {
   const s = vaultSession()?.opened;
   if (!s) throw new Error("Vuelve a entrar en el espacio privado");
-  const d = describe(src, name);
+  const d = describeSrc(src, name);
   const item: PrivateItem = { v: 1, contact, kind: d.kind, title: d.title, text: d.text, date: d.date, level, at: new Date().toISOString(), src };
   const { id } = await api.post<{ id: string }>("/vault/items", { blob: await encryptItem(s, item) });
   return id;

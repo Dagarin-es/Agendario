@@ -1,6 +1,7 @@
 import { PrivateItemsBox } from "../components/Vault";
 import { MakeContactPrivateButton, PrivacySelect } from "../components/Vault";
-import { dateSrc } from "../lib/vaultMove";
+import { dateSrc, storePrivate } from "../lib/vaultMove";
+import { PrivacyChoice } from "../components/PrivateItems";
 import { useLeaveTo } from "../lib/nav";
 import { capLabel } from "../lib/text";
 import { Chevron } from "../components/Chevron";
@@ -1012,13 +1013,21 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
     onSuccess: () => { onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); },
   });
   const [adding, setAdding] = useState(false);
+  const [priv, setPriv] = useState<0 | 1 | 2>(0);
   const [draft, setDraft] = useState<{ label: string; type: DateType | "birthday"; date: string }>({ label: "", type: c.birthday ? "anniversary" : "birthday", date: "" });
   const add = useMutation({
     // El cumpleaños sigue guardándose en el contacto; aquí solo se elige junto a las demás fechas
-    mutationFn: () => draft.type === "birthday"
+    mutationFn: async () => {
+      if (priv > 0 && draft.type !== "birthday") {
+        await storePrivate(c.id, { t: "date", input: { label: draft.label || dateTypeLabels[draft.type], type: draft.type, date: draft.date, remindDaysBefore: 7 } }, priv as 1 | 2);
+        void qc.invalidateQueries({ queryKey: ["vault-items"] });
+        return;
+      }
+      return draft.type === "birthday"
       ? api.patch(`/contacts/${c.id}`, { birthday: draft.date })
-      : api.post(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] }),
-    onSuccess: () => { setAdding(false); setDraft({ label: "", type: "anniversary", date: "" }); onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); qc.invalidateQueries({ queryKey: ["gifts-overview"] }); },
+      : api.post(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] });
+    },
+    onSuccess: () => { setAdding(false); setPriv(0); setDraft({ label: "", type: "anniversary", date: "" }); onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); qc.invalidateQueries({ queryKey: ["gifts-overview"] }); },
     onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
   });
   const remove = useMutation({ mutationFn: (sub: string) => api.del(`/contacts/${c.id}/dates/${sub}`), onSuccess: onChange });
@@ -1049,6 +1058,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           </Select>
           {draft.type === "birthday" ? <span aria-hidden="true" /> : <input className="input" placeholder="Descripción (opcional)" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />}
           <input className="input" type="date" required value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+          {draft.type !== "birthday" && <div className="sm:col-span-3"><PrivacyChoice value={priv} onChange={setPriv} /></div>}
           <div className="flex justify-end gap-2 sm:col-span-3">
             <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancelar</button>
             <button className="btn-primary">Guardar</button>

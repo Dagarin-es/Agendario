@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api";
 import {
-  checkPass, createVaultBlob, decryptItem, defaultShortcut, encryptItem, getShortcut, lockVault, matchShortcut, onVaultLock, openVaultBlob, privateKinds,
+  AVISO_HTTPS, checkPass, createVaultBlob, cryptoDisponible, decryptItem, defaultShortcut, encryptItem, getShortcut, lockVault, matchShortcut, onVaultLock, openVaultBlob, privateKinds,
   rewrapBlob, setSecondPass, setShortcut, shortcutFrom, shortcutText, unlockVault, useVaultLevel, useVaultManual, vaultSession,
   type MoveSrc, type Opened, type PrivateItem, type PrivateKind,
 } from "../lib/vault";
@@ -15,6 +15,7 @@ import { isApp } from "../lib/platform";
 import { showToast } from "../lib/toast";
 import { Modal, useConfirm } from "./Dialogs";
 import { Select } from "./Select";
+import { PrivateCard, PrivateEditor, kindLabel, type Row } from "./PrivateItems";
 
 type VaultRes = { vault: { blob: string; version: number } | null };
 const fetchVault = () => api.get<VaultRes>("/vault").then((r) => r.vault);
@@ -97,7 +98,7 @@ export function UnlockDialog({ onClose, create }: { onClose: () => void; create?
       void qc.invalidateQueries({ queryKey: ["vault-items"] });
       onClose();
     } catch {
-      setError("No se ha podido comprobar la clave. Revisa la conexión.");
+      setError(cryptoDisponible() ? "No se ha podido comprobar la clave. Revisa la conexión." : AVISO_HTTPS);
     } finally {
       setBusy(false);
     }
@@ -119,8 +120,8 @@ export function UnlockDialog({ onClose, create }: { onClose: () => void; create?
         </div>
       }
     >
-      <form id="vault-unlock" onSubmit={submit} className="space-y-2">
-        <input ref={ref} type="password" className="input" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-label="Clave" />
+      <form id="vault-unlock" onSubmit={submit} className="space-y-2 p-4">
+        <input ref={ref} type="password" data-bwignore="true" data-1p-ignore="true" data-lpignore="true" className="input" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-label="Clave" />
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
       </form>
     </Modal>
@@ -138,6 +139,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
     if (a.length < MIN_PASS) return setError(`Usa al menos ${MIN_PASS} caracteres (mejor una frase larga).`);
     if (a !== b) return setError("Las dos claves no coinciden.");
     if (!ok) return setError("Marca que entiendes que no se puede recuperar.");
+    if (!cryptoDisponible()) return setError(AVISO_HTTPS);
     setBusy(true);
     setError("");
     try {
@@ -164,10 +166,11 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
         </div>
       }
     >
-      <form id="vault-create" onSubmit={submit} className="space-y-3">
+      <form id="vault-create" onSubmit={submit} className="space-y-3 p-4">
         <p className="text-sm text-slate-600">Lo privado se cifra en tu dispositivo con esta clave. El servidor nunca la ve. Una frase larga protege mucho más que un PIN corto.</p>
-        <input type="password" className="input" placeholder="Clave" value={a} onChange={(e) => setA(e.target.value)} autoComplete="new-password" />
-        <input type="password" className="input" placeholder="Repite la clave" value={b} onChange={(e) => setB(e.target.value)} autoComplete="new-password" />
+        {!cryptoDisponible() && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800" role="alert">{AVISO_HTTPS}</p>}
+        <input type="password" data-bwignore="true" data-1p-ignore="true" data-lpignore="true" className="input" placeholder="Clave" value={a} onChange={(e) => setA(e.target.value)} autoComplete="new-password" />
+        <input type="password" data-bwignore="true" data-1p-ignore="true" data-lpignore="true" className="input" placeholder="Repite la clave" value={b} onChange={(e) => setB(e.target.value)} autoComplete="new-password" />
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" className="mt-1" checked={ok} onChange={(e) => setOk(e.target.checked)} />
           <span>Entiendo que si olvido la clave <strong>no hay forma de recuperar</strong> lo privado, ni yo ni nadie.</span>
@@ -252,7 +255,7 @@ function PassModal({ title, onClose, onSubmit, children, submitText = "Guardar" 
         </div>
       }
     >
-      <form id="vault-pass" onSubmit={submit} className="space-y-3">
+      <form id="vault-pass" onSubmit={submit} className="space-y-3 p-4">
         {children}
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
       </form>
@@ -261,7 +264,7 @@ function PassModal({ title, onClose, onSubmit, children, submitText = "Guardar" 
 }
 
 const Pw = ({ v, set, ph, auto = "off" }: { v: string; set: (s: string) => void; ph: string; auto?: string }) => (
-  <input type="password" className="input" placeholder={ph} value={v} onChange={(e) => set(e.target.value)} autoComplete={auto} />
+  <input type="password" data-bwignore="true" data-1p-ignore="true" data-lpignore="true" className="input" placeholder={ph} value={v} onChange={(e) => set(e.target.value)} autoComplete={auto} />
 );
 
 /** Tras cambiar una clave se bloquea: hay que volver a entrar a mano con la nueva. */
@@ -332,8 +335,6 @@ function SecondPassDialog({ onClose }: { onClose: () => void }) {
 
 // ---------- Elementos privados ----------
 
-type Row = { id: string; item: PrivateItem };
-const kindLabel: Record<PrivateKind, string> = { nota: "📝 Nota", regalo: "🎁 Regalo", cita: "📅 Cita", fecha: "⭐ Fecha", contacto: "👤 Contacto" };
 
 /** Descifra todos los elementos que esta sesión puede leer. Los del otro nivel simplemente no aparecen. */
 function useVaultItems() {
@@ -382,83 +383,12 @@ export function PrivateItemsBox({ contactId }: { contactId: string }) {
       {mine.length === 0 ? (
         <p className="text-sm text-slate-500">Nada guardado aquí todavía.</p>
       ) : (
-        <ul className="space-y-2">
-          {mine.map((r) => (
-            <li key={r.id} className="rounded-lg border border-slate-200 p-2">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs text-slate-500">{kindLabel[r.item.kind]}{r.item.date ? ` · ${r.item.date}` : ""}</p>
-                  <p className="break-words font-medium text-slate-900">{r.item.title}</p>
-                  {r.item.text && <p className="whitespace-pre-wrap break-words text-sm text-slate-600">{r.item.text}</p>}
-                </div>
-                <div className="flex shrink-0 gap-1">
-                  <button className="btn-ghost" onClick={() => setEditing(r)}>Editar</button>
-                  <button className="btn-ghost" onClick={() => remove(r)} aria-label="Borrar">🗑</button>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {editing && <ItemDialog contactId={contactId} row={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
-    </section>
-  );
-}
-
-function ItemDialog({ contactId, row, onClose }: { contactId: string; row: Row | null; onClose: () => void }) {
-  const qc = useQueryClient();
-  const level = useVaultLevel();
-  const [kind, setKind] = useState<PrivateKind>(row?.item.kind ?? "nota");
-  const [title, setTitle] = useState(row?.item.title ?? "");
-  const [text, setText] = useState(row?.item.text ?? "");
-  const [date, setDate] = useState(row?.item.date ?? "");
-  const [lv, setLv] = useState<0 | 1 | 2>(row?.item.level ?? 1);
-  const [error, setError] = useState("");
-  const save = useMutation({
-    mutationFn: async () => {
-      const s = vaultSession()?.opened as Opened | undefined;
-      if (!s) throw new Error("Vuelve a entrar");
-      if (!title.trim()) throw new Error("Pon un título");
-      if (lv === 0 && row) { await restoreFromVault(row.id, row.item); return; }
-      const item: PrivateItem = {
-        v: 1, contact: contactId, kind, title: title.trim(), text, date: kind === "cita" || kind === "fecha" ? date || undefined : undefined,
-        level: level === 2 && lv === 2 ? 2 : 1, at: row?.item.at ?? new Date().toISOString(), src: row?.item.src,
-      };
-      const blob = await encryptItem(s, item);
-      if (row) await api.put(`/vault/items/${row.id}`, { blob });
-      else await api.post("/vault/items", { blob });
-    },
-    onSuccess: () => { void qc.invalidateQueries(); onClose(); },
-    onError: (e) => setError(e instanceof Error ? e.message : "No se ha podido guardar"),
-  });
-  return (
-    <Modal
-      title={row ? "Editar elemento privado" : "Nuevo elemento privado"}
-      onClose={onClose}
-      footer={
-        <div className="flex w-full justify-end gap-2">
-          <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+        <div className="space-y-2">
+          {mine.map((r) => <PrivateCard key={r.id} row={r} onEdit={() => setEditing(r)} onDelete={() => void remove(r)} />)}
         </div>
-      }
-    >
-      <div className="space-y-3">
-        <Select className="input" value={kind} onChange={(e) => setKind(e.target.value as PrivateKind)}>
-          {privateKinds.map((k) => <option key={k} value={k}>{kindLabel[k]}</option>)}
-        </Select>
-        <input className="input" placeholder="Título" value={title} onChange={(e) => setTitle(e.target.value)} />
-        {(kind === "cita" || kind === "fecha") && <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />}
-        <textarea className="input min-h-24" placeholder="Texto" value={text} onChange={(e) => setText(e.target.value)} />
-        {(level === 2 || row?.item.src) && (
-          <Select className="input" value={String(lv)} onChange={(e) => setLv(e.target.value === "2" ? 2 : e.target.value === "0" ? 0 : 1)}>
-            {row?.item.src && <option value="0">Normal (sacarlo del espacio privado)</option>}
-            <option value="1">Privado</option>
-            {level === 2 && <option value="2">Más privado</option>}
-          </Select>
-        )}
-        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-      </div>
-    </Modal>
+      )}
+      {editing && <PrivateEditor contactId={contactId} row={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+    </section>
   );
 }
 
@@ -598,7 +528,7 @@ function PrivateContactDialog({ row, onClose }: { row: Row; onClose: () => void 
         </div>
       }
     >
-      <div className="space-y-1 text-sm text-slate-800">
+      <div className="space-y-1 p-4 text-sm text-slate-800">
         {line("Empresa", i.organization)}{line("Cargo", i.jobTitle)}{line("Cumpleaños", i.birthday)}
         {lv(i.phones).map((p, k) => <p key={`p${k}`}><span className="text-slate-500">Teléfono{p.label ? ` (${p.label})` : ""}: </span>{p.value}</p>)}
         {lv(i.emails).map((p, k) => <p key={`e${k}`}><span className="text-slate-500">Email{p.label ? ` (${p.label})` : ""}: </span>{p.value}</p>)}

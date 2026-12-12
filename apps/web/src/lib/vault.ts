@@ -285,3 +285,7 @@ export function shortcutFrom(e: KeyboardEvent): Shortcut | null {
   if (!(e.ctrlKey || e.altKey || e.metaKey)) return null;
   return { ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey, code: e.code };
 }
+
+/** WebCrypto solo existe en páginas seguras (HTTPS o localhost). */
+export const cryptoDisponible = () => typeof crypto !== "undefined" && !!crypto.subtle;
+export const AVISO_HTTPS = "Este navegador solo permite el cifrado en páginas con HTTPS (o en localhost). Abre Agendario con una dirección https:// para usar el espacio privado.";

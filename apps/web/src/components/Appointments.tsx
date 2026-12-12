@@ -1,5 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrivacySelect } from "./Vault";
+import { PrivacyChoice } from "./PrivateItems";
+import { storePrivate } from "../lib/vaultMove";
 import { appointmentSrc } from "../lib/vaultMove";
 import { CalendarImportDialog } from "./CalendarImport";
 import { OrigenTag } from "./OrigenTag";
@@ -160,6 +162,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   const peopleRef = useRef(people);
   peopleRef.current = people;
   const [live, setLive] = useState<CamposEntendidos | null>(null);
+  const [priv, setPriv] = useState<0 | 1 | 2>(0);
   const applyLive = (c: CitaEntendida) => {
     setLive(c.campos);
     if (c.title && !touched.current.has("title")) setTitle(c.title);
@@ -217,8 +220,15 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   };
   const save = useMutation({
     mutationFn: async () => {
+      if (!initial && priv > 0) {
+        // Privada: se guarda directamente cifrada (sin calendario, sin avisos del móvil, sin archivos)
+        const owner = people[0]?.id ?? contact?.id ?? null;
+        if (!owner) throw new Error("Para guardarla como privada, elige al menos una persona");
+        await storePrivate(owner, { t: "appointment", input: { ...body(), calendar: null, projectId: null, reminderMin: null } }, priv as 1 | 2);
+        return null;
+      }
       const saved = await (initial ? api.patch<Appointment>(`/appointments/${initial.id}`, body()) : api.post<Appointment>("/appointments", body()));
-      if (pendingFiles.length) {
+      if (saved && pendingFiles.length) {
         try { await uploadAttachments(`/appointments/${saved.id}/attachments`, pendingFiles); }
         catch (e) { showAlert("La cita se ha guardado, pero no los archivos", (e as Error).message); }
       }
@@ -275,6 +285,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   return (
     <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
+        {!initial && <PrivacyChoice value={priv} onChange={setPriv} note="No lleva calendario, avisos del móvil ni archivos." />}
         {initial && <PrivacySelect contactId={contact?.id ?? initial.contacts?.[0]?.id ?? null} src={() => appointmentSrc(initial)} remove={() => api.del(`/appointments/${initial.id}`)} onMoved={onClose} />}
         {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} calendars={options} />}
         <div className="relative">

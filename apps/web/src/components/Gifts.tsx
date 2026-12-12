@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrivacySelect } from "./Vault";
+import { PrivacyChoice } from "./PrivateItems";
+import { storePrivate } from "../lib/vaultMove";
 import { giftSrc } from "../lib/vaultMove";
 import { Chevron } from "./Chevron";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -184,14 +186,21 @@ export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, contactLine, 
 /** Pestaña «Ideas» del recuadro Regalos: privadas de cada usuario. Idea → comprada (para un evento) → regalada. */
 export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: GiftIdea[] }) {
   const refresh = useGiftRefresh(contactId);
+  const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ title: "", url: "", price: "", notes: "" });
   const picture = useIdeaImage(adding ? draft.url : "", (cents) => setDraft((x) => (x.price ? x : { ...x, price: (cents / 100).toFixed(2).replace(".", ",") })));
   const [editing, setEditing] = useState<GiftIdea | null>(null);
   const [error, setError] = useState("");
+  const [priv, setPriv] = useState<0 | 1 | 2>(0);
 
   const add = useMutation({
     mutationFn: async () => {
+      if (priv > 0) {
+        // Privado: se guarda directamente cifrado, nunca en claro
+        await storePrivate(contactId, { t: "gift", input: { title: draft.title.trim().slice(0, 200), url: draft.url.trim() || null, notes: draft.notes, priceCents: parsePrice(draft.price), status: "idea", given: false } }, priv as 1 | 2);
+        return;
+      }
       const row = await api.post<GiftIdea>(`/contacts/${contactId}/gift-ideas`, {
         title: draft.title.trim(),
         url: draft.url.trim() || null,
@@ -204,7 +213,9 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
       setDraft({ title: "", url: "", price: "", notes: "" });
       picture.reset();
       setAdding(false);
+      setPriv(0);
       refresh();
+      if (priv > 0) void qc.invalidateQueries({ queryKey: ["vault-items"] });
     },
     onError: (e) => setError((e as Error).message),
   });
@@ -233,7 +244,8 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
           <input className="input" type="url" placeholder="Enlace (opcional)" value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} />
           <input className="input" inputMode="decimal" placeholder="Precio € (opcional)" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
           <input className="input sm:col-span-2" placeholder="Notas (talla, color…)" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
-          <div className="sm:col-span-2">{picture.field}</div>
+          {priv === 0 && <div className="sm:col-span-2">{picture.field}</div>}
+          <div className="sm:col-span-2"><PrivacyChoice value={priv} onChange={setPriv} /></div>
           {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <button type="button" className="btn-ghost" onClick={() => { setAdding(false); picture.reset(); setDraft({ title: "", url: "", price: "", notes: "" }); }}>Cancelar</button>
@@ -330,6 +342,7 @@ export function GivenEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; on
         <div><span className="label">Foto</span>
           <ImagePicker current={current} file={image} onChange={(f) => { setImage(f); if (f) setDropImage(false); }} onRemove={() => setDropImage(true)} label="Añadir foto" />
         </div>
+        <PrivacySelect contactId={idea.contactId ?? null} src={() => giftSrc(idea)} remove={() => api.del(`/gift-ideas/${idea.id}`)} onMoved={() => { onSaved(); onClose(); }} />
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <GiftStatusButton idea={idea} onChanged={() => { onSaved(); onClose(); }} />

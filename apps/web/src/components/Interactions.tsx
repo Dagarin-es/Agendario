@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PrivacySelect } from "./Vault";
-import { interactionSrc } from "../lib/vaultMove";
+import { PrivacyChoice } from "./PrivateItems";
+import { interactionSrc, storePrivate } from "../lib/vaultMove";
 import { useEffect, useState } from "react";
 import {
   interactionKindIcons,
@@ -51,6 +52,7 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
   const [d, setD] = useState(initial);
   // Archivos elegidos: se suben al guardar (la llamada nueva aún no existe en el servidor)
   const [files, setFiles] = useState<File[]>([]);
+  const [priv, setPriv] = useState<0 | 1 | 2>(0);
   const isCall = d.kind.startsWith("call");
   const projectId = d.projectId ?? null;
   const projectChanged = projectId !== (initial.projectId ?? null);
@@ -67,6 +69,11 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
         // Al editar solo se envía si se ha cambiado (sin conexión no se conoce la lista de proyectos)
         ...(!editing || projectChanged ? { projectId } : {}),
       };
+      if (!editing && priv > 0) {
+        // Privado: se guarda directamente cifrado (sin archivos)
+        await storePrivate(c.id, interactionSrc({ ...body, projectId: null }), priv as 1 | 2);
+        return "privado" as const;
+      }
       const saved = editing ? await api.patch<Interaction>(`/interactions/${editing}`, body) : await api.post<Interaction>(`/contacts/${c.id}/interactions`, body);
       const id = editing ?? saved?.id;
       if (files.length && id) {
@@ -76,6 +83,7 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
       return "ok" as const;
     },
     onSuccess: async (r) => {
+      if (r === "privado") { void qc.invalidateQueries({ queryKey: ["vault-items"] }); onDone(); return; }
       if (projectChanged) await askJoin(projectId, [c]);
       qc.invalidateQueries({ queryKey: ["projects"] });
       qc.invalidateQueries({ queryKey: ["project"] });
@@ -119,11 +127,12 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
       )}
       <textarea className="input min-h-24" placeholder="¿De qué habéis hablado? Acuerdos, pendientes…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} aria-label="Apuntes" />
       {editing && <PrivacySelect contactId={c.id} src={() => interactionSrc({ kind: d.kind, occurredAt: new Date(d.at).toISOString(), durationMin: isCall && d.durationMin ? Number(d.durationMin) : null, channel: d.channel, notes: d.notes, projectId })} remove={() => api.del(`/interactions/${editing}`)} onMoved={onDone} />}
-      <ProjectSelect value={projectId} onChange={(v) => setD({ ...d, projectId: v })} contactIds={[c.id]} />
+      {!editing && <PrivacyChoice value={priv} onChange={setPriv} />}
+      {priv === 0 && <ProjectSelect value={projectId} onChange={(v) => setD({ ...d, projectId: v })} contactIds={[c.id]} />}
       {attachments && attachments.length > 0 && <AttachmentList items={attachments} onChanged={onAttachmentsChanged} />}
       <PendingFiles files={files} onRemove={(i) => setFiles(files.filter((_, k) => k !== i))} />
       <div className="flex items-center justify-between gap-2">
-        <AttachButton onFiles={(f) => setFiles([...files, ...f])} />
+        {priv === 0 ? <AttachButton onFiles={(f) => setFiles([...files, ...f])} /> : <span />}
         <div className="flex gap-2">
           <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
           <button className="btn-primary" disabled={save.isPending}>{save.isPending ? (files.length ? "Subiendo…" : "Guardando…") : "Guardar"}</button>

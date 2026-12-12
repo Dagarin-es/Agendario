@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 3.0.0-beta.2 — Beta privada: lo privado se ve y se edita completo
+- **Elementos privados con todos sus campos.** Un regalo privado muestra su enlace (clicable), precio, estado, ocasión, evento, valoración y notas; una cita, su día, hora, lugar, notas y cómo fue; una fecha, su tipo y día; un apunte o llamada, su tipo, hora, duración, canal y texto. Se editan con el mismo tipo de formulario que los normales, y al devolverlos a «Normal» vuelven con todo.
+- **«Privacidad» al crear**, no solo al editar: ideas de regalo, citas, fechas importantes y apuntes o llamadas llevan un selector Normal / Privado / Más privado. Si eliges privado, se guarda directamente cifrado y nunca en claro. Los regalos ya marcados como «Regalado» también pueden pasarse a privado.
+- **Nuevo elemento privado** desde el recuadro «Privado» de la ficha: eliges el tipo (regalo, cita, fecha o apunte) y rellenas sus campos de verdad.
+- **Diálogos con margen**: cuadros de clave, cambio de clave, creación y ficha de contacto privado ya no quedan pegados a los bordes.
+- **Aviso claro sin HTTPS**: el cifrado del navegador solo funciona con `https://` o `localhost`; si no está disponible, se explica en lugar de dar un error genérico.
+- Los campos de clave piden a los gestores de contraseñas (Bitwarden, 1Password, LastPass) que no los rellenen ni ofrezcan guardarlos.
+- Lo privado nuevo no admite fotos ni archivos adjuntos; las citas privadas no llevan calendario ni avisos del móvil (se pierde también si se pasa una existente).
+
 ## 3.0.0-beta.1 — Beta privada: espacio privado cifrado (rama `beta-privado`)
 - **Espacio privado opcional**: lo que guardes dentro se cifra en tu navegador o app con tu clave (AES-256-GCM, llave derivada con PBKDF2-SHA256 de 600 000 vueltas). **El servidor nunca ve la clave ni el contenido**: solo guarda texto cifrado. Funciona igual en la web y en la app, y al cambiar de móvil basta con la clave. **Sin recuperación**: si olvidas la clave, lo privado se pierde.
 - **Cómo se abre**: en el móvil, **5 toques seguidos** (en menos de 3 segundos) en el título de la cabecera; en la web, un **atajo de teclado** (por defecto Ctrl+Alt+P, Cmd+Opción+P en Mac) que se puede cambiar en Ajustes. Con el espacio abierto aparece un **candado azul** en la cabecera; al pulsarlo se bloquea. Se bloquea solo al salir de la app, al apagar la pantalla, al cerrar sesión o a los 5 minutos sin tocar nada.
