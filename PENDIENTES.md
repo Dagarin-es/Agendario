@@ -6,6 +6,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 *(La 2.9.2 recoge los retoques del checklist de la 2.9.1: Lista primero en «Ver más», calendario en «Escribe la cita», Ctrl+Intro solo ahí, fuera el buscador de la cabecera web y letra mayor en el widget. Antes, la 2.9.1 recogió todo lo apuntado el 12-12: calendario elegido más claro en la cita, Intro cierra la selección, Ctrl/Cmd+Intro, lápiz de efemérides arriba, «Felicitar» en cada fecha importante, widgets de Favoritos y Próximas fechas a medida, fuera el de Regalo comprado y buscador en la cabecera web.)*
 
+- **Fechas importantes de la ficha, ordenadas por cercanía** (pedido el 12-12, noche): en la ficha de un contacto, las fechas importantes (cumpleaños, aniversarios y demás) deben salir **de la más próxima a la más lejana, tomando siempre como origen el día de hoy** (la siguiente ocurrencia de cada fecha, sin importar el año original ni el orden en que se añadieron). Mirar `ImportantDates` en `ContactDetail.tsx`; hay una lógica parecida en `byNextAnniversary` de `PersonalEvents.tsx`.
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
 ## Cosas para más adelante
@@ -30,4 +31,4 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Comprobaciones
 
-Todo lo de la 2.9.0 y la 2.9.1 dado por comprobado por Daniel (12-12), salvo el widget Próximas fechas (letra mayor en la 2.9.2). Lo nuevo de la 2.9.2 va en el PDF `agendario-2.9.2-comprobaciones.pdf`.
+Todo lo de la 2.9.0, 2.9.1 y 2.9.2 dado por comprobado por Daniel (12-12). Nada pendiente de comprobar.
