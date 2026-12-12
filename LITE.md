@@ -266,6 +266,8 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Pendiente para la próxima versión de la Lite
 
+- **Foto de la empresa por defecto en contactos nuevos** (pedido por Daniel el 12-12 para Agendario; **encaja en la Lite**, todo local): al crear un contacto sin foto cuya empresa es otro contacto, se le copia la foto de la empresa (independiente; se puede cambiar). No se hace hasta que Google Play apruebe la Lite y Daniel lo diga.
+
 - **«Escribe la cita» 2.ª vuelta** (pedido por Daniel el 12-12 para Agendario; **encaja en la Lite**): varias personas en la misma línea («con Josep y Marta»), rellenar los campos del formulario con un ✓ en cada uno en vez de la tarjeta resumen, y en la web de ordenador sugerencias con ↑/↓ y Tab/Enter que dejan el nombre marcado en la línea. **IA opcional** (clave propia o modelo local): por decidir; en la Lite obligaría a declarar en Play que la frase se envía a un tercero, así que no se plantea por ahora.
 
 - **Foto del contacto: descargar en máxima resolución y reutilizar en otro contacto** (pedido por Daniel el 12-12 para Agendario; **encaja en la Lite**, todo es local): botón «Descargar foto» en el visor (guardar en descargas/galería con el máximo tamaño guardado; revisar si la Lite también reduce al guardar) y, en el selector de foto, opción «Usar la foto de otro contacto» (copia independiente, con recorte). No se hace hasta que Google Play apruebe la Lite y Daniel lo diga.
