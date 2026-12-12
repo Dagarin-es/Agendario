@@ -7,6 +7,10 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 *(La 2.9.1, ya instalada, recoge todo lo apuntado el 12-12: calendario elegido más claro en la cita, Intro cierra la selección, Ctrl/Cmd+Intro, lápiz de efemérides arriba, «Felicitar» en cada fecha importante, widgets de Favoritos y Próximas fechas a medida, fuera el de Regalo comprado y buscador en la cabecera web.)*
 
 - **«Todas las citas» (Ver más)**: poner **Lista a la izquierda y abierta por defecto**, y el **Calendario a la derecha** (hoy es al revés: `AppointmentsMore` en `components/Appointments.tsx`, `view` inicial y orden de los dos botones). Pedido el 12-12 (noche).
+- **Calendario en «Escribe la cita»** (checklist 2.9.1, 12-12): al escribir con lenguaje natural, que el calendario elegido se **vea más** (marcado claro en el propio cuadro) y que, **al escoger uno, se quede marcado y desaparezca la lista**.
+- **Ctrl/Cmd+Intro solo en «Escribe la cita»** (checklist 2.9.1): que la pista del atajo aparezca **debajo del cuadro «Escribe la cita»** (no debajo de los botones) y que **solo funcione ahí**, no en el resto de campos del formulario.
+- **Quitar el cuadro «Buscar contacto…» de la cabecera web** (checklist 2.9.1): fuera. En su lugar, **al pulsar la pestaña Contactos, ir siempre directamente al cuadro de búsqueda** (también estando ya en Contactos).
+- **Widget Próximas fechas: la letra, un poco más grande siempre** (checklist 2.9.1; ese punto quedó sin dar por bueno): subir el tamaño de letra en todas las alturas (hoy 13–20 sp).
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
 ## Cosas para más adelante
@@ -31,4 +35,4 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Comprobaciones
 
-Todo lo de la 2.9.0 dado por comprobado por Daniel (12-12). Lo de la 2.9.1 va en el PDF `agendario-2.9.1-comprobaciones.pdf`.
+Todo lo de la 2.9.0 dado por comprobado por Daniel (12-12). **2.9.1: comprobado todo (12-12) salvo el widget Próximas fechas** (la letra debe ser mayor, apuntado arriba); queda por ver de nuevo en la próxima versión.
