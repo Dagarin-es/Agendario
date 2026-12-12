@@ -1,3 +1,4 @@
+import { PrivateItemsBox } from "../components/Vault";
 import { useLeaveTo } from "../lib/nav";
 import { capLabel } from "../lib/text";
 import { Chevron } from "../components/Chevron";
@@ -834,6 +835,7 @@ export function ContactDetailPage() {
           <div className="flex min-w-0 flex-col gap-4">
             <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />
             <Relationships c={c} onChange={refresh} />
+            <PrivateItemsBox contactId={c.id} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <div id="recordatorios" className="scroll-mt-28">

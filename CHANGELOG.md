@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 3.0.0-beta.1 — Beta privada: espacio privado cifrado (rama `beta-privado`)
+- **Espacio privado opcional**: lo que guardes dentro se cifra en tu navegador o app con tu clave (AES-256-GCM, llave derivada con PBKDF2-SHA256 de 600 000 vueltas). **El servidor nunca ve la clave ni el contenido**: solo guarda texto cifrado. Funciona igual en la web y en la app, y al cambiar de móvil basta con la clave.
+- **Cómo se abre**: toca **5 veces seguidas** (en menos de 3 segundos) el título de la cabecera y escribe la clave. Con el espacio abierto aparece un **candado azul** en la cabecera; al pulsarlo se bloquea. Se bloquea solo al salir de la app, al apagar la pantalla o a los 5 minutos sin tocar nada.
+- **Crear y cambiar claves**: Ajustes › Cuentas › Espacio privado. **Sin recuperación**: si olvidas la clave, lo privado se pierde para siempre.
+- **Dos niveles (clave adicional, opcional)**: la clave 1 abre el nivel 1; una clave adicional abre los dos niveles. El baúl de claves tiene siempre el mismo tamaño y una casilla reservada, tenga o no clave adicional, para que desde fuera no se note si se usa. La opción «Clave adicional» solo aparece tras entrar a mano con la clave 1.
+- **Elementos privados**: nuevo recuadro «Privado» en la ficha (notas, regalos, citas y fechas) que solo existe con el espacio abierto. Con la clave adicional, cada elemento puede ser «Privado» o «Más privado».
+- **Migración 0045** (tablas `vaults` y `vault_items`, también en las copias de seguridad, siempre cifradas).
+- En esta primera entrega: elementos privados nuevos en la ficha. Pendiente: pasar elementos que ya existen a privado, contactos enteros privados, ocultar lo privado en avisos, widgets, buscador y sincronizaciones, y la APK beta.
+
 ## 2.9.0 — Traer eventos del calendario, widgets y felicitación del día en Android, avisos con varias personas y más
 - **Traer eventos de un calendario a Agendario** (Ajustes › Calendarios › «📥 Traer eventos»): eliges las fechas y los eventos que quieres (de Fastmail, Google Calendar o CalDAV) y se convierten en citas con su título, hora, lugar, notas y aviso. Los **invitados se emparejan por email con tus contactos**; si no hay invitados, Agendario **sugiere** un contacto según el título y tú lo confirmas. Además, cada calendario puede traer **automáticamente** lo próximo (hoy y los 6 meses siguientes). Las citas traídas quedan **sincronizadas en las dos direcciones**. Los eventos repetidos se omiten (Agendario no tiene repetición) y no se duplican los que ya son citas. *Google Calendar está hecho pero aún sin probar con una cuenta real; Fastmail/CalDAV, probado.*
 - **Widgets de Android** (hace falta la APK 2.9.0): **Próximas fechas** (con semáforo: gris si falta mucho, ámbar a ≤30 días sin regalo, rojo a ≤15 sin regalo y verde con el regalo comprado), **Regalo comprado** (con su foto y botón al enlace de la tienda), **Favoritos** y **Nueva idea de regalo**.

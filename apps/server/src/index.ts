@@ -47,6 +47,7 @@ import { wishPublicRoutes, wishRoutes } from "./routes/wishes.js";
 import { hostName, publicHost, startWishScheduler } from "./lib/wishes.js";
 import { WISH_FAVICON, wishPageHeaders, wishPageHtml } from "./lib/wishPage.js";
 import { storageRoutes } from "./routes/storage.js";
+import { vaultRoutes } from "./routes/vault.js";
 import { startStorageMonitor } from "./lib/storage.js";
 import { randomBytes } from "node:crypto";
 
@@ -148,6 +149,7 @@ const api = new Hono()
   .route("/geo", geoRoutes)
   .route("/backup", backupRoutes)
   .route("/storage", storageRoutes)
+  .route("/vault", vaultRoutes)
   .route("/sync", syncRoutes)
   // Vuelta de Google al conectar Gmail (sin sesión; antes que las rutas con sesión)
   .route("/gmail", gmailPublicRoutes)

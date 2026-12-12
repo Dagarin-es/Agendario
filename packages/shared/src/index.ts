@@ -17,8 +17,8 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.9.0";
-export const IS_BETA = false;
+export const APP_VERSION = "3.0.0-beta";
+export const IS_BETA = true;
 
 // ---------- Enumeraciones ----------
 

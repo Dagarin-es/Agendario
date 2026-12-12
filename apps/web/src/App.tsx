@@ -11,6 +11,7 @@ import { HistoryPage } from "./pages/History";
 import { TrashPage } from "./pages/Trash";
 import { SettingsPage } from "./pages/Settings";
 import { Layout } from "./components/Layout";
+import { VaultHost } from "./components/Vault";
 import { useLogout, useMe } from "./lib/auth";
 import { ContactDetailPage } from "./pages/ContactDetail";
 import { ContactFormPage } from "./pages/ContactForm";
@@ -56,6 +57,8 @@ export function App() {
   if (!me) return <LoginPage />;
 
   return (
+    <>
+    <VaultHost />
     <Routes>
       <Route element={isApp ? <AppShell /> : <Layout />}>
         <Route index element={<ContactListPage />} />
@@ -90,5 +93,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   );
 }

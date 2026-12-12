@@ -1,3 +1,4 @@
+import { VaultLockButton } from "./Vault";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Emo } from "./Icon";
 import { useTrackHistory } from "../lib/nav";
@@ -157,14 +158,15 @@ export function Layout() {
             </span>
           ) : (
             <span className="hidden flex-col items-start leading-none lg:flex">
-              <span className="text-[17px] font-semibold tracking-tight text-indigo-900">{APP_NAME}</span>
+              <span data-vault-tap className="text-[17px] font-semibold tracking-tight text-indigo-900">{APP_NAME}</span>
               <BetaBadge size="xs" />
             </span>
           )}
         </Link>
         <OfflineBanner />
-        <span className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900 sm:hidden">{title}</span>
+        <span data-vault-tap className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900 sm:hidden">{title}</span>
         <span className="w-11 shrink-0 sm:hidden" aria-hidden="true" />
+        <VaultLockButton />
         <nav className="lg-webnav ml-auto hidden min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 sm:flex">
           <NavLink to="/" end className={link("indigo")}>Contactos</NavLink>
           <NavLink to="/gifts" className={link("rose")}>Regalos</NavLink>

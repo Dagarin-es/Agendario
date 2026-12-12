@@ -60,7 +60,7 @@ createRoot(document.getElementById("root")!).render(
         persister,
         maxAge: 7 * 24 * 3600_000,
         buster: APP_VERSION,
-        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && !["contact", "link-preview", "history"].includes(String(q.queryKey[0])) },
+        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && !["contact", "link-preview", "history", "vault-items"].includes(String(q.queryKey[0])) },
       }}
     >
       <BrowserRouter>

@@ -1,3 +1,4 @@
+import { VaultSettings } from "../components/Vault";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIconStyle, setIconStyle } from "../lib/iconStyle";
 import { WishPublicUrlSettings } from "../components/Wishes";
@@ -722,6 +723,7 @@ export function SettingsPage() {
       {tab === "cuentas" && me && (
         <>
           <AccountSettings Section={Section} me={me} />
+          <VaultSettings Section={Section} />
           {me.isAdmin && <UsersSettings Section={Section} me={me} />}
         </>
       )}

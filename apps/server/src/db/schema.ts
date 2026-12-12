@@ -959,3 +959,31 @@ export const projectNotes = pgTable(
   },
   (t) => [index("project_notes_project_idx").on(t.projectId, t.occurredAt)],
 );
+
+// ---------- Espacio privado cifrado (beta 3.0) ----------
+// El servidor solo guarda bytes cifrados en el navegador/app: nunca ve claves ni contenido.
+
+/** Baúl de claves de cada usuario (tamaño fijo; las casillas sin usar son datos aleatorios). */
+export const vaults = pgTable("vaults", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  blob: text("blob").notNull(),
+  /** Sube con cada cambio: evita pisar el baúl desde dos dispositivos a la vez */
+  version: integer("version").notNull().default(1),
+  ...timestamps,
+});
+
+/** Elementos privados: solo texto cifrado (el contacto, el tipo y el nivel van dentro). */
+export const vaultItems = pgTable(
+  "vault_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blob: text("blob").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("vault_items_user_idx").on(t.userId)],
+);
