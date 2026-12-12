@@ -13,6 +13,10 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **Ctrl+Intro / Cmd+Intro** en el diálogo de la cita: da la cita por creada (guarda).
   - **Efemérides: el lápiz de editar** se descuadra en algunas fichas (se monta sobre el contenido); colocarlo **arriba a la derecha** en vez de abajo.
   - **«Felicitar el mismo día» como casilla en Fechas importantes**: cada fecha importante (aniversario, etc.) podría marcarse para felicitar a las 9:00, no solo el cumpleaños. Hoy `felicitar` solo mira el cumpleaños (`Felicitacion.java`, `lib/widgets.ts` y `giftConfig`); habrá que guardar la marca por fecha (migración) y que la notificación avise de las marcadas.
+- **Tanda del 12-12 (22:00)**:
+  - **Widget de Favoritos más redimensionable**: que se adapte a cualquier tamaño (más filas y columnas), que las fotos se ajusten al hueco y se vean **más grandes** (hoy `widget_favs_info.xml` pide 4×2 y las fotos son pequeñas; mirar `minResizeWidth/Height`, rejilla según el tamaño con `OPTION_APPWIDGET_*` y fotos a más resolución).
+  - **Widget «Regalo comprado»: qué regalo enseña** (pregunta de Daniel, respondida en el chat): la **primera fecha próxima con regalo comprado o ya regalado** (las ideas no cuentan), por orden de cercanía entre las próximas 12; si ninguna lo tiene, la fecha más cercana con «Todavía sin regalo». Posible mejora a valorar con Daniel: poder elegir cuál mostrar (por contacto) o que avance por varios.
+  - **Web: buscador de contactos en el centro de la cabecera**, siempre que haya sitio (se oculta si no cabe). Al enfocarlo (o escribir), lleva directamente a la pestaña de Contactos con la búsqueda. Solo web (la app ya tiene la lupa de la píldora).
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
 ## Cosas para más adelante
@@ -37,4 +41,4 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Comprobaciones
 
-Hasta la 2.8.1, todo comprobado. Lo de la 2.9.0 va en el PDF `agendario-2.9.0-comprobaciones.pdf`.
+Todo lo de la 2.9.0 dado por comprobado por Daniel (12-12). Solo queda lo apuntado arriba y, con uso real, Google Calendar, widgets y felicitación en móvil.
