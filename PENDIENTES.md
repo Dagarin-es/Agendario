@@ -4,6 +4,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Citas: distinguir si la dirección viene del buscador o de un contacto** (Daniel, 12-12): en las listas de direcciones de la cita (la que sale al escribir «en …» y la de debajo de «Dónde») que se vea más claro de dónde viene cada una: «Del buscador» frente a «De [nombre del contacto]» (rótulo o icono distinto en cada fila).
+- **«Solo con anotaciones» no muestra que está activo** (Daniel, 12-12; en modo oscuro `gb-primary` casi no se distingue del botón normal): que el botón marcado se vea claramente (relleno índigo con texto blanco, ✓ delante o borde marcado) en claro y oscuro; revisar el mismo problema en los demás botones con `aria-pressed` (`gb-primary` en oscuro).
 - **Efemérides con galería** (Daniel, 12-12): poder tener una galería de fotos con varias imágenes en cada efeméride, e incluso algún PDF. También en `LITE.md`.
 - **Botón «Editar» directo en cada recuadro de efeméride** (Daniel, 12-12): para no tener que abrirla y luego pulsar Editar.
 - **Idea por decidir: IA opcional para entender la cita** (pregunta de Daniel, 12-12; sin decidir): cada persona pondría su propia clave de API (o un modelo local tipo Ollama) para que entienda frases libres. Planteamiento a valorar: solo como **respaldo cuando el lector normal no entienda**, enviando **solo la frase** (nunca contactos ni direcciones), con respuesta en el mismo formato `CitaTexto`; personas, proyecto y lugar se siguen resolviendo en local. Apagado por defecto. En la Lite habría que declararlo en Play (datos a un tercero). No se hace hasta usar la 2.7.2 unas semanas y ver cuánto se queda corto el lector.
@@ -39,32 +41,9 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para el próximo PDF de comprobaciones
 
-**Nuevo de la 2.8.0 (sin comprobar)**: ver `agendario-2.8.0-comprobaciones.pdf` (fotos, citas «Ver más», «Escribe la cita», filtros, scroll).
+Daniel dio por comprobado **todo lo de la 2.8.1 y de la 2.7.x/2.8.0** el 12-12 (PDF con ✓), **salvo**: la notificación **«Otro día…» de un aviso en la app** (necesita la APK 2.7.0 o posterior). Las pruebas de listas de deseos (regalos) las deja para más adelante. Lo que siga sin marcar:
 
-**Nuevo de la 2.7.2 (sin comprobar)**:
-
-- «Escribe la cita» **sin tarjeta**: lo entendido se marca en la línea (día y hora azul, nombres índigo, proyecto violeta, lugar rosa; ámbar si falta decidir) y el formulario lleva ✓ en título, Cuándo (día/hora/duración), Proyecto, Con quién y Dónde; la ✓ desaparece si tocas el campo a mano.
-- Varias personas en la misma línea: «con Josep y Marta», «con Josep, Marta y Ana», «con josep y marta» (en minúsculas), y «con Marta, llevar café» deja «llevar café» en el título.
-- Teclado en la web: al escribir un nombre, un proyecto tras «proyecto» o un lugar tras «en» sale la lista debajo; ↑ ↓ para moverse, Tab o Intro elige (el nombre queda completo y marcado en la línea), Esc cierra la lista sin cerrar la ventana. En el móvil, tocar la sugerencia.
-- Avisos cortos bajo el cuadro: día que no cuadra, fecha pasada, «¿Qué “Josep”?», «no encuentro a…», «¿Dónde exactamente?».
-- Frases largas: el cuadro crece y las marcas siguen alineadas con el texto (también en el móvil y en modo oscuro).
-
-**Nuevo de la 2.7.1 (sin comprobar)**:
-
-- «Escribe la cita» en vivo: la tarjeta «Así va quedando la cita» (Título, Día, Hora, Duración, Personas, Proyecto, Lugar) se llena según escribes; las personas salen como fichas con ✕ (probar «con Josep y Marta» y un nombre que coincida con varios); el formulario de debajo se rellena solo y **no pisa lo que cambies a mano**.
-- Lugar: al escribir «en …» salen «En tus contactos» y «Direcciones del buscador»; el contacto que **es** la empresa va antes que sus trabajadores (también en «Un contacto» y en el buscador de personas).
-
-**Nuevo de la 2.7.0 (sin comprobar)**:
-
-- Citas: «Escribe la cita» (frases con día, hora, duración, personas, proyecto y lugar), «Cita rápida», día de la semana que no cuadra, varios «Josep», «en su casa / en mi oficina / en el trabajo».
-- Selector múltiple de personas (citas, proyectos, regalos recibidos, efemérides): filtro por etiqueta, Elegidos, quitar uno, Añadir/Cancelar.
-- Cita: proyecto antes que las personas; lugar «Un contacto» (con su dirección y la oferta de añadirlo).
-- Avisos: Hecho / Posponer / Reabrir al editar, pestaña «Hechos», botón «Hechos» en la ficha, reflejo en Todoist.
-- App: botón «Otro día…» en la notificación de un aviso (instalar la APK 2.7.0).
-- Ajustes → Sincronización → «Sincronizar todo ahora» con cada vía (Fastmail/CardDAV, Gmail, calendarios, Todoist).
-
-Daniel dio por comprobado **todo lo de la 2.6.1** el 08-12 (y antes, todo lo anterior de las 2.x). Solo queda sin marcar lo de abajo; las pruebas de listas de deseos (regalos) las deja para más adelante.
-
+- **De la 2.7.0 (app)**: botón «Otro día…» en la notificación de un aviso.
 - **De la 1.7.0 (llamadas)**:
   - Al colgar, tocar la notificación abre la pantalla sencilla de anotar (foto, nombre, empresa, teléfono, llamada y duración).
   - «Crear aviso» desde la llamada: queda en el contacto y enlazado a la llamada.
