@@ -4,6 +4,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Efemérides: galería de fotos y PDF** (Daniel, 12-12): en cada efeméride (`personal_events`, hoy con una sola foto) poder tener **varias imágenes** (galería con visor, orden y borrar) e **incluso algún PDF** (adjunto abrible/descargable). Idea técnica: reutilizar el sistema de adjuntos (`interaction_attachments`/`lib/attachments.ts`: tipo comprobado por bytes, 25 MB, miniatura con sharp) con una tabla nueva o columna `personal_event_id`, ponerla en `TABLES` de copias (tras `personal_events`) y mantener la foto actual como portada de la galería. **Lite**: encaja (anotado en `LITE.md`).
 - **Citas — tanda del 12-12 (tras probar la 2.7.2)** (Daniel: «ya casi tenemos el componer»):
   - **Nombres largos**: «con Josep Salada y Fernando Flores» se cortaba en «Fernando» (la continuación tras una coma admitía pocas palabras). Debe coger el nombre completo.
   - **Título limpio**: no deben quedar palabras sueltas del texto en el título («dentro», «a», «el día»…). Quitar las palabras de enlace que quedan aisladas tras lo reconocido; y que «el día 23 de diciembre» se lea entero.
