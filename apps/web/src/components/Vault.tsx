@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api";
 import {
-  AVISO_HTTPS, checkPass, createVaultBlob, cryptoDisponible, decryptItem, defaultShortcut, encryptItem, getShortcut, lockVault, matchShortcut, onVaultLock, openVaultBlob, privateKinds,
+  AVISO_HTTPS, checkPass, createVaultBlob, cryptoDisponible, decryptItem, DEFAULT_IDLE_MIN, IDLE_OPTIONS, defaultShortcut, encryptItem, getIdleMinutes, getShortcut, setIdleMinutes, lockVault, matchShortcut, onVaultLock, openVaultBlob, privateKinds,
   rewrapBlob, setSecondPass, setShortcut, shortcutFrom, shortcutText, unlockVault, useVaultLevel, useVaultManual, vaultSession,
   type MoveSrc, type Opened, type PrivateItem, type PrivateKind,
 } from "../lib/vault";
@@ -37,8 +37,8 @@ const OPEN_EVENT = "agendario-vault-open";
 export const openVaultDialog = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
 /**
- * Se monta una vez en la aplicación: vigila los 5 toques (en menos de 3 s) sobre el título de la cabecera
- * (cualquier elemento con `data-vault-tap`: el título y, en el móvil, también el logo) y abre la petición de clave. También borra de memoria lo descifrado al bloquear.
+ * Se monta una vez en la aplicación: vigila los 5 toques (en menos de 3 s) sobre la cabecera (el título, el nombre o la foto de usuario,
+ * los huecos: cualquier toque dentro de un elemento con `data-vault-tap`; los botones siguen haciendo lo suyo) y abre la petición de clave. También borra de memoria lo descifrado al bloquear.
  */
 export function VaultHost() {
   const qc = useQueryClient();
@@ -49,10 +49,10 @@ export function VaultHost() {
     const onClick = (e: MouseEvent) => {
       const hit = (e.target as HTMLElement | null)?.closest?.("[data-vault-tap]");
       if (!hit) return;
-      // «movil»: solo cuenta en pantallas estrechas (en el ordenador el logo es solo un enlace; allí va el atajo de teclado)
+      // «movil»: solo cuenta en pantallas estrechas (en el ordenador la cabecera no cuenta; allí va el atajo de teclado)
       if (hit.getAttribute("data-vault-tap") === "movil" && window.innerWidth >= 640) return;
       const now = Date.now();
-      // Si el elemento es un enlace (el logo), del segundo toque en adelante no se vuelve a navegar
+      // Si el elemento es un enlace (el logo, en la web del móvil), del segundo toque en adelante no se vuelve a navegar
       if (times.length > 0 && hit.closest("a")) e.preventDefault();
       times.push(now);
       while (times.length && now - times[0]! > 3000) times.shift();
@@ -208,29 +208,44 @@ export function VaultSettings({ Section }: { Section: SectionType }) {
   const manual = useVaultManual();
   const [dlg, setDlg] = useState<"unlock" | "pass1" | "pass2" | "second" | null>(null);
   return (
-    <Section icon="🔒" title="Espacio privado" desc="Guarda cosas cifradas que solo se ven con tu clave. Para abrirlo: en el móvil, toca 5 veces seguidas el título de la cabecera; en la web, usa el atajo de teclado.">
+    <Section icon="🔒" title="Espacio privado" desc="Guarda cosas cifradas que solo se ven con tu clave. Para abrirlo: en el móvil, toca 5 veces seguidas la cabecera (la barra de arriba); en la web, usa el atajo de teclado.">
       <div className="flex flex-wrap gap-2">
         {!level && <button className="btn-ghost" onClick={() => setDlg("unlock")}>Abrir o crear…</button>}
         {level === 1 && (
           <>
             <button className="btn-ghost" onClick={() => setDlg("pass1")}>Cambiar clave</button>
+            {/* Se ve siempre, exista o no una clave adicional: no hay marca que diga si ya hay una (así no se delata) */}
             {manual && <button className="btn-ghost" onClick={() => setDlg("second")}>Clave adicional (opcional)</button>}
           </>
         )}
-        {level === 2 && (
-          <>
-            <button className="btn-ghost" onClick={() => setDlg("pass1")}>Cambiar clave</button>
-            <button className="btn-ghost" onClick={() => setDlg("pass2")}>Cambiar clave adicional</button>
-          </>
-        )}
+        {/* Con la clave adicional, solo se ve lo suyo: quien solo conoce la clave 1 no llega a saber que hay dos */}
+        {level === 2 && <button className="btn-ghost" onClick={() => setDlg("pass2")}>Cambiar clave adicional</button>}
         {level > 0 && <button className="btn-ghost" onClick={lockVault}>Bloquear</button>}
       </div>
+      <IdleSetting />
       <ShortcutSetting />
       {dlg === "unlock" && <UnlockDialog create onClose={() => setDlg(null)} />}
       {dlg === "pass1" && <ChangePassDialog which={1} onClose={() => setDlg(null)} />}
       {dlg === "pass2" && <ChangePassDialog which={2} onClose={() => setDlg(null)} />}
       {dlg === "second" && <SecondPassDialog onClose={() => setDlg(null)} />}
     </Section>
+  );
+}
+
+/** Cuánto tiempo sin tocar nada queda desbloqueado. Se guarda en este dispositivo. */
+function IdleSetting() {
+  const [min, setMin] = useState(getIdleMinutes());
+  return (
+    <div className="space-y-1">
+      <label className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <span>Bloquear solo tras</span>
+        <Select className="input !w-auto !py-1 text-sm" value={String(min)} onChange={(e) => { const v = Number(e.target.value); setIdleMinutes(v); setMin(v); }}>
+          {IDLE_OPTIONS.map((m) => <option key={m} value={String(m)}>{m} {m === 1 ? "minuto" : "minutos"}{m === DEFAULT_IDLE_MIN ? " (por defecto)" : ""}</option>)}
+        </Select>
+        <span>sin actividad</span>
+      </label>
+      <p className="text-xs text-slate-500">Siempre se bloquea al salir de la app, apagar la pantalla, cambiar de pestaña, cerrar sesión o pulsar el candado. Este tiempo vale solo para este dispositivo.</p>
+    </div>
   );
 }
 
@@ -310,9 +325,9 @@ function ChangePassDialog({ which, onClose }: { which: 1 | 2; onClose: () => voi
 
 function SecondPassDialog({ onClose }: { onClose: () => void }) {
   const [cur, setCur] = useState("");
-  const [old2, setOld2] = useState("");
   const [a, setA] = useState("");
   const [b, setB] = useState("");
+  const [word, setWord] = useState("");
   return (
     <PassModal
       title="Clave adicional (opcional)"
@@ -323,18 +338,20 @@ function SecondPassDialog({ onClose }: { onClose: () => void }) {
         if (!s || !v) throw new Error("Vuelve a entrar");
         if (a.length < MIN_PASS) throw new Error(`Usa al menos ${MIN_PASS} caracteres.`);
         if (a !== b) throw new Error("Las dos claves no coinciden.");
+        if (word.trim().toLowerCase() !== "sustituir") throw new Error("Escribe la palabra «sustituir» para confirmar.");
         if (!(await checkPass(v.blob, cur, 1))) throw new Error("Tu clave actual no es correcta");
         if (await openVaultBlob(v.blob, a)) throw new Error("Elige una clave distinta.");
-        const blob = await setSecondPass(v.blob, s, a, old2);
+        const blob = await setSecondPass(v.blob, s, a, "");
         await api.put("/vault", { blob, version: v.version });
         finish(onClose);
       }}
     >
-      <p className="text-sm text-slate-600">Una segunda clave que abre además un nivel más reservado. Si ya tenías una clave adicional, escríbela abajo; si no, déjalo vacío. Sin ella, lo que guardara una clave adicional anterior dejaría de poder leerse.</p>
+      <p className="text-sm text-slate-600">Una segunda clave que abre además un nivel más reservado.</p>
+      <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200" role="note">Si ya hay una clave adicional, <strong>se sustituirá y se perderá todo lo que tuviera</strong>. Para cambiarla sin perder nada, entra con esa clave adicional y usa «Cambiar clave adicional».</p>
       <Pw v={cur} set={setCur} ph="Tu clave actual" />
-      <Pw v={old2} set={setOld2} ph="Clave adicional actual (vacío si no tienes)" />
       <Pw v={a} set={setA} ph="Clave adicional nueva" auto="new-password" />
       <Pw v={b} set={setB} ph="Repite la clave adicional nueva" auto="new-password" />
+      <input className="input" data-bwignore="true" data-1p-ignore="true" data-lpignore="true" autoComplete="off" placeholder="Escribe «sustituir» para confirmar" value={word} onChange={(e) => setWord(e.target.value)} />
     </PassModal>
   );
 }
@@ -572,7 +589,7 @@ export function ShortcutSetting() {
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [capturing]);
-  const tapHint = <p className="text-sm text-slate-600">En el móvil: 5 toques seguidos (en menos de 3 segundos) en {isApp ? "el título de la cabecera" : "el logo o en el título de la cabecera"}.</p>;
+  const tapHint = <p className="text-sm text-slate-600">En el móvil: 5 toques seguidos (en menos de 3 segundos) en la cabecera, la barra de arriba.</p>;
   if (isApp) return tapHint;
   return (
     <div className="space-y-2">

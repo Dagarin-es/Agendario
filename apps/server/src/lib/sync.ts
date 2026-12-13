@@ -1,3 +1,4 @@
+import { config } from "../config.js";
 import { refreshLinkedAddresses } from "./linkedAddresses.js";
 /**
  * Sincronización bidireccional con un servicio CardDAV (Fastmail u otro), por etiquetas.
@@ -848,6 +849,7 @@ async function createFromRemote(account: Account, remote: Remote, source: string
 
 export function startSyncScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     try {
       const due = await db
         .select()

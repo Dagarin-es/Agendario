@@ -20,6 +20,7 @@
  * que se convierte sola en la cuenta «main»). Ni el secreto ni los tokens se devuelven nunca a la web.
  * Se autoriza con redirección (la People API no admite el flujo de «código de dispositivo» que usamos con Drive).
  */
+import { config } from "../config.js";
 import { createHash, randomBytes } from "node:crypto";
 import { favoritesOf } from "./favorites.js";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -901,6 +902,7 @@ export async function kickAll() {
 
 export function startGmailScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     try {
       for (const r of await connectedAccounts()) await runSync(r, true).catch(() => undefined);
     } catch (e) {

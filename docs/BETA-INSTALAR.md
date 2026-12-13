@@ -2,7 +2,7 @@
 
 La beta va **separada de producción**: otra carpeta (`/opt/agendario-beta`), otro puerto (**3003**), su propia base de datos y otros nombres de contenedor (`agendario-beta`, `agendario-beta-db`). **No uses `actualizar-agendario.sh`** con este zip: ese script sube el código a `main`/`beta` y crea etiquetas `v*` que lanzan Docker Hub y la APK.
 
-La beta arranca con **`MODO_PRUEBA=1`**: no sincroniza con Gmail, Fastmail, CardDAV, calendarios ni Todoist, y no lanza copias programadas. Así, aunque restaures datos reales, no escribe en tus cuentas.
+La beta arranca con **`MODO_PRUEBA=1`**: no sincroniza con Gmail, Fastmail, CardDAV, calendarios ni Todoist, y no lanza copias programadas. Así, aunque restaures datos reales, no escribe en tus cuentas. Desde la beta.6 se ve una franja ámbar en la cabecera y el administrador puede apagarlo o encenderlo en Ajustes › Copias (lo que elija ahí manda sobre `MODO_PRUEBA`).
 
 ## 1. Primera vez
 
@@ -55,7 +55,7 @@ cd /opt && rm -rf /opt/agendario-beta
 
 ## 5. Probar lo nuevo
 
-1. **Abrir:** en la web, **Ctrl+Alt+P** (Cmd+Opción+P en Mac; se cambia en Ajustes › Cuentas › Espacio privado). En el móvil, 5 toques seguidos en el título de la cabecera.
+1. **Abrir:** en la web, **Ctrl+Alt+P** (Cmd+Opción+P en Mac; se cambia en Ajustes › Cuentas › Espacio privado). En el móvil, 5 toques seguidos en la cabecera (la barra de arriba).
 2. **Crear el espacio:** Ajustes › Cuentas › Espacio privado › «Abrir o crear…» › «Crear uno nuevo».
 3. **Pasar a privado lo que ya existe:** abre un regalo, cita, fecha o apunte para editarlo y cambia «Privacidad» a «Privado».
 4. **Contacto entero:** en su ficha, «Hacer privado». Aparece en «Contactos privados» (arriba de la lista) y allí se puede devolver a normal.

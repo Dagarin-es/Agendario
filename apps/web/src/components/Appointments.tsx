@@ -2,6 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { PrivateInPlace, useAutoPrivate } from "./PrivateItems";
 import { PrivacySelect } from "./Vault";
 import { PrivacyChoice } from "./PrivateItems";
+import { useVaultLevel } from "../lib/vault";
 import { storePrivate } from "../lib/vaultMove";
 import { appointmentSrc } from "../lib/vaultMove";
 import { CalendarImportDialog } from "./CalendarImport";
@@ -94,6 +95,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   const qc = useQueryClient();
   const showAlert = useAlert();
   const confirm = useConfirm();
+  const vaultLevel = useVaultLevel();
   const { data: accounts = [] } = useCalendarAccounts();
   const cals = useCalendars(accounts);
 
@@ -288,11 +290,11 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   return (
     <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
-        {!initial && <PrivacyChoice value={priv} onChange={setPriv} note="No lleva calendario, avisos del móvil ni archivos." />}
+        {!initial && <PrivacyChoice value={priv} onChange={setPriv} autoFocus note="No lleva calendario, avisos del móvil ni archivos." />}
         {initial && <PrivacySelect contactId={contact?.id ?? initial.contacts?.[0]?.id ?? null} src={() => appointmentSrc(initial)} remove={() => api.del(`/appointments/${initial.id}`)} onMoved={onClose} />}
-        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} calendars={options} />}
+        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={!vaultLevel} calendars={options} />}
         <div className="relative">
-          <input className="input pr-9 text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
+          <input className="input pr-9 text-base font-medium" value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
           {deTexto("title") && live?.title && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-semibold text-emerald-600" title="Entendido de lo que has escrito" aria-hidden="true">✓</span>}
         </div>
 

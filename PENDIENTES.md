@@ -15,6 +15,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **«Felicitar el mismo día» como casilla en Fechas importantes**: cada fecha importante (aniversario, etc.) podría marcarse para felicitar a las 9:00, no solo el cumpleaños. Hoy `felicitar` solo mira el cumpleaños (`Felicitacion.java`, `lib/widgets.ts` y `giftConfig`); habrá que guardar la marca por fecha (migración) y que la notificación avise de las marcadas.
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
+*(La 3.0.0-beta.6 recoge lo apuntado de la beta privada: modo prueba visible y conmutable, 5 toques en la cabecera, foco en citas, tiempo de desbloqueo y ajustes con la clave adicional. Pendiente de allí: apuntar en `LITE.md` el foco en «Escribe la cita» cuando toque.)*
+
 ## Cosas para más adelante
 
 - **IA opcional para entender la cita** (sin decidir): cada persona pondría su clave de API (o un modelo local tipo Ollama) como respaldo cuando el lector normal no entienda; solo la frase, nunca contactos; apagado por defecto. En la Lite habría que declararlo en Play. Esperar a usar la 2.7.x unas semanas.

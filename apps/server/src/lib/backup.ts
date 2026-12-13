@@ -207,6 +207,7 @@ export const isRunning = (job = "main") => running.has(job);
 
 export function startBackupScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     for (const { id } of await listJobs().catch(() => [])) {
       try {
         const cfg = await loadConfig(id);

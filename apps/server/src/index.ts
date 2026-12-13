@@ -47,6 +47,8 @@ import { wishPublicRoutes, wishRoutes } from "./routes/wishes.js";
 import { hostName, publicHost, startWishScheduler } from "./lib/wishes.js";
 import { WISH_FAVICON, wishPageHeaders, wishPageHtml } from "./lib/wishPage.js";
 import { storageRoutes } from "./routes/storage.js";
+import { testModeRoutes } from "./routes/testMode.js";
+import { loadTestMode } from "./lib/testMode.js";
 import { vaultRoutes } from "./routes/vault.js";
 import { startStorageMonitor } from "./lib/storage.js";
 import { randomBytes } from "node:crypto";
@@ -136,7 +138,7 @@ const api = new Hono()
   })
   // Listas de deseos: la página del invitado (sin sesión)
   .route("/l", wishPublicRoutes)
-  .get("/health", (c) => c.json({ ok: true, version: process.env.APP_VERSION ?? APP_VERSION }))
+  .get("/health", (c) => c.json({ ok: true, version: process.env.APP_VERSION ?? APP_VERSION, testMode: config.testMode }))
   .route("/auth", authRoutes)
   .route("/users", userRoutes)
   .route("/admin", adminRoutes)
@@ -149,6 +151,7 @@ const api = new Hono()
   .route("/geo", geoRoutes)
   .route("/backup", backupRoutes)
   .route("/storage", storageRoutes)
+  .route("/test-mode", testModeRoutes)
   .route("/vault", vaultRoutes)
   .route("/sync", syncRoutes)
   // Vuelta de Google al conectar Gmail (sin sesión; antes que las rutas con sesión)
@@ -202,6 +205,7 @@ if (existsSync(config.webDir)) {
 console.log("Aplicando migraciones de base de datos…");
 await runMigrations();
 await runUpgrades();
+await loadTestMode();
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
   console.log(`Agendario escuchando en http://0.0.0.0:${info.port}`);
@@ -209,17 +213,15 @@ const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
 startPurgeJob();
 startAttachmentSweep();
 startSessionCleanup();
-if (config.testMode) {
-  console.log("MODO_PRUEBA activo: sin sincronizaciones externas, copias programadas ni tareas con cuentas de fuera.");
-} else {
-  startTodoistScheduler();
-  startGmailScheduler();
-  startBackupScheduler();
-  startSyncScheduler();
-  startCalendarScheduler();
-  startWishScheduler();
-  startStorageMonitor();
-}
+// Los programadores arrancan siempre y miran `config.testMode` en cada vuelta (el administrador lo cambia en caliente)
+if (config.testMode) console.log("MODO_PRUEBA activo: sin sincronizaciones externas, copias programadas ni tareas con cuentas de fuera.");
+startTodoistScheduler();
+startGmailScheduler();
+startBackupScheduler();
+startSyncScheduler();
+startCalendarScheduler();
+startWishScheduler();
+startStorageMonitor();
 
 const shutdown = async () => {
   console.log("Cerrando…");

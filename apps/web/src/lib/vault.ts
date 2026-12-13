@@ -231,13 +231,27 @@ type Session = { opened: Opened; /** Entrada hecha a mano con la clave (no justo
 let session: Session = null;
 const listeners = new Set<() => void>();
 const lockHooks = new Set<() => void>();
-const IDLE_MS = 5 * 60_000;
+/** Minutos sin actividad hasta bloquear (se guarda en este dispositivo; no es secreto). */
+export const IDLE_OPTIONS = [1, 2, 5, 10, 15, 30] as const;
+export const DEFAULT_IDLE_MIN = 5;
+const IDLE_KEY = "agendario-privado-minutos";
+export function getIdleMinutes(): number {
+  try {
+    const v = Number(localStorage.getItem(IDLE_KEY));
+    if ((IDLE_OPTIONS as readonly number[]).includes(v)) return v;
+  } catch { /* sin guardar */ }
+  return DEFAULT_IDLE_MIN;
+}
+export function setIdleMinutes(m: number) {
+  try { m === DEFAULT_IDLE_MIN ? localStorage.removeItem(IDLE_KEY) : localStorage.setItem(IDLE_KEY, String(m)); } catch { /* sin almacenamiento */ }
+  armIdle();
+}
 let idle: ReturnType<typeof setTimeout> | undefined;
 
 const emit = () => listeners.forEach((l) => l());
 function armIdle() {
   clearTimeout(idle);
-  if (session) idle = setTimeout(lockVault, IDLE_MS);
+  if (session) idle = setTimeout(lockVault, getIdleMinutes() * 60_000);
 }
 
 export function unlockVault(opened: Opened, manual = true) {
@@ -264,6 +278,7 @@ export function onVaultLock(fn: () => void) {
 if (typeof document !== "undefined") {
   // Al salir de la app, apagar la pantalla o cambiar de pestaña: se bloquea
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && lockVault());
+  window.addEventListener("pagehide", lockVault);
   for (const ev of ["pointerdown", "keydown", "touchstart"]) document.addEventListener(ev, armIdle, { passive: true });
   // En la app de Android: al irse a segundo plano (aunque la vista web no avise), se bloquea
   if (isApp) void import("@capacitor/app").then(({ App }) => App.addListener("appStateChange", ({ isActive }) => { if (!isActive) lockVault(); })).catch(() => undefined);

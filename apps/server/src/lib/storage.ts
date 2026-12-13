@@ -101,7 +101,7 @@ export async function setAlertPct(pct: number) {
 
 /** Comprobación periódica: mantiene al día el estado de la alerta aunque nadie abra Ajustes. */
 export function startStorageMonitor() {
-  const tick = () => void getStorageStatus().catch((e) => console.warn("Espacio en disco:", (e as Error).message));
+  const tick = () => config.testMode ? undefined : void getStorageStatus().catch((e) => console.warn("Espacio en disco:", (e as Error).message));
   setTimeout(tick, 60_000).unref();
   setInterval(tick, 60 * 60_000).unref();
 }

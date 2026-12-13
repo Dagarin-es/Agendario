@@ -3,7 +3,7 @@
  * Todo vive dentro del cifrado: aquí solo se muestra y se vuelve a cifrar. El elemento guarda `src` con los mismos
  * campos que el servidor acepta al crearlo, así que devolverlo a normal es recrearlo tal cual.
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import {
@@ -200,13 +200,16 @@ export function PrivateCard({ row, onEdit, onDelete }: { row: Row; onEdit: () =>
 // ---------- Selector al crear ----------
 
 /** «Privacidad» para formularios de creación: si se elige privado, lo nuevo se guarda cifrado y nunca en claro. */
-export function PrivacyChoice({ value, onChange, note }: { value: 0 | 1 | 2; onChange: (v: 0 | 1 | 2) => void; note?: string }) {
+export function PrivacyChoice({ value, onChange, note, autoFocus }: { value: 0 | 1 | 2; onChange: (v: 0 | 1 | 2) => void; note?: string; autoFocus?: boolean }) {
   const level = useVaultLevel();
+  const id = useId();
+  // Con el espacio abierto y `autoFocus`, el foco empieza aquí (se pide antes de escribir)
+  useEffect(() => { if (autoFocus && level) document.getElementById(id)?.focus(); }, [autoFocus, level, id]);
   if (!level) return null;
   return (
     <label className="block">
       <span className="label flex items-center gap-1"><LockIcon className="h-3.5 w-3.5 text-blue-600" /> Privacidad</span>
-      <Select className="input" value={String(value)} onChange={(e) => onChange(e.target.value === "2" ? 2 : e.target.value === "1" ? 1 : 0)}>
+      <Select id={id} className="input" value={String(value)} onChange={(e) => onChange(e.target.value === "2" ? 2 : e.target.value === "1" ? 1 : 0)}>
         <option value="0">Normal</option>
         <option value="1">Privado</option>
         {level === 2 && <option value="2">Más privado</option>}

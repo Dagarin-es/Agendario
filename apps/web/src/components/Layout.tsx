@@ -14,6 +14,7 @@ import { APP_NAME, APP_VERSION, type DuplicateGroup } from "@agendario/shared";
 import { api } from "../lib/api";
 import { useLogout, useMe } from "../lib/auth";
 import { DiskAlertBanner } from "./StorageSettings";
+import { TestModeBanner } from "./TestMode";
 import { BetaBadge } from "./BetaBadge";
 import { useGiftsToBuy, usePendingGifts } from "../lib/gifts";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
@@ -146,7 +147,7 @@ export function Layout() {
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col">
       {/* Barra flotante de cristal. El cristal va en una capa propia para que el menú también desenfoque la página */}
       <div ref={headerRef} className="lg-webhead sticky top-0 z-10 px-2.5 pb-1.5 pt-2">
-      <header className="relative isolate flex h-15 items-center gap-2 rounded-full px-2">
+      <header data-vault-tap="movil" className="relative isolate flex h-15 items-center gap-2 rounded-full px-2">
         <span className="glass absolute inset-0 -z-10 rounded-full" aria-hidden="true" />
         <MoreMenu />
         <Link to="/" data-vault-tap="movil" className="flex shrink-0 items-center gap-2" title={inGifts ? `Regalario · by ${APP_NAME}` : APP_NAME}>
@@ -193,6 +194,7 @@ export function Layout() {
         </nav>
       </header>
       <DiskAlertBanner />
+      <TestModeBanner />
       </div>
       <main className={`flex-1 p-4 pt-2.5 sm:pb-10 ${showDupBand ? "pb-40" : "pb-28"}`}>
         {me?.mustChangePassword ? <ForcedPasswordChange me={me} /> : <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>}

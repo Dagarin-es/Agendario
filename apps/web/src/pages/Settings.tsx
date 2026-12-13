@@ -42,6 +42,7 @@ import { reducedTransparency, setReducedTransparency } from "../lib/glass";
 import { GiftAlertSettings } from "../components/GiftAlertSettings";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
+import { TestModeSettings } from "../components/TestMode";
 import { isApp } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
@@ -760,7 +761,7 @@ export function SettingsPage() {
       )}
       {tab === "avisos" && isApp && <GiftAlertSettings />}
       {tab === "gestos" && isApp && <GestureSettings />}
-      {tab === "copias" && me?.isAdmin && <><StorageSettings /><BackupJobs /></>}
+      {tab === "copias" && me?.isAdmin && <><TestModeSettings /><StorageSettings /><BackupJobs /></>}
     </div>
   );
 }

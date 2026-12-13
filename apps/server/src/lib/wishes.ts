@@ -8,6 +8,7 @@
  *   cabecera X-Lista-Token. En la base de datos solo se guarda su huella (SHA-256).
  * - La sorpresa: al dueño NUNCA se le devuelve quién ha elegido qué hasta que se revela.
  */
+import { config } from "../config.js";
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
@@ -420,8 +421,9 @@ export async function wishMaintenance() {
 }
 
 export function startWishScheduler() {
-  setTimeout(() => void wishMaintenance().catch(() => {}), 60_000);
-  setInterval(() => void wishMaintenance().catch(() => {}), 60 * 60_000);
+  const run = () => (config.testMode ? undefined : void wishMaintenance().catch(() => {}));
+  setTimeout(run, 60_000);
+  setInterval(run, 60 * 60_000);
 }
 
 // ---------- Página pública del invitado ----------

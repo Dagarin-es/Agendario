@@ -448,6 +448,7 @@ export async function syncAllCalendars() {
 
 /** Cada 5 minutos se trae lo que haya cambiado en los calendarios. */
 export function startCalendarScheduler() {
-  setTimeout(() => void syncAllCalendars(), 30_000);
-  setInterval(() => void syncAllCalendars(), 5 * 60_000);
+  const run = () => (config.testMode ? undefined : void syncAllCalendars());
+  setTimeout(run, 30_000);
+  setInterval(run, 5 * 60_000);
 }

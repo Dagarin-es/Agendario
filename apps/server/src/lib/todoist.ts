@@ -306,6 +306,7 @@ const running = new Set<string>();
 
 export function startTodoistScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     try {
       const rows = await db.select({ key: schema.settings.key }).from(schema.settings);
       const users = rows.map((x) => x.key).filter((k) => k.startsWith("todoist.user.")).map((k) => k.slice("todoist.user.".length));

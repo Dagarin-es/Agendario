@@ -13,7 +13,7 @@ Un **espacio privado opcional** (solo si el usuario lo activa) con **dos niveles
 
 ## Cómo se pide la clave
 
-- Gesto: **5 toques seguidos (menos de 3 s) en el título de la cabecera** (texto sin función). Alternativa de pulsación larga para TalkBack.
+- Gesto: **5 toques seguidos (menos de 3 s) en la cabecera (la barra de arriba)** (título, nombre o foto del usuario). Alternativa de pulsación larga para TalkBack.
 - Pantalla de clave idéntica para todos, sin pistas de niveles. Clave mala: «Clave incorrecta» con espera entre intentos, sin borrar nada. Si no hay espacio privado, la pantalla y la respuesta son las mismas.
 - Desbloqueado: **candado azul en la cabecera** (el mismo para las dos claves); al pulsarlo se bloquea. Bloqueado, **no se ve ningún candado**.
 - Bloqueo automático al salir de la app, apagar la pantalla o tras unos minutos sin usarla (se borran de memoria claves y datos descifrados).
