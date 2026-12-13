@@ -149,7 +149,7 @@ export function Layout() {
       <header className="relative isolate flex h-15 items-center gap-2 rounded-full px-2">
         <span className="glass absolute inset-0 -z-10 rounded-full" aria-hidden="true" />
         <MoreMenu />
-        <Link to="/" className="flex shrink-0 items-center gap-2" title={inGifts ? `Regalario · by ${APP_NAME}` : APP_NAME}>
+        <Link to="/" data-vault-tap="movil" className="flex shrink-0 items-center gap-2" title={inGifts ? `Regalario · by ${APP_NAME}` : APP_NAME}>
           {inGifts ? <RegalarioIcon className="h-9 w-9" /> : <img src={icon} alt="" className="h-9 w-9" />}
           {inGifts ? (
             <span className="hidden flex-col items-start leading-[1.05] lg:flex">

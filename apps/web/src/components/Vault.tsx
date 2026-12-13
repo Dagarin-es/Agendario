@@ -37,7 +37,7 @@ export const openVaultDialog = () => window.dispatchEvent(new Event(OPEN_EVENT))
 
 /**
  * Se monta una vez en la aplicación: vigila los 5 toques (en menos de 3 s) sobre el título de la cabecera
- * (cualquier elemento con `data-vault-tap`) y abre la petición de clave. También borra de memoria lo descifrado al bloquear.
+ * (cualquier elemento con `data-vault-tap`: el título y, en el móvil, también el logo) y abre la petición de clave. También borra de memoria lo descifrado al bloquear.
  */
 export function VaultHost() {
   const qc = useQueryClient();
@@ -46,8 +46,13 @@ export function VaultHost() {
   useEffect(() => {
     const times: number[] = [];
     const onClick = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement | null)?.closest?.("[data-vault-tap]")) return;
+      const hit = (e.target as HTMLElement | null)?.closest?.("[data-vault-tap]");
+      if (!hit) return;
+      // «movil»: solo cuenta en pantallas estrechas (en el ordenador el logo es solo un enlace; allí va el atajo de teclado)
+      if (hit.getAttribute("data-vault-tap") === "movil" && window.innerWidth >= 640) return;
       const now = Date.now();
+      // Si el elemento es un enlace (el logo), del segundo toque en adelante no se vuelve a navegar
+      if (times.length > 0 && hit.closest("a")) e.preventDefault();
       times.push(now);
       while (times.length && now - times[0]! > 3000) times.shift();
       if (times.length >= 5) { times.length = 0; setOpen(true); }
@@ -564,13 +569,17 @@ export function ShortcutSetting() {
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [capturing]);
-  if (isApp) return null;
+  const tapHint = <p className="text-sm text-slate-600">En el móvil: 5 toques seguidos (en menos de 3 segundos) en {isApp ? "el título de la cabecera" : "el logo o en el título de la cabecera"}.</p>;
+  if (isApp) return tapHint;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
-      <span>Atajo de teclado para abrirlo:</span>
-      <kbd className="rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-xs">{capturing ? "Pulsa la combinación…" : shortcutText(sc)}</kbd>
-      <button className="btn-ghost" onClick={() => setCapturing((c) => !c)}>{capturing ? "Cancelar" : "Cambiar"}</button>
-      {shortcutText(sc) !== shortcutText(defaultShortcut) && !capturing && <button className="btn-ghost" onClick={() => { setShortcut(null); setSc(defaultShortcut); }}>Restablecer</button>}
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+        <span>Atajo de teclado para abrirlo:</span>
+        <kbd className="rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-xs">{capturing ? "Pulsa la combinación…" : shortcutText(sc)}</kbd>
+        <button className="btn-ghost" onClick={() => setCapturing((c) => !c)}>{capturing ? "Cancelar" : "Cambiar"}</button>
+        {shortcutText(sc) !== shortcutText(defaultShortcut) && !capturing && <button className="btn-ghost" onClick={() => { setShortcut(null); setSc(defaultShortcut); }}>Restablecer</button>}
+      </div>
+      {tapHint}
     </div>
   );
 }

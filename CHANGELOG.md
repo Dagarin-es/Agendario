@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 3.0.0-beta.3 — Beta privada: abrir el espacio privado desde la web del móvil
+- En la web del móvil (pantallas estrechas) el espacio privado se abre con **5 toques seguidos, en menos de 3 segundos, sobre el logo** de la cabecera; el título también sigue valiendo. Del segundo toque en adelante el logo no vuelve a navegar. En el ordenador el logo sigue siendo un enlace normal y se usa el atajo de teclado.
+- Ajustes › Cuentas › Espacio privado explica el gesto del móvil junto al atajo de teclado.
+
 ## 3.0.0-beta.2 — Beta privada: lo privado se ve y se edita completo
 - **Elementos privados con todos sus campos.** Un regalo privado muestra su enlace (clicable), precio, estado, ocasión, evento, valoración y notas; una cita, su día, hora, lugar, notas y cómo fue; una fecha, su tipo y día; un apunte o llamada, su tipo, hora, duración, canal y texto. Se editan con el mismo tipo de formulario que los normales, y al devolverlos a «Normal» vuelven con todo.
 - **«Privacidad» al crear**, no solo al editar: ideas de regalo, citas, fechas importantes y apuntes o llamadas llevan un selector Normal / Privado / Más privado. Si eliges privado, se guarda directamente cifrado y nunca en claro. Los regalos ya marcados como «Regalado» también pueden pasarse a privado.
