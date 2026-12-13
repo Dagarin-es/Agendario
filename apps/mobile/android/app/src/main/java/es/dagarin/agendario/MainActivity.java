@@ -12,8 +12,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MaterialYouPlugin.class);
         registerPlugin(CallLogPlugin.class);
         super.onCreate(savedInstanceState);
-        // App beta (es.dagarin.agendario.beta): sin capturas de pantalla ni miniatura en «recientes» (protege el espacio privado)
-        if (getPackageName().endsWith(".beta")) {
+        // Sin capturas ni miniatura en «recientes»: siempre en la app beta (es.dagarin.agendario.beta, protege el espacio privado)
+        // y, en la normal, si se pidió con el bloqueo con PIN (vale desde el arranque)
+        if (getPackageName().endsWith(".beta") || getSharedPreferences("agendario_lock", MODE_PRIVATE).getBoolean("secure", false)) {
             getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE);
         }
         handleShare(getIntent());

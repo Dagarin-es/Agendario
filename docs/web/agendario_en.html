@@ -678,7 +678,10 @@ EOF</div>
       <div class="step rv"><div class="n"></div><div>
         <h3>Publish it over HTTPS (recommended)</h3>
         <p>With Nginx Proxy Manager: a <i>Proxy Host</i> pointing to <code>IP:3002</code> with a Let's Encrypt certificate and, under <i>Advanced</i>:</p>
-        <div class="code" data-copy>client_max_body_size 30m;</div>
+        <div class="code" data-copy>client_max_body_size 700m;
+proxy_request_buffering off;
+proxy_read_timeout 600s;
+proxy_send_timeout 600s;</div>
         <p>Then set <code>SECURE_COOKIES=true</code> in <code>.env</code> and apply with <code>docker compose up -d</code>. This lets you use your phone away from home, plus CardDAV.</p>
       </div></div>
 

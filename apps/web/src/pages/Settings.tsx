@@ -32,6 +32,8 @@ import { TodoistSettings } from "../components/TodoistSettings";
 import { GmailSettings } from "../components/GmailSettings";
 import { CalendarFeedSettings } from "../components/CalendarFeedSettings";
 import { LiteImport } from "../components/LiteImport";
+import { DataExport } from "../components/DataExport";
+import { PrivacySettings } from "../components/PrivacySettings";
 import { SyncSettings } from "../components/SyncSettings";
 import { SyncAll } from "../components/SyncAll";
 import { CalendarSettings } from "../components/Appointments";
@@ -683,21 +685,35 @@ function Appearance() {
 }
 
 const TABS = [
-  { id: "cuentas", label: "Cuentas", icon: "👤" },
-  { id: "apps", label: "Aplicaciones externas", icon: "💬" },
-  { id: "sync", label: "Sincronización", icon: "🔄" },
+  { id: "cuenta", label: "Cuenta", icon: "👤" },
+  { id: "contactos", label: "Contactos", icon: "📇" },
+  { id: "fechas", label: "Fechas", icon: "📅" },
+  { id: "avisos", label: "Avisos y tareas", icon: "🔔" },
+  { id: "datos", label: "Datos", icon: "📦" },
   { id: "apariencia", label: "Apariencia", icon: "🎨" },
-  { id: "avisos", label: "Avisos", icon: "🔔", app: true },
-  { id: "gestos", label: "Gestos", icon: "👆", app: true },
-  { id: "copias", label: "Copias", icon: "🛟", admin: true },
+  { id: "servidor", label: "Servidor", icon: "🖥️", admin: true },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
+
+/** Enlaces de antes de la 2.10.0 (`?tab=apps`, `sync`, `gestos`, `copias`…): siguen llevando a su sitio. */
+const OLD_TABS: Record<string, TabId> = { cuentas: "cuenta", apps: "contactos", sync: "contactos", gestos: "avisos", copias: "servidor" };
+
+/** Pista con enlace a otra pestaña (Google sale en Contactos y en Fechas). */
+function GoTo({ tab, children }: { tab: TabId; children: ReactNode }) {
+  return (
+    <p className="px-1 text-sm text-slate-500">
+      {children} <Link to={tab === "cuenta" ? "/settings" : `/settings?tab=${tab}`} replace className="font-semibold text-indigo-700 underline">Ir a {TABS.find((t) => t.id === tab)!.label}</Link>
+    </p>
+  );
+}
 
 export function SettingsPage() {
   const { data: me } = useMe();
   const [params, setParams] = useSearchParams();
-  const tabs = TABS.filter((t) => (!("admin" in t) || me?.isAdmin) && (!("app" in t) || isApp));
-  const tab: TabId = (tabs.find((t) => t.id === params.get("tab"))?.id ?? "cuentas") as TabId;
+  const tabs = TABS.filter((t) => !("admin" in t) || me?.isAdmin);
+  const asked = params.get("tab") ?? "";
+  const wanted = OLD_TABS[asked] ?? asked;
+  const tab: TabId = (tabs.find((t) => t.id === wanted)?.id ?? "cuenta") as TabId;
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => { navRef.current?.querySelector<HTMLElement>(".is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   const { more, slide } = useScrollMore(navRef);
@@ -711,7 +727,7 @@ export function SettingsPage() {
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
-              onClick={() => setParams(t.id === "cuentas" ? {} : { tab: t.id }, { replace: true })}
+              onClick={() => setParams(t.id === "cuenta" ? {} : { tab: t.id }, { replace: true })}
               className={`m3-subtab ${tab === t.id ? "is-on" : ""}`}
             >
               <span className="sub-emoji" aria-hidden="true"><Emo e={t.icon} /></span>{t.label}
@@ -721,28 +737,42 @@ export function SettingsPage() {
         {more.left && <button type="button" className="subtabs-more is-left" onClick={() => slide(-1)} aria-label="Ver pestañas anteriores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>}
         {more.right && <button type="button" className="subtabs-more is-right" onClick={() => slide(1)} aria-label="Ver más pestañas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>}
       </div>
-      {tab === "cuentas" && me && (
+      {tab === "cuenta" && me && (
         <>
           <AccountSettings Section={Section} me={me} />
+          <PrivacySettings />
           <VaultSettings Section={Section} />
-          {me.isAdmin && <UsersSettings Section={Section} me={me} />}
         </>
       )}
-      {tab === "apps" && (
-        <>
-          <Communication />
-          <TodoistSettings Section={Section} />
-          <GmailSettings Section={Section} />
-        </>
-      )}
-      {tab === "sync" && (
+      {tab === "contactos" && (
         <>
           <SyncAll Section={Section} />
           <SyncSettings Section={Section} />
+          <GmailSettings Section={Section} />
+          <GoTo tab="fechas">El calendario de Google y los demás calendarios de citas están en Fechas.</GoTo>
           {me && <CardDavSettings Section={Section} me={me} />}
+          <Communication />
+        </>
+      )}
+      {tab === "fechas" && (
+        <>
           <CalendarSettings />
+          <GoTo tab="contactos">Google Calendar usa las cuentas de Google que conectas en Contactos.</GoTo>
           <CalendarFeedSettings Section={Section} />
-          {me?.isAdmin && <WishPublicUrlSettings Section={Section} />}
+          <DatesSettings />
+        </>
+      )}
+      {tab === "avisos" && (
+        <>
+          <TodoistSettings Section={Section} />
+          {isApp && <GiftAlertSettings />}
+          {isApp && <GestureSettings />}
+          {!isApp && <p className="px-1 text-sm text-slate-500">Los avisos de regalos y los gestos de deslizar se ajustan desde la app del móvil.</p>}
+        </>
+      )}
+      {tab === "datos" && (
+        <>
+          <DataExport />
           <LiteImport />
           <Section icon="📇" title="Importar y exportar .vcf" desc="Para traer contactos de otra agenda o sacar una copia que abre cualquier programa de contactos.">
             <div className="flex flex-wrap gap-2">
@@ -753,15 +783,16 @@ export function SettingsPage() {
           </Section>
         </>
       )}
-      {tab === "apariencia" && (
+      {tab === "apariencia" && <Appearance />}
+      {tab === "servidor" && me?.isAdmin && (
         <>
-          <Appearance />
-          <DatesSettings />
+          <UsersSettings Section={Section} me={me} />
+          <TestModeSettings />
+          <StorageSettings />
+          <BackupJobs />
+          <WishPublicUrlSettings Section={Section} />
         </>
       )}
-      {tab === "avisos" && isApp && <GiftAlertSettings />}
-      {tab === "gestos" && isApp && <GestureSettings />}
-      {tab === "copias" && me?.isAdmin && <><TestModeSettings /><StorageSettings /><BackupJobs /></>}
     </div>
   );
 }

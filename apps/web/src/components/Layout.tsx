@@ -8,7 +8,7 @@ import { keepInView } from "../lib/keepInView";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { Dock, DupAccessory } from "./Dock";
+import { Dock, DupAccessory, useOpenSearch } from "./Dock";
 import { useStuckBands } from "../lib/glass";
 import { APP_NAME, APP_VERSION, type DuplicateGroup } from "@agendario/shared";
 import { api } from "../lib/api";
@@ -140,6 +140,7 @@ export function Layout() {
     return () => window.removeEventListener("scroll", on);
   }, [location.pathname]);
   const nav = useNavigate();
+  const openSearch = useOpenSearch();
   const title = titles.find(([re]) => re.test(location.pathname))?.[1] ?? "";
   const showDupBand = dupCount > 0 && !location.pathname.startsWith("/duplicates") && !me?.mustChangePassword;
   useEffect(() => { document.documentElement.classList.toggle("has-dup-band", showDupBand); }, [showDupBand]);
@@ -169,7 +170,7 @@ export function Layout() {
         <span className="w-11 shrink-0 sm:hidden" aria-hidden="true" />
         <VaultLockButton />
         <nav className="lg-webnav ml-auto hidden min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 sm:flex">
-          <NavLink to="/" end className={link("indigo")}>Contactos</NavLink>
+          <NavLink to="/" end className={link("indigo")} onClick={(e) => { e.preventDefault(); openSearch(); }}>Contactos</NavLink>
           <NavLink to="/gifts" className={link("rose")}>Regalos</NavLink>
           <NavLink to="/upcoming" className={link("amber")} title={[gifts.title, pendingGifts ? `${pendingGifts} comprado(s) sin marcar como regalado` : ""].filter(Boolean).join(" · ") || undefined}>
             Fechas

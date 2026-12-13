@@ -19,7 +19,7 @@ export function TestModeBanner() {
   const { data: me } = useMe();
   if (!on) return null;
   return (
-    <Link to={me?.isAdmin ? "/settings?tab=copias" : "/settings"} className="test-banner mt-1 flex w-full items-center gap-2 rounded-2xl px-3 py-1.5 text-xs font-medium" role="status">
+    <Link to={me?.isAdmin ? "/settings?tab=servidor" : "/settings"} className="test-banner mt-1 flex w-full items-center gap-2 rounded-2xl px-3 py-1.5 text-xs font-medium" role="status">
       <span aria-hidden="true">🧪</span>
       <span className="min-w-0 flex-1">Servidor en modo prueba: no sincroniza con {SINCRONIZA}.</span>
     </Link>
@@ -33,7 +33,7 @@ export function TestModeAbout() {
   return <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200"><Emo e="🧪" /> Este servidor está en <strong>modo prueba</strong>: no sincroniza con {SINCRONIZA}, ni hace copias programadas.</p>;
 }
 
-/** Ajustes › Copias (solo administrador): activar o apagar el modo prueba sin tocar ficheros. */
+/** Ajustes › Servidor (solo administrador): activar o apagar el modo prueba sin tocar ficheros. */
 export function TestModeSettings() {
   const qc = useQueryClient();
   const confirm = useConfirm();

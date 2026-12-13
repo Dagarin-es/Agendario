@@ -1,5 +1,7 @@
 // Genera iconos adaptativos (con monocromo para iconos temáticos de Android 13+) y splash.
-// Uso: node --experimental-strip-types apps/mobile/scripts/icons.mjs  (desde la raíz del monorepo)
+// Uso: node --experimental-strip-types apps/mobile/scripts/icons.mjs [--beta]  (desde la raíz del monorepo)
+// Con --beta pone en todos los iconos una cinta amarilla en diagonal que dice «BETA» (como la de Agendario Lite).
+// Lo hace solo la compilación de GitHub Actions de las betas; los iconos del repositorio son los normales.
 // Además del icono por defecto (índigo), genera uno por tema de color (ic_launcher_<tema>), que la app
 // activa con un activity-alias al elegir el tema en Ajustes → Apariencia.
 import sharp from "sharp";
@@ -10,6 +12,12 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const res = join(here, "../android/app/src/main/res");
 const BG = "#4338CA";
+const BETA = process.argv.includes("--beta");
+// Cinta «BETA» en la esquina superior izquierda. En el icono adaptable (viewBox 108) queda dentro de la zona visible.
+const ribbonText = (y, size, spacing, fill) => `<text x="0" y="${y}" text-anchor="middle" font-family="DejaVu Sans,Arial" font-weight="bold" font-size="${size}" letter-spacing="${spacing}" fill="${fill}">BETA</text>`;
+const ribbonFg = BETA ? `<g transform="translate(54 54) rotate(-45)"><rect x="-80" y="-39" width="160" height="17" fill="#FBBF24"/>${ribbonText(-26.4, 12, 1.2, "#3A1D12")}</g>` : "";
+const ribbonMono = BETA ? `<mask id="rb"><rect width="108" height="108" fill="#000"/><g transform="translate(54 54) rotate(-45)"><rect x="-80" y="-39" width="160" height="17" fill="#fff"/>${ribbonText(-26.4, 12, 1.2, "#000")}</g></mask><rect width="108" height="108" fill="#fff" mask="url(#rb)"/>` : "";
+const ribbonLegacy = (round) => !BETA ? "" : `<g transform="translate(48 48) rotate(-45)"><rect x="-80" y="-47" width="160" height="18" fill="#FBBF24"/>${ribbonText(-33.2, 13, 1.3, "#3A1D12")}</g>`;
 const art = `
 <rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/>
 <rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/>
@@ -24,10 +32,11 @@ const mono = `
 <g fill="#fff"><rect x="22" y="16" width="44" height="64" rx="6" mask="url(#m)"/>
 <rect x="66" y="20" width="12" height="14" rx="3"/><rect x="66" y="38" width="12" height="14" rx="3"/><rect x="66" y="56" width="12" height="14" rx="3" mask="url(#m)"/>
 <path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z"/></g>`;
-const fg = (inner, scale = 0.78) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><g transform="translate(54 54) scale(${scale}) translate(-50 -50.5)">${inner}</g></svg>`;
+const fg = (inner, scale = 0.78, ribbon = ribbonFg) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><g transform="translate(54 54) scale(${scale}) translate(-50 -50.5)">${inner}</g>${ribbon}</svg>`;
+const clip = (round) => `<clipPath id="k">${round ? `<circle cx="48" cy="48" r="48"/>` : `<rect width="96" height="96" rx="22"/>`}</clipPath>`;
 const legacy = (round) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${round ? `<circle cx="48" cy="48" r="48" fill="${BG}"/>` : `<rect width="96" height="96" rx="22" fill="${BG}"/>`}<g transform="translate(48 48) scale(${round ? 0.82 : 0.92}) translate(-50 -50.5)">${art}</g></svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${clip(round)}<g clip-path="url(#k)">${round ? `<circle cx="48" cy="48" r="48" fill="${BG}"/>` : `<rect width="96" height="96" rx="22" fill="${BG}"/>`}<g transform="translate(48 48) scale(${round ? 0.82 : 0.92}) translate(-50 -50.5)">${art}</g>${ribbonLegacy(round)}</g></svg>`;
 
 const dens = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 const png = (svg, size, out) => sharp(Buffer.from(svg), { density: 600 }).resize(size, size).png().toFile(out);
@@ -38,9 +47,9 @@ for (const [d, k] of Object.entries(dens)) {
   await png(legacy(false), 48 * k, join(dir, "ic_launcher.png"));
   await png(legacy(true), 48 * k, join(dir, "ic_launcher_round.png"));
   await png(fg(art), 108 * k, join(dir, "ic_launcher_foreground.png"));
-  await png(fg(mono), 108 * k, join(dir, "ic_launcher_monochrome.png"));
+  await png(fg(mono, 0.78, ribbonMono), 108 * k, join(dir, "ic_launcher_monochrome.png"));
   // Icono del splash de Android 12+ (240dp con el dibujo dentro del círculo de 160dp)
-  await png(fg(art, 0.62), 240 * k, join(dir, "ic_splash.png"));
+  await png(fg(art, 0.62, ""), 240 * k, join(dir, "ic_splash.png"));
 }
 const adaptive = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -71,7 +80,7 @@ for (const [name, def] of Object.entries(themeDefs)) {
   const bg = def.palette[700];
   const tArt = themeIconArt(def);
   const tLegacy = (round) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${round ? `<circle cx="48" cy="48" r="48" fill="${bg}"/>` : `<rect width="96" height="96" rx="22" fill="${bg}"/>`}<g transform="translate(48 48) scale(${round ? 0.82 : 0.92}) translate(-50 -50.5)">${tArt}</g></svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">${clip(round)}<g clip-path="url(#k)">${round ? `<circle cx="48" cy="48" r="48" fill="${bg}"/>` : `<rect width="96" height="96" rx="22" fill="${bg}"/>`}<g transform="translate(48 48) scale(${round ? 0.82 : 0.92}) translate(-50 -50.5)">${tArt}</g>${ribbonLegacy(round)}</g></svg>`;
   for (const [d, k] of Object.entries(dens)) {
     const dir = join(res, `mipmap-${d}`);
     await png(tLegacy(false), 48 * k, join(dir, `ic_launcher_${name}.png`));

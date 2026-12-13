@@ -34,6 +34,7 @@ import { CitaTextoBox, type CamposEntendidos, type CitaEntendida } from "./CitaT
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
+import { isApp } from "../lib/platform";
 import { MapLinks } from "./MapLinks";
 import { Select } from "./Select";
 
@@ -292,7 +293,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
         {!initial && <PrivacyChoice value={priv} onChange={setPriv} autoFocus note="No lleva calendario, avisos del móvil ni archivos." />}
         {initial && <PrivacySelect contactId={contact?.id ?? initial.contacts?.[0]?.id ?? null} src={() => appointmentSrc(initial)} remove={() => api.del(`/appointments/${initial.id}`)} onMoved={onClose} />}
-        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={!vaultLevel} calendars={options} />}
+        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={!vaultLevel} calendars={options} onGuardar={() => { if (valid && !save.isPending && !uploading) save.mutate(); }} />}
         <div className="relative">
           <input className="input pr-9 text-base font-medium" value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
           {deTexto("title") && live?.title && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-semibold text-emerald-600" title="Entendido de lo que has escrito" aria-hidden="true">✓</span>}
@@ -328,6 +329,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
                 </optgroup>
               ))}
             </Select>
+            {calChoice
+              ? <span className="mt-1.5 flex items-center gap-2 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-sm font-medium text-indigo-900 ring-1 ring-indigo-300"><Emo e="📆" /><span className="min-w-0 truncate">{calChoice.group ? `${calChoice.group} · ` : ""}{calChoice.name || "Calendario"}</span></span>
+              : <span className="mt-1.5 block rounded-lg px-2.5 py-1.5 text-xs text-slate-500 ring-1 ring-slate-200">No se envía a ningún calendario: se queda solo en Agendario.</span>}
           </label>
         </div>
         {cals.some((g) => g.error) && <p className="text-xs text-amber-700"><Emo e="⚠️" /> No se ha podido leer algún calendario: {cals.find((g) => g.error)?.error}</p>}
@@ -558,7 +562,7 @@ const dayKey = (x: Appointment) => { const d = new Date(x.startsAt); return x.al
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 function AppointmentsMore({ next, old, showPeople, onOpen, onClose }: { next: Appointment[]; old: Appointment[]; showPeople: boolean; onOpen: (x: Appointment) => void; onClose: () => void }) {
-  const [view, setView] = useState<"cal" | "list">("cal");
+  const [view, setView] = useState<"cal" | "list">("list");
   const all = useMemo(() => [...old, ...next], [old, next]);
   const nextIds = useMemo(() => new Set(next.map((x) => x.id)), [next]);
   const [from, setFrom] = useState(todayKey());
@@ -582,7 +586,7 @@ function AppointmentsMore({ next, old, showPeople, onOpen, onClose }: { next: Ap
   return (
     <Modal title="Todas las citas" size="lg" onClose={onClose}>
       <div className="space-y-3 p-4">
-        <div className="flex gap-2">{tab("cal", "📆 Calendario")}{tab("list", "📋 Lista")}</div>
+        <div className="flex gap-2">{tab("list", "📋 Lista")}{tab("cal", "📆 Calendario")}</div>
         {view === "cal" ? (
           <>
             <div className="flex items-center justify-between gap-2">
@@ -701,7 +705,13 @@ export function CalendarSettings() {
   const { data: accounts = [] } = useCalendarAccounts();
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState<CalendarAccount | null>(null);
+  const [editing, setEditing] = useState<CalendarAccount | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["calendar-accounts"] });
+  const reconnect = useMutation({
+    mutationFn: (id: string) => api.post<{ ok: boolean; message: string; account: CalendarAccount }>(`/calendar-accounts/${id}/check`, {}),
+    onSuccess: (r) => { refresh(); qc.invalidateQueries({ queryKey: ["calendars"] }); if (r.ok) sync.mutate(r.account.id); else void showAlert("Hay que volver a conectar", r.message); },
+    onError: (e) => showAlert("No se ha podido comprobar", (e as Error).message),
+  });
   const sync = useMutation({ mutationFn: (id: string) => api.post<CalendarAccount>(`/calendar-accounts/${id}/sync`, {}), onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["appointments"] }); void syncNativeReminders(); }, onError: (e) => showAlert("No se ha podido sincronizar", (e as Error).message) });
   const toggle = useMutation({ mutationFn: (a: CalendarAccount) => api.patch(`/calendar-accounts/${a.id}`, { enabled: !a.enabled }), onSuccess: refresh });
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/calendar-accounts/${id}`), onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["appointments"] }); } });
@@ -709,19 +719,21 @@ export function CalendarSettings() {
     <section className="card">
       <div className="mb-1 flex items-center justify-between gap-2">
         <h2 className="section-title mb-0"><Emo e="📆" /> Calendarios</h2>
-        <button className="glass glass-btn add-btn" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Añadir cuenta</button>
+        <button className="glass glass-btn add-btn" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Conectar calendario</button>
       </div>
-      <p className="mb-2 text-sm text-slate-500">Donde se guardan tus citas. Lo que cambies en Agendario se cambia en el calendario, y lo que cambies allí se cambia aquí (cada pocos minutos). Cada cita se guarda en el calendario que elijas al crearla.</p>
+      <p className="mb-2 text-sm text-slate-500">Donde se guardan tus citas. Lo que cambies en Agendario se cambia en el calendario, y lo que cambies allí se cambia aquí (cada pocos minutos). Cada cita se guarda en el calendario que elijas al crearla. «Conectar calendario» usa una cuenta que ya tengas enlazada (Gmail, Fastmail) o una nueva; después eliges cuáles de sus calendarios quieres usar.</p>
       {accounts.length === 0 ? <p className="text-sm text-slate-400">Todavía no hay ninguna cuenta de calendario.</p> : (
         <ul className="divide-y divide-slate-100">
           {accounts.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 py-2">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium">{a.name} <span className="text-xs font-normal text-slate-500">· {calendarProviderLabels[a.provider]}{a.provider === "google" ? ` · con la cuenta de Google de Aplicaciones externas${a.username ? ` (${a.username})` : ""}` : a.syncAccountId ? " · con la cuenta de Fastmail de Sincronización" : a.username ? ` · ${a.username}` : ""}</span></div>
+                <div className="text-sm font-medium">{a.name} <span className="text-xs font-normal text-slate-500">· {calendarProviderLabels[a.provider]}{a.provider === "google" ? ` · con la cuenta de Google de Gmail (Ajustes › Contactos)${a.username ? ` (${a.username})` : ""}` : a.syncAccountId ? " · con la cuenta de Fastmail de Sincronización" : a.username ? ` · ${a.username}` : ""}</span></div>
                 <div className={`text-xs ${a.lastStatus === "error" ? "text-red-700" : "text-slate-500"}`}>
                   {!a.enabled ? "Desactivada" : a.lastStatus === "error" ? `⚠️ ${a.lastError}` : a.lastSyncAt ? `Última revisión: ${new Date(a.lastSyncAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "Conectada"}
                 </div>
               </div>
+              {a.lastStatus === "error" && a.enabled && <button className="btn-primary px-3 text-sm" disabled={reconnect.isPending} onClick={() => reconnect.mutate(a.id)}>{reconnect.isPending && reconnect.variables === a.id ? "Reconectando…" : "Reconectar"}</button>}
+              <button className="btn-ghost px-2 text-sm" onClick={() => setEditing(a)}><Emo e="⚙️" /> Ajustes</button>
               <button className="btn-ghost px-2 text-sm" disabled={!a.enabled} onClick={() => setImporting(a)}><Emo e="📥" /> Traer eventos</button>
               <button className="btn-ghost px-2 text-sm" disabled={sync.isPending || !a.enabled} onClick={() => sync.mutate(a.id)}>{sync.isPending && sync.variables === a.id ? "Revisando…" : "Revisar ahora"}</button>
               <button className="btn-ghost px-2 text-sm" onClick={() => toggle.mutate(a)}>{a.enabled ? "Desactivar" : "Activar"}</button>
@@ -731,7 +743,8 @@ export function CalendarSettings() {
         </ul>
       )}
       {importing && <CalendarImportDialog account={accounts.find((x) => x.id === importing.id) ?? importing} onClose={() => setImporting(null)} />}
-      {adding && <AddCalendarDialog onClose={() => setAdding(false)} onAdded={() => { setAdding(false); refresh(); }} />}
+      {editing && <EditCalendarDialog account={accounts.find((x) => x.id === editing.id) ?? editing} onClose={() => setEditing(null)} />}
+      {adding && <AddCalendarDialog onClose={() => setAdding(false)} onAdded={(acc) => { setAdding(false); refresh(); setEditing(acc); }} />}
     </section>
   );
 }
@@ -739,7 +752,7 @@ export function CalendarSettings() {
 /** Nombres del desplegable «Tipo de cuenta» */
 const providerName: Record<CalendarProvider, string> = { google: "Gmail (Google Calendar)", fastmail: "Fastmail", caldav: "Otro calendario (CalDAV)" };
 
-function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (account: CalendarAccount) => void }) {
   const showAlert = useAlert();
   const { data: reusable } = useQuery({
     queryKey: ["calendar-accounts", "reusable"],
@@ -767,16 +780,16 @@ function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
   const usingSync = p === "fastmail" && !!reuse;
   const gSel = google.find((g) => g.id === gAcc);
   const save = useMutation({
-    mutationFn: () => api.post("/calendar-accounts", { provider: p, name: name.trim(), serverUrl: p === "caldav" ? server.trim() : "", username: usingSync || p === "google" ? "" : user.trim(), password: usingSync || p === "google" ? "" : pass, syncAccountId: usingSync ? reuse : null, googleAccountId: p === "google" ? gAcc : null }),
+    mutationFn: () => api.post<CalendarAccount>("/calendar-accounts", { provider: p, name: name.trim(), serverUrl: p === "caldav" ? server.trim() : "", username: usingSync || p === "google" ? "" : user.trim(), password: usingSync || p === "google" ? "" : pass, syncAccountId: usingSync ? reuse : null, googleAccountId: p === "google" ? gAcc : null }),
     onSuccess: onAdded,
     onError: (e) => showAlert("No se ha podido conectar", (e as Error).message),
   });
   const valid = !!name.trim() && (p === "google" ? !!gSel && !gSel.needsReconnect : usingSync || (!!user.trim() && !!pass && (p === "fastmail" || !!server.trim())));
   const suggestions = [fastmail.length ? "Fastmail" : "", google.length ? "Google" : ""].filter(Boolean);
   return (
-    <Modal title="Añadir cuenta de calendario" onClose={onClose} size="md">
+    <Modal title="Conectar un calendario" onClose={onClose} size="md">
       <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
-        {suggestions.length > 0 && <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">Ya tienes enlazada {[fastmail.length ? "tu cuenta de Fastmail (Ajustes › Sincronización)" : "", google.length ? "tu cuenta de Google (Ajustes › Aplicaciones externas)" : ""].filter(Boolean).join(" y ")}: puedes usarla también como calendario, sin volver a poner contraseñas.</p>}
+        {suggestions.length > 0 && <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">Ya tienes enlazada {[fastmail.length ? "tu cuenta de Fastmail (Ajustes › Sincronización)" : "", google.length ? "tu cuenta de Google (Ajustes › Contactos › Gmail)" : ""].filter(Boolean).join(" y ")}: puedes usarla también como calendario, sin volver a poner contraseñas.</p>}
         <label className="block">
           <span className="label">Tipo de cuenta</span>
           <Select className="input" value={p} onChange={(e) => { const x = e.target.value as CalendarProvider; setProvider(x); setName(x === "fastmail" ? "Fastmail" : x === "google" ? "Gmail" : "Calendario"); }}>
@@ -797,14 +810,14 @@ function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
           <label className="block">
             <span className="label">Cuenta de Google</span>
             <Select className="input" value={gAcc} onChange={(e) => setGAcc(e.target.value)}>
-              {google.map((g) => <option key={g.id} value={g.id}>Usar la de Aplicaciones externas: {g.email}{g.needsReconnect ? " (falta el permiso del calendario)" : ""}</option>)}
+              {google.map((g) => <option key={g.id} value={g.id}>Usar la de Gmail (Ajustes › Contactos): {g.email}{g.needsReconnect ? " (falta el permiso del calendario)" : ""}</option>)}
             </Select>
           </label>
         ) : (
-          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Primero conecta tu cuenta de Google en Ajustes › Aplicaciones externas (Gmail). Con ese mismo acceso se guardan después las citas.</p>
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Primero conecta tu cuenta de Google en Ajustes › Contactos › Gmail. Con ese mismo acceso se guardan después las citas.</p>
         ))}
         {p === "google" && gSel?.needsReconnect && (
-          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Esta cuenta se conectó antes de que Agendario usara el calendario. En Ajustes › Aplicaciones externas pulsa «Añadir permiso del calendario» en esa cuenta y acepta el calendario en Google; después vuelve aquí.</p>
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Esta cuenta se conectó antes de que Agendario usara el calendario. En Ajustes › Contactos › Gmail pulsa «Añadir permiso del calendario» en esa cuenta y acepta el calendario en Google; después vuelve aquí.</p>
         )}
         {p === "caldav" && <label className="block"><span className="label">Servidor</span><input className="input" value={server} onChange={(e) => setServer(e.target.value)} placeholder="https://caldav.ejemplo.com" /></label>}
         {p !== "google" && !usingSync && (
@@ -823,6 +836,85 @@ function AddCalendarDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
         <div className="flex justify-end gap-2">
           <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
           <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending}>{save.isPending ? "Comprobando…" : "Conectar"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/** Ajustes de una cuenta de calendario: nombre, cuenta de Google enlazada, qué calendarios se usan y comprobar la conexión (sin borrar nada). */
+function EditCalendarDialog({ account, onClose }: { account: CalendarAccount; onClose: () => void }) {
+  const qc = useQueryClient();
+  const showAlert = useAlert();
+  const { data: reusable } = useQuery({
+    queryKey: ["calendar-accounts", "reusable"],
+    queryFn: () => api.get<{ google: { id: string; email: string; needsReconnect: boolean }[] }>("/calendar-accounts/reusable"),
+  });
+  const cals = useQuery({ queryKey: ["calendars-all", account.id], queryFn: () => api.get<CalendarInfo[]>(`/calendar-accounts/${account.id}/calendars?all=1`), retry: 0 });
+  const [name, setName] = useState(account.name);
+  const [gAcc, setGAcc] = useState(account.googleAccountId ?? "");
+  const [hidden, setHidden] = useState<string[] | null>(null);
+  const list = cals.data ?? [];
+  const hiddenNow = hidden ?? list.filter((c) => c.hidden).map((c) => c.url);
+  const toggle = (url: string) => setHidden(hiddenNow.includes(url) ? hiddenNow.filter((u) => u !== url) : [...hiddenNow, url]);
+  const done = () => { void qc.invalidateQueries({ queryKey: ["calendar-accounts"] }); void qc.invalidateQueries({ queryKey: ["calendars"] }); void qc.invalidateQueries({ queryKey: ["calendars-all"] }); };
+  const save = useMutation({
+    mutationFn: () => api.patch(`/calendar-accounts/${account.id}`, {
+      name: name.trim() || account.name,
+      ...(account.provider === "google" && gAcc ? { googleAccountId: gAcc } : {}),
+      ...(hidden ? { hiddenUrls: hidden } : {}),
+    }),
+    onSuccess: () => { done(); onClose(); },
+    onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
+  });
+  const check = useMutation({
+    mutationFn: async () => {
+      // Primero se guarda la cuenta elegida, para comprobar justo esa
+      if (account.provider === "google" && gAcc && gAcc !== account.googleAccountId) await api.patch(`/calendar-accounts/${account.id}`, { googleAccountId: gAcc });
+      return api.post<{ ok: boolean; message: string }>(`/calendar-accounts/${account.id}/check`, {});
+    },
+    onSuccess: (r) => { done(); void cals.refetch(); void showAlert(r.ok ? "Conexión correcta" : "Hay que volver a conectar", r.message); },
+    onError: (e) => showAlert("No se ha podido comprobar", (e as Error).message),
+  });
+  const google = reusable?.google ?? [];
+  return (
+    <Modal title={`Ajustes de «${account.name}»`} onClose={onClose} size="md">
+      <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); save.mutate(); }}>
+        <label className="block"><span className="label">Nombre</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></label>
+        {account.provider === "google" && (
+          <label className="block">
+            <span className="label">Cuenta de Google</span>
+            <Select className="input" value={gAcc} onChange={(e) => setGAcc(e.target.value)}>
+              {!google.some((g) => g.id === gAcc) && <option value={gAcc}>(la cuenta enlazada ya no está conectada)</option>}
+              {google.map((g) => <option key={g.id} value={g.id}>{g.email}{g.needsReconnect ? " (falta el permiso del calendario)" : ""}</option>)}
+            </Select>
+            <span className="mt-1 block text-xs text-slate-500">Si has vuelto a conectar la cuenta en <Link className="underline" to="/settings?tab=contactos">Ajustes › Contactos › Gmail</Link>, elígela aquí y pulsa «Revisar conexión»: no hace falta borrar este calendario.</span>
+          </label>
+        )}
+        <div>
+          <span className="label">Calendarios que quieres usar</span>
+          {cals.isLoading ? <p className="text-sm text-slate-500">Cargando calendarios…</p> : cals.error ? (
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">No se han podido leer los calendarios: {(cals.error as Error).message} Pulsa «Revisar conexión».</p>
+          ) : list.length === 0 ? <p className="text-sm text-slate-500">Esta cuenta no tiene calendarios.</p> : (
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {list.map((c) => (
+                <li key={c.url}>
+                  <label className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm">
+                    <input type="checkbox" checked={!hiddenNow.includes(c.url)} onChange={() => toggle(c.url)} />
+                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-1 text-xs text-slate-500">Los que dejes sin marcar no salen al elegir calendario de una cita ni al traer eventos. Las citas que ya estén en ellos se quedan como están.</p>
+        </div>
+        <div className="flex flex-wrap justify-between gap-2">
+          <button type="button" className="glass glass-btn gb" disabled={check.isPending} onClick={() => check.mutate()}>{check.isPending ? "Revisando…" : "Revisar conexión"}</button>
+          <div className="flex gap-2">
+            <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
+            <button className="glass glass-btn gb gb-primary" disabled={save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+          </div>
         </div>
       </form>
     </Modal>

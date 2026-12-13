@@ -66,6 +66,9 @@ function errorText(data: unknown, status: number): string {
     const donde = nombres[campo] ? ` (${nombres[campo]})` : "";
     return `Revisa los datos${donde}: ${first.message ?? "hay un valor no válido"}`;
   }
+  // 413 sin mensaje de Agendario: lo ha cortado el proxy (Nginx Proxy Manager, etc.) antes de llegar
+  if (status === 413) return "El fichero es demasiado grande para el servidor: lo corta el proxy (p. ej. Nginx Proxy Manager). Pide a quien administre el servidor que suba «client_max_body_size» (el manual explica cómo).";
+  if (status === 504 || status === 408) return "El servidor ha tardado demasiado en responder. Si es un fichero grande, sube los tiempos del proxy («proxy_read_timeout») y vuelve a probar.";
   return `Error ${status}`;
 }
 

@@ -89,7 +89,7 @@ const MARCA_BASE = "text-transparent rounded-[4px]";
  */
 export type CalendarioOpcion = { value: string; name: string; group: string };
 
-export function CitaTextoBox({ people: current, onLive, autoFocus = false, calendars = [] }: { people: Person[]; onLive: (c: CitaEntendida) => void; autoFocus?: boolean; calendars?: CalendarioOpcion[] }) {
+export function CitaTextoBox({ people: current, onLive, autoFocus = false, calendars = [], onGuardar }: { people: Person[]; onLive: (c: CitaEntendida) => void; autoFocus?: boolean; calendars?: CalendarioOpcion[]; onGuardar?: () => void }) {
   const { data: me } = useMe();
   const { data: projects = [] } = useProjects();
   const taRef = useRef<HTMLTextAreaElement>(null);
@@ -105,6 +105,8 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
   const [lugarElegido, setLugarElegido] = useState<{ raw: string; place: Place } | null>(null);
   const [diaFix, setDiaFix] = useState<{ key: string; date: Date } | null>(null);
   const [calElegido, setCalElegido] = useState<{ raw: string; value: string } | null>(null);
+  // Lo ya elegido con Intro, Tab o clic: esa marca queda cerrada y seguir escribiendo no vuelve a abrir la lista ni a buscar
+  const [cierre, setCierre] = useState<{ tipo: string; ini: number } | null>(null);
   const currentRef = useRef(current);
   currentRef.current = current;
   const onLiveRef = useRef(onLive);
@@ -192,8 +194,12 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
 
   // ---- Lista debajo del cursor: personas, proyecto o lugar
   const cur = focused ? marcas.find((m) => (m.tipo === "persona" || m.tipo === "proyecto" || m.tipo === "lugar" || m.tipo === "calendario") && cursor >= m.ini && cursor <= m.fin) ?? null : null;
+  const cerradoAqui = !!cur && !!cierre && cierre.tipo === cur.tipo && cierre.ini === cur.ini;
+  useEffect(() => {
+    if (cierre && focused && (!cur || cur.tipo !== cierre.tipo || cur.ini !== cierre.ini)) setCierre(null);
+  }, [cierre, focused, cur?.tipo, cur?.ini]);
   const trozo = cur ? text.slice(cur.ini, cursor).trim() : "";
-  const qPersona = useDeferredValue(cur?.tipo === "persona" && trozo.length >= 2 ? trozo : "");
+  const qPersona = useDeferredValue(cur?.tipo === "persona" && !cerradoAqui && trozo.length >= 2 ? trozo : "");
   const { data: personHits = [] } = useQuery({ queryKey: ["cita-texto-personas", qPersona], queryFn: () => searchContacts(qPersona), enabled: !!qPersona });
 
   // Elegir un lugar de la lista: en la línea queda escrito su nombre (no lo tecleado a medias) y el campo recibe la dirección
@@ -218,7 +224,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
   type Item = { key: string; node: ReactNode; pick: () => void };
   let items: Item[] = [];
   let ctxKey = "";
-  if (cur && parsed) {
+  if (cur && parsed && !cerradoAqui) {
     if (cur.tipo === "persona" && qPersona) {
       const entero = plano(text.slice(cur.ini, cur.fin));
       const hits = rankByName(personHits, qPersona);
@@ -267,11 +273,15 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
   };
   const sigueCursor = (el: HTMLTextAreaElement) => setCursor(el.selectionStart ?? el.value.length);
 
+  const elegir = (it: Item) => { if (cur) setCierre({ tipo: cur.tipo, ini: cur.ini }); it.pick(); };
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Ctrl/Cmd + Intro: guarda la cita, y solo desde este cuadro
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); onGuardar?.(); return; }
     if (abierta) {
       if (e.key === "ArrowDown") { e.preventDefault(); setActive((activa + 1) % items.length); return; }
       if (e.key === "ArrowUp") { e.preventDefault(); setActive((activa - 1 + items.length) % items.length); return; }
-      if ((e.key === "Tab" && !e.shiftKey) || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); items[activa]!.pick(); return; }
+      if ((e.key === "Tab" && !e.shiftKey) || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); elegir(items[activa]!); return; }
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setCerrada(ctxKey); return; }
     }
     if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); }
@@ -284,7 +294,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
       return p?.picked ? "bg-indigo-200/80" : busy || !p ? "bg-indigo-100" : "bg-amber-300/70";
     }
     if (m.tipo === "proyecto") return "bg-violet-200/70";
-    if (m.tipo === "calendario") return calFinal || busy ? "bg-teal-200/70" : "bg-amber-200/80";
+    if (m.tipo === "calendario") return calFinal ? "bg-teal-300/90 ring-1 ring-teal-500" : busy ? "bg-teal-200/70" : "bg-amber-200/80";
     if (m.tipo === "lugar") return lugarFinal || busy ? "bg-rose-200/70" : "bg-amber-200/80";
     return "bg-sky-200/70";
   };
@@ -335,7 +345,7 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
               {items.map((it, i) => (
                 <li key={it.key} id={`cita-sug-${i}`} role="option" aria-selected={i === activa}>
                   <button type="button" tabIndex={-1} className={`flex min-h-[40px] w-full items-center gap-2 px-3 py-1 text-left text-sm ${i === activa ? "bg-indigo-100" : "hover:bg-indigo-50"}`}
-                    onMouseDown={(e) => { e.preventDefault(); it.pick(); }} onMouseEnter={() => setActive(i)}>{it.node}</button>
+                    onMouseDown={(e) => { e.preventDefault(); elegir(it); }} onMouseEnter={() => setActive(i)}>{it.node}</button>
                 </li>
               ))}
               {!isApp && <li role="presentation" className="px-3 pb-1 pt-0.5 text-[11px] text-slate-500">↑ ↓ moverse · Tab o Intro elegir · Esc cerrar</li>}
@@ -343,6 +353,8 @@ export function CitaTextoBox({ people: current, onLive, autoFocus = false, calen
           )}
         </div>
       </div>
+      {!isApp && <p className="mt-1.5 text-[11px] text-slate-500">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} + Intro guarda la cita</p>}
+      {calFinal && <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-teal-500 bg-teal-100 px-2.5 py-0.5 text-xs font-medium text-teal-900"><span aria-hidden="true">📆</span><span className="min-w-0 truncate">Calendario: {calFinal.group ? `${calFinal.group} · ` : ""}{calFinal.name || "Calendario"} ✓</span></p>}
       {!text && <p className="mt-1.5 text-xs text-slate-500">Prueba: «mañana a las 9 reunión con Marta y Ana en su oficina» o «el viernes de 10 a 11 comida con Ana». Lo que entienda se marca aquí y se rellena debajo. Se lee en el propio aparato, sin enviar nada fuera.</p>}
 
       {parsed && (dd || calAviso || calVarios || parsed.enPasado || sinElegir.length > 0 || noEncontrados.length > 0 || resolved.projectNote || resolved.placeNote || lugarPendiente || infos.length > 0) && (

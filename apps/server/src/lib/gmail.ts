@@ -130,6 +130,10 @@ async function updateAccount(r: AccountRef, fn: (a: GmailAccount) => void) {
   await saveAccounts(r.userId, list);
 }
 
+/** Texto con el que se avisa de que Google ha retirado el permiso (también sirve para reconocer ese fallo en lo guardado). */
+const REVOKED = "Google ha retirado el permiso";
+const isRevoked = (m: string | null | undefined) => !!m && m.includes(REVOKED);
+
 export class GmailError extends Error {
   constructor(
     message: string,
@@ -153,6 +157,7 @@ export async function statusOf(userId: string): Promise<GmailStatus> {
     id: a.id,
     email: a.email,
     connected: !!a.refreshToken,
+    needsReconnect: !a.refreshToken || isRevoked(a.lastError) || isRevoked(a.photosError),
     tagIds: a.tagIds,
     linked: byAcc.get(a.id) ?? 0,
     lastSyncAt: a.lastSyncAt,
@@ -257,6 +262,7 @@ export async function finishAuth(state: string, code: string): Promise<AccountRe
   acc.scopes = t.scope ?? null;
   acc.email = email ?? acc.email;
   acc.lastError = null;
+  acc.photosError = null;
   await saveAccounts(p.userId, list);
   const ref = { userId: p.userId, accId: acc.id };
   tokens.set(refKey(ref), { token: t.access_token, exp: Date.now() + (t.expires_in ?? 3600) * 1000 - 60_000 });
@@ -367,11 +373,29 @@ async function accessToken(r: AccountRef): Promise<string> {
   });
   const t = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error?: string };
   if (!res.ok || !t.access_token) {
-    if (t.error === "invalid_grant") throw new GmailError("Google ha retirado el permiso (¿la app sigue «en pruebas» o se quitó el acceso?). Vuelve a conectar la cuenta.", 401);
+    if (t.error === "invalid_grant") throw new GmailError(`${REVOKED} (¿la app seguía «en pruebas» cuando se conectó, o se quitó el acceso?). Vuelve a conectar la cuenta.`, 401);
     throw new GmailError("Google no renueva el permiso de acceso");
   }
   tokens.set(refKey(r), { token: t.access_token, exp: Date.now() + (t.expires_in ?? 3600) * 1000 - 60_000 });
   return t.access_token;
+}
+
+/** Revisar la conexión de una cuenta ahora mismo: pide un permiso nuevo a Google y dice si sigue valiendo. */
+export async function checkAccount(r: AccountRef): Promise<{ ok: boolean; message: string }> {
+  tokens.delete(refKey(r));
+  try {
+    await accessToken(r);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "No se ha podido comprobar la conexión";
+    if (e instanceof GmailError && e.status === 401) await updateAccount(r, (a) => { a.lastError = message; });
+    return { ok: false, message };
+  }
+  // Funciona: se olvidan los avisos viejos de permiso retirado
+  await updateAccount(r, (a) => {
+    if (isRevoked(a.lastError)) a.lastError = null;
+    if (isRevoked(a.photosError)) a.photosError = null;
+  });
+  return { ok: true, message: "La conexión con Google funciona." };
 }
 
 const hasCalendar = (a: GmailAccount) => CALENDAR_SCOPES.every((x) => (a.scopes ?? "").split(/\s+/).includes(x));

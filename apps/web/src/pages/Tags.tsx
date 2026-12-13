@@ -319,7 +319,7 @@ export function TagsPage() {
       <h1 className={`page-title text-2xl font-bold tracking-tight ${narrow ? "" : "sr-only"}`}>Etiquetas</h1>
       {model.accounts.some((a) => a.tagIds.length > 0 && !a.connected) && (
         <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Hay etiquetas marcadas para una cuenta de Google que no está conectada: <Link to="/settings?tab=sync" className="font-medium underline">Ajustes → Sincronización</Link>.
+          Hay etiquetas marcadas para una cuenta de Google que no está conectada: <Link to="/settings?tab=contactos" className="font-medium underline">Ajustes → Sincronización</Link>.
         </p>
       )}
       {narrow ? <MobileTags {...props} /> : <PaneTags {...props} />}
@@ -548,7 +548,7 @@ function GmailMultiSelect({ model, tag }: { model: Model; tag: Tag }) {
             </label>
           ))}
           <div className="my-1.5 h-px bg-slate-100" />
-          <Link to="/settings?tab=sync" className="block rounded-xl px-3 py-2.5 text-[15px] font-semibold text-indigo-700 hover:bg-indigo-50"><Emo e="⚙️" /> Gestionar cuentas en Ajustes</Link>
+          <Link to="/settings?tab=contactos" className="block rounded-xl px-3 py-2.5 text-[15px] font-semibold text-indigo-700 hover:bg-indigo-50"><Emo e="⚙️" /> Gestionar cuentas en Ajustes</Link>
         </div>
       )}
     </div>

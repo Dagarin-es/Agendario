@@ -8,6 +8,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
+import { LockGate } from "./components/LockScreen";
 import { ConfirmProvider } from "./components/Dialogs";
 import "./styles.css";
 import "./dark.css";
@@ -67,6 +68,7 @@ createRoot(document.getElementById("root")!).render(
         <ErrorBoundary>
           <ConfirmProvider>
             <App />
+            <LockGate />
             <Toasts />
           </ConfirmProvider>
         </ErrorBoundary>

@@ -149,13 +149,13 @@ export function PersonalEventsView({ openId, onOpen }: { openId: string | null; 
                 )}
               </button>
               {/* Editar directamente, sin abrir antes la efeméride */}
-              <button type="button" className="glass glass-btn gb !absolute right-2 bottom-2 !h-8 !w-8 !min-w-0 !p-0" aria-label={`Editar ${e.title}`} title="Editar" onClick={() => setEditing(e)}><Icon name="edit" size={15} /></button>
+              <button type="button" className="glass glass-btn gb !absolute right-2 top-2 !h-8 !w-8 !min-w-0 !p-0" aria-label={`Editar ${e.title}`} title="Editar" onClick={() => setEditing(e)}><Icon name="edit" size={15} /></button>
             </li>
           );
         })}
       </ul>
       {open && <EventDetail e={open} onClose={() => onOpen(null)} onEdit={() => setEditing(open)} />}
-      {editing && <EventForm initial={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={(id) => { setEditing(null); onOpen(id); }} />}
+      {editing && <EventForm initial={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={(id) => { setEditing(null); onOpen(id); }} onDeleted={() => { setEditing(null); onOpen(null); }} />}
     </div>
   );
 }
@@ -208,15 +208,17 @@ function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => 
             <p className="whitespace-pre-wrap">{e.comment}</p>
           </div>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
-            className="btn-ghost text-red-700"
-            onClick={async () => (await confirm({ title: `¿Borrar «${e.title}»?`, message: "Se borra con su foto y su comentario. No se puede deshacer.", confirmText: "Borrar", danger: true })) && del.mutate()}
+            className="glass glass-btn gb gb-danger"
+            onClick={async () => (await confirm({ title: `¿Borrar «${e.title}»?`, message: "Se borra con su foto, sus adjuntos y su comentario. No se puede deshacer.", confirmText: "Borrar", danger: true })) && del.mutate()}
           >
             <Icon name="trash" /> Borrar
           </button>
-          <button className="btn-ghost border border-slate-200" onClick={onEdit}><Icon name="edit" /> Editar</button>
-          <button className="btn-primary" onClick={onClose}>Aceptar</button>
+          <div className="flex gap-2">
+            <button className="glass glass-btn gb" onClick={onEdit}><Icon name="edit" /> Editar</button>
+            <button className="glass glass-btn gb gb-primary" onClick={onClose}>Aceptar</button>
+          </div>
         </div>
       </div>
       {zoom && <PhotoViewer src={personalPhoto(e, "full")} alt={e.title} onClose={() => setZoom(false)} />}
@@ -224,9 +226,10 @@ function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => 
   );
 }
 
-function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | null; onClose: () => void; onSaved: (id: string) => void }) {
+function EventForm({ initial, onClose, onSaved, onDeleted }: { initial: PersonalEvent | null; onClose: () => void; onSaved: (id: string) => void; onDeleted: () => void }) {
   const qc = useQueryClient();
   const showAlert = useAlert();
+  const confirm = useConfirm();
   const today = new Date();
   const m0 = initial?.date.match(/^(\d{4}|-)-?(\d{2})-(\d{2})$/);
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -276,6 +279,12 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
       onSaved(ev.id);
     },
     onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
+  });
+
+  const del = useMutation({
+    mutationFn: () => api.del(`/personal-events/${initial!.id}`),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["personal-events"] }); qc.invalidateQueries({ queryKey: ["upcoming"] }); onDeleted(); },
+    onError: (e) => showAlert("No se ha podido borrar", (e as Error).message),
   });
 
   const hasPhoto = !!photo || (!!initial?.hasPhoto && !dropPhoto);
@@ -339,8 +348,8 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
           {hasPhoto && (
             <img src={preview ?? (initial ? personalPhoto(initial, "thumb") : "")} alt="" className="h-16 w-16 rounded-xl object-cover" />
           )}
-          <button type="button" className="btn-ghost border border-slate-200" onClick={() => fileRef.current?.click()}><Icon name="camera" /> {hasPhoto ? "Cambiar foto" : "Añadir foto"}</button>
-          {hasPhoto && <button type="button" className="btn-ghost text-red-700" onClick={() => { setPhoto(null); setDropPhoto(true); }}>Quitar</button>}
+          <button type="button" className="glass glass-btn gb" onClick={() => fileRef.current?.click()}><Icon name="camera" /> {hasPhoto ? "Cambiar foto" : "Añadir foto"}</button>
+          {hasPhoto && <button type="button" className="glass glass-btn gb gb-danger" onClick={() => { setPhoto(null); setDropPhoto(true); }}>Quitar</button>}
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(f); setDropPhoto(false); } e.target.value = ""; }} />
         </div>
         <div>
@@ -352,9 +361,21 @@ function EventForm({ initial, onClose, onSaved }: { initial: PersonalEvent | nul
           <PendingFiles files={files} onRemove={(i) => setFiles((p) => p.filter((_, k) => k !== i))} />
           {!gallery.length && !files.length && <p className="text-xs text-slate-500">Puedes añadir varias fotos y algún PDF u otro documento (hasta 25 MB cada uno).</p>}
         </div>
-        <div className="flex justify-end gap-2 pt-1">
-          <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+        <div className="flex items-center justify-between gap-2 pt-1">
+          {initial ? (
+            <button
+              type="button"
+              className="glass glass-btn gb gb-danger"
+              disabled={del.isPending || save.isPending}
+              onClick={async () => (await confirm({ title: `¿Borrar «${initial.title}»?`, message: "Se borra con su foto, sus adjuntos y su comentario. No se puede deshacer.", confirmText: "Borrar", danger: true })) && del.mutate()}
+            >
+              <Icon name="trash" /> Borrar
+            </button>
+          ) : <span />}
+          <div className="flex gap-2">
+            <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
+            <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+          </div>
         </div>
       </form>
     </Modal>

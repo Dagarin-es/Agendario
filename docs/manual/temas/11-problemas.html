@@ -3,7 +3,7 @@
 <tr><th style="width:38%">Síntoma</th><th>Causa probable y solución</th></tr>
 <tr><td>«Demasiados intentos fallidos»</td><td>El bloqueo de seguridad: espera unos 15 minutos.</td></tr>
 <tr><td>Inicias sesión y vuelve a pedirla</td><td><code>SECURE_COOKIES=true</code> entrando por <code>http://</code>. Entra por https o ponlo en <code>false</code>.</td></tr>
-<tr><td>Error 413 al subir una foto o un adjunto</td><td>Límite de Nginx Proxy Manager: <code>client_max_body_size 30m;</code> en Advanced.</td></tr>
+<tr><td>«El fichero es demasiado grande para el servidor» (413) o «tardado demasiado» al subir una foto, un adjunto, una copia o un fichero para importar</td><td>Límite de Nginx Proxy Manager: en el Proxy Host de Agendario, pestaña <b>Advanced</b>, pon <code>client_max_body_size 700m;</code>, <code>proxy_request_buffering off;</code>, <code>proxy_read_timeout 600s;</code> y <code>proxy_send_timeout 600s;</code>.</td></tr>
 <tr><td>La app conecta con datos pero no en casa</td><td>Aislamiento de clientes o VLAN en la wifi. Revisa también <code>http://</code> o <code>https://</code> y el puerto.</td></tr>
 <tr><td>Play Protect bloquea la instalación</td><td>Más detalles → Instalar de todos modos.</td></tr>
 <tr><td>Android dice que el paquete entra en conflicto</td><td>La APK anterior está firmada con otra clave: desinstálala e instala la nueva (los datos están en el servidor).</td></tr>
@@ -15,7 +15,7 @@
 <tr><td>No veo los grupos en el móvil</td><td>En DAVx⁵, método de grupos «categorías», y sincroniza.</td></tr>
 <tr><td>Gmail: «Google ha retirado el permiso»</td><td>La app de Google sigue «En pruebas»: publícala y vuelve a conectar.</td></tr>
 <tr><td>Gmail: <code>redirect_uri_mismatch</code></td><td>La URI de redirección no coincide con la dirección que usas en el navegador.</td></tr>
-<tr><td>Los enlaces de las listas no abren</td><td>En Ajustes → Sincronización → Listas de deseos, pulsa <b>Comprobar</b> y revisa DNS y proxy.</td></tr>
+<tr><td>Los enlaces de las listas no abren</td><td>En Ajustes → Servidor → Listas de deseos, pulsa <b>Comprobar</b> y revisa DNS y proxy.</td></tr>
 <tr><td>La copia a NFS da «permiso denegado»</td><td>Autoriza en el NAS la IP del servidor de Agendario con lectura y escritura.</td></tr>
 <tr><td>Error <code>EACCES</code> en los registros</td><td>Has forzado <code>user:</code> en el compose: quítalo.</td></tr>
 </table>

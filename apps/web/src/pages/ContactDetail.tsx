@@ -9,7 +9,7 @@ import { Chevron } from "../components/Chevron";
 import { ReminderMark } from "../components/ReminderMark";
 import { keepInView } from "../lib/keepInView";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   dateTypeLabels,
@@ -44,7 +44,7 @@ import { ShareContact } from "../components/ShareContact";
 import { openExternal, webHref } from "../lib/open";
 import { nativeApi } from "../lib/native";
 import { ContactPicker } from "../components/ContactPicker";
-import { byNextAnniversary, usePersonalEvents } from "../components/PersonalEvents";
+import { byNextAnniversary, nextAnniversary, usePersonalEvents } from "../components/PersonalEvents";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { PhotoViewer, viewerBtn } from "../components/PhotoViewer";
 import { apiUrl, isApp } from "../lib/platform";
@@ -962,13 +962,14 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
 }
 
 /** Por fecha (personal): ¿lleva regalo? y emoji para el calendario. */
-function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetail; eventKey: string; defaultGift: boolean; onChange: () => void }) {
+function EventControls({ c, eventKey, defaultGift, defaultFelicitar = false, onChange }: { c: ContactDetail; eventKey: string; defaultGift: boolean; defaultFelicitar?: boolean; onChange: () => void }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const cur = c.prefs.events?.[eventKey] ?? {};
   const gift = cur.gift ?? defaultGift;
+  const felicitar = cur.felicitar ?? defaultFelicitar;
   const save = useMutation({
-    mutationFn: (patch: { gift?: boolean; emoji?: string }) => {
+    mutationFn: (patch: { gift?: boolean; emoji?: string; felicitar?: boolean }) => {
       const next = { ...cur, ...patch };
       if (next.emoji === "") delete next.emoji;
       return api.put(`/contacts/${c.id}/prefs`, { ...c.prefs, events: { ...(c.prefs.events ?? {}), [eventKey]: next } });
@@ -986,6 +987,16 @@ function EventControls({ c, eventKey, defaultGift, onChange }: { c: ContactDetai
         title={gift ? "Se le regala (toca para no regalar)" : "No se le regala (toca para regalar)"}
       >
         <span aria-hidden="true" className="gift-emoji"><Emo e="🎁" size="1.05em" /></span>{gift ? "Regalar" : "No regalar"}
+      </button>
+      <button
+        type="button"
+        onClick={() => save.mutate({ felicitar: !felicitar })}
+        className={`gift-toggle ${felicitar ? "is-on" : ""}`}
+        role="switch"
+        aria-checked={felicitar}
+        title={felicitar ? "Ese día, a las 9:00, te aviso para felicitarle (toca para quitarlo)" : "No te aviso para felicitarle ese día (toca para que te avise a las 9:00)"}
+      >
+        <span aria-hidden="true" className="gift-emoji"><Emo e="🎉" size="1.05em" /></span>{felicitar ? "Felicitar" : "No felicitar"}
       </button>
       <button type="button" onClick={() => setOpen(!open)} className="rounded-full px-1.5 py-0.5 text-sm ring-1 ring-slate-200 hover:bg-slate-50" title="Emoji para el calendario">
         {cur.emoji ?? <span className="text-xs text-slate-400">☺︎+</span>}
@@ -1068,38 +1079,42 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           </div>
         </form>
       )}
-      {c.birthday && (editing === "birthday" ? (
+      {c.importantDates.length === 0 && !adding && !showAuto && !c.birthday && <p className="text-sm text-slate-500">Ninguna. Pulsa «Añadir» para poner el cumpleaños u otra fecha.</p>}
+      {/* 2.10.0 · todas juntas, de la más próxima a la más lejana desde hoy */}
+      <div className="space-y-1">
+        {[
+          ...(c.birthday ? [{ key: "birthday", date: c.birthday, node: (editing === "birthday" ? (
         <DateEditForm label="Cumpleaños" fixedLabel date={c.birthday} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: "birthday", label, date })} />
       ) : (
-        <div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
-          <span className="flex-1">{c.prefs.events?.birthday?.emoji ?? "🎂"} Cumpleaños <span className="text-slate-500">· <Copyable value={longDate(c.birthday)}>{formatPartialDate(c.birthday)}</Copyable></span></span>
-          <EventControls c={c} eventKey="birthday" defaultGift onChange={onChange} />
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+          <span className="min-w-[9rem] flex-1">{c.prefs.events?.birthday?.emoji ?? "🎂"} Cumpleaños <span className="text-slate-500">· <Copyable value={longDate(c.birthday)}>{formatPartialDate(c.birthday)}</Copyable></span></span>
+          <EventControls c={c} eventKey="birthday" defaultGift defaultFelicitar onChange={onChange} />
           {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing("birthday")}><Icon name="edit" /></button>}
           {c.canEdit && <button aria-label="Quitar el cumpleaños" title="Quitar el cumpleaños" className="btn-danger text-xs" onClick={async () => { if (await confirm({ title: "¿Quitar el cumpleaños?", confirmText: "Quitar", danger: true })) removeBirthday.mutate(); }}><Icon name="trash" size={16} /></button>}
         </div>
-      ))}
-      {showAuto && (
-        <div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+      )) }] : []),
+          ...(showAuto && saint ? [{ key: "saint", date: saint, node: (<div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
           <span className={`flex-1 ${c.prefs.autoSaint ? "" : "text-slate-400 line-through"}`}>
             {c.prefs.events?.saint?.emoji ?? ""} Santo <span className="text-slate-500">· {formatPartialDate(saint)} (por el nombre)</span>
           </span>
           {c.prefs.autoSaint && <EventControls c={c} eventKey="saint" defaultGift onChange={onChange} />}
           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => toggleAuto.mutate(!c.prefs.autoSaint)}>{c.prefs.autoSaint ? "Quitar" : "Volver a poner"}</button>
-        </div>
-      )}
-      {c.importantDates.length === 0 && !adding && !showAuto && !c.birthday && <p className="text-sm text-slate-500">Ninguna. Pulsa «Añadir» para poner el cumpleaños u otra fecha.</p>}
-      <ul className="space-y-1">
-        {c.importantDates.map((d) => editing === d.id ? (
-          <li key={d.id}><DateEditForm extra={<PrivacySelect contactId={c.id} src={() => dateSrc(d)} remove={() => api.del(`/contacts/${c.id}/dates/${d.id}`)} onMoved={() => { setEditing(null); onChange(); }} />} label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></li>
+        </div>) }] : []),
+          ...c.importantDates.map((d) => ({ key: d.id, date: d.date, node: (editing === d.id ? (
+          <div><DateEditForm extra={<PrivacySelect contactId={c.id} src={() => dateSrc(d)} remove={() => api.del(`/contacts/${c.id}/dates/${d.id}`)} onMoved={() => { setEditing(null); onChange(); }} />} label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></div>
         ) : (
-          <li key={d.id} className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
-            <span className="flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
-            <EventControls c={c} eventKey={`date:${d.id}`} defaultGift={["anniversary", "saint_day"].includes(d.type)} onChange={onChange} />
+          <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
+            <span className="min-w-[9rem] flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
+            <EventControls c={c} eventKey={`date:${d.id}`} defaultGift={["anniversary", "saint_day"].includes(d.type)} defaultFelicitar={d.type === "anniversary"} onChange={onChange} />
             {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(d.id)}><Icon name="edit" /></button>}
             {c.canEdit && <button aria-label="Borrar" className="btn-danger text-xs" onClick={() => remove.mutate(d.id)}><Icon name="trash" size={16} /></button>}
-          </li>
-        ))}
-      </ul>
+          </div>
+        )) })),
+        ]
+          .map((x) => ({ ...x, left: nextAnniversary(x.date).daysLeft }))
+          .sort((x, y) => x.left - y.left)
+          .map((x) => <Fragment key={x.key}>{x.node}</Fragment>)}
+      </div>
       <PrivateInPlace contactId={c.id} match={(s) => s.t === "date"} className="mt-2" />
     </section>
   );

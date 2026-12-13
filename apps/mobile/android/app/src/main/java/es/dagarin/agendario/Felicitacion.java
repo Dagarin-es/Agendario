@@ -35,7 +35,7 @@ final class Felicitacion {
     private static void channel(Context ctx) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Felicitar hoy", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Aviso de las 9:00 el día del cumpleaños, con botones para felicitar");
+            ch.setDescription("Aviso de las 9:00 el día del cumpleaños (o de otra fecha marcada), con botones para felicitar");
             ctx.getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
     }
@@ -56,7 +56,7 @@ final class Felicitacion {
         for (int i = 0; i < list.length(); i++) {
             JSONObject e = list.optJSONObject(i);
             if (e == null) continue;
-            String key = e.optString("contactId") + "|" + e.optString("kind") + "@" + day;
+            String key = e.optString("contactId") + "|" + e.optString("kind") + e.optString("label") + "@" + day;
             if (sent.contains(key)) continue;
             if (show(ctx, e, true)) sent.add(key);
         }
@@ -89,7 +89,7 @@ final class Felicitacion {
         int years = e.optInt("turning", 0);
         String title = birthday ? "🎂 Hoy es el cumpleaños de " + who : "🎉 Hoy: " + e.optString("label") + " de " + who;
         String text = (birthday && years > 0 ? "Cumple " + years + " años. " : "") + "¿Quieres felicitar" + (birthday ? "le" : "los") + "?";
-        int base = Math.abs((cid + e.optString("kind")).hashCode() % 100000);
+        int base = Math.abs((cid + e.optString("kind") + e.optString("label")).hashCode() % 100000);
         NotificationCompat.Builder n = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_note)
             .setContentTitle(title)
@@ -105,10 +105,10 @@ final class Felicitacion {
         if (!e.optString("chat").isEmpty()) { n.addAction(0, "Escribir", view(ctx, base + 1, chatIntent(e))); added++; }
         if (!e.optString("phone").isEmpty() && added < 2) { n.addAction(0, "Llamar", view(ctx, base + 2, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + e.optString("phone"))))); added++; }
         if (!e.optString("email").isEmpty() && added < 2) { n.addAction(0, "Correo", view(ctx, base + 3, new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + e.optString("email"))))); added++; }
-        Intent later = new Intent(ctx, LaterReceiver.class).setAction(ACTION_LATER).putExtra("item", e.toString()).setData(Uri.parse("felicitar:" + cid + e.optString("kind")));
+        Intent later = new Intent(ctx, LaterReceiver.class).setAction(ACTION_LATER).putExtra("item", e.toString()).setData(Uri.parse("felicitar:" + cid + e.optString("kind") + e.optString("label")));
         n.addAction(0, "Más tarde", PendingIntent.getBroadcast(ctx, base + 4, later, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         try {
-            NotificationManagerCompat.from(ctx).notify("felicitar:" + cid + e.optString("kind"), ID, n.build());
+            NotificationManagerCompat.from(ctx).notify("felicitar:" + cid + e.optString("kind") + e.optString("label"), ID, n.build());
             return true;
         } catch (SecurityException ignored) {
             return false;
@@ -123,7 +123,7 @@ final class Felicitacion {
             if (item == null) return;
             try {
                 JSONObject e = new JSONObject(item);
-                String tag = "felicitar:" + e.optString("contactId") + e.optString("kind");
+                String tag = "felicitar:" + e.optString("contactId") + e.optString("kind") + e.optString("label");
                 NotificationManagerCompat.from(ctx).cancel(tag, ID);
                 Intent show = new Intent(ctx, ShowReceiver.class).setAction(ACTION_SHOW).putExtra("item", item).setData(Uri.parse(tag));
                 PendingIntent pi = PendingIntent.getBroadcast(ctx, Math.abs(tag.hashCode() % 100000), show, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

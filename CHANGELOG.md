@@ -1,7 +1,13 @@
 # Historial de cambios
 
+## 3.0.0-beta.7 — Beta privada: al día con la 2.10.2 y cinta «BETA» en el icono
+- **La beta incorpora todo lo de la versión normal hasta la 2.10.2** (2.9.1, 2.9.2, 2.10.0, 2.10.1 y 2.10.2: widgets nuevos, «Felicitar» en cada fecha, citas más cómodas, bloqueo con PIN, ajustes reorganizados, calendarios que no quieres usar, etc.). Lo de la beta sigue donde estaba: el espacio privado va en Ajustes › Cuenta, justo bajo la privacidad del PIN, y el interruptor del modo prueba ahora está en **Ajustes › Servidor** (solo administrador).
+- **Icono de la app beta con una cinta amarilla «BETA»** en diagonal, como la de Agendario Lite (también en los iconos de cada tema de color, y en el monocromo de Android 13+). Solo la lleva la APK beta que compila GitHub Actions; la APK normal no cambia.
+- **Migraciones**: se añade la 0048, que repite la de «calendarios ocultos» de la 2.10.2 (con una fecha posterior) para que una base de la beta que ya tenía aplicadas las del espacio privado no se la salte. Sin efecto si la columna ya existe.
+- **Bloqueo más a prueba de fallos**: al pasar a segundo plano, si algo falla limpiando lo descifrado, la app ya no se cae por eso. *Si la app vuelve a darte un error al ir a inicio con el espacio abierto, hace falta el registro de Android o una captura.*
+
 ## 3.0.0-beta.6 — Beta privada: modo prueba visible, tiempo de desbloqueo y ajustes con la clave adicional
-- **Modo prueba visible y con interruptor**: cuando el servidor está en modo prueba (sin sincronizar con Gmail, Fastmail, CardDAV, calendarios ni Todoist, ni copias programadas), se ve una franja ámbar en la cabecera y un aviso en «Acerca de». El administrador lo activa o apaga en **Ajustes › Copias** sin tocar ficheros ni reiniciar: los programadores lo miran en cada vuelta. Lo que se elige ahí manda sobre la variable `MODO_PRUEBA` del servidor. Al apagarlo, avisa de que se retoman las sincronizaciones externas.
+- **Modo prueba visible y con interruptor**: cuando el servidor está en modo prueba (sin sincronizar con Gmail, Fastmail, CardDAV, calendarios ni Todoist, ni copias programadas), se ve una franja ámbar en la cabecera y un aviso en «Acerca de». El administrador lo activa o apaga en **Ajustes › Servidor** sin tocar ficheros ni reiniciar: los programadores lo miran en cada vuelta. Lo que se elige ahí manda sobre la variable `MODO_PRUEBA` del servidor. Al apagarlo, avisa de que se retoman las sincronizaciones externas.
 - **Tiempo de desbloqueo configurable** (Ajustes › Espacio privado): se bloquea tras 1, 2, 5 (por defecto), 10, 15 o 30 minutos sin actividad. Se guarda en cada dispositivo. Siempre se bloquea, sin poder desactivarlo, al salir de la app, apagar la pantalla, cambiar de pestaña, cerrar sesión o pulsar el candado.
 - **Ajustes con la clave adicional**: al entrar con la clave adicional, Ajustes › Espacio privado solo muestra «Cambiar clave adicional»; quien solo conoce la clave 1 nunca ve que hay dos. Con la clave 1, «Clave adicional» se ve siempre (no hay ninguna marca que delate si existe) y avisa de que **sustituye la que hubiera y se perdería lo suyo**, pidiendo escribir «sustituir» para confirmar. Cambiarla sin perder nada solo se puede entrando con ella.
 - **Los 5 toques son en la cabecera** (la barra de arriba): el título, el nombre o la foto del usuario y los huecos cuentan; los botones siguen haciendo lo suyo. Textos corregidos.
@@ -44,6 +50,68 @@
 - **`MODO_PRUEBA=1`** (variable del servidor): no sincroniza con cuentas externas ni lanza copias programadas. La beta se instala con `docker-compose.beta.yml` en una carpeta y puerto aparte (ver `docs/BETA-INSTALAR.md`).
 - **Migración 0045** (tablas `vaults` y `vault_items`, también en las copias de seguridad, siempre cifradas).
 - Pendiente: ocultar lo privado en avisos, widgets, buscador y sincronizaciones activas, la APK beta y retirar de las copias lo que ya estuviera en claro antes de pasarlo a privado.
+## 2.10.2 — Widgets con aspecto de cristal, calendarios de Google a tu medida y avisos más claros al subir ficheros
+- **Widgets de Android** (hace falta la APK 2.10.2):
+  - **Las fotos de las fichas tienen efecto cristal**: reborde luminoso, reflejo en la esquina y brillo arriba, como un cristal, en Próximas fechas y en Efemérides.
+  - **El semáforo destaca más**: punto más grande con aro blanco y resplandor; el rojo (falta regalo) y el ámbar (se acerca) son los más llamativos.
+- **Calendarios**:
+  - **Reconectar sin borrar**: si una cuenta falla, la fila sale en rojo con un botón **Reconectar**. En **Ajustes** de la cuenta puedes elegir otra vez la cuenta de Google (por ejemplo, tras volver a conectar Gmail) y pulsar **Revisar conexión**, sin perder las citas enlazadas.
+  - **El botón «Añadir cuenta» pasa a llamarse «Conectar calendario»** (lo que hace es usar una cuenta que ya tienes enlazada) y se explica en el diálogo.
+  - **Elige qué calendarios quieres usar**: al conectar una cuenta (y luego en **Ajustes**) marcas los que te interesan. Los demás no salen al elegir calendario de una cita ni al traer eventos.
+- **Subir ficheros grandes**: si Nginx Proxy Manager corta una subida por tamaño, ahora se dice «El fichero es demasiado grande para el servidor…» (y, si tarda demasiado, «El servidor ha tardado demasiado…») en vez de «Error 413». Si lo rechaza Agendario, dice su límite (600 MB las copias, 32 MB lo demás). **Manual y README**: en la configuración de Nginx Proxy Manager se indica el bloque completo de **Advanced** (`client_max_body_size 700m;`, `proxy_request_buffering off;`, `proxy_read_timeout 600s;`, `proxy_send_timeout 600s;`), necesario para importar o restaurar copias.
+- Base de datos: columna nueva en las cuentas de calendario (migración 0045; las copias anteriores se restauran igual).
+
+## 2.10.1 — Widgets de fechas con la foto de fondo, reconectar Gmail y enlaces de Maps de la app
+- **Widgets de Android** (hace falta la APK 2.10.1):
+  - **Próximas fechas con la foto del contacto de fondo** (si la tiene), con el texto abajo sobre un degradado; sin foto, la ficha lisa con sus iniciales.
+  - **Letra más grande** en Próximas fechas y en Efemérides.
+  - **Una sola columna con menos de 3 casillas de ancho**: una ficha grande por fila, con **un solo evento** si el widget es bajo y **varios apilados** si es alto. Desde 3 casillas de ancho, dos columnas como antes.
+  - **Modo lista**: en los ajustes de Próximas fechas y de Efemérides (al colocarlos o con «Reconfigurar») eliges **Fichas** o **Lista** (filas compactas, tantas como quepan).
+- **Gmail: reconectar una cuenta cuando Google retira el permiso**: antes la cuenta seguía poniendo «✓ Conectada» y no había botón para arreglarlo. Ahora sale un aviso ámbar con el botón **Volver a conectar**, y cada cuenta tiene un botón **Revisar conexión** que comprueba el permiso en el momento. En la ayuda se explica que, si el permiso caduca a los 7 días, la app de Google estaba «en pruebas».
+- **Enlaces de Google Maps copiados desde la app** (`maps.app.goo.gl/…`): ya se reconocen. Esos enlaces traen solo el nombre del lugar, sin coordenadas; ahora Agendario las lee de la página del lugar y, si hace falta, prueba varias formas de buscar la dirección («C.» → «Calle», sin barrio ni código postal).
+- **Efemérides**: los botones de las ventanas de editar y de lectura tienen el **efecto cristal** como el resto de diálogos.
+- **Importar un fichero cifrado con la contraseña equivocada** ahora dice claramente «Contraseña incorrecta».
+- Sin migraciones. Dependencias: sin cambios (`npm audit --omit=dev` limpio; solo quedan versiones mayores).
+- **Es necesaria la APK 2.10.1** para los widgets nuevos; el resto funciona en la web y con la APK anterior.
+
+## 2.10.0 — Widgets en fichas con efemérides y fondo de cristal, PIN y huella, «Exportar mis datos» y ajustes reorganizados
+- **Widgets de Android** (hace falta la APK 2.10.0):
+  - **Próximas fechas** pasa a **fichas** con la **foto del contacto** (o sus iniciales), cuánto falta y el semáforo del regalo, **de la fecha más cercana a la más lejana desde hoy**. Según el tamaño: 2×2 → 1 ficha, 4×2 y 2×4 → 2, 2×6 → 3, 4×4 → 4, 4×6 → 6.
+  - **Widget nuevo «Efemérides»**: mismas fichas, con la **foto de la efeméride a toda la ficha** y los años que se cumplen. Se puede quitar la foto en sus ajustes.
+  - **Fondo sólido o cristal**, a elegir en cada widget (también en Favoritos y Nueva idea): al colocarlo sale una pantalla de ajustes (sólido o cristal; con cristal, transparencia suave, media o intensa) y se puede volver a abrir **dejando pulsado el widget y eligiendo «Reconfigurar»** (Android 9 o posterior; depende del lanzador del móvil). Por defecto, sólido. Un widget no puede desenfocar el fondo: el cristal es un velo translúcido con borde.
+- **Privacidad: PIN y huella (opcional)**: en **Ajustes → Cuenta → Privacidad y bloqueo**. Un PIN de 4 a 8 cifras para abrir Agendario en ese dispositivo y, en la app, **huella o cara**; eliges cuándo se vuelve a pedir (al abrir o tras 1, 5 o 15 minutos) y si se oculta el contenido en «apps recientes» y capturas. Es un bloqueo de pantalla por dispositivo: el PIN no es tu contraseña, no viaja al servidor y no cifra datos. Tras 5 fallos hay que esperar; si lo olvidas, se cierra la sesión y se vuelve a entrar con la contraseña. Llamadas, notificaciones y widgets no piden el PIN.
+- **Exportar mis datos** (Ajustes → Datos): fichero `.agendario` con toda tu agenda (contactos y fotos, etiquetas, favoritos, fechas, y a elegir efemérides, regalos, apuntes y citas, avisos y proyectos, deseos), **sin usuarios, ajustes ni sincronización**, con cifrado opcional. Se **importa** en el mismo sitio que la copia de la Lite («Importar un fichero .agendario…»); importarlo dos veces no duplica.
+- **Ajustes reorganizados por función**: Cuenta · Contactos (sincronización, Gmail, Fastmail, CardDAV, mensajería) · Fechas (calendarios, calendario para suscribirse, santos) · Avisos y tareas (Todoist, avisos de regalos y gestos) · Datos (exportar e importar) · Apariencia · Servidor (solo admin: usuarios, disco, copias, dirección de las listas de deseos). Los enlaces antiguos siguen llevando a su sitio.
+- **Posponer un aviso «Dentro de…»**: un número de minutos, horas, días o semanas; recuerda el último que usaste. Vale en todos los sitios que posponen (también desde la notificación del móvil).
+- **Efemérides**: botón **Borrar** también al editar (abajo a la izquierda) y en la vista de lectura, en el mismo sitio.
+- **Ficha**: las fechas importantes (cumpleaños, santo y demás) salen **de la más próxima a la más lejana desde hoy**.
+- Sin migraciones. Dependencias: sin cambios (`npm audit --omit=dev` limpio; solo quedan versiones mayores). Nuevo en la APK: `androidx.biometric` 1.1.0.
+- **Es necesaria la APK 2.10.0** para los widgets nuevos y la huella; el resto funciona en la web y con la APK anterior.
+
+## 2.9.2 — Retoques de las citas, la cabecera web y el widget de fechas
+- **«Todas las citas» (Ver más)**: se abre con la **Lista** a la izquierda y como vista inicial; el **Calendario** queda a su derecha.
+- **«Escribe la cita»**:
+  - El **calendario elegido** se ve más: el trozo del texto se marca con más fuerza y debajo aparece una etiqueta «Calendario: cuenta · nombre ✓». Al escogerlo, la lista se cierra.
+  - **Ctrl+Intro** (**⌘+Intro** en Mac) guarda la cita **solo desde este cuadro** (ya no desde el resto de campos); la pista del atajo está justo debajo del cuadro.
+- **Web**: se quita el cuadro «Buscar contacto…» de la cabecera. En su lugar, **al pulsar la pestaña Contactos se va siempre directo al cuadro de búsqueda** (también estando ya en Contactos).
+- **Widget Próximas fechas (APK 2.9.2)**: la **letra es algo más grande** en todos los tamaños (de 15 a 22 sp); con poca altura caben menos filas, pero se leen mejor.
+- Dependencias: sin cambios (`npm audit` limpio; solo quedan versiones mayores sin tocar).
+
+## 2.9.1 — Widgets que se adaptan al tamaño, «Felicitar» en cada fecha, citas más cómodas y buscador en la cabecera web
+- **Widgets de Android** (hace falta la APK 2.9.1):
+  - **Próximas fechas** se puede **redimensionar**: según el alto que le des caben **2, 4, 6, 8 o 10 fechas** y **la letra crece** con el tamaño.
+  - **Favoritos** se reparte en filas y columnas según el tamaño y las **fotos son más grandes** (hasta 112 dp), ajustadas al hueco.
+  - Se **quita el widget «Regalo comprado»** (no aportaba nada). Quien lo tuviera puesto lo verá desaparecer; quedan Próximas fechas, Favoritos y Nueva idea de regalo.
+- **«Felicitar» en cada fecha importante**: junto a «Regalar» hay ahora un interruptor **«Felicitar»**: si está marcado, a las 9:00 del día llega el aviso con los botones de escribir, llamar o correo (y «Más tarde»). Viene marcado en **cumpleaños y aniversarios** y se puede marcar en cualquier otra fecha (santos, recuerdos…). Es personal de cada usuario. Ya no se limita al cumpleaños.
+- **Citas**:
+  - El **calendario elegido** se ve claro justo debajo del desplegable (con su cuenta y nombre), o un aviso si la cita se queda solo en Agendario.
+  - **Al elegir con Intro, Tab o un clic** (persona, proyecto, calendario o lugar) ese trozo queda **cerrado**: lo que escribas después no vuelve a abrir la lista ni a buscar.
+  - **Ctrl+Intro** (**⌘+Intro** en Mac) guarda la cita desde cualquier campo.
+- **Efemérides**: el lápiz de «Editar» va ahora **arriba a la derecha** de cada recuadro (se descuadraba en algunas fichas).
+- **Web**: la cabecera lleva un **cuadro de búsqueda de contactos** en el centro, siempre que haya sitio. Al entrar en él te lleva a Contactos con el cursor en su buscador.
+- **Ficha**: en pantallas estrechas, los botones de las fechas importantes pasan a una segunda línea en vez de salirse.
+- Sin migraciones. Dependencias al día (`npm audit` sin avisos; solo quedan versiones mayores por probar).
+- **Es necesaria la APK 2.9.1** para los widgets y la felicitación de fechas marcadas; la web y el servidor funcionan con la APK anterior.
 
 ## 2.9.0 — Traer eventos del calendario, widgets y felicitación del día en Android, avisos con varias personas y más
 - **Traer eventos de un calendario a Agendario** (Ajustes › Calendarios › «📥 Traer eventos»): eliges las fechas y los eventos que quieres (de Fastmail, Google Calendar o CalDAV) y se convierten en citas con su título, hora, lugar, notas y aviso. Los **invitados se emparejan por email con tus contactos**; si no hay invitados, Agendario **sugiere** un contacto según el título y tú lo confirmas. Además, cada calendario puede traer **automáticamente** lo próximo (hoy y los 6 meses siguientes). Las citas traídas quedan **sincronizadas en las dos direcciones**. Los eventos repetidos se omiten (Agendario no tiene repetición) y no se duplican los que ya son citas. *Google Calendar está hecho pero aún sin probar con una cuenta real; Fastmail/CalDAV, probado.*

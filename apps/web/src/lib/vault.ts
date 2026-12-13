@@ -265,8 +265,9 @@ export function lockVault() {
   session.opened.k2?.fill(0);
   session = null;
   clearTimeout(idle);
-  lockHooks.forEach((h) => h());
-  emit();
+  // Un fallo al limpiar (o en un oyente de la pantalla) nunca debe tumbar la app al ir a segundo plano
+  lockHooks.forEach((h) => { try { h(); } catch { /* sigue */ } });
+  try { emit(); } catch { /* sigue */ }
 }
 export const vaultSession = () => session;
 /** Para borrar de memoria lo descifrado (p. ej. la caché de consultas) al bloquear. */

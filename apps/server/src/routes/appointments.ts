@@ -9,7 +9,7 @@ import { requireAuth, type AppEnv } from "../lib/auth.js";
 import {
   alarmsOf, createAppointment, deleteAppointment, driverOf, getAppointment, listAppointments, syncAllCalendars, syncAppointment, syncCalendarAccount, toAccount, updateAppointment,
 } from "../lib/appointments.js";
-import { calendarCapable, GmailError } from "../lib/gmail.js";
+import { calendarCapable, checkAccount, GmailError } from "../lib/gmail.js";
 import { DavError } from "../lib/carddav.js";
 import { previewImport, runImport } from "../lib/calendarImport.js";
 import { storeAttachment } from "../lib/attachments.js";
@@ -129,6 +129,15 @@ export const appointmentRoutes = new Hono<AppEnv>()
     if (b.username !== undefined) set.username = b.username;
     if (b.password) set.password = b.password; // vacía = se queda la que había
     if (b.enabled !== undefined) set.enabled = b.enabled;
+    if (b.hiddenUrls !== undefined) set.hiddenUrls = [...new Set(b.hiddenUrls)];
+    // Volver a enlazar con otra cuenta de Google (o la misma, ya reconectada)
+    if (cur.provider === "google" && b.googleAccountId) {
+      const g = (await calendarCapable(user.id)).find((x) => x.id === b.googleAccountId);
+      if (!g) throw new HTTPException(400, { message: "Elige una cuenta de Google conectada en Ajustes › Contactos" });
+      if (!g.calendar) throw new HTTPException(400, { message: "Esa cuenta no tiene el permiso del calendario: pulsa «Añadir permiso del calendario» en Ajustes › Contactos › Gmail." });
+      set.googleAccountId = g.id;
+      set.username = g.email ?? "";
+    }
     const [row] = await db.update(ca).set(set).where(eq(ca.id, cur.id)).returning();
     return ctx.json(toAccount(row!));
   })
@@ -144,7 +153,27 @@ export const appointmentRoutes = new Hono<AppEnv>()
   /** Calendarios de la cuenta, para elegir dónde guardar cada cita. */
   .get("/calendar-accounts/:id/calendars", idParam, async (ctx) => {
     const cur = await mine(ctx.get("user").id, ctx.req.valid("param").id);
-    return ctx.json(await calendarsOf(cur));
+    const hidden = new Set(cur.hiddenUrls ?? []);
+    const all = (await calendarsOf(cur)).map((c) => ({ ...c, hidden: hidden.has(c.url) }));
+    // Sin «?all=1» solo salen los que el usuario quiere usar
+    return ctx.json(ctx.req.query("all") === "1" ? all : all.filter((c) => !c.hidden));
+  })
+  /** Reconectar: olvida el acceso guardado, vuelve a pedirlo y deja el estado de la cuenta al día (sin borrarla ni perder las citas enlazadas). */
+  .post("/calendar-accounts/:id/check", idParam, async (ctx) => {
+    const user = ctx.get("user");
+    const cur = await mine(user.id, ctx.req.valid("param").id);
+    let ok = true;
+    let message = "La conexión con el calendario funciona.";
+    try {
+      if (cur.provider === "google" && cur.googleAccountId) await checkAccount({ userId: user.id, accId: cur.googleAccountId });
+      await calendarsOf(cur);
+    } catch (e) {
+      ok = false;
+      message = e instanceof HTTPException ? e.message : (e as Error).message;
+      if (cur.provider === "google") message += " Si acabas de volver a conectar la cuenta de Google, elige esa cuenta en «Ajustes» de este calendario.";
+    }
+    const [row] = await db.update(ca).set({ lastStatus: ok ? "ok" : "error", lastError: ok ? "" : message, updatedAt: new Date() }).where(eq(ca.id, cur.id)).returning();
+    return ctx.json({ ok, message, account: toAccount(row!) });
   })
   .post("/calendar-accounts/:id/sync", idParam, async (ctx) => {
     const cur = await mine(ctx.get("user").id, ctx.req.valid("param").id);

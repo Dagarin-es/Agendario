@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "3.0.0-beta.6";
+export const APP_VERSION = "3.0.0-beta.7";
 export const IS_BETA = true;
 
 // ---------- Enumeraciones ----------
@@ -695,6 +695,8 @@ export const calendarAccountInputSchema = z.object({
   syncAccountId: z.string().uuid().nullable().default(null),
   /** Google Calendar: cuenta de Gmail de Sincronización (id de la cuenta) */
   googleAccountId: z.string().max(40).nullable().default(null),
+  /** Calendarios de la cuenta que no se usan (2.10.2) */
+  hiddenUrls: z.array(z.string().max(2000)).max(200).default([]),
 });
 export const calendarAccountPatchSchema = patchOf(calendarAccountInputSchema).extend({ enabled: z.boolean().optional() });
 export type CalendarAccountInput = z.infer<typeof calendarAccountInputSchema>;
@@ -708,6 +710,8 @@ export interface CalendarAccount {
   googleAccountId: string | null;
   /** Calendarios de los que se traen los eventos solos (2.9.0) */
   importUrls: string[];
+  /** Calendarios que no se usan (2.10.2) */
+  hiddenUrls: string[];
   enabled: boolean;
   lastSyncAt: string | null;
   lastStatus: string;
@@ -739,6 +743,8 @@ export interface ImportPreview {
 export interface CalendarInfo {
   url: string;
   name: string;
+  /** Solo en la lista completa (`?all=1`): el usuario lo ha dejado fuera */
+  hidden?: boolean;
 }
 export interface AppointmentAlarm {
   id: string;
@@ -786,6 +792,8 @@ export interface GmailAccountStatus {
   email: string | null;
   /** Tiene permiso de Google; si no, hay que volver a conectarla */
   connected: boolean;
+  /** (2.10.1) Google ha retirado el permiso (token caducado o revocado): hay que volver a conectarla aunque conserve el token */
+  needsReconnect?: boolean;
   /** Etiquetas que van a esta cuenta (sin contar las subetiquetas, que entran solas) */
   tagIds: string[];
   /** Contactos que están ahora en esta cuenta */
@@ -994,6 +1002,8 @@ export interface UpcomingEvent {
   emoji?: string;
   /** Ideas compradas o regaladas para esta ocurrencia */
   gifts?: { id: string; title: string; status: GiftStatus }[];
+  /** Se avisa a las 9:00 del mismo día para felicitar (cumpleaños y aniversarios por defecto; cualquier fecha si se marca) */
+  felicitar?: boolean;
 }
 
 /** Regalos comprados, sin marcar como regalados, cuyo evento ya pasó. */
@@ -1224,8 +1234,8 @@ export const contactPrefsSchema = z.object({
   messagingApp: z.enum(messagingApps).nullable().default(null),
   /** false = sin santo automático para este contacto */
   autoSaint: z.boolean().default(true),
-  /** Ajustes de cada fecha (birthday · saint · date:<id>): si lleva regalo y su emoji en el calendario */
-  events: z.record(z.string().max(80), z.object({ gift: z.boolean().optional(), emoji: z.string().max(16).optional() })).prefault({}),
+  /** Ajustes de cada fecha (birthday · saint · date:<id>): si lleva regalo, su emoji en el calendario y si se avisa a las 9:00 para felicitar */
+  events: z.record(z.string().max(80), z.object({ gift: z.boolean().optional(), emoji: z.string().max(16).optional(), felicitar: z.boolean().optional() })).prefault({}),
 });
 export type ContactPrefs = z.infer<typeof contactPrefsSchema>;
 
@@ -1949,6 +1959,8 @@ export interface ProjectDetail extends Project {
 /** «Traer de Agendario Lite»: lo que hay en la copia, antes de importarla. */
 export interface LiteImportSummary extends LiteImportResult {
   createdAt: string;
+  /** De dónde viene: copia de la Lite o fichero de «Exportar mis datos» (2.10.0) */
+  source?: "lite" | "datos";
   /** Contactos de la copia que ya se trajeron antes */
   alreadyHere: number;
 }

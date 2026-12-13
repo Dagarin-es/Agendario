@@ -4,22 +4,14 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
-*(La 2.9.0 recoge todo lo que había aquí: origen de direcciones, botón «Solo con anotaciones», efemérides con galería y Editar, selector múltiple en Avisos, cumpleaños en Fechas importantes, widgets, felicitación y traer eventos del calendario.)*
+*(La 2.10.2 recoge lo apuntado el 13-12: widgets con foto de cristal y semáforo más visible, calendarios de Google (reconectar sin borrar, «Conectar calendario», elegir qué calendarios usar), mensaje claro al 413 y los parámetros de NPM en el manual. La 2.10.1 recogió lo apuntado el 13-12: enlaces de Google Maps de la app, reconectar cuentas de Gmail y «Revisar conexión», widgets de fechas con la foto de fondo, letra mayor, una columna bajo 3 celdas y modo lista, cristal en los botones de las efemérides y mensaje de «contraseña incorrecta» al importar. Antes, la 2.10.0 recogió los widgets en fichas, Efemérides, sólido/cristal, exportar mis datos, ajustes por función, posponer «dentro de…», PIN y huella, borrar efeméride y fechas por cercanía.)*
 
-- **Probar con uso real la 2.9.0**: Google Calendar (traer eventos; solo probado con CalDAV/Radicale), widgets y felicitación en un móvil real (solo compilados, no probados en un dispositivo).
-- **Tanda del 12-12 (noche)**, apuntada por Daniel:
-  - **Citas: ver más claro qué calendario se ha elegido** al crear una cita (hoy no destaca).
-  - **Intro cierra la selección**: al elegir con Intro una dirección, un calendario o cualquier sugerencia, se da por cerrada y lo que se escriba después no vuelve a abrir la búsqueda (como en las direcciones).
-  - **Ctrl+Intro / Cmd+Intro** en el diálogo de la cita: da la cita por creada (guarda).
-  - **Efemérides: el lápiz de editar** se descuadra en algunas fichas (se monta sobre el contenido); colocarlo **arriba a la derecha** en vez de abajo.
-  - **«Felicitar el mismo día» como casilla en Fechas importantes**: cada fecha importante (aniversario, etc.) podría marcarse para felicitar a las 9:00, no solo el cumpleaños. Hoy `felicitar` solo mira el cumpleaños (`Felicitacion.java`, `lib/widgets.ts` y `giftConfig`); habrá que guardar la marca por fecha (migración) y que la notificación avise de las marcadas.
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
 *(La 3.0.0-beta.6 recoge lo apuntado de la beta privada: modo prueba visible y conmutable, 5 toques en la cabecera, foco en citas, tiempo de desbloqueo y ajustes con la clave adicional. Pendiente de allí: apuntar en `LITE.md` el foco en «Escribe la cita» cuando toque.)*
 
 ## Cosas para más adelante
 
-- **IA opcional para entender la cita** (sin decidir): cada persona pondría su clave de API (o un modelo local tipo Ollama) como respaldo cuando el lector normal no entienda; solo la frase, nunca contactos; apagado por defecto. En la Lite habría que declararlo en Play. Esperar a usar la 2.7.x unas semanas.
 - **Cita rápida en el menú desplegable de la app**: hoy está en Fechas → Citas; cuando haya menú desplegable, moverla allí (`AppointmentDialog quick`).
 - **Purgar datos antiguos** (idea del 10-12): opción en Ajustes para limpiar avisos hechos, registro de llamadas e historial de contactos, a mano y quizá automática. Avisar antes y valorar copia previa. Aplicaría también a la Lite.
 - **Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7**: versiones mayores; probarlas aparte.
@@ -31,6 +23,10 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producción y Daniel lo diga (cumpleaños en Fechas importantes, widgets, felicitación, galería en efemérides, avisos con varias personas, sincronizar los contactos del móvil…). **Ko-fi: nunca en la landing de la Lite.**
 
+## Decisiones tomadas el 12-12
+
+- **IA opcional para entender la cita: descartada** (ni clave de API propia ni modelo local tipo Ollama). El lector de citas sigue siendo el normal (`leerCita`); solo se pule con frases nuevas en `scripts/probar-citas.mts`. Tampoco aplica a la Lite.
+
 ## Decisiones tomadas el 09-12
 
 - **F-Droid descartado** (ni oficial ni repositorio propio por ahora).
@@ -39,4 +35,4 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Comprobaciones
 
-Hasta la 2.8.1, todo comprobado. Lo de la 2.9.0 va en el PDF `agendario-2.9.0-comprobaciones.pdf`.
+Todo lo de la 2.9.x, la 2.10.0 y la 2.10.1 dado por comprobado por Daniel (13-12), salvo el manual. **Queda por comprobar o rehacer** (también en `agendario-2.10.2-comprobaciones.pdf`): lo nuevo de la 2.10.2 (widgets con cristal y semáforo, Conectar calendario / Ajustes / Reconectar / elegir calendarios, mensaje del 413 y parámetros de NPM) y, del manual, **rehacer las capturas de Ajustes** (siguen siendo las anteriores) y revisar que mencione lo nuevo. **Dudoso sin identificar**: tras arreglar el 413, al leer la copia de la Lite (`agendario-2026-12-12_2305.tar.gz.age`) Daniel vio *otro error*; falta el texto.

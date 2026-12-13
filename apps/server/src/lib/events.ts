@@ -47,6 +47,7 @@ export interface Source {
   partial: string;
   auto?: boolean;
   useAge: boolean;
+  felicitar?: boolean;
 }
 
 /** Todas las fechas recurrentes que ve el usuario. */
@@ -64,7 +65,7 @@ export async function sources(userId: string, onlyContact?: string): Promise<Sou
     db.select({ contactId: schema.contactPrefs.contactId, prefs: schema.contactPrefs.prefs }).from(schema.contactPrefs).where(eq(schema.contactPrefs.userId, userId)),
   ]);
   const noAuto = new Set(cprefs.filter((p) => (p.prefs as { autoSaint?: boolean }).autoSaint === false).map((p) => p.contactId));
-  const evPrefs = new Map(cprefs.map((p) => [p.contactId, ((p.prefs as { events?: Record<string, { gift?: boolean; emoji?: string }> }).events ?? {})]));
+  const evPrefs = new Map(cprefs.map((p) => [p.contactId, ((p.prefs as { events?: Record<string, { gift?: boolean; emoji?: string; felicitar?: boolean }> }).events ?? {})]));
   const manualSaint = new Set(dates.filter((d) => d.type === "saint_day").map((d) => d.contactId));
   const out: Source[] = [];
   const byId = new Map(people.map((p) => [p.id, p]));
@@ -87,7 +88,7 @@ export async function sources(userId: string, onlyContact?: string): Promise<Sou
   }
   for (const s of out) {
     const p = evPrefs.get(s.contactId)?.[s.key];
-    if (p) Object.assign(s, { gift: p.gift, emoji: p.emoji || undefined });
+    if (p) Object.assign(s, { gift: p.gift, emoji: p.emoji || undefined, felicitar: p.felicitar });
   }
   return out;
 }
@@ -125,6 +126,7 @@ export async function eventsBetween(userId: string, from: Date, to: Date, onlyCo
       out.push({
         contactId: s.contactId, contactName: s.contactName, hasPhoto: s.hasPhoto, label: s.label, kind: s.kind, key: s.key,
         date: iso, daysLeft, turning: s.useAge ? turning : null, openGiftIdeas: open.get(s.contactId) ?? 0, gift, auto: s.auto, gifts, emoji: s.emoji,
+        felicitar: s.felicitar ?? (s.kind === "birthday" || s.kind === "anniversary"),
       });
     }
   }

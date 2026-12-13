@@ -1,34 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/fv_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_bg" android:orientation="vertical" android:padding="10dp">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="⭐ Favoritos" android:textColor="@color/widget_text" android:textSize="13sp" android:textStyle="bold" android:paddingStart="4dp" android:paddingBottom="2dp" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
-        <LinearLayout android:id="@+id/fv_slot0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical" android:padding="4dp">
-            <ImageView android:id="@+id/fv_photo0" android:layout_width="44dp" android:layout_height="44dp" android:contentDescription="@null" />
-            <TextView android:id="@+id/fv_name0" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:textColor="@color/widget_text" android:textSize="11sp" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/fv_slot1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical" android:padding="4dp">
-            <ImageView android:id="@+id/fv_photo1" android:layout_width="44dp" android:layout_height="44dp" android:contentDescription="@null" />
-            <TextView android:id="@+id/fv_name1" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:textColor="@color/widget_text" android:textSize="11sp" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/fv_slot2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical" android:padding="4dp">
-            <ImageView android:id="@+id/fv_photo2" android:layout_width="44dp" android:layout_height="44dp" android:contentDescription="@null" />
-            <TextView android:id="@+id/fv_name2" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:textColor="@color/widget_text" android:textSize="11sp" />
-        </LinearLayout>
-    </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
-        <LinearLayout android:id="@+id/fv_slot3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical" android:padding="4dp">
-            <ImageView android:id="@+id/fv_photo3" android:layout_width="44dp" android:layout_height="44dp" android:contentDescription="@null" />
-            <TextView android:id="@+id/fv_name3" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:textColor="@color/widget_text" android:textSize="11sp" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/fv_slot4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical" android:padding="4dp">
-            <ImageView android:id="@+id/fv_photo4" android:layout_width="44dp" android:layout_height="44dp" android:contentDescription="@null" />
-            <TextView android:id="@+id/fv_name4" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:textColor="@color/widget_text" android:textSize="11sp" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/fv_slot5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical" android:padding="4dp">
-            <ImageView android:id="@+id/fv_photo5" android:layout_width="44dp" android:layout_height="44dp" android:contentDescription="@null" />
-            <TextView android:id="@+id/fv_name5" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:textColor="@color/widget_text" android:textSize="11sp" />
-        </LinearLayout>
-    </LinearLayout>
-    <TextView android:id="@+id/fv_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Marca contactos con ★ para verlos aquí" android:textColor="@color/widget_sub" android:textSize="12sp" android:visibility="gone" />
+    android:background="@drawable/widget_bg" android:orientation="vertical" android:padding="8dp">
+    <TextView android:id="@+id/fv_head" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="⭐ Favoritos" android:textColor="@color/widget_text" android:textSize="13sp" android:textStyle="bold" android:paddingStart="4dp" android:paddingBottom="2dp" />
+    <LinearLayout android:id="@+id/fv_grid" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" />
+    <TextView android:id="@+id/fv_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Marca contactos con ★ para verlos aquí" android:textColor="@color/widget_sub" android:textSize="13sp" android:visibility="gone" />
 </LinearLayout>

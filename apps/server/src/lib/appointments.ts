@@ -35,7 +35,7 @@ export const FASTMAIL_CALDAV = "https://caldav.fastmail.com";
 export function toAccount(x: AccountRow): CalendarAccount {
   return {
     id: x.id, provider: x.provider as CalendarAccount["provider"], name: x.name, serverUrl: x.serverUrl, username: x.username,
-    syncAccountId: x.syncAccountId, googleAccountId: x.googleAccountId, importUrls: x.importUrls ?? [], enabled: x.enabled, lastSyncAt: x.lastSyncAt?.toISOString() ?? null, lastStatus: x.lastStatus, lastError: x.lastError,
+    syncAccountId: x.syncAccountId, googleAccountId: x.googleAccountId, importUrls: x.importUrls ?? [], hiddenUrls: x.hiddenUrls ?? [], enabled: x.enabled, lastSyncAt: x.lastSyncAt?.toISOString() ?? null, lastStatus: x.lastStatus, lastError: x.lastError,
   };
 }
 
