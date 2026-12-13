@@ -25,6 +25,7 @@ import org.json.JSONObject;
 /**
  * Widgets de la pantalla de inicio: próximas fechas, efemérides, favoritos e idea rápida. Solo pintan lo guardado en WidgetStore.
  * Próximas fechas y Favoritos se adaptan al tamaño que se les da (2.9.1): más filas o fotos y letra más grande.
+ * 2.10.1: Próximas fechas con la foto del contacto de fondo, letra mayor, una columna bajo 3 celdas de ancho y modo lista (también Efemérides).
  */
 public final class Widgets {
     private Widgets() {}
@@ -82,119 +83,213 @@ public final class Widgets {
         return WidgetStore.style(ctx, id) == 0 ? R.drawable.widget_card_solid : R.drawable.widget_card_glass;
     }
 
-    /** Fichas 2×2: columnas y filas según el tamaño (2×2 → 1 · 4×2 y 2×4 → 2 · 2×6 → 3 · 4×4 → 4 · 4×6 → 6). */
+    /**
+     * Fichas: con menos de 3 celdas de ancho (unos 240 dp), una sola columna con una ficha grande por fila (un solo evento si el widget es bajo,
+     * varios apilados si es alto); desde 3 celdas, dos columnas. Filas: (alto+20)/130 (2.10.1).
+     */
     private static int[] grid(int w, int h) {
-        int cols = w >= 200 ? 2 : 1;
+        int cols = w >= 240 ? 2 : 1;
         int rows = Math.max(1, (h + 20) / 130);
         return new int[] { cols, rows };
     }
 
+    private static float clamp(float v, float min, float max) { return Math.max(min, Math.min(max, v)); }
+
     // ---------- Próximas fechas ----------
 
-    /** Una ficha por fecha, de la más cercana a la más lejana, con la foto del contacto (o sus iniciales) y el semáforo. */
-    private static RemoteViews next(Context ctx, int id, int w, int h) {
-        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_next);
-        int[] g = grid(w, h);
-        int cols = g[0], rows = g[1];
-        float density = ctx.getResources().getDisplayMetrics().density;
-        float cellW = (w - 10) / (float) cols;
-        float cellH = (h - 10) / (float) rows;
-        float photoDp = Math.max(32, Math.min(Math.min(cellW - 14, cellH * 0.5f), 72));
-        int px = Math.round(photoDp * density);
-        float nameSp = Math.max(13, Math.min(18, photoDp * 0.26f));
-        v.removeAllViews(R.id.nx_list);
-        JSONArray list = WidgetStore.array(ctx, "next");
-        int total = cols * rows, shown = 0, idx = 0;
+    private static java.util.ArrayList<JSONObject> upcoming(Context ctx, String key, int max) {
+        JSONArray list = WidgetStore.array(ctx, key);
         java.util.ArrayList<JSONObject> items = new java.util.ArrayList<>();
-        for (int i = 0; i < list.length() && items.size() < total; i++) {
+        for (int i = 0; i < list.length() && items.size() < max; i++) {
             JSONObject e = list.optJSONObject(i);
             if (e != null && WidgetStore.daysUntil(e.optString("date")) >= 0) items.add(e);
         }
-        for (int r = 0; r < rows && idx < items.size(); r++) {
-            RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_next_card_row);
-            for (int c = 0; c < cols; c++) {
-                RemoteViews card = new RemoteViews(ctx.getPackageName(), R.layout.widget_next_card);
-                if (idx >= items.size()) {
-                    card.setViewVisibility(R.id.nc_card, View.INVISIBLE);
-                } else {
-                    JSONObject e = items.get(idx);
-                    int d = WidgetStore.daysUntil(e.optString("date"));
-                    int st = WidgetStore.state(e, d);
-                    String gift = e.optString("gift", "");
-                    String state = st == 3 ? " · 🎁" : (st == 1 || st == 2 || "none".equals(gift) || "ideas".equals(gift)) ? " · sin regalo" : "";
-                    String cid = e.optString("contactId");
-                    card.setInt(R.id.nc_card, "setBackgroundResource", cardBackground(ctx, id));
-                    card.setImageViewBitmap(R.id.nc_photo, ContactPhotos.round(ctx, cid, e.optString("name"), false, px));
-                    card.setInt(R.id.nc_dot, "setColorFilter", WidgetStore.color(st));
-                    card.setTextViewText(R.id.nc_name, e.optString("emoji") + " " + e.optString("name"));
-                    card.setTextViewTextSize(R.id.nc_name, TypedValue.COMPLEX_UNIT_SP, nameSp);
-                    card.setTextViewText(R.id.nc_sub, e.optString("label") + " · " + WidgetStore.when(d) + state);
-                    card.setTextViewTextSize(R.id.nc_sub, TypedValue.COMPLEX_UNIT_SP, Math.max(11, nameSp - 3));
-                    card.setOnClickPendingIntent(R.id.nc_card, open(ctx, contactPath(cid)));
-                    shown++;
-                }
-                row.addView(R.id.nc_row, card);
-                idx++;
+        return items;
+    }
+
+    /** Fichas (con la foto del contacto de fondo si la tiene) o lista, de la fecha más cercana a la más lejana, con el semáforo. */
+    private static RemoteViews next(Context ctx, int id, int w, int h) {
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_next);
+        v.removeAllViews(R.id.nx_list);
+        boolean listMode = WidgetStore.mode(ctx, id) == 1;
+        float density = ctx.getResources().getDisplayMetrics().density;
+        int shown = 0;
+        if (listMode) {
+            int rows = (int) clamp((h - 10) / 56f, 1, 8);
+            float rowH = (h - 10) / (float) rows;
+            java.util.ArrayList<JSONObject> items = upcoming(ctx, "next", rows);
+            float nameSp = clamp(rowH * 0.30f, 16, 22);
+            int px = Math.round(clamp(rowH - 14, 32, 56) * density);
+            for (JSONObject e : items) {
+                int d = WidgetStore.daysUntil(e.optString("date"));
+                int st = WidgetStore.state(e, d);
+                String cid = e.optString("contactId");
+                RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_list_item);
+                row.setInt(R.id.li_row, "setBackgroundResource", cardBackground(ctx, id));
+                row.setImageViewBitmap(R.id.li_photo, ContactPhotos.round(ctx, cid, e.optString("name"), false, px));
+                row.setInt(R.id.li_dot, "setColorFilter", WidgetStore.color(st));
+                row.setTextViewText(R.id.li_name, e.optString("emoji") + " " + e.optString("name"));
+                row.setTextViewTextSize(R.id.li_name, TypedValue.COMPLEX_UNIT_SP, nameSp);
+                row.setTextViewText(R.id.li_sub, e.optString("label") + " · " + WidgetStore.when(d) + giftNote(e, st));
+                row.setTextViewTextSize(R.id.li_sub, TypedValue.COMPLEX_UNIT_SP, clamp(nameSp * 0.78f, 13, 17));
+                row.setOnClickPendingIntent(R.id.li_row, open(ctx, contactPath(cid)));
+                v.addView(R.id.nx_list, row);
+                shown++;
             }
-            v.addView(R.id.nx_list, row);
+        } else {
+            int[] g = grid(w, h);
+            int cols = g[0], rows = g[1];
+            float cellW = (w - 16) / (float) cols;
+            float cellH = (h - 16) / (float) rows;
+            int cw = Math.max(48, Math.round(cellW * density)), ch = Math.max(48, Math.round(cellH * density));
+            float base = Math.min(cellW, cellH);
+            float nameSp = clamp(base * 0.14f, 16, 24);
+            float subSp = clamp(nameSp * 0.78f, 13, 18);
+            float photoDp = clamp(Math.min(cellH * 0.34f, cellW - 14), 28, 64);
+            int px = Math.round(photoDp * density);
+            java.util.ArrayList<JSONObject> items = upcoming(ctx, "next", cols * rows);
+            int idx = 0;
+            for (int r = 0; r < rows && idx < items.size(); r++) {
+                RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_next_card_row);
+                for (int c = 0; c < cols; c++) {
+                    RemoteViews card = new RemoteViews(ctx.getPackageName(), R.layout.widget_next_card);
+                    if (idx >= items.size()) {
+                        card.setViewVisibility(R.id.nc_card, View.INVISIBLE);
+                    } else {
+                        JSONObject e = items.get(idx);
+                        int d = WidgetStore.daysUntil(e.optString("date"));
+                        int st = WidgetStore.state(e, d);
+                        String cid = e.optString("contactId");
+                        Bitmap big = e.optBoolean("hasPhoto") ? ContactPhotos.big(ctx, cid, false) : null;
+                        card.setInt(R.id.nc_card, "setBackgroundResource", cardBackground(ctx, id));
+                        card.setInt(R.id.nc_dot, "setColorFilter", WidgetStore.color(st));
+                        card.setTextViewText(R.id.nc_name, e.optString("emoji") + " " + e.optString("name"));
+                        card.setTextViewTextSize(R.id.nc_name, TypedValue.COMPLEX_UNIT_SP, nameSp);
+                        card.setTextViewText(R.id.nc_sub, e.optString("label") + " · " + WidgetStore.when(d) + giftNote(e, st));
+                        card.setTextViewTextSize(R.id.nc_sub, TypedValue.COMPLEX_UNIT_SP, subSp);
+                        if (big != null) {
+                            // La foto del contacto de fondo, con el texto abajo a la izquierda sobre un degradado
+                            card.setImageViewBitmap(R.id.nc_bg, photoCard(big, cw, ch, Math.round(16 * density)));
+                            card.setViewVisibility(R.id.nc_bg, View.VISIBLE);
+                            card.setViewVisibility(R.id.nc_photo, View.GONE);
+                            card.setInt(R.id.nc_content, "setGravity", android.view.Gravity.BOTTOM);
+                            card.setInt(R.id.nc_name, "setGravity", android.view.Gravity.START);
+                            card.setInt(R.id.nc_sub, "setGravity", android.view.Gravity.START);
+                            card.setTextColor(R.id.nc_name, 0xFFFFFFFF);
+                            card.setTextColor(R.id.nc_sub, 0xFFE2E8F0);
+                        } else {
+                            card.setViewVisibility(R.id.nc_bg, View.GONE);
+                            card.setViewVisibility(R.id.nc_photo, View.VISIBLE);
+                            card.setImageViewBitmap(R.id.nc_photo, ContactPhotos.round(ctx, cid, e.optString("name"), false, px));
+                            card.setInt(R.id.nc_content, "setGravity", android.view.Gravity.CENTER);
+                            card.setInt(R.id.nc_name, "setGravity", android.view.Gravity.CENTER);
+                            card.setInt(R.id.nc_sub, "setGravity", android.view.Gravity.CENTER);
+                            card.setTextColor(R.id.nc_name, ctx.getResources().getColor(R.color.widget_text));
+                            card.setTextColor(R.id.nc_sub, ctx.getResources().getColor(R.color.widget_sub));
+                        }
+                        card.setInt(R.id.nc_name, "setMaxLines", cellH >= 120 ? 2 : 1);
+                        card.setInt(R.id.nc_sub, "setMaxLines", cellH >= 150 ? 2 : 1);
+                        card.setOnClickPendingIntent(R.id.nc_card, open(ctx, contactPath(cid)));
+                        shown++;
+                    }
+                    row.addView(R.id.nc_row, card);
+                    idx++;
+                }
+                v.addView(R.id.nx_list, row);
+            }
         }
         v.setViewVisibility(R.id.nx_empty, shown == 0 ? View.VISIBLE : View.GONE);
         v.setOnClickPendingIntent(R.id.nx_root, open(ctx, "/upcoming"));
         return v;
     }
 
+    private static String giftNote(JSONObject e, int st) {
+        String gift = e.optString("gift", "");
+        return st == 3 ? " · 🎁" : (st == 1 || st == 2 || "none".equals(gift) || "ideas".equals(gift)) ? " · sin regalo" : "";
+    }
+
     // ---------- Efemérides ----------
 
-    /** Fichas con la foto de la efeméride a toda la ficha (si el usuario la quiere) y un degradado para leer el texto. */
+    /** Fichas con la foto de la efeméride a toda la ficha (si el usuario la quiere) y un degradado para leer el texto; o lista. */
     private static RemoteViews efem(Context ctx, int id, int w, int h) {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_efem);
-        int[] g = grid(w, h);
-        int cols = g[0], rows = g[1];
-        float density = ctx.getResources().getDisplayMetrics().density;
-        int cw = Math.max(48, Math.round(((w - 16) / (float) cols) * density));
-        int ch = Math.max(48, Math.round(((h - 16) / (float) rows) * density));
-        boolean photos = WidgetStore.showPhoto(ctx, id);
         v.removeAllViews(R.id.ef_grid);
-        JSONArray list = WidgetStore.array(ctx, "efemerides");
-        java.util.ArrayList<JSONObject> items = new java.util.ArrayList<>();
-        for (int i = 0; i < list.length() && items.size() < cols * rows; i++) {
-            JSONObject e = list.optJSONObject(i);
-            if (e != null && WidgetStore.daysUntil(e.optString("date")) >= 0) items.add(e);
-        }
-        int idx = 0;
-        for (int r = 0; r < rows && idx < items.size(); r++) {
-            RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_next_card_row);
-            for (int c = 0; c < cols; c++) {
-                RemoteViews card = new RemoteViews(ctx.getPackageName(), R.layout.widget_efem_card);
-                if (idx >= items.size()) {
-                    card.setViewVisibility(R.id.ef_card, View.INVISIBLE);
-                } else {
-                    JSONObject e = items.get(idx);
-                    int d = WidgetStore.daysUntil(e.optString("date"));
-                    Bitmap photo = photos && e.optBoolean("hasPhoto") ? WidgetStore.efemPhoto(ctx, e.optString("id")) : null;
-                    card.setInt(R.id.ef_card, "setBackgroundResource", cardBackground(ctx, id));
-                    if (photo != null) {
-                        card.setImageViewBitmap(R.id.ef_bg, photoCard(photo, cw, ch, Math.round(16 * density)));
-                        card.setViewVisibility(R.id.ef_bg, View.VISIBLE);
-                        card.setTextColor(R.id.ef_name, 0xFFFFFFFF);
-                        card.setTextColor(R.id.ef_sub, 0xFFE2E8F0);
-                    } else {
-                        card.setViewVisibility(R.id.ef_bg, View.GONE);
-                        card.setTextColor(R.id.ef_name, ctx.getResources().getColor(R.color.widget_text));
-                        card.setTextColor(R.id.ef_sub, ctx.getResources().getColor(R.color.widget_sub));
-                    }
-                    int years = e.optInt("years", 0);
-                    card.setTextViewText(R.id.ef_emoji, e.optString("emoji"));
-                    card.setTextViewText(R.id.ef_name, e.optString("title"));
-                    card.setTextViewText(R.id.ef_sub, (years > 0 ? years + " años · " : "") + WidgetStore.when(d));
-                    card.setOnClickPendingIntent(R.id.ef_card, open(ctx, "/upcoming?vista=efemerides&e=" + e.optString("id")));
-                }
-                row.addView(R.id.nc_row, card);
-                idx++;
+        float density = ctx.getResources().getDisplayMetrics().density;
+        boolean listMode = WidgetStore.mode(ctx, id) == 1;
+        int shown = 0;
+        if (listMode) {
+            int rows = (int) clamp((h - 10) / 56f, 1, 8);
+            float rowH = (h - 10) / (float) rows;
+            float nameSp = clamp(rowH * 0.30f, 16, 22);
+            for (JSONObject e : upcoming(ctx, "efemerides", rows)) {
+                int d = WidgetStore.daysUntil(e.optString("date"));
+                int years = e.optInt("years", 0);
+                RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_list_item);
+                row.setInt(R.id.li_row, "setBackgroundResource", cardBackground(ctx, id));
+                row.setViewVisibility(R.id.li_pw, View.GONE);
+                row.setViewVisibility(R.id.li_emoji, View.VISIBLE);
+                row.setTextViewText(R.id.li_emoji, e.optString("emoji"));
+                row.setTextViewTextSize(R.id.li_emoji, TypedValue.COMPLEX_UNIT_SP, clamp(rowH * 0.42f, 22, 32));
+                row.setTextViewText(R.id.li_name, e.optString("title"));
+                row.setTextViewTextSize(R.id.li_name, TypedValue.COMPLEX_UNIT_SP, nameSp);
+                row.setTextViewText(R.id.li_sub, (years > 0 ? years + " años · " : "") + WidgetStore.when(d));
+                row.setTextViewTextSize(R.id.li_sub, TypedValue.COMPLEX_UNIT_SP, clamp(nameSp * 0.78f, 13, 17));
+                row.setOnClickPendingIntent(R.id.li_row, open(ctx, "/upcoming?vista=efemerides&e=" + e.optString("id")));
+                v.addView(R.id.ef_grid, row);
+                shown++;
             }
-            v.addView(R.id.ef_grid, row);
+        } else {
+            int[] g = grid(w, h);
+            int cols = g[0], rows = g[1];
+            float cellW = (w - 16) / (float) cols;
+            float cellH = (h - 16) / (float) rows;
+            int cw = Math.max(48, Math.round(cellW * density));
+            int ch = Math.max(48, Math.round(cellH * density));
+            float base = Math.min(cellW, cellH);
+            float nameSp = clamp(base * 0.14f, 16, 24);
+            float subSp = clamp(nameSp * 0.78f, 13, 18);
+            boolean photos = WidgetStore.showPhoto(ctx, id);
+            java.util.ArrayList<JSONObject> items = upcoming(ctx, "efemerides", cols * rows);
+            int idx = 0;
+            for (int r = 0; r < rows && idx < items.size(); r++) {
+                RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_next_card_row);
+                for (int c = 0; c < cols; c++) {
+                    RemoteViews card = new RemoteViews(ctx.getPackageName(), R.layout.widget_efem_card);
+                    if (idx >= items.size()) {
+                        card.setViewVisibility(R.id.ef_card, View.INVISIBLE);
+                    } else {
+                        JSONObject e = items.get(idx);
+                        int d = WidgetStore.daysUntil(e.optString("date"));
+                        Bitmap photo = photos && e.optBoolean("hasPhoto") ? WidgetStore.efemPhoto(ctx, e.optString("id")) : null;
+                        card.setInt(R.id.ef_card, "setBackgroundResource", cardBackground(ctx, id));
+                        if (photo != null) {
+                            card.setImageViewBitmap(R.id.ef_bg, photoCard(photo, cw, ch, Math.round(16 * density)));
+                            card.setViewVisibility(R.id.ef_bg, View.VISIBLE);
+                            card.setTextColor(R.id.ef_name, 0xFFFFFFFF);
+                            card.setTextColor(R.id.ef_sub, 0xFFE2E8F0);
+                        } else {
+                            card.setViewVisibility(R.id.ef_bg, View.GONE);
+                            card.setTextColor(R.id.ef_name, ctx.getResources().getColor(R.color.widget_text));
+                            card.setTextColor(R.id.ef_sub, ctx.getResources().getColor(R.color.widget_sub));
+                        }
+                        int years = e.optInt("years", 0);
+                        card.setTextViewText(R.id.ef_emoji, e.optString("emoji"));
+                        card.setTextViewTextSize(R.id.ef_emoji, TypedValue.COMPLEX_UNIT_SP, clamp(nameSp + 8, 24, 34));
+                        card.setTextViewText(R.id.ef_name, e.optString("title"));
+                        card.setTextViewTextSize(R.id.ef_name, TypedValue.COMPLEX_UNIT_SP, nameSp);
+                        card.setTextViewText(R.id.ef_sub, (years > 0 ? years + " años · " : "") + WidgetStore.when(d));
+                        card.setTextViewTextSize(R.id.ef_sub, TypedValue.COMPLEX_UNIT_SP, subSp);
+                        card.setInt(R.id.ef_name, "setMaxLines", cellH >= 120 ? 2 : 1);
+                        card.setOnClickPendingIntent(R.id.ef_card, open(ctx, "/upcoming?vista=efemerides&e=" + e.optString("id")));
+                        shown++;
+                    }
+                    row.addView(R.id.nc_row, card);
+                    idx++;
+                }
+                v.addView(R.id.ef_grid, row);
+            }
         }
-        v.setViewVisibility(R.id.ef_empty, items.isEmpty() ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.ef_empty, shown == 0 ? View.VISIBLE : View.GONE);
         v.setOnClickPendingIntent(R.id.ef_root, open(ctx, "/upcoming?vista=efemerides"));
         return v;
     }

@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.10.0";
+export const APP_VERSION = "2.10.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -786,6 +786,8 @@ export interface GmailAccountStatus {
   email: string | null;
   /** Tiene permiso de Google; si no, hay que volver a conectarla */
   connected: boolean;
+  /** (2.10.1) Google ha retirado el permiso (token caducado o revocado): hay que volver a conectarla aunque conserve el token */
+  needsReconnect?: boolean;
   /** Etiquetas que van a esta cuenta (sin contar las subetiquetas, que entran solas) */
   tagIds: string[];
   /** Contactos que están ahora en esta cuenta */

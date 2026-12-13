@@ -209,6 +209,48 @@ export async function followShortLink(start: string): Promise<string> {
   return cur;
 }
 
+
+/** Abreviaturas de vía que Google escribe en los nombres de lugar («C. Quitapenas» → «Calle Quitapenas»). */
+const VIAS: [RegExp, string][] = [
+  [/^C\.?\s+/i, "Calle "], [/^Cl\.?\s+/i, "Calle "], [/^Av\.?\s+|^Avda\.?\s+/i, "Avenida "], [/^Pl\.?\s+|^Pza\.?\s+/i, "Plaza "],
+  [/^Ctra\.?\s+/i, "Carretera "], [/^Pso\.?\s+|^P\.º\s+/i, "Paseo "], [/^Cam\.?\s+/i, "Camino "], [/^Urb\.?\s+/i, "Urbanización "], [/^Trav\.?\s+|^Tr\.?\s+/i, "Travesía "],
+];
+
+/**
+ * Del nombre de un lugar de Google Maps («C. Quitapenas, 121, Málaga-Este, 29017 Málaga») saca varias búsquedas posibles,
+ * de la más completa a la más sencilla: con la vía desabreviada, solo calle + número + localidad, y el texto tal cual.
+ */
+export function placeQueries(name: string): string[] {
+  const parts = name.split(",").map((x) => x.trim()).filter(Boolean);
+  const out: string[] = [];
+  if (parts.length >= 2) {
+    let street = parts[0]!;
+    for (const [re, to] of VIAS) if (re.test(street)) { street = street.replace(re, to); break; }
+    const hasNumber = /^\d+[A-Za-z]?(?:\s*-\s*\d+)?$/.test(parts[1] ?? "");
+    const number = hasNumber ? parts[1]! : "";
+    const last = parts[parts.length - 1]!.replace(/^\d{5}\s*/, "").trim();
+    if (last && last !== street) out.push(`${street}${number ? " " + number : ""}, ${last}`);
+    out.push(`${street}${number ? " " + number : ""}`);
+  }
+  out.push(name);
+  return [...new Set(out)];
+}
+
+/** Lee la página de un lugar de Google Maps buscando sus coordenadas (cuando el enlace solo trae un identificador). */
+async function coordsFromPage(url: string): Promise<{ lat: number; lon: number } | null> {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || !followable(u.hostname)) return null;
+    const res = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36", "Accept-Language": "es-ES,es;q=0.9", Cookie: "CONSENT=YES+cb; SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVzIAEaBgiA_LyaBg" }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return null;
+    const html = (await res.text()).slice(0, 600_000);
+    const m = /center=(-?\d+(?:\.\d+)?)(?:%2C|,)(-?\d+(?:\.\d+)?)/.exec(html) ?? /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(html) ?? /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(html);
+    if (!m) return null;
+    const lat = Number(m[1]), lon = Number(m[2]);
+    return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 ? { lat, lon } : null;
+  } catch { return null; }
+}
+
 export const geoRoutes = new Hono<AppEnv>()
   .use(requireAuth)
   .get("/config", (ctx) => ctx.json({ enabled: config.geocoderEnabled }))
@@ -223,12 +265,24 @@ export const geoRoutes = new Hono<AppEnv>()
     const link = firstUrlIn(text)!;
     const full = await followShortLink(link);
     const info = parseGoogleMapsUrl(full);
+    // Enlaces de la app (solo nombre e identificador del lugar, sin coordenadas): se lee la página del lugar
+    if (info.lat == null && /^https:\/\/(www\.)?google\.[a-z.]+\/maps\//.test(full)) {
+      const c = await coordsFromPage(full);
+      if (c) { info.lat = c.lat; info.lon = c.lon; }
+    }
     // Lo que acompaña al enlace en el texto compartido (suele ser el nombre y la dirección escritos)
     const hint = text.replace(link, "").replace(/\s*\n\s*/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "").slice(0, 200);
     let suggestion: GeoSuggestion | null = null;
     if (config.geocoderEnabled) {
       if (info.lat != null && info.lon != null) suggestion = await photonReverse(info.lat, info.lon);
-      if (!suggestion && (hint || info.query || info.name)) suggestion = (await searchAddress(hint || info.query || info.name))[0] ?? null;
+      if (!suggestion) {
+        // Con el nombre del lugar (que suele ser su dirección) se prueban varias búsquedas, de la más completa a la más simple
+        for (const q of placeQueries(hint || info.query || info.name)) {
+          if (q.length < 3) continue;
+          suggestion = (await searchAddress(q))[0] ?? null;
+          if (suggestion) break;
+        }
+      }
     }
     // Las coordenadas del enlace mandan; si no hay, las de la dirección encontrada
     const lat = info.lat ?? suggestion?.lat ?? null;

@@ -57,6 +57,52 @@ final class ContactPhotos {
         return src != null ? circle(src, size) : initials(contactId, name, size);
     }
 
+    /**
+     * Foto grande del contacto (para el fondo de las fichas de los widgets, 2.10.1), o null si no tiene o no se ha bajado.
+     * Se guarda aparte de la miniatura (files/contact-photos-big), se renueva cada 7 días y se lee reducida a unos 800 px.
+     */
+    static Bitmap big(Context ctx, String contactId, boolean network) {
+        if (contactId == null || contactId.isEmpty() || "null".equals(contactId)) return null;
+        File d = new File(ctx.getFilesDir(), "contact-photos-big");
+        if (!d.exists()) d.mkdirs();
+        File f = new File(d, safe(contactId) + ".img");
+        boolean fresh = f.exists() && System.currentTimeMillis() - f.lastModified() < FRESH_MS;
+        if (network && !fresh) {
+            try {
+                String server = CallSync.prefs(ctx).getString("server", "");
+                if (!server.isEmpty()) {
+                    HttpURLConnection con = (HttpURLConnection) new URL(server + "/api/contacts/" + contactId + "/photo?size=full").openConnection();
+                    con.setConnectTimeout(4000);
+                    con.setReadTimeout(8000);
+                    con.setRequestProperty("Authorization", "Bearer " + CallSync.prefs(ctx).getString("token", ""));
+                    con.setRequestProperty("X-Agendario-Client", "app");
+                    int code = con.getResponseCode();
+                    if (code == 404) f.delete();
+                    else if (code == 200) {
+                        File tmp = new File(f.getPath() + ".tmp");
+                        try (InputStream in = con.getInputStream(); FileOutputStream fo = new FileOutputStream(tmp)) {
+                            byte[] buf = new byte[8192];
+                            int n;
+                            while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
+                        }
+                        tmp.renameTo(f);
+                    }
+                }
+            } catch (Exception ignored) {
+                // sin conexión: se queda la que hubiera
+            }
+        }
+        if (!f.exists()) return null;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+        int sample = 1;
+        while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 800) sample *= 2;
+        o = new BitmapFactory.Options();
+        o.inSampleSize = sample;
+        return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+    }
+
     /** Baja (en segundo plano) la foto de cada contacto de una lista de avisos/citas (JSON con contactId y contactName). */
     static void prefetch(final Context ctx, final String json) {
         final Context app = ctx.getApplicationContext();

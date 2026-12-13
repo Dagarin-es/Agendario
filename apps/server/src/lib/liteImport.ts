@@ -64,7 +64,8 @@ export async function openLiteCopy(userId: string, encrypted: Buffer, password: 
     try {
       plain = await d.decrypt(new Uint8Array(encrypted));
     } catch {
-      throw new Error("La contraseña no es correcta o el fichero no es una copia de Agendario");
+      // El fichero tiene la cabecera de age: lo normal es que la contraseña sea otra (o que el fichero esté dañado)
+      throw new Error("Contraseña incorrecta. Escribe la que pusiste al exportar o hacer la copia (si es la correcta, el fichero puede estar dañado).");
     }
   } else if (encrypted[0] === 0x1f && encrypted[1] === 0x8b) {
     plain = new Uint8Array(encrypted);

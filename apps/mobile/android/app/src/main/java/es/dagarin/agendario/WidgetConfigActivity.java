@@ -19,6 +19,7 @@ import android.widget.TextView;
 
 /**
  * Ajustes de un widget (2.10.0): fondo sólido o cristal, transparencia del cristal y, en Efemérides, si se enseña la foto.
+ * 2.10.1: en Próximas fechas y Efemérides, aspecto en fichas o en lista.
  * Se abre al colocar el widget (o desde «Reconfigurar» del menú de pulsación larga, Android 9+). Si se cierra sin
  * guardar al colocarlo, queda con el fondo sólido por defecto. Interfaz hecha en código (sin layout) para no depender de temas.
  */
@@ -54,6 +55,19 @@ public class WidgetConfigActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(title);
 
+        final boolean hasMode = info != null && info.provider != null && (info.provider.getClassName().endsWith("NextWidget") || isEfem);
+        final RadioButton fichas = radio("Fichas (con foto)", fg, accent);
+        final RadioButton lista = radio("Lista (filas compactas)", fg, accent);
+        if (hasMode) {
+            col.addView(label("Aspecto", sub, d));
+            final RadioGroup mode = new RadioGroup(this);
+            fichas.setId(View.generateViewId());
+            lista.setId(View.generateViewId());
+            mode.addView(fichas);
+            mode.addView(lista);
+            col.addView(mode);
+        }
+
         col.addView(label("Fondo", sub, d));
         final RadioGroup style = new RadioGroup(this);
         final RadioButton solid = radio("Sólido", fg, accent);
@@ -79,7 +93,7 @@ public class WidgetConfigActivity extends Activity {
         col.addView(level);
 
         final CheckBox photo = new CheckBox(this);
-        photo.setText("Mostrar la foto de la efeméride");
+        photo.setText("Mostrar la foto de la efeméride (en fichas)");
         photo.setTextColor(fg);
         photo.setTextSize(16);
         if (isEfem) {
@@ -87,6 +101,7 @@ public class WidgetConfigActivity extends Activity {
             col.addView(photo);
         }
 
+        if (hasMode) (WidgetStore.mode(this, widgetId) == 1 ? lista : fichas).setChecked(true);
         (WidgetStore.style(this, widgetId) == 1 ? glass : solid).setChecked(true);
         int lv = WidgetStore.level(this, widgetId);
         (lv == 0 ? l0 : lv == 2 ? l2 : l1).setChecked(true);
@@ -102,7 +117,7 @@ public class WidgetConfigActivity extends Activity {
         Button save = new Button(this);
         save.setText("Guardar");
         save.setOnClickListener(v -> {
-            WidgetStore.saveConfig(this, widgetId, glass.isChecked() ? 1 : 0, l0.isChecked() ? 0 : l2.isChecked() ? 2 : 1, photo.isChecked());
+            WidgetStore.saveConfig(this, widgetId, glass.isChecked() ? 1 : 0, l0.isChecked() ? 0 : l2.isChecked() ? 2 : 1, photo.isChecked(), hasMode && lista.isChecked() ? 1 : 0);
             Widgets.refreshAll(this);
             Intent res = new Intent();
             res.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);

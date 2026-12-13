@@ -210,14 +210,14 @@ function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => 
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
-            className="btn-ghost text-red-700"
+            className="glass glass-btn gb gb-danger"
             onClick={async () => (await confirm({ title: `¿Borrar «${e.title}»?`, message: "Se borra con su foto, sus adjuntos y su comentario. No se puede deshacer.", confirmText: "Borrar", danger: true })) && del.mutate()}
           >
             <Icon name="trash" /> Borrar
           </button>
           <div className="flex gap-2">
-            <button className="btn-ghost border border-slate-200" onClick={onEdit}><Icon name="edit" /> Editar</button>
-            <button className="btn-primary" onClick={onClose}>Aceptar</button>
+            <button className="glass glass-btn gb" onClick={onEdit}><Icon name="edit" /> Editar</button>
+            <button className="glass glass-btn gb gb-primary" onClick={onClose}>Aceptar</button>
           </div>
         </div>
       </div>
@@ -348,8 +348,8 @@ function EventForm({ initial, onClose, onSaved, onDeleted }: { initial: Personal
           {hasPhoto && (
             <img src={preview ?? (initial ? personalPhoto(initial, "thumb") : "")} alt="" className="h-16 w-16 rounded-xl object-cover" />
           )}
-          <button type="button" className="btn-ghost border border-slate-200" onClick={() => fileRef.current?.click()}><Icon name="camera" /> {hasPhoto ? "Cambiar foto" : "Añadir foto"}</button>
-          {hasPhoto && <button type="button" className="btn-ghost text-red-700" onClick={() => { setPhoto(null); setDropPhoto(true); }}>Quitar</button>}
+          <button type="button" className="glass glass-btn gb" onClick={() => fileRef.current?.click()}><Icon name="camera" /> {hasPhoto ? "Cambiar foto" : "Añadir foto"}</button>
+          {hasPhoto && <button type="button" className="glass glass-btn gb gb-danger" onClick={() => { setPhoto(null); setDropPhoto(true); }}>Quitar</button>}
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(f); setDropPhoto(false); } e.target.value = ""; }} />
         </div>
         <div>
@@ -365,7 +365,7 @@ function EventForm({ initial, onClose, onSaved, onDeleted }: { initial: Personal
           {initial ? (
             <button
               type="button"
-              className="btn-ghost text-red-700"
+              className="glass glass-btn gb gb-danger"
               disabled={del.isPending || save.isPending}
               onClick={async () => (await confirm({ title: `¿Borrar «${initial.title}»?`, message: "Se borra con su foto, sus adjuntos y su comentario. No se puede deshacer.", confirmText: "Borrar", danger: true })) && del.mutate()}
             >
@@ -373,8 +373,8 @@ function EventForm({ initial, onClose, onSaved, onDeleted }: { initial: Personal
             </button>
           ) : <span />}
           <div className="flex gap-2">
-            <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
-            <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+            <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
+            <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>
           </div>
         </div>
       </form>

@@ -21,6 +21,8 @@ export interface WidgetEvent {
   emoji: string;
   /** none · ideas · bought · given · null (la fecha no lleva regalo) */
   gift: string | null;
+  /** 2.10.1 · el contacto tiene foto (el widget la usa de fondo de la ficha) */
+  hasPhoto: boolean;
 }
 
 export interface WidgetEfemeride {
@@ -70,9 +72,14 @@ export async function widgetData(userId: string): Promise<WidgetData> {
   const events = await eventsBetween(userId, from, new Date(from.getTime() + 90 * 86_400_000));
 
   // De la fecha más próxima a la más lejana desde hoy
-  const next: WidgetEvent[] = [...events].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 12).map((e) => ({
+  const soon = [...events].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 12);
+  const soonIds = [...new Set(soon.map((e) => e.contactId))];
+  const withPhoto = new Set(
+    soonIds.length ? (await db.select({ id: c.id, photo: c.photoKey }).from(c).where(inArray(c.id, soonIds))).filter((r) => !!r.photo).map((r) => r.id) : [],
+  );
+  const next: WidgetEvent[] = soon.map((e) => ({
     contactId: e.contactId, name: e.contactName, label: e.label, kind: e.kind, date: e.date, daysLeft: e.daysLeft, emoji: e.emoji ?? (e.kind === "birthday" ? "🎂" : "📅"),
-    gift: e.gift,
+    gift: e.gift, hasPhoto: withPhoto.has(e.contactId),
   }));
 
   const favIds = [...(await favoritesOf(userId))];

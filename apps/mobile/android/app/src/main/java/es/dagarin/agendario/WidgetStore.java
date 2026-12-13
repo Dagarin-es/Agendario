@@ -65,6 +65,7 @@ final class WidgetStore {
                 JSONObject e = next.optJSONObject(i);
                 if (e == null) continue;
                 ContactPhotos.round(ctx, e.optString("contactId"), e.optString("name"), true);
+                if (i < 6 && e.optBoolean("hasPhoto")) ContactPhotos.big(ctx, e.optString("contactId"), true);
             }
             prefetchEfem(ctx);
             JSONArray fav = array(ctx, "favorites");
@@ -86,13 +87,16 @@ final class WidgetStore {
     /** Efemérides: enseñar su foto (por defecto sí). */
     static boolean showPhoto(Context ctx, int id) { return prefs(ctx).getBoolean("wphoto_" + id, true); }
 
-    static void saveConfig(Context ctx, int id, int style, int level, boolean photo) {
-        prefs(ctx).edit().putInt("wstyle_" + id, style).putInt("wlevel_" + id, level).putBoolean("wphoto_" + id, photo).apply();
+    /** Aspecto (2.10.1, Próximas fechas y Efemérides): 0 fichas (por defecto) · 1 lista. */
+    static int mode(Context ctx, int id) { return prefs(ctx).getInt("wmode_" + id, 0); }
+
+    static void saveConfig(Context ctx, int id, int style, int level, boolean photo, int mode) {
+        prefs(ctx).edit().putInt("wstyle_" + id, style).putInt("wlevel_" + id, level).putBoolean("wphoto_" + id, photo).putInt("wmode_" + id, mode).apply();
     }
 
     static void forget(Context ctx, int[] ids) {
         SharedPreferences.Editor e = prefs(ctx).edit();
-        for (int id : ids) e.remove("wstyle_" + id).remove("wlevel_" + id).remove("wphoto_" + id);
+        for (int id : ids) e.remove("wstyle_" + id).remove("wlevel_" + id).remove("wphoto_" + id).remove("wmode_" + id);
         e.apply();
     }
 

@@ -71,6 +71,14 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
     },
     onError: (e) => { qc.invalidateQueries({ queryKey: ["gmail"] }); showAlert("Fotos desde Google", (e as Error).message); },
   });
+  const check = useMutation({
+    mutationFn: (id: string) => api.post<{ ok: boolean; message: string; status: GmailStatus }>(`/gmail/accounts/${encodeURIComponent(id)}/check`),
+    onSuccess: (r) => {
+      qc.setQueryData(["gmail"], r.status);
+      void showAlert(r.ok ? "Conexión correcta" : "Hay que volver a conectar", r.ok ? r.message : `${r.message}${isApp ? "" : " Pulsa «Volver a conectar»."}`);
+    },
+    onError: (e) => showAlert("No se ha podido comprobar", (e as Error).message),
+  });
   const move = useMutation({
     mutationFn: ({ from, to }: { from: string; to: string }) => api.post<{ status: GmailStatus }>(`/gmail/accounts/${encodeURIComponent(from)}/move`, { to }),
     onSuccess: (r) => qc.setQueryData(["gmail"], r.status),
@@ -148,7 +156,11 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
             return (
               <div key={a.id} className="space-y-2 rounded-xl border border-slate-200 p-3">
                 <p className="flex min-w-0 items-center gap-2 font-medium"><span>📧</span><span className="truncate">{label(a)}</span></p>
-                {a.connected ? (
+                {a.needsReconnect ? (
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    <Emo e="⚠️" /> {a.connected ? "Google ha retirado el permiso de esta cuenta" : "Esta cuenta no tiene permiso de Google"}: hay que volver a conectarla{isApp ? " desde la web de Agendario" : ""}. Mientras tanto no se sincroniza.
+                  </p>
+                ) : a.connected ? (
                   <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
                     ✓ Conectada · {a.linked} {a.linked === 1 ? "contacto" : "contactos"} en Google · última sincronización: {a.running ? "ahora mismo…" : when(a.lastSyncAt)}
                     {r && !a.running && (r.created || r.updated || r.deleted)
@@ -158,13 +170,13 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
                 ) : (
                   <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Sin permiso de Google: vuelve a conectarla{isApp ? " desde la web de Agendario" : ""}.</p>
                 )}
-                {a.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"><Emo e="⚠️" /> {a.lastError}</p>}
-                {a.connected && (
+                {a.lastError && !a.needsReconnect && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"><Emo e="⚠️" /> {a.lastError}</p>}
+                {a.connected && !a.needsReconnect && (
                   <p className="text-xs text-slate-500">
                     📷 Fotos desde Google: {a.photosAt ? `última búsqueda ${when(a.photosAt)}${a.photosAdded ? ` · ${a.photosAdded} ${a.photosAdded === 1 ? "añadida" : "añadidas"}` : ""}` : "todavía no se han buscado"}
                   </p>
                 )}
-                {a.photosError && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800"><Emo e="⚠️" /> Fotos: {a.photosError}</p>}
+                {a.photosError && !a.needsReconnect && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800"><Emo e="⚠️" /> Fotos: {a.photosError}</p>}
                 <div>
                   <p className="text-xs font-medium text-slate-600">Etiquetas que van a esta cuenta</p>
                   {chosen.length ? (
@@ -174,17 +186,20 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {!isApp && st.appConfigured && a.needsReconnect && (
+                    <button type="button" className="btn-primary" onClick={() => connect.mutate(a.id)} disabled={connect.isPending}>Volver a conectar</button>
+                  )}
                   {a.connected && (
+                    <button type="button" className="btn-ghost border border-slate-200" onClick={() => check.mutate(a.id)} disabled={check.isPending}>{check.isPending && check.variables === a.id ? "Revisando…" : "🔍 Revisar conexión"}</button>
+                  )}
+                  {a.connected && !a.needsReconnect && (
                     <>
                       <button type="button" className="btn-ghost border border-slate-200" onClick={() => syncNow.mutate(a.id)} disabled={syncNow.isPending || a.running}>{syncNow.isPending && syncNow.variables === a.id || a.running ? "Sincronizando…" : "🔄 Sincronizar ahora"}</button>
                       <button type="button" className="btn-ghost border border-slate-200" onClick={() => photos.mutate(a.id)} disabled={photos.isPending || a.running}>{photos.isPending && photos.variables === a.id ? "Buscando fotos…" : <><Icon name="camera" /> Buscar fotos en Google ahora</>}</button>
                     </>
                   )}
-                  {a.connected && !a.calendar && !isApp && st.appConfigured && (
+                  {a.connected && !a.needsReconnect && !a.calendar && !isApp && st.appConfigured && (
                     <button type="button" className="glass glass-btn gb" onClick={() => connect.mutate(a.id)} disabled={connect.isPending} title="Para usar esta cuenta como calendario de las citas"><Emo e="📆" /> Añadir permiso del calendario</button>
-                  )}
-                  {!a.connected && !isApp && st.appConfigured && (
-                    <button type="button" className="btn-primary" onClick={() => connect.mutate(a.id)} disabled={connect.isPending}>Volver a conectar</button>
                   )}
                   {others.length > 0 && a.tagIds.length > 0 && (
                     <Select className="select w-auto py-1.5 text-sm" value="" disabled={move.isPending} onChange={(e) => e.target.value && void askMove(a, e.target.value)} aria-label="Pasar estas etiquetas a otra cuenta">
@@ -217,6 +232,7 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
           <p className="text-xs text-slate-500">
             Las etiquetas de cada cuenta se eligen en <Link to="/tags" className="font-medium text-indigo-700 underline">Etiquetas</Link> (las subetiquetas entran solas; una etiqueta puede ir a varias cuentas). En Google cada etiqueta aparece como una etiqueta de contactos.
             Las fotos: si un contacto tuyo no tiene foto y en Google hay una de esa persona (por su email o teléfono), se la pongo; nunca cambio una foto que ya tengas, y si quitas una que vino de Google no vuelve.
+            Si Google retira el permiso a menudo (a los 7 días), la app de Google está en «Pruebas»: en Google Cloud, Google Auth Platform → Público, ponla «En producción» y vuelve a conectar la cuenta.
           </p>
 
           <div className="flex flex-wrap gap-2">

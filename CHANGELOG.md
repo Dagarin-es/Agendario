@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## 2.10.1 — Widgets de fechas con la foto de fondo, reconectar Gmail y enlaces de Maps de la app
+- **Widgets de Android** (hace falta la APK 2.10.1):
+  - **Próximas fechas con la foto del contacto de fondo** (si la tiene), con el texto abajo sobre un degradado; sin foto, la ficha lisa con sus iniciales.
+  - **Letra más grande** en Próximas fechas y en Efemérides.
+  - **Una sola columna con menos de 3 casillas de ancho**: una ficha grande por fila, con **un solo evento** si el widget es bajo y **varios apilados** si es alto. Desde 3 casillas de ancho, dos columnas como antes.
+  - **Modo lista**: en los ajustes de Próximas fechas y de Efemérides (al colocarlos o con «Reconfigurar») eliges **Fichas** o **Lista** (filas compactas, tantas como quepan).
+- **Gmail: reconectar una cuenta cuando Google retira el permiso**: antes la cuenta seguía poniendo «✓ Conectada» y no había botón para arreglarlo. Ahora sale un aviso ámbar con el botón **Volver a conectar**, y cada cuenta tiene un botón **Revisar conexión** que comprueba el permiso en el momento. En la ayuda se explica que, si el permiso caduca a los 7 días, la app de Google estaba «en pruebas».
+- **Enlaces de Google Maps copiados desde la app** (`maps.app.goo.gl/…`): ya se reconocen. Esos enlaces traen solo el nombre del lugar, sin coordenadas; ahora Agendario las lee de la página del lugar y, si hace falta, prueba varias formas de buscar la dirección («C.» → «Calle», sin barrio ni código postal).
+- **Efemérides**: los botones de las ventanas de editar y de lectura tienen el **efecto cristal** como el resto de diálogos.
+- **Importar un fichero cifrado con la contraseña equivocada** ahora dice claramente «Contraseña incorrecta».
+- Sin migraciones. Dependencias: sin cambios (`npm audit --omit=dev` limpio; solo quedan versiones mayores).
+- **Es necesaria la APK 2.10.1** para los widgets nuevos; el resto funciona en la web y con la APK anterior.
+
 ## 2.10.0 — Widgets en fichas con efemérides y fondo de cristal, PIN y huella, «Exportar mis datos» y ajustes reorganizados
 - **Widgets de Android** (hace falta la APK 2.10.0):
   - **Próximas fechas** pasa a **fichas** con la **foto del contacto** (o sus iniciales), cuánto falta y el semáforo del regalo, **de la fecha más cercana a la más lejana desde hoy**. Según el tamaño: 2×2 → 1 ficha, 4×2 y 2×4 → 2, 2×6 → 3, 4×4 → 4, 4×6 → 6.
