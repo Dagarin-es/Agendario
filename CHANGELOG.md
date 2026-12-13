@@ -1,5 +1,8 @@
 # Historial de cambios
 
+## 3.0.0-beta.4 — Beta privada: el número de beta se ve
+- La versión pasa a llevar el número de beta (`3.0.0-beta.4`) y se muestra completa en el pie de la pantalla, en «Acerca de», en el inicio de sesión y en el título del Changelog, para saber siempre qué entrega estás usando.
+
 ## 3.0.0-beta.3 — Beta privada: abrir el espacio privado desde la web del móvil
 - En la web del móvil (pantallas estrechas) el espacio privado se abre con **5 toques seguidos, en menos de 3 segundos, sobre el logo** de la cabecera; el título también sigue valiendo. Del segundo toque en adelante el logo no vuelve a navegar. En el ordenador el logo sigue siendo un enlace normal y se usa el atajo de teclado.
 - Ajustes › Cuentas › Espacio privado explica el gesto del móvil junto al atajo de teclado.
