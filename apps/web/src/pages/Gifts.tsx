@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PrivateInPlace } from "../components/PrivateItems";
 import { useGiftSort } from "../lib/giftSort";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -200,6 +201,7 @@ function GivenList() {
           </li>
         ))}
       </ul>
+      <PrivateInPlace match={(s) => s.t === "gift" && s.input.status === "given"} className="mt-1" />
       {editing && <GivenEditDialog idea={editing} onClose={() => setEditing(null)} onSaved={() => saved(editing)} />}
       {viewing && (
         <Modal title={viewing.title} onClose={() => setViewing(null)}>
@@ -274,6 +276,7 @@ function IdeasList() {
           </li>
         ))}
       </ul>
+      <PrivateInPlace match={(s) => s.t === "gift" && s.input.status !== "given"} className="mt-1" />
       {adding && (
         <Modal title="Nueva idea" onClose={() => setAdding(false)}>
           <QuickIdeaForm contactId={null} onDone={() => setAdding(false)} onCancel={() => setAdding(false)} />

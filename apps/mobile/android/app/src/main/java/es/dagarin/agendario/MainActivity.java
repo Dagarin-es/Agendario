@@ -12,6 +12,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MaterialYouPlugin.class);
         registerPlugin(CallLogPlugin.class);
         super.onCreate(savedInstanceState);
+        // App beta (es.dagarin.agendario.beta): sin capturas de pantalla ni miniatura en «recientes» (protege el espacio privado)
+        if (getPackageName().endsWith(".beta")) {
+            getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        }
         handleShare(getIntent());
     }
 

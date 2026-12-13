@@ -1,4 +1,5 @@
 import { PrivateItemsBox } from "../components/Vault";
+import { PrivateInPlace, useAutoPrivate } from "../components/PrivateItems";
 import { MakeContactPrivateButton, PrivacySelect } from "../components/Vault";
 import { dateSrc, storePrivate } from "../lib/vaultMove";
 import { PrivacyChoice } from "../components/PrivateItems";
@@ -1013,7 +1014,9 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
     onSuccess: () => { onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); },
   });
   const [adding, setAdding] = useState(false);
-  const [priv, setPriv] = useState<0 | 1 | 2>(0);
+  const auto = useAutoPrivate(c.id);
+  const [priv, setPriv] = useState<0 | 1 | 2>(auto.level);
+  useEffect(() => setPriv(auto.level), [auto.level]);
   const [draft, setDraft] = useState<{ label: string; type: DateType | "birthday"; date: string }>({ label: "", type: c.birthday ? "anniversary" : "birthday", date: "" });
   const add = useMutation({
     // El cumpleaños sigue guardándose en el contacto; aquí solo se elige junto a las demás fechas
@@ -1097,6 +1100,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           </li>
         ))}
       </ul>
+      <PrivateInPlace contactId={c.id} match={(s) => s.t === "date"} className="mt-2" />
     </section>
   );
 }

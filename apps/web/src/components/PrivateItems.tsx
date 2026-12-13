@@ -4,7 +4,8 @@
  * campos que el servidor acepta al crearlo, así que devolverlo a normal es recrearlo tal cual.
  */
 import { useState, type ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import {
   dateTypeLabels, dateTypes, giftStatuses, interactionKindIcons, interactionKindLabels, interactionKinds, occasionLabels, occasions,
   type DateType, type InteractionKind, type Occasion,
@@ -12,15 +13,54 @@ import {
 import { api } from "../lib/api";
 import { euros } from "../lib/format";
 import { describeSrc, restoreFromVault } from "../lib/vaultMove";
-import { encryptItem, useVaultLevel, vaultSession, type MoveSrc, type Opened, type PrivateItem, type PrivateKind } from "../lib/vault";
+import { decryptItem, encryptItem, useVaultLevel, vaultSession, type MoveSrc, type Opened, type PrivateItem, type PrivateKind } from "../lib/vault";
 import { Modal } from "./Dialogs";
 import { Select } from "./Select";
 import { LockIcon } from "./Vault";
 
 type Obj = Record<string, unknown>;
+
+/** Descifra todos los elementos que esta sesión puede leer. Los del otro nivel simplemente no aparecen. */
+function useAllVaultRows() {
+  const level = useVaultLevel();
+  return useQuery({
+    queryKey: ["vault-items"],
+    enabled: level > 0,
+    gcTime: 0,
+    staleTime: 0,
+    queryFn: async (): Promise<Row[]> => {
+      const s = vaultSession()?.opened;
+      if (!s) return [];
+      const { items } = await api.get<{ items: { id: string; blob: string }[] }>("/vault/items");
+      const rows: Row[] = [];
+      for (const it of items) {
+        const item = await decryptItem(s, it.blob);
+        if (item) rows.push({ id: it.id, item });
+      }
+      return rows.sort((x, y) => y.item.at.localeCompare(x.item.at));
+    },
+  });
+}
+
+/** Elementos privados legibles con esta sesión (sin los ajustes internos). */
+export function useVaultItems() {
+  const q = useAllVaultRows();
+  return { ...q, data: q.data?.filter((r) => r.item.kind !== "ajuste") };
+}
+
+/** Nivel con el que se guarda lo nuevo de este contacto (0 = normal). Solo si el espacio está desbloqueado. */
+export function useAutoPrivate(contactId: string | null | undefined): { level: 0 | 1 | 2; row: Row | null } {
+  const lv = useVaultLevel();
+  const q = useAllVaultRows();
+  if (!lv || !contactId) return { level: 0, row: null };
+  const row = (q.data ?? []).find((r) => r.item.kind === "ajuste" && r.item.contact === contactId) ?? null;
+  return { level: row ? (row.item.level === 2 && lv === 2 ? 2 : 1) : 0, row };
+}
+
+
 export type Row = { id: string; item: PrivateItem };
 
-export const kindLabel: Record<PrivateKind, string> = { nota: "📝 Apunte", regalo: "🎁 Regalo", cita: "📅 Cita", fecha: "⭐ Fecha", contacto: "👤 Contacto" };
+export const kindLabel: Record<PrivateKind, string> = { nota: "📝 Apunte", regalo: "🎁 Regalo", cita: "📅 Cita", fecha: "⭐ Fecha", contacto: "👤 Contacto", ajuste: "⚙️ Ajuste" };
 const statusLabel: Record<string, string> = { idea: "💡 Idea", bought: "🛍️ Comprado", given: "✅ Regalado" };
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -137,7 +177,7 @@ export function PrivateCard({ row, onEdit, onDelete }: { row: Row; onEdit: () =>
   }
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white/60 p-3">
+    <article className="rounded-xl border border-blue-200 bg-white/60 p-3" data-private-card>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
@@ -394,4 +434,52 @@ export function PrivateEditor({ contactId, row, onClose }: { contactId: string; 
       </div>
     </Modal>
   );
+}
+
+
+// ---------- Lo privado, en su sitio (solo con el espacio desbloqueado) ----------
+
+/**
+ * Elementos privados dentro de una lista normal (ficha, regalos, citas…). Con el espacio bloqueado no existe nada:
+ * no se dibuja ni un hueco. `match` elige qué elementos van aquí; `contactId` limita a un contacto.
+ */
+export function PrivateInPlace({ contactId, match, className = "mt-3", sort = "date" }: { contactId?: string; match: (src: MoveSrc, row: Row) => boolean; className?: string; sort?: "date" | "none" }) {
+  const level = useVaultLevel();
+  const { data } = useVaultItems();
+  const [editing, setEditing] = useState<Row | null>(null);
+  const qc = useQueryClient();
+  if (!level) return null;
+  const keyOf = (r: Row) => {
+    const i = srcOf(r.item);
+    const x = i.t === "contact" ? {} : (i.input as Obj);
+    return str(x.startsAt) || str(x.occurredAt) || str(x.date) || str(x.givenAt) || r.item.at;
+  };
+  const rows = (data ?? [])
+    .filter((r) => r.item.kind !== "contacto" && (!contactId || r.item.contact === contactId) && match(srcOf(r.item), r))
+    .sort((a, b) => (sort === "date" ? keyOf(b).localeCompare(keyOf(a)) : 0));
+  if (rows.length === 0) return null;
+  const remove = async (r: Row) => {
+    if (!window.confirm("¿Borrar este elemento privado? No se puede deshacer.")) return;
+    await api.del(`/vault/items/${r.id}`);
+    void qc.invalidateQueries({ queryKey: ["vault-items"] });
+  };
+  return (
+    <div className={`space-y-2 ${className}`}>
+      {rows.map((r) => (
+        <div key={r.id}>
+          {!contactId && r.item.contact && <Link className="mb-0.5 block text-xs text-blue-700 underline" to={`/contacts/${r.item.contact}`}>Ver la ficha</Link>}
+          <PrivateCard row={r} onEdit={() => setEditing(r)} onDelete={() => void remove(r)} />
+        </div>
+      ))}
+      {editing && <PrivateEditor contactId={editing.item.contact ?? ""} row={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+/** Cuántos elementos privados hay de cada tipo para un contacto (0 si el espacio está bloqueado). */
+export function usePrivateCount(contactId: string | undefined, match: (src: MoveSrc) => boolean): number {
+  const level = useVaultLevel();
+  const { data } = useVaultItems();
+  if (!level) return 0;
+  return (data ?? []).filter((r) => r.item.kind !== "contacto" && (!contactId || r.item.contact === contactId) && match(srcOf(r.item))).length;
 }

@@ -37,6 +37,9 @@ import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { cleanupItemTags, ensureItemIds, itemIdsOf, itemTagsFor, pickForTag } from "../lib/items.js";
 import { addTags, assertOwnTags, expandTagIds, tagsForContacts } from "../lib/tags.js";
 import { deleteContacts, syncOrgName } from "../lib/merge.js";
+import { buildBundle, purgeForVault, restoreBundle } from "../lib/contactBundle.js";
+import { syncAllNow } from "../lib/syncAll.js";
+import { config } from "../config.js";
 import { idsWithHistory, rawContact, recordHistory } from "../lib/history.js";
 import { contactPrefsOf, interactionsOf, saveTastes, tastesOf } from "../lib/personal.js";
 import { favoritesOf, setFavorite } from "../lib/favorites.js";
@@ -385,6 +388,39 @@ export const contactRoutes = new Hono<AppEnv>()
     await requireOwner(id, user.id);
     await deleteContacts(user.id, [id]);
     return ctx.body(null, 204);
+  })
+
+  // ---------- Espacio privado: paquete completo del contacto ----------
+  /** Todo lo del contacto (ficha, fechas, regalos, apuntes, citas, avisos, historial, ficheros…). No cambia nada. */
+  .get("/:id/vault-bundle", idParam, async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    await requireOwner(id, user.id);
+    return ctx.json(await buildBundle(user.id, id));
+  })
+  /** Tras guardar el paquete cifrado: lo quita de Gmail/Fastmail/calendarios y lo borra del todo, sin papelera. */
+  .post("/:id/vault-purge", idParam, async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    await requireOwner(id, user.id);
+    await deleteContacts(user.id, [id]);
+    // Que las sincronizaciones retiren su copia fuera de Agendario antes de perder los enlaces
+    let failed: string[] = [];
+    if (!config.testMode) {
+      try { failed = (await syncAllNow(user.id)).filter((r) => !r.ok && r.channel !== "todoist").map((r) => `${r.name}: ${r.detail}`); }
+      catch (e) { failed = [(e as Error).message]; }
+    }
+    await purgeForVault(user.id, id);
+    return ctx.json({ ok: true, syncFailed: failed });
+  })
+  /** Devuelve un contacto que estaba en el espacio privado, con las mismas ids. */
+  .post("/vault-restore", zValidator("json", z.object({ bundle: z.any() })), async (ctx) => {
+    const user = ctx.get("user");
+    try {
+      return ctx.json(await restoreBundle(user.id, ctx.req.valid("json").bundle));
+    } catch (e) {
+      throw new HTTPException(400, { message: (e as Error).message });
+    }
   })
 
   // ---------- Gustos (para los regalos) ----------

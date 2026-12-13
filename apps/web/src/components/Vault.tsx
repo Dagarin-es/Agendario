@@ -10,12 +10,13 @@ import {
   rewrapBlob, setSecondPass, setShortcut, shortcutFrom, shortcutText, unlockVault, useVaultLevel, useVaultManual, vaultSession,
   type MoveSrc, type Opened, type PrivateItem, type PrivateKind,
 } from "../lib/vault";
-import { moveContactToVault, moveToVault, restoreFromVault } from "../lib/vaultMove";
+import { bundleOf, describeCounts, moveContactToVault, moveToVault, restoreFromVault } from "../lib/vaultMove";
 import { isApp } from "../lib/platform";
+import { syncNativeReminders } from "../lib/native";
 import { showToast } from "../lib/toast";
 import { Modal, useConfirm } from "./Dialogs";
 import { Select } from "./Select";
-import { PrivateCard, PrivateEditor, kindLabel, type Row } from "./PrivateItems";
+import { PrivateCard, PrivateEditor, kindLabel, useAutoPrivate, useVaultItems, type Row } from "./PrivateItems";
 
 type VaultRes = { vault: { blob: string; version: number } | null };
 const fetchVault = () => api.get<VaultRes>("/vault").then((r) => r.vault);
@@ -341,26 +342,37 @@ function SecondPassDialog({ onClose }: { onClose: () => void }) {
 // ---------- Elementos privados ----------
 
 
-/** Descifra todos los elementos que esta sesión puede leer. Los del otro nivel simplemente no aparecen. */
-function useVaultItems() {
-  const level = useVaultLevel();
-  return useQuery({
-    queryKey: ["vault-items"],
-    enabled: level > 0,
-    gcTime: 0,
-    staleTime: 0,
-    queryFn: async (): Promise<Row[]> => {
-      const s = vaultSession()?.opened;
-      if (!s) return [];
-      const { items } = await api.get<{ items: { id: string; blob: string }[] }>("/vault/items");
-      const rows: Row[] = [];
-      for (const it of items) {
-        const item = await decryptItem(s, it.blob);
-        if (item) rows.push({ id: it.id, item });
+/** «Lo nuevo de este contacto es privado»: apuntes, regalos, citas y fechas nuevos nacen cifrados (se puede cambiar al crearlos). */
+function AutoPrivateSwitch({ contactId }: { contactId: string }) {
+  const lv = useVaultLevel();
+  const { level, row } = useAutoPrivate(contactId);
+  const qc = useQueryClient();
+  const set = async (next: 0 | 1 | 2) => {
+    const s = vaultSession()?.opened;
+    if (!s) return;
+    try {
+      if (next === 0) {
+        if (row) await api.del(`/vault/items/${row.id}`);
+      } else {
+        const item: PrivateItem = { v: 1, contact: contactId, kind: "ajuste", title: "", text: "", level: next, at: new Date().toISOString() };
+        const blob = await encryptItem(s, item);
+        if (row) await api.put(`/vault/items/${row.id}`, { blob }); else await api.post("/vault/items", { blob });
       }
-      return rows.sort((x, y) => y.item.at.localeCompare(x.item.at));
-    },
-  });
+      void qc.invalidateQueries({ queryKey: ["vault-items"] });
+    } catch (e) { showToast(e instanceof Error ? e.message : "No se ha podido"); }
+  };
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+      <input type="checkbox" checked={level > 0} onChange={(e) => void set(e.target.checked ? 1 : 0)} />
+      <span>Lo nuevo de este contacto es privado</span>
+      {level > 0 && lv === 2 && (
+        <Select className="input !w-auto !py-1 text-sm" value={String(level)} onChange={(e) => void set(e.target.value === "2" ? 2 : 1)}>
+          <option value="1">Privado</option>
+          <option value="2">Más privado</option>
+        </Select>
+      )}
+    </label>
+  );
 }
 
 /** Recuadro «Privado» de la ficha: solo existe con el espacio desbloqueado. */
@@ -368,16 +380,8 @@ export function PrivateItemsBox({ contactId }: { contactId: string }) {
   const level = useVaultLevel();
   const { data } = useVaultItems();
   const [editing, setEditing] = useState<Row | "new" | null>(null);
-  const qc = useQueryClient();
-  const ask = useConfirm();
   if (!level) return null;
   const mine = (data ?? []).filter((r) => r.item.contact === contactId && r.item.kind !== "contacto");
-
-  const remove = async (r: Row) => {
-    if (!(await ask({ title: "¿Borrar este elemento privado?", message: "No se puede deshacer.", confirmText: "Borrar", danger: true }))) return;
-    await api.del(`/vault/items/${r.id}`);
-    void qc.invalidateQueries({ queryKey: ["vault-items"] });
-  };
 
   return (
     <section className="card space-y-3">
@@ -385,13 +389,8 @@ export function PrivateItemsBox({ contactId }: { contactId: string }) {
         <h2 className="flex items-center gap-2 text-base font-semibold text-indigo-950"><span className="text-blue-600"><LockIcon className="h-4 w-4" /></span> Privado</h2>
         <button className="btn-ghost" onClick={() => setEditing("new")}>Añadir</button>
       </div>
-      {mine.length === 0 ? (
-        <p className="text-sm text-slate-500">Nada guardado aquí todavía.</p>
-      ) : (
-        <div className="space-y-2">
-          {mine.map((r) => <PrivateCard key={r.id} row={r} onEdit={() => setEditing(r)} onDelete={() => void remove(r)} />)}
-        </div>
-      )}
+      <AutoPrivateSwitch contactId={contactId} />
+      <p className="text-xs text-slate-500">{mine.length === 0 ? "Nada privado todavía." : `${mine.length} elemento(s) privado(s), cada uno en su sitio (marcados con el candado azul).`}</p>
       {editing && <PrivateEditor contactId={contactId} row={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </section>
   );
@@ -444,15 +443,19 @@ export function MakeContactPrivateButton({ contactId, name, onMoved }: { contact
   if (!level) return null;
   const go = async (lv: 1 | 2) => {
     setOpen(false);
+    let info: Awaited<ReturnType<typeof bundleOf>>;
+    try { info = await bundleOf(contactId); } catch (e) { showToast(e instanceof Error ? e.message : "No se ha podido"); return; }
     if (!(await ask({
       title: `¿Pasar a ${name} a privado?`,
-      message: "El contacto, sus fechas, ideas de regalo y apuntes se guardan cifrados y desaparecen de la agenda (y de Gmail, Fastmail y los calendarios). No se pasan: foto, etiquetas, citas, avisos, regalos recibidos ni relaciones. Se borra del todo, sin pasar por la papelera.",
+      message: `Se guarda cifrado TODO lo suyo: ${describeCounts(info)}. Desaparece de la agenda, de Gmail, Fastmail y los calendarios, y no pasa por la papelera. Al hacerlo normal otra vez, vuelve todo como estaba (con su historial). Las citas, regalos y avisos compartidos con otras personas siguen para ellas; de ${name} solo se guarda su parte.`,
       confirmText: "Pasar a privado", danger: true,
     }))) return;
     try {
-      await moveContactToVault(contactId, lv);
+      const r = await moveContactToVault(contactId, lv, info);
+      qc.removeQueries({ queryKey: ["contact", contactId] });
       void qc.invalidateQueries();
-      showToast("Contacto pasado a privado");
+      void syncNativeReminders(); // las notificaciones del móvil de sus citas y avisos se retiran
+      showToast(r.syncFailed.length ? `Pasado a privado. Ojo, no se pudo retirar de: ${r.syncFailed.join("; ")}` : "Contacto pasado a privado");
       onMoved();
     } catch (e) {
       showToast(e instanceof Error ? e.message : "No se ha podido");
@@ -510,7 +513,7 @@ function PrivateContactDialog({ row, onClose }: { row: Row; onClose: () => void 
   const i = (src?.input ?? {}) as Record<string, unknown>;
   const [error, setError] = useState("");
   const normal = async () => {
-    try { await restoreFromVault(row.id, row.item); void qc.invalidateQueries(); showToast("Contacto devuelto a normal"); onClose(); } catch (e) { setError(e instanceof Error ? e.message : "No se ha podido"); }
+    try { const sk = await restoreFromVault(row.id, row.item); void qc.invalidateQueries(); void syncNativeReminders(); showToast(sk.length ? `Devuelto a normal. No se pudo recomponer: ${sk.join("; ")}` : "Contacto devuelto a normal"); onClose(); } catch (e) { setError(e instanceof Error ? e.message : "No se ha podido"); }
   };
   const del = async () => {
     if (!(await ask({ title: "¿Borrar este contacto privado?", message: "No se puede deshacer.", confirmText: "Borrar", danger: true }))) return;

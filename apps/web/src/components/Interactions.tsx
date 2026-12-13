@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PrivateInPlace, useAutoPrivate } from "./PrivateItems";
 import { PrivacySelect } from "./Vault";
 import { PrivacyChoice } from "./PrivateItems";
 import { interactionSrc, storePrivate } from "../lib/vaultMove";
@@ -52,7 +53,9 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
   const [d, setD] = useState(initial);
   // Archivos elegidos: se suben al guardar (la llamada nueva aún no existe en el servidor)
   const [files, setFiles] = useState<File[]>([]);
-  const [priv, setPriv] = useState<0 | 1 | 2>(0);
+  const auto = useAutoPrivate(c.id);
+  const [priv, setPriv] = useState<0 | 1 | 2>(auto.level);
+  useEffect(() => setPriv(auto.level), [auto.level]);
   const isCall = d.kind.startsWith("call");
   const projectId = d.projectId ?? null;
   const projectChanged = projectId !== (initial.projectId ?? null);
@@ -254,6 +257,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
           ),
         )}
       </ol>
+      <PrivateInPlace contactId={c.id} match={(s) => s.t === "interaction"} />
       {filtradas.length > 5 && (
         <button className="mt-3 text-sm text-indigo-700 hover:underline" onClick={() => setShowAll(!showAll)}>
           {showAll ? "Ver menos" : `Ver las ${filtradas.length}`}

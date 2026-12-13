@@ -78,3 +78,6 @@ En vez del recuadro «Privado» aparte, con el espacio abierto el elemento priva
 - Pantallas generales (también solo con el espacio abierto): lista de Regalos, calendario de Fechas, Citas y registro de llamadas.
 - El recuadro «Privado» de la ficha queda para añadir y para los contactos privados.
 - Tocar el elemento abre el mismo editor (Normal / Privado / Más privado).
+
+## Hecho en la beta.5 (13-12)
+Contacto entero sin pérdidas (paquete cifrado, mismas ids, historial incluido), lo privado en su sitio con candado azul (debajo de lo normal, no mezclado), interruptor «lo nuevo de este contacto es privado», menos fugas (notificaciones nativas, caché) y APK beta con otro identificador. Pendiente de pulir: mezclar de verdad lo privado con lo normal por orden, marcar los contadores de las pestañas Llamadas/Citas de la ficha, y probar la APK en un móvil.

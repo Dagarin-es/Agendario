@@ -60,3 +60,8 @@ cd /opt && rm -rf /opt/agendario-beta
 3. **Pasar a privado lo que ya existe:** abre un regalo, cita, fecha o apunte para editarlo y cambia «Privacidad» a «Privado».
 4. **Contacto entero:** en su ficha, «Hacer privado». Aparece en «Contactos privados» (arriba de la lista) y allí se puede devolver a normal.
 5. **Segunda clave:** entra a mano con la clave 1, Ajustes › Espacio privado › «Clave adicional (opcional)».
+
+## Beta.5: novedades al instalar
+- La actualización aplica sola la migración 0046 (tabla `vault_blobs`). Para subir la ficha completa de un contacto al hacerlo privado, el servidor admite cuerpos grandes en `/api/vault/blobs` (hasta 600 MB, como las copias).
+- Una APK beta se instala junto a la normal (`es.dagarin.agendario.beta`, «Agendario β»). Las dos abren enlaces `agendario://`; si Android pregunta con cuál, elige la que quieras.
+- Para probar «Hacer privado» sin riesgo, usa antes un contacto de prueba y compara su ficha al volverlo normal.

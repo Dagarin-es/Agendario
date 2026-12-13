@@ -987,3 +987,18 @@ export const vaultItems = pgTable(
   },
   (t) => [index("vault_items_user_idx").on(t.userId)],
 );
+
+/** Datos grandes del espacio privado (la ficha completa de un contacto: fotos, adjuntos…), cifrados en el cliente. Texto base64. */
+export const vaultBlobs = pgTable(
+  "vault_blobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    data: text("data").notNull(),
+    size: integer("size").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("vault_blobs_user_idx").on(t.userId)],
+);

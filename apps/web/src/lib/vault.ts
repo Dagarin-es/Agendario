@@ -12,6 +12,7 @@
  * - Elementos: AES-GCM con K1 (nivel 1) o K2 (nivel 2); el texto va rellenado a múltiplos de 1 KB,
  *   y el contacto, el tipo y el nivel van dentro de lo cifrado.
  */
+import { isApp } from "./platform";
 import { useSyncExternalStore } from "react";
 
 const VERSION = 1;
@@ -153,7 +154,8 @@ export async function setSecondPass(blob: string, s: Opened, newPass: string, cu
 
 /** Tipos que se pueden crear a mano dentro del espacio privado. */
 export const privateKinds = ["nota", "regalo", "cita", "fecha"] as const;
-export type PrivateKind = (typeof privateKinds)[number] | "contacto";
+/** «ajuste» = «lo nuevo de este contacto es privado» (cifrado como todo; nunca se muestra como elemento) */
+export type PrivateKind = (typeof privateKinds)[number] | "contacto" | "ajuste";
 /**
  * Lo que había antes de pasarlo a privado (los mismos datos que acepta la API al crearlo), para poder devolverlo a normal.
  * Las fotos y los adjuntos no se pasan.
@@ -163,7 +165,7 @@ export type MoveSrc =
   | { t: "gift"; input: Record<string, unknown> }
   | { t: "appointment"; input: Record<string, unknown> }
   | { t: "date"; input: Record<string, unknown> }
-  | { t: "contact"; input: Record<string, unknown>; dates: Record<string, unknown>[]; ideas: Record<string, unknown>[]; notes: Record<string, unknown>[] };
+  | { t: "contact"; input: Record<string, unknown>; dates: Record<string, unknown>[]; ideas: Record<string, unknown>[]; notes: Record<string, unknown>[]; /** Ficha completa cifrada aparte (beta.5): fotos, adjuntos, citas, avisos, historial… */ blobId?: string; counts?: Record<string, number> };
 export type PrivateItem = {
   v: 1;
   /** Contacto al que pertenece (null = suelto) */
@@ -188,6 +190,22 @@ export async function encryptItem(s: Opened, item: PrivateItem): Promise<string>
   new DataView(plain.buffer).setUint32(0, body.length);
   plain.set(body, 4);
   return toB64(await seal(key, plain));
+}
+
+/** Datos grandes (la ficha completa de un contacto): texto cifrado con la llave del nivel, en base64. */
+export async function encryptBlob(s: Opened, level: 1 | 2, text: string): Promise<string> {
+  if (level === 2 && !s.k2) throw new Error("Hace falta la clave del nivel 2");
+  const key = await rawKey(level === 2 ? s.k2! : s.k1, ["encrypt"]);
+  return toB64(await seal(key, enc.encode(text)));
+}
+export async function decryptBlob(s: Opened, blob: string): Promise<string | null> {
+  const data = fromB64(blob);
+  for (const k of [s.k1, s.k2]) {
+    if (!k) continue;
+    const p = await open(await rawKey(k, ["decrypt"]), data);
+    if (p) return dec.decode(p);
+  }
+  return null;
 }
 
 /** null = no se puede leer con esta sesión (p. ej. un elemento del nivel 2 estando con la clave 1). */
@@ -247,6 +265,8 @@ if (typeof document !== "undefined") {
   // Al salir de la app, apagar la pantalla o cambiar de pestaña: se bloquea
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && lockVault());
   for (const ev of ["pointerdown", "keydown", "touchstart"]) document.addEventListener(ev, armIdle, { passive: true });
+  // En la app de Android: al irse a segundo plano (aunque la vista web no avise), se bloquea
+  if (isApp) void import("@capacitor/app").then(({ App }) => App.addListener("appStateChange", ({ isActive }) => { if (!isActive) lockVault(); })).catch(() => undefined);
 }
 
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));

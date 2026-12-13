@@ -102,6 +102,7 @@ const TABLES = [
   "wish_suggestions",
   "vaults", // espacio privado (3.0 beta): solo texto cifrado
   "vault_items",
+  "vault_blobs",
   "settings",
 ] as const;
 

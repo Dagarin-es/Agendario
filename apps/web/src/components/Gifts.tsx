@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PrivateInPlace, useAutoPrivate } from "./PrivateItems";
 import { PrivacySelect } from "./Vault";
 import { PrivacyChoice } from "./PrivateItems";
 import { storePrivate } from "../lib/vaultMove";
@@ -192,7 +193,9 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
   const picture = useIdeaImage(adding ? draft.url : "", (cents) => setDraft((x) => (x.price ? x : { ...x, price: (cents / 100).toFixed(2).replace(".", ",") })));
   const [editing, setEditing] = useState<GiftIdea | null>(null);
   const [error, setError] = useState("");
-  const [priv, setPriv] = useState<0 | 1 | 2>(0);
+  const auto = useAutoPrivate(contactId);
+  const [priv, setPriv] = useState<0 | 1 | 2>(auto.level);
+  useEffect(() => setPriv(auto.level), [auto.level]);
 
   const add = useMutation({
     mutationFn: async () => {
@@ -270,6 +273,7 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
           </li>
         ))}
       </ul>
+      <PrivateInPlace contactId={contactId} match={(s) => s.t === "gift" && s.input.status !== "given"} />
       {actions.node}
 
       {editing && <GiftEditDialog idea={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
@@ -285,7 +289,7 @@ export function GivenGifts({ contactId, ideas }: { contactId: string; ideas: Gif
   const given = ideas
     .filter((i) => i.status === "given")
     .sort((a, b) => (b.givenAt ?? "").localeCompare(a.givenAt ?? ""));
-  if (!given.length) return <p className="text-sm text-slate-500">Todavía no has regalado nada a esta persona. Cuando marques una idea como 🎁 Regalado, aparecerá aquí con su fecha, foto y valoración.</p>;
+  if (!given.length) return <><p className="text-sm text-slate-500">Todavía no has regalado nada a esta persona. Cuando marques una idea como 🎁 Regalado, aparecerá aquí con su fecha, foto y valoración.</p><PrivateInPlace contactId={contactId} match={(s) => s.t === "gift" && s.input.status === "given"} /></>;
   return (
     <>
       <ul className="space-y-3">
@@ -299,6 +303,7 @@ export function GivenGifts({ contactId, ideas }: { contactId: string; ideas: Gif
           </li>
         ))}
       </ul>
+      <PrivateInPlace contactId={contactId} match={(s) => s.t === "gift" && s.input.status === "given"} />
       {editing && <GivenEditDialog idea={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
       {viewing && (
         <Modal title={viewing.title} onClose={() => setViewing(null)}>

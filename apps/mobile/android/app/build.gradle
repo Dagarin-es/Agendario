@@ -5,6 +5,8 @@ def sharedIndex = new File(rootDir, "../../../packages/shared/src/index.ts").tex
 def appVersion = (sharedIndex =~ /APP_VERSION\s*=\s*"([^"]+)"/)[0][1]
 def nums = (appVersion =~ /(\d+)\.(\d+)\.(\d+)/)[0]
 def appCode = nums[1].toInteger() * 1000000 + nums[2].toInteger() * 100 + nums[3].toInteger()
+// Versiones beta (3.0.0-beta.N): otra app (es.dagarin.agendario.beta) que convive con la normal, con otro nombre
+def isBeta = appVersion.contains("-beta")
 
 // Firma: android/keystore.properties (no se sube a git) o variables de entorno
 def ksProps = new Properties()
@@ -17,6 +19,8 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "es.dagarin.agendario"
+        if (isBeta) applicationIdSuffix ".beta"
+        manifestPlaceholders = [appLabel: isBeta ? "Agendario β" : "Agendario"]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appCode

@@ -8,7 +8,7 @@ import {
   type ContactDetail,
 } from "@agendario/shared";
 import { api } from "./api";
-import { encryptItem, vaultSession, type MoveSrc, type PrivateItem, type PrivateKind } from "./vault";
+import { decryptBlob, encryptBlob, encryptItem, vaultSession, type MoveSrc, type PrivateItem, type PrivateKind } from "./vault";
 
 type Obj = Record<string, unknown>;
 const keys = (s: { shape: Obj }) => Object.keys(s.shape);
@@ -70,26 +70,83 @@ export async function moveToVault(contact: string | null, src: MoveSrc, level: 1
   }
 }
 
-/** Contacto entero: sus datos, fechas, ideas de regalo y apuntes. Las citas, avisos, relaciones, fotos y etiquetas no se pasan. */
-export async function moveContactToVault(contactId: string, level: 1 | 2) {
+export type ContactBundleInfo = { counts: Record<string, number> };
+
+/** Lo que tiene el contacto (sin cambiar nada), para decírselo a la persona antes de confirmar. */
+export const bundleOf = (contactId: string) => api.get<ContactBundleInfo & Record<string, unknown>>(`/contacts/${contactId}/vault-bundle`);
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** «3 fechas, 2 ideas de regalo, 1 foto…» a partir de los recuentos del paquete */
+export function describeCounts(b: ContactBundleInfo & Record<string, unknown>): string {
+  const c = b.counts;
+  const photos = Object.keys((b.photos as Record<string, string>) ?? {}).filter((n) => !/(_thumb|_orig)\./.test(n)).length;
+  const parts = [
+    c.important_dates && plural(c.important_dates, "fecha importante", "fechas importantes"),
+    c.gift_ideas && plural(c.gift_ideas, "idea de regalo", "ideas de regalo"),
+    c.gifts_received && plural(c.gifts_received, "regalo recibido", "regalos recibidos"),
+    c.interactions && plural(c.interactions, "llamada o apunte", "llamadas y apuntes"),
+    c.appointments && plural(c.appointments, "cita", "citas"),
+    c.reminders && plural(c.reminders, "aviso", "avisos"),
+    c.relationships && plural(c.relationships, "relación", "relaciones"),
+    c.contact_tags && plural(c.contact_tags, "etiqueta", "etiquetas"),
+    c.contact_history && plural(c.contact_history, "entrada del historial", "entradas del historial"),
+    photos && plural(photos, "foto o imagen", "fotos o imágenes"),
+    c.attachments && plural(c.attachments, "archivo adjunto", "archivos adjuntos"),
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : "solo los datos del contacto";
+}
+
+/**
+ * Contacto entero, sin perder nada: el servidor reúne toda su ficha (fechas, regalos, apuntes, citas, avisos, relaciones,
+ * etiquetas, historial, fotos y adjuntos), la web la cifra y la guarda, y solo después se borra del todo del servidor.
+ */
+export async function moveContactToVault(contactId: string, level: 1 | 2, known?: ContactBundleInfo & Record<string, unknown>) {
+  const s = vaultSession()?.opened;
+  if (!s) throw new Error("Vuelve a entrar en el espacio privado");
   const c = await api.get<ContactDetail>(`/contacts/${contactId}`);
+  const bundle = known ?? (await bundleOf(contactId));
+  const { id: blobId } = await api.post<{ id: string }>("/vault/blobs", { data: await encryptBlob(s, level, JSON.stringify(bundle)) });
   const src: MoveSrc = {
     t: "contact",
     input: pick(c as unknown as Obj, keys(contactInputSchema)),
     dates: c.importantDates.map((d) => (dateSrc(d) as { input: Obj }).input),
     ideas: c.giftIdeas.map((g) => (giftSrc(g) as { input: Obj }).input),
     notes: c.interactions.map((n) => (interactionSrc(n) as { input: Obj }).input),
+    blobId,
+    counts: bundle.counts,
   };
-  await moveToVault(null, src, level, async () => {
-    await api.del(`/contacts/${contactId}`);
-    await api.del(`/trash/${contactId}`); // fuera de la papelera: no queda copia en claro
-  }, c.displayName);
+  let itemId: string;
+  try {
+    itemId = await store(null, src, level, c.displayName);
+  } catch (e) {
+    await api.del(`/vault/blobs/${blobId}`).catch(() => undefined);
+    throw e;
+  }
+  try {
+    return await api.post<{ ok: boolean; syncFailed: string[] }>(`/contacts/${contactId}/vault-purge`, {});
+  } catch (e) {
+    await api.del(`/vault/items/${itemId}`).catch(() => undefined);
+    await api.del(`/vault/blobs/${blobId}`).catch(() => undefined);
+    throw e;
+  }
 }
 
 /** Devuelve a normal un elemento privado que venía de uno que ya existía. */
 export async function restoreFromVault(rowId: string, item: PrivateItem) {
   const src = item.src;
   if (!src) throw new Error("Este elemento se creó dentro del espacio privado y no tiene versión normal");
+  if (src.t === "contact" && src.blobId) {
+    // Ficha completa: vuelve con las mismas ids, fotos, citas, avisos e historial
+    const s2 = vaultSession()?.opened;
+    if (!s2) throw new Error("Vuelve a entrar en el espacio privado");
+    const { data } = await api.get<{ data: string }>(`/vault/blobs/${src.blobId}`);
+    const text = await decryptBlob(s2, data);
+    if (!text) throw new Error("No se ha podido descifrar la ficha (¿clave de otro nivel?)");
+    const res = await api.post<{ restored: number; skipped: string[] }>("/contacts/vault-restore", { bundle: JSON.parse(text) });
+    await api.del(`/vault/items/${rowId}`);
+    await api.del(`/vault/blobs/${src.blobId}`).catch(() => undefined);
+    return res.skipped;
+  }
   if (src.t === "contact") {
     const created = await api.post<{ id: string }>("/contacts", src.input);
     for (const d of src.dates) await api.post(`/contacts/${created.id}/dates`, d);
@@ -103,4 +160,5 @@ export async function restoreFromVault(rowId: string, item: PrivateItem) {
     await api.post(`/contacts/${item.contact}/${path}`, src.input);
   }
   await api.del(`/vault/items/${rowId}`);
+  return [] as string[];
 }

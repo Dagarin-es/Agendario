@@ -122,7 +122,7 @@ app.use(
 const smallBody = bodyLimit({ maxSize: 32 * 1024 * 1024 });
 const copyBody = bodyLimit({ maxSize: 600 * 1024 * 1024 });
 const api = new Hono()
-  .use((c, next) => (/^\/api\/(backup\/restore|import\/lite\/open)$/.test(c.req.path) ? copyBody : smallBody)(c, next))
+  .use((c, next) => (/^\/api\/(backup\/restore|import\/lite\/open|contacts\/vault-restore|vault\/blobs(\/[0-9a-f-]+)?)$/.test(c.req.path) ? copyBody : smallBody)(c, next))
   // Cualquier cambio en contactos o etiquetas: Gmail se pone al día al poco (solo envía lo que haya cambiado)
   .use(async (c, next) => {
     await next();

@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PrivateInPlace, useAutoPrivate } from "./PrivateItems";
 import { PrivacySelect } from "./Vault";
 import { PrivacyChoice } from "./PrivateItems";
 import { storePrivate } from "../lib/vaultMove";
@@ -162,7 +163,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   const peopleRef = useRef(people);
   peopleRef.current = people;
   const [live, setLive] = useState<CamposEntendidos | null>(null);
-  const [priv, setPriv] = useState<0 | 1 | 2>(0);
+  const auto = useAutoPrivate(contact?.id);
+  const [priv, setPriv] = useState<0 | 1 | 2>(auto.level);
+  useEffect(() => setPriv(auto.level), [auto.level]);
   const applyLive = (c: CitaEntendida) => {
     setLive(c.campos);
     if (c.title && !touched.current.has("title")) setTitle(c.title);
@@ -651,6 +654,7 @@ export function ContactAppointments({ contact }: { contact: Person }) {
         <button className="glass glass-btn add-btn" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Añadir cita</button>
       </div>
       <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card={false} />
+      <PrivateInPlace contactId={contact.id} match={(s) => s.t === "appointment"} />
       {adding && <AppointmentDialog contact={contact} onClose={() => setAdding(false)} />}
       {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}
     </div>
@@ -678,6 +682,7 @@ export function AppointmentsView({ openId, onOpened }: { openId?: string | null;
       </div>
       <AlarmNotice />
       <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card />
+      <PrivateInPlace match={(s) => s.t === "appointment"} />
       {adding && <AppointmentDialog onClose={() => setAdding(false)} />}
       {quick && <AppointmentDialog quick onClose={() => setQuick(false)} />}
       {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}

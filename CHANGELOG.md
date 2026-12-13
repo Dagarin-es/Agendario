@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 3.0.0-beta.5 — Beta privada: hacer privado sin perder nada, y lo privado en su sitio
+- **«Hacer privado» ya no pierde nada.** Antes de confirmar, Agendario te cuenta lo que tiene el contacto (fechas, ideas y regalos, apuntes y llamadas, citas, avisos, relaciones, etiquetas, historial, fotos y archivos). Todo se guarda cifrado en un solo paquete y solo después se borra del servidor (sin papelera, y de Gmail, Fastmail y calendarios). Al volverlo normal, **vuelve todo como estaba, con las mismas ids**, el historial incluido: lo que se anotó mientras era privado en la ficha cifrada vuelve también.
+- **Lo compartido con otras personas** (citas, regalos recibidos, avisos con varias personas) **sigue existiendo para ellas**; del contacto privado solo se guarda y se recompone su parte. Lo que era solo suyo se guarda entero. Si al volver algo ya no se puede recomponer (por ejemplo una cita compartida que se borró), te lo dice.
+- **Lo privado se ve en su sitio**, con un candado azul y un borde azul tenue: ideas y regalos, fechas (ficha y calendario de Fechas), citas, apuntes y llamadas, y las listas generales de Regalos y de Citas. Con el espacio bloqueado desaparece sin dejar hueco y no cuenta en los contadores. El recuadro «Privado» de la ficha queda para añadir.
+- **«Lo nuevo de este contacto es privado»**: interruptor en el recuadro «Privado» de la ficha. Los apuntes, regalos, citas y fechas nuevos de ese contacto nacen cifrados (se puede cambiar al crearlos).
+- **Menos fugas**: al pasar un contacto a privado se retiran sus avisos y citas de las notificaciones del móvil y de la caché de la app; al irse la app a segundo plano se bloquea el espacio.
+- **APK beta**: la versión beta de la app es otra aplicación (`es.dagarin.agendario.beta`, «Agendario β») que convive con la normal, sin capturas ni miniatura en «recientes».
+- Nuevo: migración 0046 (tabla `vault_blobs`, solo texto cifrado).
+
 ## 3.0.0-beta.4 — Beta privada: el número de beta se ve
 - La versión pasa a llevar el número de beta (`3.0.0-beta.4`) y se muestra completa en el pie de la pantalla, en «Acerca de», en el inicio de sesión y en el título del Changelog, para saber siempre qué entrega estás usando.
 

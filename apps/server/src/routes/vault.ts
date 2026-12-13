@@ -13,6 +13,7 @@ import { requireAuth, type AppEnv } from "../lib/auth.js";
 
 const v = schema.vaults;
 const it = schema.vaultItems;
+const bl = schema.vaultBlobs;
 const idParam = zValidator("param", z.object({ id: z.string().uuid() }));
 // Texto en base64 (sin más): el baúl mide unos cientos de bytes; cada elemento, hasta 64 KB
 const b64 = (max: number) => z.string().min(1).max(max).regex(/^[A-Za-z0-9+/=_-]+$/);
@@ -72,5 +73,26 @@ export const vaultRoutes = new Hono<AppEnv>()
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
     await db.delete(it).where(and(eq(it.id, id), eq(it.userId, user.id)));
+    return ctx.body(null, 204);
+  })
+
+  // ---------- Datos grandes (ficha completa de un contacto): texto base64 cifrado en el cliente ----------
+  .post("/blobs", zValidator("json", z.object({ data: b64(140_000_000) })), async (ctx) => {
+    const user = ctx.get("user");
+    const { data } = ctx.req.valid("json");
+    const [row] = await db.insert(bl).values({ userId: user.id, data, size: data.length }).returning({ id: bl.id });
+    return ctx.json({ id: row!.id }, 201);
+  })
+  .get("/blobs/:id", idParam, async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    const [row] = await db.select({ data: bl.data }).from(bl).where(and(eq(bl.id, id), eq(bl.userId, user.id)));
+    if (!row) throw new HTTPException(404, { message: "No encontrado" });
+    return ctx.json({ data: row.data });
+  })
+  .delete("/blobs/:id", idParam, async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    await db.delete(bl).where(and(eq(bl.id, id), eq(bl.userId, user.id)));
     return ctx.body(null, 204);
   });
