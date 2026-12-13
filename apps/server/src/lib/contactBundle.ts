@@ -17,7 +17,6 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { config } from "../config.js";
 import { db, schema as s } from "../db/index.js";
-import { deleteAppointment } from "./appointments.js";
 import { attachmentsDir } from "./attachments.js";
 
 type Row = Record<string, unknown>;
@@ -148,6 +147,10 @@ export async function buildBundle(userId: string, id: string): Promise<ContactBu
   }
   counts.gifts_received = giftLinks.length;
 
+  // Enlaces con Gmail y con Fastmail/CardDAV: no se avisa a nadie; se recuerdan para retomarlos al volver
+  rows.gmail_links = ((await db.select().from(s.gmailLinks).where(eq(s.gmailLinks.contactId, id))) as Row[]).map(plain);
+  rows.sync_links = ((await db.select().from(s.syncLinks).where(eq(s.syncLinks.contactId, id))) as Row[]).map(plain);
+
   // Citas: las que son solo suyas, enteras (con adjuntos); las compartidas, solo el vínculo
   const apLinks = await db.select().from(s.appointmentContacts).where(eq(s.appointmentContacts.contactId, id));
   rows.appointment_contacts = apLinks.map((r) => plain(r as Row));
@@ -231,8 +234,14 @@ export async function purgeForVault(userId: string, id: string) {
   for (const pid of bundle.links.personalEvents) {
     await db.update(s.personalEvents).set({ contactIds: sql`COALESCE((SELECT jsonb_agg(x) FROM jsonb_array_elements(${s.personalEvents.contactIds}) x WHERE x <> to_jsonb(${id}::text)), '[]'::jsonb)` }).where(eq(s.personalEvents.id, pid));
   }
-  // Citas solo suyas: con su evento en el calendario
-  for (const a of bundle.rows.appointments!) await deleteAppointment(userId, String(a.id)).catch(() => {});
+  // Citas solo suyas: se borran SOLO en Agendario (el evento del calendario externo no se toca)
+  const soleIds = bundle.rows.appointments!.map((a) => String(a.id));
+  if (soleIds.length) await db.delete(s.appointments).where(inArray(s.appointments.id, soleIds));
+  // Gmail: se olvida el enlace (la copia en Google se queda como está)
+  await db.delete(s.gmailLinks).where(eq(s.gmailLinks.contactId, id));
+  // Fastmail/CardDAV: las fichas se ignoran mientras sea privado, para que no se vuelvan a traer
+  const ignores = bundle.rows.sync_links!.map((l) => ({ accountId: String(l.accountId), href: String(l.href) }));
+  if (ignores.length) await db.insert(s.syncIgnored).values(ignores).onConflictDoNothing();
 
   const keys = new Set<string>();
   for (const f of Object.keys(bundle.photos)) keys.add(f.replace(/(_thumb|_orig)?\.(jpg|png)$/, ""));
@@ -323,7 +332,7 @@ export async function restoreBundle(userId: string, b: ContactBundle): Promise<{
   if (apl.length > haveAp.size) skipped.push("citas compartidas que ya no existen");
 
   // Avisos: se vuelven a poner los suyos y se recompone lo compartido; Todoist se enlaza de nuevo por su cuenta
-  const rem = (b.rows.reminders ?? []).filter((r) => !b.links.remindersReassigned.some((x) => x.id === r.id)).map((r) => ({ ...r, todoistId: null, todoistSyncedAt: null }));
+  const rem = (b.rows.reminders ?? []).filter((r) => !b.links.remindersReassigned.some((x) => x.id === r.id));
   await insertRows(s.reminders, rem);
   for (const r of b.links.remindersReassigned) await db.update(s.reminders).set({ contactId: id, otherContactIds: r.others }).where(eq(s.reminders.id, r.id));
   for (const rid of b.links.remindersWasOther) await db.update(s.reminders).set({ otherContactIds: sql`array_append(${s.reminders.otherContactIds}, ${id}::uuid)` }).where(and(eq(s.reminders.id, rid), sql`NOT (${id}::uuid = ANY(${s.reminders.otherContactIds}))`));
@@ -333,6 +342,16 @@ export async function restoreBundle(userId: string, b: ContactBundle): Promise<{
   // Otros contactos que lo tenían de empresa, e invitados de listas de deseos
   if (b.links.orgLinkedBy.length) await db.update(s.contacts).set({ organizationContactId: id }).where(and(inArray(s.contacts.id, b.links.orgLinkedBy), sql`${s.contacts.organizationContactId} IS NULL`));
   if (b.links.guestIds.length) await db.update(s.wishGuests).set({ contactId: id }).where(inArray(s.wishGuests.id, b.links.guestIds));
+
+  // Enlaces con Gmail y Fastmail/CardDAV: se retoman (sin duplicar) y se dejan de ignorar las fichas
+  const gl = b.rows.gmail_links ?? [];
+  await insertRows(s.gmailLinks, gl.filter((l) => l.userId === userId));
+  const sl = b.rows.sync_links ?? [];
+  const accIds = [...new Set(sl.map((l) => String(l.accountId)))];
+  const haveAcc = new Set((accIds.length ? await db.select({ id: s.syncAccounts.id }).from(s.syncAccounts).where(inArray(s.syncAccounts.id, accIds)) : []).map((x) => x.id));
+  const slKeep = sl.filter((l) => haveAcc.has(String(l.accountId)));
+  await insertRows(s.syncLinks, slKeep);
+  for (const l of sl) await db.delete(s.syncIgnored).where(and(eq(s.syncIgnored.accountId, String(l.accountId)), eq(s.syncIgnored.href, String(l.href))));
 
   return { restored: Object.values(b.rows).reduce((n, r) => n + r.length, 0), skipped };
 }

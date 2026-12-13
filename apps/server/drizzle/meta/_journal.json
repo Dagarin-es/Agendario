@@ -330,6 +330,13 @@
       "when": 1798000001000,
       "tag": "0046_espacio_privado_ficheros",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798000002000,
+      "tag": "0047_sync_ignorados",
+      "breakpoints": true
     }
   ]
 }

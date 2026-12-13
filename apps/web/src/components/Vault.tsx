@@ -447,7 +447,7 @@ export function MakeContactPrivateButton({ contactId, name, onMoved }: { contact
     try { info = await bundleOf(contactId); } catch (e) { showToast(e instanceof Error ? e.message : "No se ha podido"); return; }
     if (!(await ask({
       title: `¿Pasar a ${name} a privado?`,
-      message: `Se guarda cifrado TODO lo suyo: ${describeCounts(info)}. Desaparece de la agenda, de Gmail, Fastmail y los calendarios, y no pasa por la papelera. Al hacerlo normal otra vez, vuelve todo como estaba (con su historial). Las citas, regalos y avisos compartidos con otras personas siguen para ellas; de ${name} solo se guarda su parte.`,
+      message: `Se guarda cifrado TODO lo suyo: ${describeCounts(info)}. Desaparece solo de Agendario (no pasa por la papelera). No se toca nada en Gmail, Fastmail, CardDAV, calendarios ni Todoist: lo que ya esté allí se queda tal cual y Agendario lo ignora mientras sea privado. Al hacerlo normal otra vez, vuelve todo como estaba (con su historial). Las citas, regalos y avisos compartidos con otras personas siguen para ellas; de ${name} solo se guarda su parte.`,
       confirmText: "Pasar a privado", danger: true,
     }))) return;
     try {

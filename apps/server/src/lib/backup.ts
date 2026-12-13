@@ -103,6 +103,7 @@ const TABLES = [
   "vaults", // espacio privado (3.0 beta): solo texto cifrado
   "vault_items",
   "vault_blobs",
+  "sync_ignored",
   "settings",
 ] as const;
 

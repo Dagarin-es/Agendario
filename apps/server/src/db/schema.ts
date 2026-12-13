@@ -1002,3 +1002,15 @@ export const vaultBlobs = pgTable(
   },
   (t) => [index("vault_blobs_user_idx").on(t.userId)],
 );
+
+/** Fichas de Fastmail/CardDAV que Agendario debe ignorar: son de contactos que están en el espacio privado (beta 3.0). */
+export const syncIgnored = pgTable(
+  "sync_ignored",
+  {
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => syncAccounts.id, { onDelete: "cascade" }),
+    href: text("href").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.href] })],
+);

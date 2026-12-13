@@ -365,7 +365,8 @@ async function doSync(account: Account, force: boolean, log: LogEntry[]): Promis
   const source = `Sincronización con ${account.name}`;
   const sum: SyncSummary = { uploaded: 0, downloaded: 0, created: 0, updatedLocal: 0, deletedRemote: 0, deletedLocal: 0, paired: 0, conflicts: 0, errors: 0 };
   const st = await loadState(account);
-  const remoteList = await listCards(account.addressBookUrl, auth);
+  const ignored = new Set((await db.select({ href: schema.syncIgnored.href }).from(schema.syncIgnored).where(eq(schema.syncIgnored.accountId, account.id))).map((x) => x.href));
+  const remoteList = (await listCards(account.addressBookUrl, auth)).filter((r) => !ignored.has(r.href)); // las de contactos privados no se tocan
   const remoteByHref = new Map(remoteList.map((r) => [r.href, r]));
   const linkByContact = new Map(st.links.map((l) => [l.contactId, l]));
   const linkedHrefs = new Set(st.links.map((l) => l.href));

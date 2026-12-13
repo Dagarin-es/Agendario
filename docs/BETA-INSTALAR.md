@@ -65,3 +65,6 @@ cd /opt && rm -rf /opt/agendario-beta
 - La actualización aplica sola la migración 0046 (tabla `vault_blobs`). Para subir la ficha completa de un contacto al hacerlo privado, el servidor admite cuerpos grandes en `/api/vault/blobs` (hasta 600 MB, como las copias).
 - Una APK beta se instala junto a la normal (`es.dagarin.agendario.beta`, «Agendario β»). Las dos abren enlaces `agendario://`; si Android pregunta con cuál, elige la que quieras.
 - Para probar «Hacer privado» sin riesgo, usa antes un contacto de prueba y compara su ficha al volverlo normal.
+
+## Script de actualización de la beta
+`scripts/actualizar-agendario-beta.sh` (cópialo a `/opt/actualizar-agendario-beta.sh`): copia el zip de la beta a `/opt`, ejecuta `bash /opt/actualizar-agendario-beta.sh` y se encarga de todo (sustituye el código sin tocar `.env` ni `data`, reconstruye, comprueba, y si quieres sube a la rama `beta-privado` de GitHub, con etiqueta opcional y borrado de etiquetas antiguas). No toca producción. Se actualiza solo con la versión del zip.
