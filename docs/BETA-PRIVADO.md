@@ -70,3 +70,11 @@ Cuestiones de diseño que hay que resolver:
 5. **Historial**: guardarlo cifrado con sus fechas y reinsertarlo al volver a normal (la purga de 60 días no debe borrarlo mientras esté en privado).
 6. **Aviso previo**: antes de confirmar, mostrar qué se guarda con recuentos (foto, N etiquetas, N citas…) y lo que no se pueda guardar, con confirmación explícita.
 7. Mientras no esté hecho, no usar «Hacer privado» con contactos reales.
+
+## Pendiente para la próxima beta (pedido por Daniel el 13-12): lo privado se ve en su sitio
+
+En vez del recuadro «Privado» aparte, con el espacio abierto el elemento privado debe aparecer **en la misma lista de siempre**, mezclado y ordenado como los demás, con una marca: candado azul pequeño y borde azul tenue (mismo azul en los dos niveles). Con el espacio cerrado desaparece sin dejar hueco y los contadores no lo cuentan.
+- Ficha: ideas de regalo (y regalados), fechas importantes, citas, llamadas y apuntes.
+- Pantallas generales (también solo con el espacio abierto): lista de Regalos, calendario de Fechas, Citas y registro de llamadas.
+- El recuadro «Privado» de la ficha queda para añadir y para los contactos privados.
+- Tocar el elemento abre el mismo editor (Normal / Privado / Más privado).
