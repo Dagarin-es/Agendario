@@ -10,6 +10,10 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 *(La 3.0.0-beta.6 recoge lo apuntado de la beta privada: modo prueba visible y conmutable, 5 toques en la cabecera, foco en citas, tiempo de desbloqueo y ajustes con la clave adicional. Pendiente de allí: apuntar en `LITE.md` el foco en «Escribe la cita» cuando toque.)*
 
+*(La 3.0.0-beta.8 recoge: contacto privado integrado en la lista con ficha completa editable, lo privado mezclado en fechas, apuntes e ideas de la ficha, banda «BETA» abajo en el icono, arreglo del cierre de la app beta y `versionCode` con el número de beta.)*
+
+- **Beta privada · lo privado que aún sale aparte (pedido por Daniel el 13-12)**: falta mezclar lo privado con lo normal, con su candado y en su sitio por orden, en **las citas** (pestaña de la ficha y Fechas › Citas, dos columnas por día) y en **las listas generales** (Regalos, Fechas/`Upcoming.tsx`: fechas privadas por próxima aparición). Hoy salen debajo con `PrivateInPlace`. Quitar esa dependencia cuando estén. Pendiente también de la ficha privada: ver y editar citas, avisos y relaciones sin devolverlo a normal. Lite: no aplica.
+
 ## Cosas para más adelante
 
 - **Cita rápida en el menú desplegable de la app**: hoy está en Fechas → Citas; cuando haya menú desplegable, moverla allí (`AppointmentDialog quick`).
@@ -32,6 +36,18 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 - **F-Droid descartado** (ni oficial ni repositorio propio por ahora).
 - **iOS**: se sigue como en `LITE.md` (idea lejana, solo con la Lite estable). **Actualizado el 10-12**: ya hay meta en Ko-fi (150 €) para costear la cuenta de Apple Developer y hacer la **Lite** para iPhone, solo si se llega; la versión completa no irá a ninguna tienda.
 - **Donaciones**: ni botón ni enlace en la Lite ni en iOS (Apple también rechaza a menudo los enlaces a Ko-fi). *Matizado el 10-12: la landing de la Lite sí llevaría la sección del café, pero no se publica hasta tener producción en Google Play.*
+
+## Comprobaciones
+
+Todo lo de la 2.9.x, la 2.10.0 y la 2.10.1 dado por comprobado por Daniel (13-12), salvo el manual. **Queda por comprobar o rehacer** (también en `agendario-2.10.2-comprobaciones.pdf`): lo nuevo de la 2.10.2 (widgets con cristal y semáforo, Conectar calendario / Ajustes / Reconectar / elegir calendarios, mensaje del 413 y parámetros de NPM) y, del manual, **rehacer las capturas de Ajustes** (siguen siendo las anteriores) y revisar que mencione lo nuevo. **Dudoso sin identificar**: tras arreglar el 413, al leer la copia de la Lite (`agendario-2026-12-12_2305.tar.gz.age`) Daniel vio *otro error*; falta el texto.
+
+## Unir la beta con `main` (13-12)
+
+- **Estado**: la beta 3.0.0-beta.7 (rama `beta-privado`) ya incluye todo lo de `main` hasta la **2.10.2** (comprobado línea a línea el 13-12; tipado limpio). Convertirla en versión final no pierde nada.
+- **Cómo se hará**: `main` y la beta son historias paralelas (las betas entran como zip, no como fusión; un `git merge` da ~13 conflictos). Se **sustituye el contenido de `main` por el de la beta** (copiar el árbol), con `IS_BETA=false` y versión sin «-beta».
+- **Migraciones**: la beta lleva 0045_calendarios_ocultos (de `main`), 0045_espacio_privado, 0046, 0047 y 0048 (repite `hidden_urls` con `IF NOT EXISTS`). No renumerar.
+- **Mientras tanto**: todo cambio nuevo se decide si va a `main` o a la beta y se apunta en el otro lado, para no volver a divergir.
+- **Revisar**: en la cita nueva, la beta enfoca «Escribe la cita» siempre (`autoFocus={!vaultLevel}`); en `main` solo con Cita rápida (`autoFocus={quick}`). Decidir cuál queda.
 
 ## Comprobaciones
 

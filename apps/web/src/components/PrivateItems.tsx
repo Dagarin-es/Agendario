@@ -486,3 +486,56 @@ export function usePrivateCount(contactId: string | undefined, match: (src: Move
   if (!level) return 0;
   return (data ?? []).filter((r) => r.item.kind !== "contacto" && (!contactId || r.item.contact === contactId) && match(srcOf(r.item))).length;
 }
+
+
+/**
+ * Un elemento privado como fila más de una lista normal (beta.8): misma fila compacta que las normales, con su candado
+ * (azul nivel 1, rojo nivel 2), y se coloca donde le toca por orden. Editar y borrar van en la propia fila.
+ */
+export function usePrivateRows(contactId: string | undefined, match: (src: MoveSrc, row: Row) => boolean): Row[] {
+  const level = useVaultLevel();
+  const { data } = useVaultItems();
+  if (!level) return [];
+  return (data ?? []).filter((r) => r.item.kind !== "contacto" && (!contactId || r.item.contact === contactId) && match(srcOf(r.item), r));
+}
+
+export function PrivateRow({ row, detail }: { row: Row; detail?: ReactNode }) {
+  const [editing, setEditing] = useState(false);
+  const qc = useQueryClient();
+  const src = srcOf(row.item);
+  const i = src.t === "contact" ? ({} as Obj) : (src.input as Obj);
+  const lock = row.item.level === 2 ? "text-red-600" : "text-blue-600";
+  const remove = async () => {
+    if (!window.confirm("¿Borrar este elemento privado? No se puede deshacer.")) return;
+    await api.del(`/vault/items/${row.id}`);
+    void qc.invalidateQueries({ queryKey: ["vault-items"] });
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50" data-private-card={row.item.level}>
+      <span className="min-w-[9rem] flex-1">
+        <span className={`mr-1 inline-block align-[-2px] ${lock}`} title={row.item.level === 2 ? "Más privado" : "Privado"}><LockIcon className="h-3.5 w-3.5" /></span>
+        {row.item.title || str(i.label)}{detail}
+      </span>
+      <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(true)}>✎</button>
+      <button aria-label="Borrar" className="btn-danger text-xs" onClick={() => void remove()}>🗑</button>
+      {editing && <PrivateEditor contactId={row.item.contact ?? ""} row={row} onClose={() => setEditing(false)} />}
+    </div>
+  );
+}
+
+/** Tarjeta privada completa (apunte, idea, cita) para colarla en su sitio dentro de una lista normal. */
+export function PrivateCardItem({ row }: { row: Row }) {
+  const [editing, setEditing] = useState(false);
+  const qc = useQueryClient();
+  const remove = async () => {
+    if (!window.confirm("¿Borrar este elemento privado? No se puede deshacer.")) return;
+    await api.del(`/vault/items/${row.id}`);
+    void qc.invalidateQueries({ queryKey: ["vault-items"] });
+  };
+  return (
+    <>
+      <PrivateCard row={row} onEdit={() => setEditing(true)} onDelete={() => void remove()} />
+      {editing && <PrivateEditor contactId={row.item.contact ?? ""} row={row} onClose={() => setEditing(false)} />}
+    </>
+  );
+}

@@ -14,6 +14,7 @@ import { Layout } from "./components/Layout";
 import { VaultHost } from "./components/Vault";
 import { useLogout, useMe } from "./lib/auth";
 import { ContactDetailPage } from "./pages/ContactDetail";
+import { PrivateContactPage } from "./pages/PrivateContact";
 import { ContactFormPage } from "./pages/ContactForm";
 import { ContactListPage } from "./pages/ContactList";
 import { DuplicatesPage } from "./pages/Duplicates";
@@ -63,6 +64,7 @@ export function App() {
       <Route element={isApp ? <AppShell /> : <Layout />}>
         <Route index element={<ContactListPage />} />
         <Route path="contacts/new" element={<ContactFormPage />} />
+        <Route path="privado/:id" element={<PrivateContactPage />} />
         <Route path="contacts/:id" element={<ContactDetailPage />} />
         <Route path="contacts/:id/edit" element={<ContactFormPage />} />
         <Route path="contacts/:id/llamada/:callId" element={<CallNotePage />} />

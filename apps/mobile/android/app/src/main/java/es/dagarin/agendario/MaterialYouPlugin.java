@@ -67,19 +67,24 @@ public class MaterialYouPlugin extends Plugin {
         if (!known) theme = "indigo";
         Context ctx = getContext();
         PackageManager pm = ctx.getPackageManager();
-        String pkg = ctx.getPackageName();
         // Primero se activa el nuevo y luego se apagan los demás (nunca se queda sin icono)
         String[] order = new String[ICON_THEMES.length];
         order[0] = theme;
         int i = 1;
         for (String t : ICON_THEMES) if (!t.equals(theme)) order[i++] = t;
         for (String t : order) {
-            ComponentName cn = new ComponentName(pkg, pkg + ".Icon" + Character.toUpperCase(t.charAt(0)) + t.substring(1));
+            // La clase es siempre «es.dagarin.agendario.IconXxx» (el espacio de nombres), aunque el paquete de la app sea
+            // «es.dagarin.agendario.beta»: con `pkg + ".Icon…"` la app beta fallaba («componente desconocido») y se cerraba
+            ComponentName cn = new ComponentName(ctx, "es.dagarin.agendario.Icon" + Character.toUpperCase(t.charAt(0)) + t.substring(1));
             int want = t.equals(theme) ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-            int cur = pm.getComponentEnabledSetting(cn);
-            boolean curEnabled = cur == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (cur == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && t.equals("indigo"));
-            boolean wantEnabled = want == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-            if (curEnabled != wantEnabled) pm.setComponentEnabledSetting(cn, want, PackageManager.DONT_KILL_APP);
+            try {
+                int cur = pm.getComponentEnabledSetting(cn);
+                boolean curEnabled = cur == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (cur == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && t.equals("indigo"));
+                boolean wantEnabled = want == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+                if (curEnabled != wantEnabled) pm.setComponentEnabledSetting(cn, want, PackageManager.DONT_KILL_APP);
+            } catch (RuntimeException e) {
+                // Un icono que falla nunca debe cerrar la app
+            }
         }
         call.resolve();
     }

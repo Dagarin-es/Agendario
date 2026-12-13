@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { PrivateInPlace, useAutoPrivate } from "./PrivateItems";
+import { PrivateCardItem, srcOf, useAutoPrivate, usePrivateRows, type Row as PrivRow } from "./PrivateItems";
 import { PrivacySelect } from "./Vault";
 import { PrivacyChoice } from "./PrivateItems";
 import { interactionSrc, storePrivate } from "../lib/vaultMove";
@@ -179,7 +179,15 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
 
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/interactions/${id}`), onSuccess: refresh });
   const filtradas = c.interactions.filter((i: Interaction) => (!soloNotas || i.notes.trim()) && (!proyecto || i.projectId === proyecto));
-  const list = showAll ? filtradas : filtradas.slice(0, 5);
+  // beta.8: los apuntes privados van mezclados con los normales, por fecha, con su candado
+  const privNotes = usePrivateRows(c.id, (src) => src.t === "interaction");
+  const entries: { k: string; it?: Interaction; row?: PrivRow }[] = [
+    ...filtradas.map((it: Interaction) => ({ k: it.occurredAt, it })),
+    ...privNotes
+      .map((row) => ({ k: String(((srcOf(row.item) as { input: Record<string, unknown> }).input.occurredAt as string) ?? row.item.at), row, notes: String(((srcOf(row.item) as { input: Record<string, unknown> }).input.notes as string) ?? "") }))
+      .filter((x) => !proyecto && (!soloNotas || x.notes.trim())),
+  ].sort((a, b) => b.k.localeCompare(a.k));
+  const list = showAll ? entries : entries.slice(0, 5);
 
   const Wrap = embedded ? "div" : "section";
   return (
@@ -211,10 +219,12 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
         </div>
       )}
       {c.interactions.length > 0 && filtradas.length === 0 && <p className="text-sm text-slate-500">Nada con esos filtros.</p>}
-      {!c.interactions.length && !adding && <p className="text-sm text-slate-500">Aún no hay nada. Apunta las llamadas y de qué habláis: solo lo ves tú.</p>}
+      {!c.interactions.length && !privNotes.length && !adding && <p className="text-sm text-slate-500">Aún no hay nada. Apunta las llamadas y de qué habláis: solo lo ves tú.</p>}
       <ol className="relative space-y-3 border-l-2 border-indigo-100 pl-4">
-        {list.map((it: Interaction) =>
-          editing === it.id ? (
+        {list.map((e) => {
+          if (e.row) return <li key={e.row.id}><PrivateCardItem row={e.row} /></li>;
+          const it = e.it!;
+          return editing === it.id ? (
             <li key={it.id}>
               <InteractionForm
                 c={c}
@@ -254,13 +264,12 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
               </div>
               </SwipeRow>
             </li>
-          ),
-        )}
+          );
+        })}
       </ol>
-      <PrivateInPlace contactId={c.id} match={(s) => s.t === "interaction"} />
-      {filtradas.length > 5 && (
+      {entries.length > 5 && (
         <button className="mt-3 text-sm text-indigo-700 hover:underline" onClick={() => setShowAll(!showAll)}>
-          {showAll ? "Ver menos" : `Ver las ${filtradas.length}`}
+          {showAll ? "Ver menos" : `Ver las ${entries.length}`}
         </button>
       )}
     </Wrap>

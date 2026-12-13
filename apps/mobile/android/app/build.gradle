@@ -5,6 +5,10 @@ def sharedIndex = new File(rootDir, "../../../packages/shared/src/index.ts").tex
 def appVersion = (sharedIndex =~ /APP_VERSION\s*=\s*"([^"]+)"/)[0][1]
 def nums = (appVersion =~ /(\d+)\.(\d+)\.(\d+)/)[0]
 def appCode = nums[1].toInteger() * 1000000 + nums[2].toInteger() * 100 + nums[3].toInteger()
+// Betas (3.0.0-beta.N): suma N al código, para que cada beta se pueda instalar encima de la anterior
+// (antes todas valían 3000000 y algunos instaladores no ofrecían actualizar)
+def betaN = (appVersion =~ /-beta\.(\d+)/)
+if (betaN.find()) appCode += betaN.group(1).toInteger()
 // Versiones beta (3.0.0-beta.N): otra app (es.dagarin.agendario.beta) que convive con la normal, con otro nombre
 def isBeta = appVersion.contains("-beta")
 

@@ -1,5 +1,5 @@
 import { PrivateItemsBox } from "../components/Vault";
-import { PrivateInPlace, useAutoPrivate } from "../components/PrivateItems";
+import { PrivateRow, srcOf, useAutoPrivate, usePrivateRows } from "../components/PrivateItems";
 import { MakeContactPrivateButton, PrivacySelect } from "../components/Vault";
 import { dateSrc, storePrivate } from "../lib/vaultMove";
 import { PrivacyChoice } from "../components/PrivateItems";
@@ -1026,6 +1026,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
   });
   const [adding, setAdding] = useState(false);
   const auto = useAutoPrivate(c.id);
+  const privDates = usePrivateRows(c.id, (src) => src.t === "date"); // beta.8: las fechas privadas van mezcladas con las demás
   const [priv, setPriv] = useState<0 | 1 | 2>(auto.level);
   useEffect(() => setPriv(auto.level), [auto.level]);
   const [draft, setDraft] = useState<{ label: string; type: DateType | "birthday"; date: string }>({ label: "", type: c.birthday ? "anniversary" : "birthday", date: "" });
@@ -1079,7 +1080,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           </div>
         </form>
       )}
-      {c.importantDates.length === 0 && !adding && !showAuto && !c.birthday && <p className="text-sm text-slate-500">Ninguna. Pulsa «Añadir» para poner el cumpleaños u otra fecha.</p>}
+      {c.importantDates.length === 0 && !privDates.length && !adding && !showAuto && !c.birthday && <p className="text-sm text-slate-500">Ninguna. Pulsa «Añadir» para poner el cumpleaños u otra fecha.</p>}
       {/* 2.10.0 · todas juntas, de la más próxima a la más lejana desde hoy */}
       <div className="space-y-1">
         {[
@@ -1110,12 +1111,16 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
             {c.canEdit && <button aria-label="Borrar" className="btn-danger text-xs" onClick={() => remove.mutate(d.id)}><Icon name="trash" size={16} /></button>}
           </div>
         )) })),
+          ...privDates.map((r) => {
+            const i = srcOf(r.item).t === "date" ? (srcOf(r.item) as { input: Record<string, unknown> }).input : {};
+            const date = String(i.date ?? "");
+            return { key: `p${r.id}`, date, node: <PrivateRow row={r} detail={<span className="text-slate-500"> · {formatPartialDate(date)}</span>} /> };
+          }).filter((x) => x.date),
         ]
           .map((x) => ({ ...x, left: nextAnniversary(x.date).daysLeft }))
           .sort((x, y) => x.left - y.left)
           .map((x) => <Fragment key={x.key}>{x.node}</Fragment>)}
       </div>
-      <PrivateInPlace contactId={c.id} match={(s) => s.t === "date"} className="mt-2" />
     </section>
   );
 }

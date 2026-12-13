@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PrivateInPlace, useAutoPrivate } from "./PrivateItems";
+import { PrivateCardItem, srcOf, useAutoPrivate, usePrivateRows } from "./PrivateItems";
 import { PrivacySelect } from "./Vault";
 import { PrivacyChoice } from "./PrivateItems";
 import { storePrivate } from "../lib/vaultMove";
@@ -194,6 +194,8 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
   const [editing, setEditing] = useState<GiftIdea | null>(null);
   const [error, setError] = useState("");
   const auto = useAutoPrivate(contactId);
+  const privIdeas = usePrivateRows(contactId, (src) => src.t === "gift" && src.input.status !== "given"); // beta.8: dentro de la misma lista
+  const stOf = (r: { item: Parameters<typeof srcOf>[0] }) => String((srcOf(r.item) as { input: Record<string, unknown> }).input.status);
   const [priv, setPriv] = useState<0 | 1 | 2>(auto.level);
   useEffect(() => setPriv(auto.level), [auto.level]);
 
@@ -257,7 +259,7 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
         </form>
       )}
 
-      {pending.length === 0 && bought.length === 0 && !adding && <p className="text-sm text-slate-500">Sin ideas pendientes.</p>}
+      {pending.length === 0 && bought.length === 0 && !privIdeas.length && !adding && <p className="text-sm text-slate-500">Sin ideas pendientes.</p>}
       <ul className="space-y-3">
         {[...bought, ...pending].map((g) => (
           <li key={g.id}>
@@ -272,8 +274,8 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
             </SwipeRow>
           </li>
         ))}
+        {[...privIdeas.filter((r) => stOf(r) === "bought"), ...privIdeas.filter((r) => stOf(r) !== "bought")].map((r) => <li key={r.id}><PrivateCardItem row={r} /></li>)}
       </ul>
-      <PrivateInPlace contactId={contactId} match={(s) => s.t === "gift" && s.input.status !== "given"} />
       {actions.node}
 
       {editing && <GiftEditDialog idea={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
@@ -286,24 +288,26 @@ export function GivenGifts({ contactId, ideas }: { contactId: string; ideas: Gif
   const refresh = useGiftRefresh(contactId);
   const [editing, setEditing] = useState<GiftIdea | null>(null);
   const [viewing, setViewing] = useState<GiftIdea | null>(null);
-  const given = ideas
-    .filter((i) => i.status === "given")
-    .sort((a, b) => (b.givenAt ?? "").localeCompare(a.givenAt ?? ""));
-  if (!given.length) return <><p className="text-sm text-slate-500">Todavía no has regalado nada a esta persona. Cuando marques una idea como 🎁 Regalado, aparecerá aquí con su fecha, foto y valoración.</p><PrivateInPlace contactId={contactId} match={(s) => s.t === "gift" && s.input.status === "given"} /></>;
+  const privGiven = usePrivateRows(contactId, (src) => src.t === "gift" && src.input.status === "given"); // beta.8: mezclados por fecha
+  const givenAtOf = (r: { item: Parameters<typeof srcOf>[0] }) => String((srcOf(r.item) as { input: Record<string, unknown> }).input.givenAt ?? "");
+  const given = [
+    ...ideas.filter((i) => i.status === "given").map((g) => ({ k: g.givenAt ?? "", g, row: undefined })),
+    ...privGiven.map((row) => ({ k: givenAtOf(row), g: undefined, row })),
+  ].sort((a, b) => b.k.localeCompare(a.k));
+  if (!given.length) return <p className="text-sm text-slate-500">Todavía no has regalado nada a esta persona. Cuando marques una idea como 🎁 Regalado, aparecerá aquí con su fecha, foto y valoración.</p>;
   return (
     <>
       <ul className="space-y-3">
-        {given.map((g) => (
-          <li key={g.id} className="gcard" data-st="given">
+        {given.map((e) => e.row ? <li key={e.row.id}><PrivateCardItem row={e.row} /></li> : (
+          <li key={e.g!.id} className="gcard" data-st="given">
             <GivenGiftRow
-              g={g}
-              onPhoto={g.imageKey ? () => setViewing(g) : () => setEditing(g)}
-              actions={<button className="btn-ghost -mr-1 -mt-1 shrink-0 px-2 py-1" onClick={() => setEditing(g)} aria-label={`Editar ${g.title}`} title="Editar"><Icon name="edit" /></button>}
+              g={e.g!}
+              onPhoto={e.g!.imageKey ? () => setViewing(e.g!) : () => setEditing(e.g!)}
+              actions={<button className="btn-ghost -mr-1 -mt-1 shrink-0 px-2 py-1" onClick={() => setEditing(e.g!)} aria-label={`Editar ${e.g!.title}`} title="Editar"><Icon name="edit" /></button>}
             />
           </li>
         ))}
       </ul>
-      <PrivateInPlace contactId={contactId} match={(s) => s.t === "gift" && s.input.status === "given"} />
       {editing && <GivenEditDialog idea={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
       {viewing && (
         <Modal title={viewing.title} onClose={() => setViewing(null)}>

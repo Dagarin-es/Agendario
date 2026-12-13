@@ -90,6 +90,14 @@ export const vaultRoutes = new Hono<AppEnv>()
     if (!row) throw new HTTPException(404, { message: "No encontrado" });
     return ctx.json({ data: row.data });
   })
+  .put("/blobs/:id", idParam, zValidator("json", z.object({ data: b64(140_000_000) })), async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    const { data } = ctx.req.valid("json");
+    const rows = await db.update(bl).set({ data, size: data.length }).where(and(eq(bl.id, id), eq(bl.userId, user.id))).returning({ id: bl.id });
+    if (!rows.length) throw new HTTPException(404, { message: "No encontrado" });
+    return ctx.json({ id });
+  })
   .delete("/blobs/:id", idParam, async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
