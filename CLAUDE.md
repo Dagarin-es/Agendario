@@ -99,6 +99,10 @@ Rehecho entero en diciembre de 2026 con fuentes propias en `docs/manual/` (instr
 - **Direcciones**: buscador Photon (OSM) a través del servidor, coordenadas, botón «Abrir en mapa» adaptado al sistema.
 - Interfaz: paleta índigo (con amarillo, lila y rosa), modo claro/oscuro/automático, botones repartidos a lo ancho en duplicados, combinación manual en tres columnas (principal · a eliminar · Quedará).
 
+## Beta privada (`beta-privado`)
+
+Rama aparte con el espacio privado cifrado (3.0.0-beta.N). Va como historia paralela a `main`: se actualiza con zips, no con `git merge`. La beta 7 incluye todo `main` hasta la 2.10.2. Al pasarla a final: sustituir el contenido de `main` por el de la rama (ver «Unir la beta» en `PENDIENTES.md`). Para comparar o fusionar hace falta clonar completo (`git fetch --unshallow`).
+
 ## Pendiente
 
 Lo apuntado para la próxima versión está en **`PENDIENTES.md`**. Aquí, el registro técnico de lo ya hecho:
