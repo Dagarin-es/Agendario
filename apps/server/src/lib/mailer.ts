@@ -91,3 +91,19 @@ export async function alertPrivateFailures(userId: string, n: number): Promise<v
       `Agendario ha bloqueado los intentos durante un rato.`,
   ).catch(() => {});
 }
+
+const lastKey2Alert = new Map<string, number>();
+/** Aviso de que alguien ha intentado cambiar la clave adicional del espacio privado (como mucho uno cada 10 minutos). */
+export async function alertKey2Attempt(userId: string): Promise<void> {
+  const c = await loadMail(userId);
+  if (!c || !c.alertPrivate) return;
+  if (Date.now() - (lastKey2Alert.get(userId) ?? 0) < 10 * 60_000) return;
+  lastKey2Alert.set(userId, Date.now());
+  const hora = new Date().toLocaleString("es-ES", { timeZone: process.env.TZ || "Europe/Madrid", dateStyle: "full", timeStyle: "short" });
+  await sendMail(
+    userId,
+    "Agendario: intento de cambiar la clave adicional del espacio privado",
+    `Alguien con acceso a tu sesión ha intentado cambiar la clave adicional del espacio privado de tu cuenta (${hora}). No se ha cambiado nada.\n\n` +
+      `Si has sido tú, recuerda que para cambiarla hace falta la propia clave adicional. Si no, cierra las sesiones y cambia las claves desde Ajustes.`,
+  ).catch(() => {});
+}

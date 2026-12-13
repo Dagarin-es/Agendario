@@ -120,7 +120,8 @@ function WizardDialog({ data, onClose }: { data?: Wz; onClose: () => void }) {
         )}
         {i === 1 && (
           <>
-            <Head icon="🔒" title="Ten tu espacio solo para ti, lejos de miradas indiscretas. Tus contactos son tuyos. Ese es el lema de Agendario.">
+            <Head icon="🔒" title="Tu espacio aún más personal">
+              <p>Ten tu espacio solo para ti, lejos de miradas indiscretas. Tus contactos son tuyos. Ese es el lema de Agendario.</p>
               <p>Lo que marques como privado se oculta y no se sincroniza con nada mientras el espacio esté cerrado. Para abrirlo hace falta una clave.</p>
             </Head>
             <PrivateStep done={!!data?.privateSpace} />
@@ -136,7 +137,7 @@ function WizardDialog({ data, onClose }: { data?: Wz; onClose: () => void }) {
         )}
         {i === 3 && (
           <>
-            <Head icon="🔄" title="Tus contactos son tuyos, pero puede que desees tenerlos a mano en otros servicios.">
+            <Head icon="🔄" title="Tus contactos, donde tú los quieras">
               <p>Si quieres llevarlos a Fastmail o a Gmail, conecta aquí la cuenta. Si no, sigue adelante.</p>
             </Head>
             <SyncSettings Section={WSection} />

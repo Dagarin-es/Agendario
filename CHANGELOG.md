@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 3.0.0-beta.14 — Beta privada: clave adicional protegida
+- **Cambiar la clave adicional ahora exige la propia clave adicional.** Antes, quien solo conocía la clave 1 podía poner una clave 2 nueva y ver lo «más privado». Ahora, si ya hay clave 2 y se intenta cambiar con la clave 1, la app responde con un **error de servidor genérico** (para que no delate que existe otra clave) y, si tienes el correo de avisos configurado, **te llega un correo** avisando del intento (como mucho uno cada 10 minutos; sin aviso dentro de la app). Si no hay clave 2, se pone con la clave 1 como siempre. **Ojo:** si se olvida la clave 2, lo «más privado» no se puede reabrir ni reasignar. Las claves adicionales creadas con versiones anteriores no quedan protegidas hasta que se vuelvan a poner una vez.
+- **Asistente:** el título del paso del espacio privado pasa a «Tu espacio aún más personal» y el del paso de cuentas, «Tus contactos, donde tú los quieras».
+- Sin migraciones (la marca va en los ajustes).
+
 ## 3.0.0-beta.13 — Beta privada: asistente de configuración rehecho
 - **El asistente de configuración inicial, más cuidado:** barra de título con el logo de Agendario y «Asistente de configuración de Agendario», diseño de cristal como el resto de la app, todo centrado y con más margen, y una **barra de progreso** de seis pasos (hecho ✓ · saltado – · paso actual).
 - Cada paso abre con su frase: «Ten tu espacio solo para ti…», «No solo de notificaciones se vive.», «Tus contactos son tuyos, pero puede que desees tenerlos a mano en otros servicios.» y «Que no se te pase nada, apúntalo en tu lista de tareas.» (con aviso de que pronto habrá más servicios).

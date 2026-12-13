@@ -6,6 +6,7 @@ import { zValidator } from "@hono/zod-validator";
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { getSetting, setSetting } from "../lib/settings.js";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { db, schema as s } from "../db/index.js";
@@ -16,6 +17,7 @@ const pass = z.string().min(4).max(200);
 const keysOf = async (userId: string) => (await db.select().from(s.privateKeys).where(eq(s.privateKeys.userId, userId)))[0] ?? null;
 
 /** Comprueba una clave contra las dos huellas (siempre las dos, para no delatar si hay segunda). 0 = no vale. */
+const key2Flag = (userId: string) => `privado.key2.${userId}`;
 async function levelOf(userId: string, p: string): Promise<0 | 1 | 2> {
   const k = await keysOf(userId);
   if (!k) return 0;
@@ -76,10 +78,18 @@ export const privadoRoutes = new Hono<AppEnv>()
     const user = ctx.get("user");
     throttle(user.id);
     const { auth, next } = ctx.req.valid("json");
-    if (!(await levelOf(user.id, auth))) { failAttempt(user.id); throw new HTTPException(401, { message: "Clave incorrecta" }); }
+    const lv = await levelOf(user.id, auth);
+    if (!lv) { failAttempt(user.id); throw new HTTPException(401, { message: "Clave incorrecta" }); }
+    // Si ya hay una clave adicional, cambiarla exige la propia clave adicional. Quien lo intente con la principal ve un
+    // «error de servidor» cualquiera (que no delate que hay otra clave) y al dueño le llega un correo.
+    if (lv !== 2 && (await getSetting<boolean>(key2Flag(user.id), false))) {
+      void import("../lib/mailer.js").then((m) => m.alertKey2Attempt(user.id)).catch(() => {});
+      throw new HTTPException(500, { message: "Error del servidor. Inténtalo de nuevo más tarde." });
+    }
     const k = (await keysOf(user.id))!;
     if (await verifyPassword(k.hash1, next)) throw new HTTPException(400, { message: "Elige una clave distinta de la principal" });
     await db.update(s.privateKeys).set({ hash2: await hashPassword(next), updatedAt: sql`now()` }).where(eq(s.privateKeys.userId, user.id));
+    await setSetting(key2Flag(user.id), true);
     return ctx.json({ ok: true });
   })
 
