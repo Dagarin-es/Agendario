@@ -6,6 +6,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 *(La 2.10.1 recoge lo apuntado el 13-12: enlaces de Google Maps de la app, reconectar cuentas de Gmail y «Revisar conexión», widgets de fechas con la foto de fondo, letra mayor, una columna bajo 3 celdas y modo lista, cristal en los botones de las efemérides y mensaje de «contraseña incorrecta» al importar. Antes, la 2.10.0 recogió los widgets en fichas, Efemérides, sólido/cristal, exportar mis datos, ajustes por función, posponer «dentro de…», PIN y huella, borrar efeméride y fechas por cercanía.)*
 
+- **Calendarios de Google: reconectar, nombre del botón y elegir calendarios** (pedido el 13-12, tras reconectar Gmail):
+  1. **Reconectar sin borrar**: hoy, al volver a conectar una cuenta de Gmail, el calendario de Fechas que la usaba no se entera y hay que borrarlo y crearlo de nuevo. Debe poder **reconectarse** (botón «Volver a conectar» / «Revisar conexión» en cada cuenta de calendario de Ajustes › Fechas, y que se reanude solo al reconectar Gmail) sin perder lo que haya, y avisar en la fila si falla.
+  2. **Rótulo del botón**: «Añadir cuenta» (Ajustes › Fechas › Calendarios, `Appointments.tsx` ~l.695 y título del diálogo «Añadir cuenta de calendario») no es claro porque lo que hace es usar una cuenta ya conectada en Contactos/Sincronización. Cambiarlo a algo como «Conectar calendario» y explicarlo en el diálogo.
+  3. **Elegir qué calendarios aparecen**: hoy se ofrecen todos los calendarios de la cuenta. Poder marcar cuáles se usan (al añadir y luego editando) y que los demás no salgan en el selector de citas ni se traigan eventos de ellos (también en «Traer eventos»). Guardar la elección por cuenta.
+
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 
 ## Cosas para más adelante
