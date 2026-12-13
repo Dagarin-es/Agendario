@@ -17,6 +17,7 @@ import {
 } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { visibleContacts } from "./access.js";
+import { visibleLevel } from "./privacy.js";
 import { parsePartial } from "./dates.js";
 import { userPrefsOf } from "./personal.js";
 
@@ -61,7 +62,7 @@ export async function sources(userId: string, onlyContact?: string): Promise<Sou
       .select({ id: schema.importantDates.id, contactId: schema.importantDates.contactId, label: schema.importantDates.label, type: schema.importantDates.type, date: schema.importantDates.date })
       .from(schema.importantDates)
       .innerJoin(ct, eq(ct.id, schema.importantDates.contactId))
-      .where(where),
+      .where(and(where, visibleLevel(schema.importantDates.privateLevel))),
     db.select({ contactId: schema.contactPrefs.contactId, prefs: schema.contactPrefs.prefs }).from(schema.contactPrefs).where(eq(schema.contactPrefs.userId, userId)),
   ]);
   const noAuto = new Set(cprefs.filter((p) => (p.prefs as { autoSaint?: boolean }).autoSaint === false).map((p) => p.contactId));
@@ -98,7 +99,7 @@ export async function eventsBetween(userId: string, from: Date, to: Date, onlyCo
   const today = utcDay(new Date());
   const [src, ideas] = await Promise.all([
     sources(userId, onlyContact),
-    db.select({ id: gi.id, contactId: gi.contactId, title: gi.title, status: gi.status, eventKey: gi.eventKey, givenAt: gi.givenAt, eventDate: gi.eventDate }).from(gi).where(eq(gi.userId, userId)),
+    db.select({ id: gi.id, contactId: gi.contactId, title: gi.title, status: gi.status, eventKey: gi.eventKey, givenAt: gi.givenAt, eventDate: gi.eventDate }).from(gi).where(and(eq(gi.userId, userId), visibleLevel(gi.privateLevel))),
   ]);
   const open = new Map<string, number>();
   const linked = new Map<string, { id: string; title: string; status: GiftStatus }[]>();
@@ -158,7 +159,7 @@ export async function pendingGifts(userId: string): Promise<PendingGift[]> {
     .select({ id: gi.id, title: gi.title, contactId: gi.contactId, contactName: ct.displayName, eventLabel: gi.eventLabel, givenAt: gi.givenAt })
     .from(gi)
     .innerJoin(ct, eq(ct.id, gi.contactId))
-    .where(and(eq(gi.userId, userId), eq(gi.status, "bought"), lt(gi.givenAt, today), isNull(ct.deletedAt)));
+    .where(and(eq(gi.userId, userId), eq(gi.status, "bought"), lt(gi.givenAt, today), visibleContacts(userId), visibleLevel(gi.privateLevel)));
   return rows.map((r) => ({ ...r, contactId: r.contactId! }));
 }
 
@@ -172,7 +173,7 @@ export async function giftOverview(userId: string): Promise<GiftOverviewItem[]> 
   const ids = [...next.keys()];
   if (!ids.length) return [];
   const [ideas, contacts] = await Promise.all([
-    db.select().from(gi).where(and(eq(gi.userId, userId), inArray(gi.contactId, ids), ne(gi.status, "given"))).orderBy(gi.createdAt),
+    db.select().from(gi).where(and(eq(gi.userId, userId), inArray(gi.contactId, ids), ne(gi.status, "given"), visibleLevel(gi.privateLevel))).orderBy(gi.createdAt),
     db.select({ id: ct.id, updatedAt: ct.updatedAt }).from(ct).where(inArray(ct.id, ids)),
   ]);
   const ver = new Map(contacts.map((c) => [c.id, c.updatedAt.toISOString()]));
@@ -188,7 +189,7 @@ export async function giftOverview(userId: string): Promise<GiftOverviewItem[]> 
         .filter((g) => g.contactId === id)
         .map((g) => ({
           id: g.id, contactId: g.contactId, title: g.title, url: g.url, notes: g.notes, priceCents: g.priceCents, given: g.given, givenAt: g.givenAt,
-          occasion: g.occasion, status: g.status as GiftStatus, eventKey: g.eventKey, eventLabel: g.eventLabel, eventDate: g.eventDate, imageKey: g.imageKey, rating: g.rating, givenNote: g.givenNote, createdAt: g.createdAt.toISOString(),
+          occasion: g.occasion, status: g.status as GiftStatus, eventKey: g.eventKey, eventLabel: g.eventLabel, eventDate: g.eventDate, imageKey: g.imageKey, rating: g.rating, givenNote: g.givenNote, createdAt: g.createdAt.toISOString(), privateLevel: g.privateLevel,
         })),
     };
   });
@@ -199,8 +200,8 @@ export async function ideaList(userId: string): Promise<IdeaListItem[]> {
   const rows = await db
     .select({ g: gi, contactName: ct.displayName, photoKey: ct.photoKey, updatedAt: ct.updatedAt })
     .from(gi)
-    .leftJoin(ct, and(eq(ct.id, gi.contactId), isNull(ct.deletedAt)))
-    .where(and(eq(gi.userId, userId), inArray(gi.status, ["idea", "bought"])))
+    .leftJoin(ct, and(eq(ct.id, gi.contactId), visibleContacts(userId)))
+    .where(and(eq(gi.userId, userId), inArray(gi.status, ["idea", "bought"]), visibleLevel(gi.privateLevel)))
     .orderBy(desc(gi.createdAt));
   return rows
     // Idea de un contacto que ya no está (papelera): no se enseña
@@ -208,7 +209,7 @@ export async function ideaList(userId: string): Promise<IdeaListItem[]> {
     .map(({ g, contactName, photoKey, updatedAt }) => ({
       id: g.id, contactId: g.contactId, title: g.title, url: g.url, notes: g.notes, priceCents: g.priceCents, given: g.given, givenAt: g.givenAt,
       occasion: g.occasion, status: g.status as GiftStatus, eventKey: g.eventKey, eventLabel: g.eventLabel, eventDate: g.eventDate, imageKey: g.imageKey,
-      rating: g.rating, givenNote: g.givenNote, createdAt: g.createdAt.toISOString(),
+      rating: g.rating, givenNote: g.givenNote, createdAt: g.createdAt.toISOString(), privateLevel: g.privateLevel,
       contactName: contactName ?? null, hasPhoto: !!photoKey, photoVersion: updatedAt?.toISOString() ?? "",
     }));
 }
@@ -219,12 +220,12 @@ export async function givenGifts(userId: string): Promise<GivenGift[]> {
     .select({ g: gi, contactName: ct.displayName, photoKey: ct.photoKey, updatedAt: ct.updatedAt })
     .from(gi)
     .innerJoin(ct, eq(ct.id, gi.contactId))
-    .where(and(eq(gi.userId, userId), eq(gi.status, "given"), visibleContacts(userId)))
+    .where(and(eq(gi.userId, userId), eq(gi.status, "given"), visibleContacts(userId), visibleLevel(gi.privateLevel)))
     .orderBy(sql`${gi.givenAt} DESC NULLS LAST`, desc(gi.updatedAt));
   return rows.map(({ g, contactName, photoKey, updatedAt }) => ({
     id: g.id, contactId: g.contactId!, title: g.title, url: g.url, notes: g.notes, priceCents: g.priceCents, given: g.given, givenAt: g.givenAt,
     occasion: g.occasion, status: g.status as GiftStatus, eventKey: g.eventKey, eventLabel: g.eventLabel, eventDate: g.eventDate, imageKey: g.imageKey,
-    rating: g.rating, givenNote: g.givenNote, createdAt: g.createdAt.toISOString(),
+    rating: g.rating, givenNote: g.givenNote, createdAt: g.createdAt.toISOString(), privateLevel: g.privateLevel,
     contactName, hasPhoto: !!photoKey, photoVersion: updatedAt.toISOString(),
   }));
 }

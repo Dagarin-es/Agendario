@@ -1,27 +1,28 @@
 /**
- * Espacio privado cifrado (beta 3.0): pantalla de clave, candado, ajustes y elementos privados de la ficha.
- * El cifrado está en `lib/vault.ts`; aquí solo la interfaz.
+ * Espacio privado (3.0, marcar y ocultar): pantalla de clave, candado, ajustes y marcas de privacidad.
+ * Lo privado son datos normales con una marca en el servidor; el servidor solo los entrega con el espacio abierto (`lib/vault.ts`).
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api";
 import {
-  AVISO_HTTPS, checkPass, createVaultBlob, cryptoDisponible, decryptItem, DEFAULT_IDLE_MIN, IDLE_OPTIONS, defaultShortcut, encryptItem, getIdleMinutes, getShortcut, setIdleMinutes, lockVault, matchShortcut, onVaultLock, openVaultBlob, privateKinds,
-  rewrapBlob, setSecondPass, setShortcut, shortcutFrom, shortcutText, unlockVault, useVaultLevel, useVaultManual, vaultSession,
-  type MoveSrc, type Opened, type PrivateItem, type PrivateKind,
+  DEFAULT_IDLE_MIN, IDLE_OPTIONS, defaultShortcut, getIdleMinutes, getShortcut, setIdleMinutes, lockVault, matchShortcut, onVaultLock,
+  setShortcut, shortcutFrom, shortcutText, unlockVault, useVaultLevel, useVaultManual,
 } from "../lib/vault";
-import { bundleOf, describeCounts, moveContactToVault, moveToVault, restoreFromVault } from "../lib/vaultMove";
 import { isApp } from "../lib/platform";
 import { syncNativeReminders } from "../lib/native";
 import { showToast } from "../lib/toast";
-import { Modal, useConfirm } from "./Dialogs";
+import { Modal } from "./Dialogs";
 import { Select } from "./Select";
-import { PrivateCard, PrivateEditor, kindLabel, useAutoPrivate, useVaultItems, type Row } from "./PrivateItems";
 
-type VaultRes = { vault: { blob: string; version: number } | null };
-const fetchVault = () => api.get<VaultRes>("/vault").then((r) => r.vault);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const MIN_PASS = 8;
+const MIN_PASS = 4;
+
+/** Al bloquear: se olvida todo lo que se pidió con el espacio abierto (y las notificaciones del móvil se vuelven a calcular sin lo privado). */
+function forgetOpened(qc: QueryClient, since: number) {
+  qc.getQueryCache().findAll().filter((q) => q.state.dataUpdatedAt >= since).forEach((q) => void qc.resetQueries({ queryKey: q.queryKey, exact: true })); // se vacían (y las pantallas abiertas se vuelven a pedir ya sin lo privado)
+  void syncNativeReminders();
+}
 
 export function LockIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -30,8 +31,6 @@ export function LockIcon({ className = "h-5 w-5" }: { className?: string }) {
     </svg>
   );
 }
-
-// ---------- Gesto y ventana de clave ----------
 
 const OPEN_EVENT = "agendario-vault-open";
 export const openVaultDialog = () => window.dispatchEvent(new Event(OPEN_EVENT));
@@ -43,7 +42,7 @@ export const openVaultDialog = () => window.dispatchEvent(new Event(OPEN_EVENT))
 export function VaultHost() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  useEffect(() => onVaultLock(() => { qc.removeQueries({ queryKey: ["vault-items"] }); setOpen(false); }), [qc]);
+  useEffect(() => onVaultLock((since) => { forgetOpened(qc, since); setOpen(false); }), [qc]);
   useEffect(() => {
     const times: number[] = [];
     const onClick = (e: MouseEvent) => {
@@ -74,6 +73,8 @@ export function VaultHost() {
 
 let failures = 0;
 
+type Opened = { level: 1 | 2; token: string };
+
 /** Pantalla de clave: igual para todos, haya o no espacio privado (con `create`, además deja crear uno). */
 export function UnlockDialog({ onClose, create }: { onClose: () => void; create?: boolean }) {
   const qc = useQueryClient();
@@ -90,21 +91,18 @@ export function UnlockDialog({ onClose, create }: { onClose: () => void; create?
     setBusy(true);
     setError("");
     try {
-      const v = await fetchVault();
-      const opened = await openVaultBlob(v?.blob ?? null, pass);
-      if (!opened) {
-        failures++;
-        await sleep(Math.min(failures, 8) * 700); // cada fallo espera un poco más
-        setError("Clave incorrecta");
-        setPass("");
-        return;
-      }
+      const r = await api.post<Opened>("/privado/unlock", { pass });
       failures = 0;
-      unlockVault(opened, true);
-      void qc.invalidateQueries({ queryKey: ["vault-items"] });
+      unlockVault(r.level, r.token, true);
+      void qc.invalidateQueries();
       onClose();
-    } catch {
-      setError(cryptoDisponible() ? "No se ha podido comprobar la clave. Revisa la conexión." : AVISO_HTTPS);
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 429)) {
+        failures++;
+        if (err.status === 401) await sleep(Math.min(failures, 6) * 400);
+        setError(err.status === 429 ? err.message : "Clave incorrecta");
+        setPass("");
+      } else setError("No se ha podido comprobar la clave. Revisa la conexión.");
     } finally {
       setBusy(false);
     }
@@ -135,23 +133,21 @@ export function UnlockDialog({ onClose, create }: { onClose: () => void; create?
 }
 
 function CreateDialog({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient();
   const [a, setA] = useState("");
   const [b, setB] = useState("");
-  const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (a.length < MIN_PASS) return setError(`Usa al menos ${MIN_PASS} caracteres (mejor una frase larga).`);
+    if (a.length < MIN_PASS) return setError(`Usa al menos ${MIN_PASS} caracteres.`);
     if (a !== b) return setError("Las dos claves no coinciden.");
-    if (!ok) return setError("Marca que entiendes que no se puede recuperar.");
-    if (!cryptoDisponible()) return setError(AVISO_HTTPS);
     setBusy(true);
     setError("");
     try {
-      const { blob, opened } = await createVaultBlob(a);
-      await api.post("/vault", { blob });
-      unlockVault(opened, true);
+      const r = await api.post<Opened>("/privado/setup", { pass: a });
+      unlockVault(r.level, r.token, true);
+      void qc.invalidateQueries();
       showToast("Espacio privado creado");
       onClose();
     } catch (err) {
@@ -173,14 +169,9 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <form id="vault-create" onSubmit={submit} className="space-y-3 p-4">
-        <p className="text-sm text-slate-600">Lo privado se cifra en tu dispositivo con esta clave. El servidor nunca la ve. Una frase larga protege mucho más que un PIN corto.</p>
-        {!cryptoDisponible() && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800" role="alert">{AVISO_HTTPS}</p>}
+        <p className="text-sm text-slate-600">Es una opción discreta: lo que marques como privado no se enseña en la app mientras el espacio esté cerrado (y tampoco se sincroniza con Gmail, calendarios, etc.). Se abre con esta clave.</p>
         <input type="password" data-bwignore="true" data-1p-ignore="true" data-lpignore="true" className="input" placeholder="Clave" value={a} onChange={(e) => setA(e.target.value)} autoComplete="new-password" />
         <input type="password" data-bwignore="true" data-1p-ignore="true" data-lpignore="true" className="input" placeholder="Repite la clave" value={b} onChange={(e) => setB(e.target.value)} autoComplete="new-password" />
-        <label className="flex items-start gap-2 text-sm text-slate-700">
-          <input type="checkbox" className="mt-1" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-          <span>Entiendo que si olvido la clave <strong>no hay forma de recuperar</strong> lo privado, ni yo ni nadie.</span>
-        </label>
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
       </form>
     </Modal>
@@ -208,7 +199,7 @@ export function VaultSettings({ Section }: { Section: SectionType }) {
   const manual = useVaultManual();
   const [dlg, setDlg] = useState<"unlock" | "pass1" | "pass2" | "second" | null>(null);
   return (
-    <Section icon="🔒" title="Espacio privado" desc="Guarda cosas cifradas que solo se ven con tu clave. Para abrirlo: en el móvil, toca 5 veces seguidas la cabecera (la barra de arriba); en la web, usa el atajo de teclado.">
+    <Section icon="🔒" title="Espacio privado" desc="Lo que marques como privado no se ve ni se sincroniza mientras el espacio esté cerrado. Para abrirlo: en el móvil, toca 5 veces seguidas la cabecera (la barra de arriba); en la web, usa el atajo de teclado.">
       <div className="flex flex-wrap gap-2">
         {!level && <button className="btn-ghost" onClick={() => setDlg("unlock")}>Abrir o crear…</button>}
         {level === 1 && (
@@ -304,15 +295,9 @@ function ChangePassDialog({ which, onClose }: { which: 1 | 2; onClose: () => voi
       title={which === 1 ? "Cambiar clave" : "Cambiar clave adicional"}
       onClose={onClose}
       onSubmit={async () => {
-        const s = vaultSession()?.opened;
-        const v = await fetchVault();
-        if (!s || !v) throw new Error("Vuelve a entrar");
         if (a.length < MIN_PASS) throw new Error(`Usa al menos ${MIN_PASS} caracteres.`);
         if (a !== b) throw new Error("Las dos claves no coinciden.");
-        if (!(await checkPass(v.blob, cur, which))) throw new Error("La clave actual no es correcta");
-        if (await openVaultBlob(v.blob, a)) throw new Error("Elige una clave distinta.");
-        const blob = await rewrapBlob(v.blob, s, which, a);
-        await api.put("/vault", { blob, version: v.version });
+        await api.put(which === 1 ? "/privado/pass1" : "/privado/pass2", which === 1 ? { current: cur, next: a } : { auth: cur, next: a });
         finish(onClose);
       }}
     >
@@ -327,167 +312,131 @@ function SecondPassDialog({ onClose }: { onClose: () => void }) {
   const [cur, setCur] = useState("");
   const [a, setA] = useState("");
   const [b, setB] = useState("");
-  const [word, setWord] = useState("");
   return (
     <PassModal
       title="Clave adicional (opcional)"
       onClose={onClose}
       onSubmit={async () => {
-        const s = vaultSession()?.opened;
-        const v = await fetchVault();
-        if (!s || !v) throw new Error("Vuelve a entrar");
         if (a.length < MIN_PASS) throw new Error(`Usa al menos ${MIN_PASS} caracteres.`);
         if (a !== b) throw new Error("Las dos claves no coinciden.");
-        if (word.trim().toLowerCase() !== "sustituir") throw new Error("Escribe la palabra «sustituir» para confirmar.");
-        if (!(await checkPass(v.blob, cur, 1))) throw new Error("Tu clave actual no es correcta");
-        if (await openVaultBlob(v.blob, a)) throw new Error("Elige una clave distinta.");
-        const blob = await setSecondPass(v.blob, s, a, "");
-        await api.put("/vault", { blob, version: v.version });
+        await api.put("/privado/pass2", { auth: cur, next: a });
         finish(onClose);
       }}
     >
-      <p className="text-sm text-slate-600">Una segunda clave que abre además un nivel más reservado.</p>
-      <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200" role="note">Si ya hay una clave adicional, <strong>se sustituirá y se perderá todo lo que tuviera</strong>. Para cambiarla sin perder nada, entra con esa clave adicional y usa «Cambiar clave adicional».</p>
+      <p className="text-sm text-slate-600">Una segunda clave que abre además un nivel más reservado («Más privado»). Lo que ya estuviera marcado como más privado se abre con la clave adicional nueva.</p>
       <Pw v={cur} set={setCur} ph="Tu clave actual" />
       <Pw v={a} set={setA} ph="Clave adicional nueva" auto="new-password" />
       <Pw v={b} set={setB} ph="Repite la clave adicional nueva" auto="new-password" />
-      <input className="input" data-bwignore="true" data-1p-ignore="true" data-lpignore="true" autoComplete="off" placeholder="Escribe «sustituir» para confirmar" value={word} onChange={(e) => setWord(e.target.value)} />
     </PassModal>
   );
 }
 
-// ---------- Elementos privados ----------
+// ---------- Marcas de privacidad ----------
 
+export type MarkKind = "contact" | "date" | "idea" | "note" | "appointment";
 
-/** «Lo nuevo de este contacto es privado»: apuntes, regalos, citas y fechas nuevos nacen cifrados (se puede cambiar al crearlos). */
-function AutoPrivateSwitch({ contactId }: { contactId: string }) {
-  const lv = useVaultLevel();
-  const { level, row } = useAutoPrivate(contactId);
-  const qc = useQueryClient();
-  const set = async (next: 0 | 1 | 2) => {
-    const s = vaultSession()?.opened;
-    if (!s) return;
-    try {
-      if (next === 0) {
-        if (row) await api.del(`/vault/items/${row.id}`);
-      } else {
-        const item: PrivateItem = { v: 1, contact: contactId, kind: "ajuste", title: "", text: "", level: next, at: new Date().toISOString() };
-        const blob = await encryptItem(s, item);
-        if (row) await api.put(`/vault/items/${row.id}`, { blob }); else await api.post("/vault/items", { blob });
-      }
-      void qc.invalidateQueries({ queryKey: ["vault-items"] });
-    } catch (e) { showToast(e instanceof Error ? e.message : "No se ha podido"); }
-  };
-  return (
-    <label className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
-      <input type="checkbox" checked={level > 0} onChange={(e) => void set(e.target.checked ? 1 : 0)} />
-      <span>Lo nuevo de este contacto es privado</span>
-      {level > 0 && lv === 2 && (
-        <Select className="input !w-auto !py-1 text-sm" value={String(level)} onChange={(e) => void set(e.target.value === "2" ? 2 : 1)}>
-          <option value="1">Privado</option>
-          <option value="2">Más privado</option>
-        </Select>
-      )}
-    </label>
-  );
-}
-
-/** Recuadro «Privado» de la ficha: solo existe con el espacio desbloqueado. */
-export function PrivateItemsBox({ contactId }: { contactId: string }) {
-  const level = useVaultLevel();
-  const { data } = useVaultItems();
-  const [editing, setEditing] = useState<Row | "new" | null>(null);
+/** Candadito de una fila privada (mismo color con los dos niveles: no delata cuál es). */
+export function PrivacyMark({ level, className = "h-3.5 w-3.5" }: { level?: number; className?: string }) {
   if (!level) return null;
-  const mine = (data ?? []).filter((r) => r.item.contact === contactId && r.item.kind !== "contacto");
-
-  return (
-    <section className="card space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-indigo-950"><span className="text-blue-600"><LockIcon className="h-4 w-4" /></span> Privado</h2>
-        <button className="btn-ghost" onClick={() => setEditing("new")}>Añadir</button>
-      </div>
-      <AutoPrivateSwitch contactId={contactId} />
-      <p className="text-xs text-slate-500">{mine.length === 0 ? "Nada privado todavía." : `${mine.length} elemento(s) privado(s), cada uno en su sitio (marcados con el candado azul).`}</p>
-      {editing && <PrivateEditor contactId={contactId} row={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
-    </section>
-  );
+  return <span className="inline-flex shrink-0 align-middle text-blue-600" title="Privado" aria-label="Privado"><LockIcon className={className} /></span>;
 }
 
-// ---------- Pasar a privado lo que ya existe ----------
+/** Pone o quita la marca a algo que ya existe. Hace falta tener el espacio abierto. */
+export async function markPrivate(kind: MarkKind, id: string, level: 0 | 1 | 2) {
+  return api.post<{ ok: boolean }>("/privado/mark", { kind, id, level });
+}
 
 /**
- * Selector «Normal / Privado / Más privado» para un elemento que ya existe (regalo, cita, fecha, nota).
- * Solo aparece con el espacio abierto. Elegir privado lo guarda cifrado y lo quita de aquí (fotos y adjuntos no se pasan).
+ * Selector «Normal / Privado / Más privado» de algo que ya existe (regalo, cita, fecha, apunte).
+ * Solo aparece con el espacio abierto. `current` es su marca de ahora.
  */
-export function PrivacySelect({ contactId, src, remove, onMoved }: { contactId: string | null; src: () => MoveSrc; remove: () => Promise<unknown>; onMoved: () => void }) {
+export function PrivacySelect({ kind, id, current, onChanged }: { kind: MarkKind; id: string; current?: number; onChanged?: () => void }) {
   const level = useVaultLevel();
   const qc = useQueryClient();
-  const ask = useConfirm();
   const [error, setError] = useState("");
   if (!level) return null;
+  const cur = current ?? 0;
   const change = async (v: string) => {
-    if (v === "0") return;
-    const lv: 1 | 2 = v === "2" ? 2 : 1;
-    if (!(await ask({ title: "¿Pasarlo a privado?", message: "Se guarda cifrado y desaparece de aquí. Se pierden sus fotos y adjuntos. Podrás devolverlo a normal desde el recuadro «Privado» de la ficha.", confirmText: "Pasar a privado" }))) return;
+    const lv = Number(v) as 0 | 1 | 2;
     try {
-      await moveToVault(contactId, src(), lv, remove);
+      await markPrivate(kind, id, lv);
       void qc.invalidateQueries();
-      showToast("Pasado a privado");
-      onMoved();
+      if (lv === 0) void syncNativeReminders();
+      else void syncNativeReminders();
+      onChanged?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se ha podido pasar a privado");
+      setError(e instanceof Error ? e.message : "No se ha podido cambiar");
     }
   };
   return (
     <div className="space-y-1">
       <span className="label flex items-center gap-1"><LockIcon className="h-3.5 w-3.5 text-blue-600" /> Privacidad</span>
-      <Select className="input" value="0" onChange={(e) => void change(e.target.value)}>
+      <Select className="input" value={String(cur)} onChange={(e) => void change(e.target.value)}>
         <option value="0">Normal</option>
         <option value="1">Privado</option>
         {level === 2 && <option value="2">Más privado</option>}
       </Select>
+      {cur > 0 && kind !== "idea" && kind !== "date" && <p className="text-xs text-slate-500">No se enseña con el espacio cerrado ni se sincroniza con servicios de fuera.</p>}
       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
     </div>
   );
 }
 
-/** Botón de la ficha: pasa el contacto entero (con sus fechas, ideas de regalo y apuntes) al espacio privado. */
-export function MakeContactPrivateButton({ contactId, name, onMoved }: { contactId: string; name: string; onMoved: () => void }) {
+/**
+ * Selector al CREAR algo nuevo: devuelve 0, 1 o 2. Solo aparece con el espacio abierto.
+ * Tras crearlo, se llama a `markPrivate(kind, id, valor)` con lo que haya elegido.
+ */
+export function PrivacyChoice({ value, onChange, note }: { value: number; onChange: (v: 0 | 1 | 2) => void; autoFocus?: boolean; note?: string }) {
+  const level = useVaultLevel();
+  if (!level) return null;
+  return (
+    <div className="space-y-1">
+      <span className="label flex items-center gap-1"><LockIcon className="h-3.5 w-3.5 text-blue-600" /> Privacidad</span>
+      <Select className="input" value={String(value)} onChange={(e) => onChange(Number(e.target.value) as 0 | 1 | 2)}>
+        <option value="0">Normal</option>
+        <option value="1">Privado</option>
+        {level === 2 && <option value="2">Más privado</option>}
+      </Select>
+      {note && <p className="text-xs text-slate-500">{note}</p>}
+    </div>
+  );
+}
+
+/** Botón de la ficha: marca el contacto entero (con sus fechas, ideas, apuntes y citas suyas) como privado, o lo devuelve a normal. */
+export function ContactPrivacyButton({ contactId, name, current, onChanged }: { contactId: string; name: string; current?: number; onChanged?: () => void }) {
   const level = useVaultLevel();
   const qc = useQueryClient();
-  const ask = useConfirm();
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   if (!level) return null;
-  const go = async (lv: 1 | 2) => {
-    setOpen(false);
-    let info: Awaited<ReturnType<typeof bundleOf>>;
-    try { info = await bundleOf(contactId); } catch (e) { showToast(e instanceof Error ? e.message : "No se ha podido"); return; }
-    if (!(await ask({
-      title: `¿Pasar a ${name} a privado?`,
-      message: `Se guarda cifrado TODO lo suyo: ${describeCounts(info)}. Desaparece solo de Agendario (no pasa por la papelera). No se toca nada en Gmail, Fastmail, CardDAV, calendarios ni Todoist: lo que ya esté allí se queda tal cual y Agendario lo ignora mientras sea privado. Al hacerlo normal otra vez, vuelve todo como estaba (con su historial). Las citas, regalos y avisos compartidos con otras personas siguen para ellas; de ${name} solo se guarda su parte.`,
-      confirmText: "Pasar a privado", danger: true,
-    }))) return;
+  const cur = current ?? 0;
+  const go = async (lv: 0 | 1 | 2) => {
+    setBusy(true);
     try {
-      const r = await moveContactToVault(contactId, lv, info);
-      qc.removeQueries({ queryKey: ["contact", contactId] });
+      await markPrivate("contact", contactId, lv);
+      setOpen(false);
       void qc.invalidateQueries();
-      void syncNativeReminders(); // las notificaciones del móvil de sus citas y avisos se retiran
-      showToast(r.syncFailed.length ? `Pasado a privado. Ojo, no se pudo retirar de: ${r.syncFailed.join("; ")}` : "Contacto pasado a privado");
-      onMoved();
+      void syncNativeReminders();
+      showToast(lv ? "Contacto marcado como privado" : "Contacto devuelto a normal");
+      onChanged?.();
     } catch (e) {
       showToast(e instanceof Error ? e.message : "No se ha podido");
+    } finally {
+      setBusy(false);
     }
   };
   return (
     <>
-      <button type="button" className="glass glass-btn flex items-center gap-1 px-3 py-2 text-sm" onClick={() => (level === 2 ? setOpen(true) : void go(1))}>
-        <LockIcon className="h-4 w-4 text-blue-600" /> Hacer privado
+      <button type="button" className="glass glass-btn flex items-center gap-1 px-3 py-2 text-sm" onClick={() => setOpen(true)}>
+        <LockIcon className="h-4 w-4 text-blue-600" /> {cur ? "Privacidad" : "Hacer privado"}
       </button>
       {open && (
-        <Modal size="sm" title="Hacer privado" onClose={() => setOpen(false)}>
+        <Modal size="sm" title={`Privacidad de ${name}`} onClose={() => setOpen(false)}>
           <div className="flex flex-col gap-2 p-4">
-            <button className="btn-ghost" onClick={() => void go(1)}>Privado</button>
-            <button className="btn-ghost" onClick={() => void go(2)}>Más privado</button>
+            <p className="text-sm text-slate-600">Un contacto privado, con todo lo suyo (fechas, regalos, apuntes y sus citas), no se enseña con el espacio cerrado y deja de sincronizarse con Gmail, CardDAV, calendarios y Todoist. Lo que ya esté copiado fuera se queda como está: Agendario no lo toca ni lo borra.</p>
+            <button className="btn-ghost" disabled={busy || cur === 0} onClick={() => void go(0)}>Normal{cur === 0 ? " (ahora)" : ""}</button>
+            <button className="btn-ghost" disabled={busy || cur === 1} onClick={() => void go(1)}>Privado{cur === 1 ? " (ahora)" : ""}</button>
+            {level === 2 && <button className="btn-ghost" disabled={busy || cur === 2} onClick={() => void go(2)}>Más privado{cur === 2 ? " (ahora)" : ""}</button>}
           </div>
         </Modal>
       )}

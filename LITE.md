@@ -39,6 +39,10 @@ Plan de la edición **Lite** (decidida por Daniel el 27-11-2026). **No se genera
 
 - **Icono propio de la Lite**: el de Agendario (libreta índigo con lápiz) con algún cambio que la distinga (p. ej. una marca o etiqueta «Lite», otro tono). Proponer opciones a Daniel cuando nos pongamos con ella.
 
+## Duplicar contacto (pedido el 13-12-2026, encaja en la Lite)
+
+Botón «Duplicar» en la ficha: crea «Nombre (copia)» con nombre, empresa, cargo, cumpleaños, teléfonos, correos, webs, direcciones, notas y fechas importantes (no historial, apuntes, citas, avisos, regalos, etiquetas ni foto). Hecho en la 3.0.0-beta.9; llevarlo a la Lite cuando se retome.
+
 ## Se mantiene (todo local)
 
 Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendario, efemérides, regalos (ideas, regalados con valoración y anotación, recibidos con foto; lo de la versión con las tres pestañas), apuntes (sin llamadas), recordatorios con aviso en el móvil (alarmas locales), duplicados y combinar, historial, papelera, temas e iconos, exportar/importar .vcf, miniaturas de los enlaces de regalos (descargadas desde la propia app).

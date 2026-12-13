@@ -8,6 +8,7 @@
  *   cabecera X-Lista-Token. En la base de datos solo se guarda su huella (SHA-256).
  * - La sorpresa: al dueño NUNCA se le devuelve quién ha elegido qué hasta que se revela.
  */
+import { privateLevel } from "./privacy.js";
 import { config } from "../config.js";
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
@@ -153,7 +154,7 @@ export async function listSummaries(userId: string): Promise<WishListSummary[]> 
 
 async function guestsOf(listId: string): Promise<WishGuest[]> {
   const rows = await db
-    .select({ g: wg, cid: c.id, cname: c.displayName, cphoto: c.photoKey, cupd: c.updatedAt, cdel: c.deletedAt })
+    .select({ g: wg, cid: c.id, cname: c.displayName, cphoto: c.photoKey, cupd: c.updatedAt, cdel: c.deletedAt, clv: c.privateLevel })
     .from(wg)
     .leftJoin(c, eq(c.id, wg.contactId))
     .where(eq(wg.listId, listId))
@@ -161,7 +162,7 @@ async function guestsOf(listId: string): Promise<WishGuest[]> {
   return rows.map((r) => ({
     id: r.g.id,
     name: r.g.name,
-    contact: r.cid && !r.cdel ? { id: r.cid, displayName: r.cname!, hasPhoto: !!r.cphoto, updatedAt: r.cupd!.toISOString() } : null,
+    contact: r.cid && !r.cdel && (r.clv ?? 0) <= privateLevel() ? { id: r.cid, displayName: r.cname!, hasPhoto: !!r.cphoto, updatedAt: r.cupd!.toISOString() } : null,
     sentAt: r.g.sentAt?.toISOString() ?? null,
     openedAt: r.g.openedAt?.toISOString() ?? null,
   }));

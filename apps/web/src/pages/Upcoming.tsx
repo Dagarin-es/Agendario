@@ -1,6 +1,5 @@
 import { Emo } from "../components/Icon";
 
-import { PrivateInPlace } from "../components/PrivateItems";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
@@ -324,16 +323,6 @@ function EventsView() {
           ),
         )}
       </ul>
-      <PrivateInPlace
-        match={(s) => {
-          if (s.t !== "date") return false;
-          const d = String(s.input.date ?? "");
-          const md = d.slice(-5);
-          if (selected) return md === selected.slice(-5);
-          return isCurrentMonth ? true : Number(md.slice(0, 2)) - 1 === cursor.m;
-        }}
-        className="mt-1"
-      />
       </div>
       </div>
     </div>

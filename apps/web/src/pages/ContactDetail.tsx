@@ -1,8 +1,5 @@
-import { PrivateItemsBox } from "../components/Vault";
-import { PrivateRow, srcOf, useAutoPrivate, usePrivateRows } from "../components/PrivateItems";
-import { MakeContactPrivateButton, PrivacySelect } from "../components/Vault";
-import { dateSrc, storePrivate } from "../lib/vaultMove";
-import { PrivacyChoice } from "../components/PrivateItems";
+import { showToast } from "../lib/toast";
+import { ContactPrivacyButton, PrivacyChoice, PrivacyMark, PrivacySelect, markPrivate } from "../components/Vault";
 import { useLeaveTo } from "../lib/nav";
 import { capLabel } from "../lib/text";
 import { Chevron } from "../components/Chevron";
@@ -513,6 +510,12 @@ export function ContactDetailPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["contacts"] }); qc.invalidateQueries({ queryKey: ["trash"] }); qc.invalidateQueries({ queryKey: ["duplicates"] }); leaveTo("/"); },
   });
 
+  const duplicate = useMutation({
+    mutationFn: () => api.post<{ id: string }>(`/contacts/${id}/duplicate`),
+    onSuccess: (d) => { qc.invalidateQueries({ queryKey: ["contacts"] }); showToast("Contacto duplicado"); nav(`/contacts/${d.id}`); },
+    onError: (e) => showAlert("No se ha podido duplicar", (e as Error).message),
+  });
+
   const rootRef = useFichaScroll(c?.id, !!c?.hasCover);
 
   if (isLoading) return <p className="text-slate-500">Cargando…</p>;
@@ -718,7 +721,12 @@ export function ContactDetailPage() {
             <Icon name="edit" size={16} /> Editar
           </Link>
         )}
-        {c.canEdit && <MakeContactPrivateButton contactId={c.id} name={c.displayName} onMoved={() => nav("/")} />}
+        {c.canEdit && (
+          <button type="button" className="chip-btn glass glass-btn !flex-none" title="Crea una copia con sus datos y fechas importantes" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
+            <Icon name="plus" size={16} /> Duplicar
+          </button>
+        )}
+        {c.canEdit && <ContactPrivacyButton contactId={c.id} name={c.displayName} current={c.privateLevel} />}
         <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios">
           <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
         </Link>
@@ -840,7 +848,6 @@ export function ContactDetailPage() {
           <div className="flex min-w-0 flex-col gap-4">
             <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />
             <Relationships c={c} onChange={refresh} />
-            <PrivateItemsBox contactId={c.id} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <div id="recordatorios" className="scroll-mt-28">
@@ -1025,22 +1032,14 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
     onSuccess: () => { onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); },
   });
   const [adding, setAdding] = useState(false);
-  const auto = useAutoPrivate(c.id);
-  const privDates = usePrivateRows(c.id, (src) => src.t === "date"); // beta.8: las fechas privadas van mezcladas con las demás
-  const [priv, setPriv] = useState<0 | 1 | 2>(auto.level);
-  useEffect(() => setPriv(auto.level), [auto.level]);
+  const [priv, setPriv] = useState<0 | 1 | 2>((c.privateLevel ?? 0) as 0 | 1 | 2);
   const [draft, setDraft] = useState<{ label: string; type: DateType | "birthday"; date: string }>({ label: "", type: c.birthday ? "anniversary" : "birthday", date: "" });
   const add = useMutation({
     // El cumpleaños sigue guardándose en el contacto; aquí solo se elige junto a las demás fechas
     mutationFn: async () => {
-      if (priv > 0 && draft.type !== "birthday") {
-        await storePrivate(c.id, { t: "date", input: { label: draft.label || dateTypeLabels[draft.type], type: draft.type, date: draft.date, remindDaysBefore: 7 } }, priv as 1 | 2);
-        void qc.invalidateQueries({ queryKey: ["vault-items"] });
-        return;
-      }
-      return draft.type === "birthday"
-      ? api.patch(`/contacts/${c.id}`, { birthday: draft.date })
-      : api.post(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] });
+      if (draft.type === "birthday") return api.patch(`/contacts/${c.id}`, { birthday: draft.date });
+      const created = await api.post<{ id: string }>(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] });
+      if (priv > 0 && created?.id) await markPrivate("date", created.id, priv);
     },
     onSuccess: () => { setAdding(false); setPriv(0); setDraft({ label: "", type: "anniversary", date: "" }); onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); qc.invalidateQueries({ queryKey: ["gifts-overview"] }); },
     onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
@@ -1080,7 +1079,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           </div>
         </form>
       )}
-      {c.importantDates.length === 0 && !privDates.length && !adding && !showAuto && !c.birthday && <p className="text-sm text-slate-500">Ninguna. Pulsa «Añadir» para poner el cumpleaños u otra fecha.</p>}
+      {c.importantDates.length === 0 && !adding && !showAuto && !c.birthday && <p className="text-sm text-slate-500">Ninguna. Pulsa «Añadir» para poner el cumpleaños u otra fecha.</p>}
       {/* 2.10.0 · todas juntas, de la más próxima a la más lejana desde hoy */}
       <div className="space-y-1">
         {[
@@ -1102,20 +1101,15 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => toggleAuto.mutate(!c.prefs.autoSaint)}>{c.prefs.autoSaint ? "Quitar" : "Volver a poner"}</button>
         </div>) }] : []),
           ...c.importantDates.map((d) => ({ key: d.id, date: d.date, node: (editing === d.id ? (
-          <div><DateEditForm extra={<PrivacySelect contactId={c.id} src={() => dateSrc(d)} remove={() => api.del(`/contacts/${c.id}/dates/${d.id}`)} onMoved={() => { setEditing(null); onChange(); }} />} label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></div>
+          <div><DateEditForm extra={<PrivacySelect kind="date" id={d.id} current={d.privateLevel} onChanged={() => { setEditing(null); onChange(); }} />} label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></div>
         ) : (
           <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
-            <span className="min-w-[9rem] flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
+            <span className="min-w-[9rem] flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <PrivacyMark level={d.privateLevel} /> <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
             <EventControls c={c} eventKey={`date:${d.id}`} defaultGift={["anniversary", "saint_day"].includes(d.type)} defaultFelicitar={d.type === "anniversary"} onChange={onChange} />
             {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(d.id)}><Icon name="edit" /></button>}
             {c.canEdit && <button aria-label="Borrar" className="btn-danger text-xs" onClick={() => remove.mutate(d.id)}><Icon name="trash" size={16} /></button>}
           </div>
         )) })),
-          ...privDates.map((r) => {
-            const i = srcOf(r.item).t === "date" ? (srcOf(r.item) as { input: Record<string, unknown> }).input : {};
-            const date = String(i.date ?? "");
-            return { key: `p${r.id}`, date, node: <PrivateRow row={r} detail={<span className="text-slate-500"> · {formatPartialDate(date)}</span>} /> };
-          }).filter((x) => x.date),
         ]
           .map((x) => ({ ...x, left: nextAnniversary(x.date).daysLeft }))
           .sort((x, y) => x.left - y.left)

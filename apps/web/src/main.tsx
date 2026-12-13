@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { openedSince } from "./lib/vault";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { createStore, del, get, set } from "idb-keyval";
@@ -61,7 +62,10 @@ createRoot(document.getElementById("root")!).render(
         persister,
         maxAge: 7 * 24 * 3600_000,
         buster: APP_VERSION,
-        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && !["contact", "link-preview", "history", "vault-items"].includes(String(q.queryKey[0])) },
+        dehydrateOptions: {
+          // Con el espacio privado abierto, lo que se pida desde entonces no se guarda en el dispositivo
+          shouldDehydrateQuery: (q) => q.state.status === "success" && !["contact", "link-preview", "history"].includes(String(q.queryKey[0])) && !(openedSince() !== null && q.state.dataUpdatedAt >= openedSince()!),
+        },
       }}
     >
       <BrowserRouter>

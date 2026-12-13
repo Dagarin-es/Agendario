@@ -100,7 +100,8 @@ const TABLES = [
   "wish_claims",
   "wish_claim_people",
   "wish_suggestions",
-  "vaults", // espacio privado (3.0 beta): solo texto cifrado
+  "private_keys", // espacio privado (3.0): claves (hash)
+  "vaults", // beta antigua cifrada: ya no se usa
   "vault_items",
   "vault_blobs",
   "sync_ignored",

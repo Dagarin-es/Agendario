@@ -10,7 +10,7 @@
  */
 import { config } from "../config.js";
 import { reminderKindLabels, type Reminder, type TodoistStatus } from "@agendario/shared";
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "../db/index.js";
 import { deleteSetting, getSetting, setSetting } from "./settings.js";
 
@@ -116,6 +116,19 @@ async function contactName(contactId: string | null) {
   return row?.name ?? null;
 }
 
+async function isPrivateReminder(x: ReminderRow) {
+  const ids = [x.contactId, ...(x.otherContactIds ?? [])].filter((v): v is string => !!v);
+  if (ids.length) {
+    const [p] = await db.select({ id: c.id }).from(c).where(and(inArray(c.id, ids), gt(c.privateLevel, 0))).limit(1);
+    if (p) return true;
+  }
+  if (x.interactionId) {
+    const [p] = await db.select({ id: schema.interactions.id }).from(schema.interactions).where(and(eq(schema.interactions.id, x.interactionId), gt(schema.interactions.privateLevel, 0))).limit(1);
+    if (p) return true;
+  }
+  return false;
+}
+
 /** Título de la tarea: el texto del recordatorio o, si no hay, «Llamar · Nombre». */
 function contentFor(x: ReminderRow, name: string | null) {
   const label = reminderKindLabels[x.kind as Reminder["kind"]] ?? "Aviso";
@@ -158,6 +171,8 @@ export async function pushReminder(userId: string, reminderId: string) {
   if (!cfg?.token) return;
   const [x] = await db.select().from(r).where(and(eq(r.id, reminderId), eq(r.userId, userId)));
   if (!x || x.todoistUnlinked) return;
+  // Lo de un contacto privado (o de un apunte privado) no sale a Todoist; si ya estaba allí, se queda como está
+  if (await isPrivateReminder(x)) return;
   try {
     const name = await contactName(x.contactId);
     let id = x.todoistId;

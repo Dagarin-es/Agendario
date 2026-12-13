@@ -1,8 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { PrivateCardItem, srcOf, useAutoPrivate, usePrivateRows, type Row as PrivRow } from "./PrivateItems";
-import { PrivacySelect } from "./Vault";
-import { PrivacyChoice } from "./PrivateItems";
-import { interactionSrc, storePrivate } from "../lib/vaultMove";
+import { PrivacyChoice, PrivacyMark, PrivacySelect, markPrivate } from "./Vault";
 import { useEffect, useState } from "react";
 import {
   interactionKindIcons,
@@ -45,17 +42,16 @@ const emptyDraft = (p?: InteractionPrefill): Draft => ({
   notes: "",
 });
 
-export function InteractionForm({ c, initial, onDone, onCancel, editing, attachments, onAttachmentsChanged }: {
+export function InteractionForm({ c, initial, onDone, onCancel, editing, attachments, onAttachmentsChanged, privateLevel }: {
   c: Pick<ContactDetail, "id" | "phones"> & { displayName: string }; initial: Draft; onDone: () => void; onCancel: () => void; editing?: string;
-  attachments?: Interaction["attachments"]; onAttachmentsChanged?: () => void;
+  attachments?: Interaction["attachments"]; onAttachmentsChanged?: () => void; privateLevel?: number;
 }) {
   const showAlert = useAlert();
   const [d, setD] = useState(initial);
   // Archivos elegidos: se suben al guardar (la llamada nueva aún no existe en el servidor)
   const [files, setFiles] = useState<File[]>([]);
-  const auto = useAutoPrivate(c.id);
-  const [priv, setPriv] = useState<0 | 1 | 2>(auto.level);
-  useEffect(() => setPriv(auto.level), [auto.level]);
+  // En un contacto privado, lo nuevo nace privado como él (se puede cambiar)
+  const [priv, setPriv] = useState<0 | 1 | 2>(((c as { privateLevel?: number }).privateLevel ?? 0) as 0 | 1 | 2);
   const isCall = d.kind.startsWith("call");
   const projectId = d.projectId ?? null;
   const projectChanged = projectId !== (initial.projectId ?? null);
@@ -72,13 +68,9 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
         // Al editar solo se envía si se ha cambiado (sin conexión no se conoce la lista de proyectos)
         ...(!editing || projectChanged ? { projectId } : {}),
       };
-      if (!editing && priv > 0) {
-        // Privado: se guarda directamente cifrado (sin archivos)
-        await storePrivate(c.id, interactionSrc({ ...body, projectId: null }), priv as 1 | 2);
-        return "privado" as const;
-      }
       const saved = editing ? await api.patch<Interaction>(`/interactions/${editing}`, body) : await api.post<Interaction>(`/contacts/${c.id}/interactions`, body);
       const id = editing ?? saved?.id;
+      if (!editing && priv > 0 && id) await markPrivate("note", id, priv);
       if (files.length && id) {
         try { await uploadAttachments(`/interactions/${id}/attachments`, files); }
         catch (e) { if (e instanceof OfflineError) return "sin-adjuntos" as const; throw e; }
@@ -86,7 +78,6 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
       return "ok" as const;
     },
     onSuccess: async (r) => {
-      if (r === "privado") { void qc.invalidateQueries({ queryKey: ["vault-items"] }); onDone(); return; }
       if (projectChanged) await askJoin(projectId, [c]);
       qc.invalidateQueries({ queryKey: ["projects"] });
       qc.invalidateQueries({ queryKey: ["project"] });
@@ -129,13 +120,13 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
         </div>
       )}
       <textarea className="input min-h-24" placeholder="¿De qué habéis hablado? Acuerdos, pendientes…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} aria-label="Apuntes" />
-      {editing && <PrivacySelect contactId={c.id} src={() => interactionSrc({ kind: d.kind, occurredAt: new Date(d.at).toISOString(), durationMin: isCall && d.durationMin ? Number(d.durationMin) : null, channel: d.channel, notes: d.notes, projectId })} remove={() => api.del(`/interactions/${editing}`)} onMoved={onDone} />}
+      {editing && <PrivacySelect kind="note" id={editing} current={privateLevel} onChanged={onDone} />}
       {!editing && <PrivacyChoice value={priv} onChange={setPriv} />}
-      {priv === 0 && <ProjectSelect value={projectId} onChange={(v) => setD({ ...d, projectId: v })} contactIds={[c.id]} />}
+      <ProjectSelect value={projectId} onChange={(v) => setD({ ...d, projectId: v })} contactIds={[c.id]} />
       {attachments && attachments.length > 0 && <AttachmentList items={attachments} onChanged={onAttachmentsChanged} />}
       <PendingFiles files={files} onRemove={(i) => setFiles(files.filter((_, k) => k !== i))} />
       <div className="flex items-center justify-between gap-2">
-        {priv === 0 ? <AttachButton onFiles={(f) => setFiles([...files, ...f])} /> : <span />}
+        <AttachButton onFiles={(f) => setFiles([...files, ...f])} />
         <div className="flex gap-2">
           <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
           <button className="btn-primary" disabled={save.isPending}>{save.isPending ? (files.length ? "Subiendo…" : "Guardando…") : "Guardar"}</button>
@@ -179,14 +170,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
 
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/interactions/${id}`), onSuccess: refresh });
   const filtradas = c.interactions.filter((i: Interaction) => (!soloNotas || i.notes.trim()) && (!proyecto || i.projectId === proyecto));
-  // beta.8: los apuntes privados van mezclados con los normales, por fecha, con su candado
-  const privNotes = usePrivateRows(c.id, (src) => src.t === "interaction");
-  const entries: { k: string; it?: Interaction; row?: PrivRow }[] = [
-    ...filtradas.map((it: Interaction) => ({ k: it.occurredAt, it })),
-    ...privNotes
-      .map((row) => ({ k: String(((srcOf(row.item) as { input: Record<string, unknown> }).input.occurredAt as string) ?? row.item.at), row, notes: String(((srcOf(row.item) as { input: Record<string, unknown> }).input.notes as string) ?? "") }))
-      .filter((x) => !proyecto && (!soloNotas || x.notes.trim())),
-  ].sort((a, b) => b.k.localeCompare(a.k));
+  const entries: { k: string; it: Interaction }[] = filtradas.map((it: Interaction) => ({ k: it.occurredAt, it })).sort((a, b) => b.k.localeCompare(a.k));
   const list = showAll ? entries : entries.slice(0, 5);
 
   const Wrap = embedded ? "div" : "section";
@@ -219,11 +203,10 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
         </div>
       )}
       {c.interactions.length > 0 && filtradas.length === 0 && <p className="text-sm text-slate-500">Nada con esos filtros.</p>}
-      {!c.interactions.length && !privNotes.length && !adding && <p className="text-sm text-slate-500">Aún no hay nada. Apunta las llamadas y de qué habláis: solo lo ves tú.</p>}
+      {!c.interactions.length && !adding && <p className="text-sm text-slate-500">Aún no hay nada. Apunta las llamadas y de qué habláis: solo lo ves tú.</p>}
       <ol className="relative space-y-3 border-l-2 border-indigo-100 pl-4">
         {list.map((e) => {
-          if (e.row) return <li key={e.row.id}><PrivateCardItem row={e.row} /></li>;
-          const it = e.it!;
+          const it = e.it;
           return editing === it.id ? (
             <li key={it.id}>
               <InteractionForm
@@ -231,6 +214,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
                 editing={it.id}
                 initial={{ kind: it.kind, at: localInput(new Date(it.occurredAt)), durationMin: it.durationMin != null ? String(it.durationMin) : "", channel: it.channel, notes: it.notes, projectId: it.projectId }}
                 attachments={it.attachments}
+                privateLevel={it.privateLevel}
                 onAttachmentsChanged={refresh}
                 onCancel={() => setEditing(null)}
                 onDone={() => { setEditing(null); refresh(); }}
@@ -242,7 +226,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
               <SwipeRow {...callSwipe(it)}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <span className="text-sm font-medium text-slate-800">
-                  {interactionKindLabels[it.kind]}
+                  {interactionKindLabels[it.kind]} <PrivacyMark level={it.privateLevel} />
                   {it.durationMin != null && <span className="font-normal text-slate-500"> · {fmtDuration(it.durationMin)}</span>}
                   {it.channel && <span className="font-normal text-slate-500"> · {it.channel}</span>}
                   {c.reminders?.some((r) => r.interactionId === it.id) && <span className="font-normal text-indigo-700" title="Tiene un aviso"> · <Icon name="alarm" size={13} /></span>}

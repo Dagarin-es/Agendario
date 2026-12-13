@@ -6,6 +6,7 @@
  * - Si cambias la cita de calendario, el evento se mueve (se borra del antiguo y se crea en el nuevo).
  * - Si borras la cita aquí, se borra el evento. Si lo borras en el calendario, la cita se queda aquí sin calendario.
  */
+import { onlyNormal, visibleLevel } from "./privacy.js";
 import { config } from "../config.js";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
@@ -139,7 +140,7 @@ export async function toAppointments(rows: Row[]): Promise<Appointment[]> {
   const links = await db
     .select({ appointmentId: ac.appointmentId, id: c.id, displayName: c.displayName, photoKey: c.photoKey, updatedAt: c.updatedAt })
     .from(ac).innerJoin(c, eq(c.id, ac.contactId))
-    .where(and(inArray(ac.appointmentId, ids), isNull(c.deletedAt)))
+    .where(and(inArray(ac.appointmentId, ids), isNull(c.deletedAt), visibleLevel(c.privateLevel)))
     .orderBy(asc(c.displayName));
   const accIds = [...new Set(rows.map((x) => x.calendarAccountId).filter((x): x is string => !!x))];
   const accs = accIds.length ? await db.select({ id: ca.id, name: ca.name }).from(ca).where(inArray(ca.id, accIds)) : [];
@@ -150,12 +151,12 @@ export async function toAppointments(rows: Row[]): Promise<Appointment[]> {
     locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, result: x.result, projectId: x.projectId ?? null, reminderMin: x.reminderMin,
     contacts: links.filter((l) => l.appointmentId === x.id).map((l) => ({ id: l.id, displayName: l.displayName, hasPhoto: !!l.photoKey, updatedAt: l.updatedAt.toISOString() })),
     calendar: x.calendarAccountId && x.calendarUrl ? { accountId: x.calendarAccountId, accountName: accName.get(x.calendarAccountId) ?? "", url: x.calendarUrl, name: x.calendarName } : null,
-    sync: x.syncStatus as Appointment["sync"], syncError: x.syncError, attachments: files.get(x.id) ?? [], createdAt: x.createdAt.toISOString(), updatedAt: x.updatedAt.toISOString(),
+    privateLevel: x.privateLevel, sync: x.syncStatus as Appointment["sync"], syncError: x.syncError, attachments: files.get(x.id) ?? [], createdAt: x.createdAt.toISOString(), updatedAt: x.updatedAt.toISOString(),
   }));
 }
 
 export async function listAppointments(userId: string, opts: { contactId?: string; scope?: "upcoming" | "past" | "all"; limit?: number } = {}) {
-  const conds = [eq(a.userId, userId), isNull(a.deletedAt)];
+  const conds = [eq(a.userId, userId), isNull(a.deletedAt), visibleLevel(a.privateLevel)];
   const now = new Date();
   if (opts.scope === "past") conds.push(lt(a.endsAt, now));
   else if (opts.scope !== "all") conds.push(gte(a.endsAt, now));
@@ -165,7 +166,7 @@ export async function listAppointments(userId: string, opts: { contactId?: strin
 }
 
 export async function getAppointment(userId: string, id: string): Promise<Appointment> {
-  const [row] = await db.select().from(a).where(and(eq(a.id, id), eq(a.userId, userId), isNull(a.deletedAt)));
+  const [row] = await db.select().from(a).where(and(eq(a.id, id), eq(a.userId, userId), isNull(a.deletedAt), visibleLevel(a.privateLevel)));
   if (!row) throw new HTTPException(404, { message: "Cita no encontrada" });
   return (await toAppointments([row]))[0]!;
 }
@@ -187,7 +188,12 @@ export async function createAppointment(userId: string, input: AppointmentInput)
   await checkContacts(userId, input.contactIds);
   await checkCalendar(userId, input.calendar);
   await checkProject(userId, input.projectId);
+  // Una cita solo con contactos privados nace privada (y nunca va a un calendario de fuera)
+  const people = input.contactIds.length ? await db.select({ lv: c.privateLevel }).from(c).where(inArray(c.id, input.contactIds)) : [];
+  const inherited = people.length && people.every((x) => x.lv > 0) ? Math.max(...people.map((x) => x.lv)) : 0;
+  if (inherited > 0) input = { ...input, calendar: null };
   const [row] = await db.insert(a).values({
+    privateLevel: inherited,
     userId, title: input.title, startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt), allDay: input.allDay,
     locationText: input.locationText, locationLat: input.locationLat, locationLon: input.locationLon, notes: input.notes, result: input.result, projectId: input.projectId, reminderMin: input.reminderMin,
     calendarAccountId: input.calendar?.accountId ?? null, calendarUrl: input.calendar?.url ?? "", calendarName: input.calendar?.name ?? "",
@@ -252,7 +258,7 @@ export async function deleteAppointment(userId: string, id: string) {
 /** Citas con aviso que aún no han empezado, en el formato de los avisos de la app (la app las programa como alarmas). */
 export async function alarmsOf(userId: string): Promise<AppointmentAlarm[]> {
   const now = Date.now();
-  const rows = await db.select().from(a).where(and(eq(a.userId, userId), isNull(a.deletedAt), isNotNull(a.reminderMin), gte(a.startsAt, new Date(now - 24 * 3600_000)))).orderBy(asc(a.startsAt)).limit(300);
+  const rows = await db.select().from(a).where(and(eq(a.userId, userId), isNull(a.deletedAt), isNotNull(a.reminderMin), visibleLevel(a.privateLevel), gte(a.startsAt, new Date(now - 24 * 3600_000)))).orderBy(asc(a.startsAt)).limit(300);
   const list = await toAppointments(rows);
   const out: AppointmentAlarm[] = [];
   for (const x of list) {
@@ -322,6 +328,8 @@ async function applyRemote(r: Row, ev: { etag: string; data: string }) {
 export async function syncAppointment(id: string) {
   const [row] = await db.select().from(a).where(eq(a.id, id));
   if (!row) return;
+  // Una cita privada no se envía a ningún calendario, y lo que ya hubiera allí se deja como está
+  if (row.privateLevel > 0) return;
   const fail = async (e: unknown) => {
     const msg = e instanceof DavError || e instanceof Error ? e.message : String(e);
     await db.update(a).set({ syncStatus: "error", syncError: msg.slice(0, 500) }).where(eq(a.id, id));
@@ -392,7 +400,7 @@ export async function syncCalendarAccount(accountId: string) {
   if (!acc || !acc.enabled) return;
   try {
     const d = await driverOf(acc);
-    const rows = await db.select().from(a).where(and(eq(a.remoteAccountId, accountId), isNull(a.deletedAt), sql`${a.remoteHref} <> ''`));
+    const rows = await db.select().from(a).where(and(eq(a.remoteAccountId, accountId), isNull(a.deletedAt), onlyNormal(a.privateLevel), sql`${a.remoteHref} <> ''`));
     const calendars = [...new Set(rows.map((x) => x.remoteCalendarUrl))];
     for (const url of calendars) {
       const mine = rows.filter((x) => x.remoteCalendarUrl === url);

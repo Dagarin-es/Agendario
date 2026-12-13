@@ -49,7 +49,7 @@ import { WISH_FAVICON, wishPageHeaders, wishPageHtml } from "./lib/wishPage.js";
 import { storageRoutes } from "./routes/storage.js";
 import { testModeRoutes } from "./routes/testMode.js";
 import { loadTestMode } from "./lib/testMode.js";
-import { vaultRoutes } from "./routes/vault.js";
+import { privadoRoutes } from "./routes/privado.js";
 import { startStorageMonitor } from "./lib/storage.js";
 import { randomBytes } from "node:crypto";
 
@@ -125,7 +125,7 @@ const tooBig = (mb: number) => (c: import("hono").Context) => c.json({ error: `E
 const smallBody = bodyLimit({ maxSize: 32 * 1024 * 1024, onError: tooBig(32) });
 const copyBody = bodyLimit({ maxSize: 600 * 1024 * 1024, onError: tooBig(600) });
 const api = new Hono()
-  .use((c, next) => (/^\/api\/(backup\/restore|import\/lite\/open|contacts\/vault-restore|vault\/blobs(\/[0-9a-f-]+)?)$/.test(c.req.path) ? copyBody : smallBody)(c, next))
+  .use((c, next) => (/^\/api\/(backup\/restore|import\/lite\/open)$/.test(c.req.path) ? copyBody : smallBody)(c, next))
   // Cualquier cambio en contactos o etiquetas: Gmail se pone al día al poco (solo envía lo que haya cambiado)
   .use(async (c, next) => {
     await next();
@@ -153,7 +153,7 @@ const api = new Hono()
   .route("/backup", backupRoutes)
   .route("/storage", storageRoutes)
   .route("/test-mode", testModeRoutes)
-  .route("/vault", vaultRoutes)
+  .route("/privado", privadoRoutes)
   .route("/sync", syncRoutes)
   // Vuelta de Google al conectar Gmail (sin sesión; antes que las rutas con sesión)
   .route("/gmail", gmailPublicRoutes)

@@ -1,4 +1,5 @@
 import { widgetData } from "../lib/widgets.js";
+import { requireOpenIfPrivate } from "../lib/privacy.js";
 import { zValidator } from "@hono/zod-validator";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { Hono } from "hono";
@@ -83,6 +84,7 @@ export const exportRoutes = new Hono<AppEnv>()
     async (c) => {
       const { password, ...opts } = c.req.valid("json");
       if (password && password.length < 8) throw new HTTPException(400, { message: "La contraseña debe tener al menos 8 caracteres" });
+      await requireOpenIfPrivate(c.get("user").id);
       const out = await createDataExport(c.get("user").id, opts, password || undefined);
       return c.body(out.body as unknown as ArrayBuffer, 200, {
         "Content-Type": "application/octet-stream",

@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { usePrivateCount } from "./PrivateItems";
 import { Emo } from "./Icon";
 import { useEffect, useState } from "react";
 import type { GiftIdea, GiftReceived, Tastes } from "@agendario/shared";
@@ -15,10 +14,8 @@ type Tab = "ideas" | "regalados" | "recibidos" | "gustos";
 /** Recuadro «Regalos» de la ficha: tres pestañas (Ideas · Regalados · Recibidos · Gustos). Todo es personal de cada usuario. */
 export function GiftsBox({ contactId, contactName, ideas, received, tastes }: { contactId: string; contactName: string; ideas: GiftIdea[]; received: GiftReceived[]; tastes: Tastes }) {
   const [tab, setTab] = useState<Tab>("ideas");
-  const privIdeas = usePrivateCount(contactId, (s) => s.t === "gift" && s.input.status !== "given");
-  const privGiven = usePrivateCount(contactId, (s) => s.t === "gift" && s.input.status === "given");
-  const open = ideas.filter((i) => i.status !== "given").length + privIdeas;
-  const given = ideas.length - ideas.filter((i) => i.status !== "given").length + privGiven;
+  const open = ideas.filter((i) => i.status !== "given").length;
+  const given = ideas.length - ideas.filter((i) => i.status !== "given").length;
   return (
     <section className="card">
       <h2 className="section-title"><Emo e="🎁" /> Regalos</h2>

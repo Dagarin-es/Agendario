@@ -351,6 +351,13 @@
       "when": 1798000003000,
       "tag": "0048_calendarios_ocultos_beta",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798000004000,
+      "tag": "0049_marcas_privadas",
+      "breakpoints": true
     }
   ]
 }

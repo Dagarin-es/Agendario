@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Reminder } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
+import { privateLevel } from "./privacy.js";
 
 const r = schema.reminders;
 const c = schema.contacts;
@@ -44,15 +45,20 @@ export async function remindersOf(userId: string, opts: { contactId?: string; pr
   if (opts.projectId) conds.push(eq(r.projectId, opts.projectId));
   if (opts.pendingOnly) conds.push(isNull(r.doneAt));
   if (opts.doneOnly) conds.push(isNotNull(r.doneAt));
-  const rows = await db.select().from(r).where(and(...conds)).orderBy(asc(r.dueAt)).limit(1000);
-  const ids = [...new Set(rows.flatMap((x) => [x.contactId, ...(x.otherContactIds ?? [])]).filter((x): x is string => !!x))];
+  const all = await db.select().from(r).where(and(...conds)).orderBy(asc(r.dueAt)).limit(1000);
+  const ids = [...new Set(all.flatMap((x) => [x.contactId, ...(x.otherContactIds ?? [])]).filter((x): x is string => !!x))];
+  // Espacio privado: lo de un contacto o de un apunte privado no se entrega con el espacio cerrado
+  const level = privateLevel();
   const contacts = ids.length
-    ? await db.select({ id: c.id, displayName: c.displayName, photoKey: c.photoKey, updatedAt: c.updatedAt }).from(c).where(inArray(c.id, ids))
+    ? await db.select({ id: c.id, displayName: c.displayName, photoKey: c.photoKey, updatedAt: c.updatedAt, lv: c.privateLevel }).from(c).where(inArray(c.id, ids))
     : [];
-  const byId = new Map(contacts.map((x) => [x.id, x]));
-  const callIds = [...new Set(rows.map((x) => x.interactionId).filter((x): x is string => !!x))];
-  const calls = callIds.length ? await db.select({ id: schema.interactions.id, kind: schema.interactions.kind, occurredAt: schema.interactions.occurredAt }).from(schema.interactions).where(inArray(schema.interactions.id, callIds)) : [];
-  const callById = new Map(calls.map((x) => [x.id, x]));
+  const hiddenContact = new Set(contacts.filter((x) => x.lv > level).map((x) => x.id));
+  const byId = new Map(contacts.filter((x) => !hiddenContact.has(x.id)).map(({ lv: _lv, ...x }) => [x.id, x]));
+  const callIds = [...new Set(all.map((x) => x.interactionId).filter((x): x is string => !!x))];
+  const calls = callIds.length ? await db.select({ id: schema.interactions.id, kind: schema.interactions.kind, occurredAt: schema.interactions.occurredAt, lv: schema.interactions.privateLevel }).from(schema.interactions).where(inArray(schema.interactions.id, callIds)) : [];
+  const hiddenCall = new Set(calls.filter((x) => x.lv > level).map((x) => x.id));
+  const callById = new Map(calls.filter((x) => !hiddenCall.has(x.id)).map((x) => [x.id, x]));
+  const rows = all.filter((x) => !(x.contactId && hiddenContact.has(x.contactId)) && !(x.interactionId && hiddenCall.has(x.interactionId)));
   return rows.map((x) => toReminder(x, x.contactId ? byId.get(x.contactId) : null, x.interactionId ? callById.get(x.interactionId) : null, (x.otherContactIds ?? []).map((id) => byId.get(id)).filter((y): y is ContactLite => !!y)));
 }
 

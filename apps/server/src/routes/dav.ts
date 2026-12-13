@@ -13,6 +13,7 @@
  * uno, los datos de esa etiqueta y los que no tienen etiqueta. Lo creado en el móvil recibe la
  * etiqueta de la libreta; lo borrado en el móvil va a la papelera de Agendario.
  */
+import { onlyNormal } from "../lib/privacy.js";
 import { FAVORITES_CATEGORY, favoritesOf, setFavorite } from "../lib/favorites.js";
 import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -122,7 +123,7 @@ const categoriesLine = (cats: string[]) => (cats.length ? `CATEGORIES:${cats.map
 
 /** Contactos de una libreta con lo que se publica de cada uno. */
 async function bookContents(userId: string, book: Book) {
-  const rows = await db.select().from(c).where(and(eq(c.ownerId, userId), isNull(c.deletedAt)));
+  const rows = await db.select().from(c).where(and(eq(c.ownerId, userId), isNull(c.deletedAt), onlyNormal(c.privateLevel)));
   const ids = rows.map((r) => r.id);
   const tagMap = await tagsForContacts(ids, userId);
   const paths = await tagPaths(userId);

@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { visibleLevel } from "../lib/privacy.js";
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -108,7 +109,7 @@ export const historyRoutes = new Hono<AppEnv>()
     const rows = await db
       .select()
       .from(c)
-      .where(and(eq(c.ownerId, user.id), isNotNull(c.deletedAt)))
+      .where(and(eq(c.ownerId, user.id), isNotNull(c.deletedAt), visibleLevel(c.privateLevel)))
       .orderBy(desc(c.deletedAt))
       .limit(5000);
     // ¿Se borró al combinarlo? (lo dice su última entrada de borrado)

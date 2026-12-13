@@ -37,10 +37,10 @@ import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { cleanupItemTags, ensureItemIds, itemIdsOf, itemTagsFor, pickForTag } from "../lib/items.js";
 import { addTags, assertOwnTags, expandTagIds, tagsForContacts } from "../lib/tags.js";
 import { deleteContacts, syncOrgName } from "../lib/merge.js";
-import { buildBundle, purgeForVault, restoreBundle } from "../lib/contactBundle.js";
 import { idsWithHistory, rawContact, recordHistory } from "../lib/history.js";
 import { contactPrefsOf, interactionsOf, saveTastes, tastesOf } from "../lib/personal.js";
 import { favoritesOf, setFavorite } from "../lib/favorites.js";
+import { visibleLevel } from "../lib/privacy.js";
 import { adoptUnknownCalls, remindersOf } from "../lib/reminders.js";
 import { copyPhoto, deletePhoto, photoType, readPhoto, saveCover, storeUpload } from "../lib/photos.js";
 
@@ -87,6 +87,7 @@ function toSummary(r: Row, userId: string, tags: TagLite[] = [], shown?: { phone
     webs: r.contact.urls.map((u) => ({ label: u.label, value: u.value })),
     geo: geoStatusOf(r.contact.addresses),
     favorite,
+    privateLevel: r.contact.privateLevel,
   };
 }
 
@@ -148,7 +149,7 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
 
     const related = schema.contacts;
     const [dates, rels, ideas, received, tagMap] = await Promise.all([
-      db.select().from(schema.importantDates).where(eq(schema.importantDates.contactId, id)),
+      db.select().from(schema.importantDates).where(and(eq(schema.importantDates.contactId, id), visibleLevel(schema.importantDates.privateLevel))),
       db
         .select({
           id: schema.relationships.id,
@@ -163,7 +164,7 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
       db
         .select()
         .from(schema.giftIdeas)
-        .where(and(eq(schema.giftIdeas.contactId, id), eq(schema.giftIdeas.userId, userId)))
+        .where(and(eq(schema.giftIdeas.contactId, id), eq(schema.giftIdeas.userId, userId), visibleLevel(schema.giftIdeas.privateLevel)))
         .orderBy(schema.giftIdeas.given, schema.giftIdeas.createdAt),
       listReceived(userId, { contactId: id }),
       tagsForContacts([id], userId),
@@ -193,8 +194,8 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
         phone: e.phones[0]?.value, email: e.emails[0]?.value,
       })),
       ...toContact(row, userId, tagMap.get(id), await orgContactOf(row, userId), (await favoritesOf(userId, [id])).has(id)),
-      importantDates: dates.map(({ id, contactId, label, type, date, remindDaysBefore }) => ({
-        id, contactId, label, type, date, remindDaysBefore,
+      importantDates: dates.map(({ id, contactId, label, type, date, remindDaysBefore, privateLevel }) => ({
+        id, contactId, label, type, date, remindDaysBefore, privateLevel,
       })),
       relationships: rels,
       giftIdeas: ideas.map((g) => ({
@@ -215,6 +216,7 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
         rating: g.rating,
         givenNote: g.givenNote,
         createdAt: g.createdAt.toISOString(),
+        privateLevel: g.privateLevel,
       })),
       giftsReceived: received,
       itemTags,
@@ -388,33 +390,34 @@ export const contactRoutes = new Hono<AppEnv>()
     return ctx.body(null, 204);
   })
 
-  // ---------- Espacio privado: paquete completo del contacto ----------
-  /** Todo lo del contacto (ficha, fechas, regalos, apuntes, citas, avisos, historial, ficheros…). No cambia nada. */
-  .get("/:id/vault-bundle", idParam, async (ctx) => {
+  // ---------- Gustos (para los regalos) ----------
+  // Duplicar: copia los datos de la ficha y sus fechas importantes (no historial, apuntes, citas, avisos, regalos, etiquetas ni foto)
+  .post("/:id/duplicate", idParam, async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
-    await requireOwner(id, user.id);
-    return ctx.json(await buildBundle(user.id, id));
-  })
-  /** Tras guardar el paquete cifrado: lo borra del todo SOLO en Agendario (sin papelera). No toca Gmail, Fastmail, CardDAV, calendarios ni Todoist. */
-  .post("/:id/vault-purge", idParam, async (ctx) => {
-    const user = ctx.get("user");
-    const { id } = ctx.req.valid("param");
-    await requireOwner(id, user.id);
-    await purgeForVault(user.id, id);
-    return ctx.json({ ok: true, syncFailed: [] as string[] });
-  })
-  /** Devuelve un contacto que estaba en el espacio privado, con las mismas ids. */
-  .post("/vault-restore", zValidator("json", z.object({ bundle: z.any() })), async (ctx) => {
-    const user = ctx.get("user");
-    try {
-      return ctx.json(await restoreBundle(user.id, ctx.req.valid("json").bundle));
-    } catch (e) {
-      throw new HTTPException(400, { message: (e as Error).message });
+    const [src] = await db.select().from(c).where(and(eq(c.id, id), isNull(c.deletedAt), visibleContacts(user.id)));
+    if (!src) throw new HTTPException(404, { message: "Contacto no encontrado" });
+    const fresh = <T extends { id?: string }>(list: T[]) => list.map((x) => ({ ...x, id: undefined }));
+    const [created] = await db
+      .insert(c)
+      .values({
+        ...ensureItemIds({ phones: fresh(src.phones), emails: fresh(src.emails), urls: fresh(src.urls), addresses: fresh(src.addresses) }),
+        ownerId: user.id,
+        givenName: src.givenName, familyName: src.familyName, nickname: src.nickname,
+        displayName: `${src.displayName} (copia)`.slice(0, 200),
+        organization: src.organization, organizationContactId: src.organizationContactId, jobTitle: src.jobTitle,
+        birthday: src.birthday, notes: src.notes, mobileName: src.mobileName,
+        privateLevel: src.privateLevel,
+      })
+      .returning();
+    const dates = await db.select().from(schema.importantDates).where(and(eq(schema.importantDates.contactId, id), visibleLevel(schema.importantDates.privateLevel)));
+    if (dates.length) {
+      await db.insert(schema.importantDates).values(dates.map((d) => ({ contactId: created!.id, type: d.type, label: d.label, date: d.date, privateLevel: d.privateLevel })));
     }
+    await recordHistory(db, { contactId: created!.id, userId: user.id, action: "create", after: created!, meta: { source: `Duplicado de ${src.displayName}` } });
+    return ctx.json(await buildDetail(created!.id, user.id), 201);
   })
 
-  // ---------- Gustos (para los regalos) ----------
   .put("/:id/tastes", idParam, zValidator("json", tastesSchema), async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");

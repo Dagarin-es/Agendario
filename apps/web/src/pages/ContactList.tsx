@@ -1,7 +1,5 @@
 import { ListWebLinks } from "../components/SiteIcon";
-import { LockIcon } from "../components/Vault";
-import { useVaultItems } from "../components/PrivateItems";
-import { useVaultLevel } from "../lib/vault";
+import { PrivacyMark } from "../components/Vault";
 import { keepInView } from "../lib/keepInView";
 import { ReminderMark } from "../components/ReminderMark";
 import { LetterIndex } from "../components/LetterIndex";
@@ -27,22 +25,6 @@ import { SwipeRow } from "../components/SwipeRow";
 import { useContactSwipe } from "../components/SwipeActions";
 import { useListSwipe } from "../lib/swipePrefs";
 import { Select } from "../components/Select";
-
-/** Un contacto privado en la lista (beta.8): mismo aspecto que los demás, con su candado; su ficha es /privado/:id */
-type ListContact = ContactSummary & { priv?: { rowId: string; level: 1 | 2 } };
-const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const lvs = (a: unknown): string[] => (Array.isArray(a) ? (a as { value?: string }[]).map((x) => x.value ?? "").filter(Boolean) : []);
-function privateSummary(r: { id: string; item: { title: string; at: string; level: 1 | 2; src?: unknown } }): ListContact | null {
-  const src = r.item.src as { t?: string; input?: Record<string, unknown> } | undefined;
-  if (src?.t !== "contact") return null;
-  const i = src.input ?? {};
-  const t = (k: string) => (typeof i[k] === "string" ? (i[k] as string) : "");
-  return {
-    id: `p:${r.id}`, displayName: r.item.title, givenName: t("givenName"), familyName: t("familyName"), nickname: t("nickname"), organization: t("organization"),
-    hasPhoto: false, ownerId: "", ownerName: "", isMine: true, canEdit: true, updatedAt: r.item.at, tags: [], geo: "none",
-    phone: lvs(i.phones)[0], email: lvs(i.emails)[0], priv: { rowId: r.id, level: r.item.level },
-  };
-}
 
 const PAGE_SIZES = [25, 50, 75, 100, 0] as const; // 0 = todos
 const PAGE_SIZE_KEY = "contactos.pageSize";
@@ -257,25 +239,11 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   const qs = new URLSearchParams();
   if (deferred) qs.set("q", deferred);
   if (tag) qs.set("tag", tag);
-  const { data: normalData, isLoading, error } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["contacts", deferred, tag],
     queryFn: () => api.get<ContactSummary[]>(`/contacts${qs.size ? `?${qs}` : ""}`),
     placeholderData: (prev) => prev,
   });
-  // Contactos privados (beta.8): solo con el espacio abierto y del nivel que esta sesión puede ver; mezclados con los normales
-  const vaultLevel = useVaultLevel();
-  const { data: vaultRows } = useVaultItems();
-  const data = useMemo<ListContact[] | undefined>(() => {
-    if (!normalData) return normalData;
-    if (!vaultLevel || tag) return normalData; // con una etiqueta elegida no entran (la etiqueta es del contacto normal)
-    const needle = norm(deferred.trim());
-    const priv = (vaultRows ?? [])
-      .filter((r) => r.item.kind === "contacto")
-      .map(privateSummary)
-      .filter((c): c is ListContact => !!c)
-      .filter((c) => !needle || norm([c.displayName, c.organization, c.nickname, c.phone ?? "", c.email ?? ""].join(" ")).includes(needle));
-    return priv.length ? [...normalData, ...priv] : normalData;
-  }, [normalData, vaultRows, vaultLevel, deferred, tag]);
 
   /** Actualiza la URL (así al volver de una ficha sigues en la misma página). */
   function update(changes: { tag?: string; page?: number; q?: string; fav?: boolean }) {
@@ -329,7 +297,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   // El resto: por el campo elegido; los que no lo tienen, al final (ordenados por nombre a mostrar).
   const sorted = useMemo(() => {
     if (!data) return data;
-    const base = favOnly ? data.filter((c) => c.favorite && !c.priv) : data;
+    const base = favOnly ? data.filter((c) => c.favorite) : data;
     if (sort === "geo") return [...base].sort((a, b) => geoStatuses.indexOf(a.geo) - geoStatuses.indexOf(b.geo) || collator.compare(a.displayName, b.displayName));
     return [...base]
       .map((c) => ({ c, k: sortText(c, sort) }))
@@ -361,11 +329,11 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
 
   const filtered = !!(deferred || tag || favOnly);
   // El buscador queda siempre a la vista (fijo bajo la cabecera), también al desplazar
-  const pageAllSelected = visible.length > 0 && visible.every((c) => (c as ListContact).priv || selected.has(c.id));
+  const pageAllSelected = visible.length > 0 && visible.every((c) => selected.has(c.id));
   const addToSelection = (list: ContactSummary[]) =>
     setSelected((prev) => {
       const next = new Map(prev);
-      list.filter((c) => !(c as ListContact).priv).forEach((c) => next.set(c.id, c.isMine));
+      list.forEach((c) => next.set(c.id, c.isMine));
       return next;
     });
   const toggleOne = (c: ContactSummary) =>
@@ -581,8 +549,6 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
       {showIndex && <LetterIndex present={present} onJump={jumpLetter} />}
       <ul className={`divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white empty:hidden `}>
         {visible.map((c, i) => {
-          const pv = (c as ListContact).priv;
-          const to = pv ? `/privado/${pv.rowId}` : `/contacts/${c.id}`;
           const l = letters.get(c.id);
           const header = l && (i === 0 || letters.get(visible[i - 1]!.id) !== l);
           return (
@@ -599,18 +565,18 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
                   { label: "Escribir", icon: "chat", color: "#4338ca", run: () => swipe.write(c) },
                   { label: "Llamar", icon: "phone", color: "#047857", run: () => swipe.call(c) },
                 );
-                return { ...p, enabled: p.enabled && selected.size === 0 && !pv };
+                return { ...p, enabled: p.enabled && selected.size === 0 };
               })()}
-              onStart={() => { if (!pv) swipe.prefetch(c.id); }}
+              onStart={() => swipe.prefetch(c.id)}
             >
             <div className={`crow flex items-center ${selected.has(c.id) ? "is-sel" : ""}`}>
-            {!isApp && !pv && (
+            {!isApp && (
               <label className="flex cursor-pointer items-center self-stretch pl-4 pr-1" aria-label={`Seleccionar ${c.displayName}`}>
                 <input type="checkbox" className="h-4 w-4 cursor-pointer" checked={selected.has(c.id)} onChange={() => toggleOne(c)} />
               </label>
             )}
-            <Link to={to} replace={swapDetail} className={`flex min-w-0 flex-1 items-center gap-3 py-3 pr-1 ${isApp || pv ? "pl-4" : "pl-2"}`}>
-              {isApp && !pv ? (
+            <Link to={`/contacts/${c.id}`} replace={swapDetail} className={`flex min-w-0 flex-1 items-center gap-3 py-3 pr-1 ${isApp ? "pl-4" : "pl-2"}`}>
+              {isApp ? (
                 <SelectableAvatar
                   selecting={selected.size > 0}
                   checked={selected.has(c.id)}
@@ -625,7 +591,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate font-medium">{c.displayName}</span>
-                  {pv && <span className={pv.level === 2 ? "text-red-600" : "text-blue-600"} title={pv.level === 2 ? "Más privado" : "Privado"}><LockIcon className="h-3.5 w-3.5" /></span>}
+                  <PrivacyMark level={c.privateLevel} />
                   <ReminderMark count={reminderState.has(c.id) ? 1 : 0} overdue={reminderState.get(c.id) === "overdue"} />
                 </div>
                 {(sort === "family" || sort === "given" || sort === "nickname") && sortText(c, sort) && sortText(c, sort) !== c.displayName && (
@@ -641,12 +607,12 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
                 )}
               </div>
             </Link>
-            {!isApp && !pane && !pv && <ListWebLinks webs={c.webs} />}
-            <Link to={to} replace={swapDetail} tabIndex={-1} aria-hidden="true" className="flex items-center gap-3 self-stretch pl-2 pr-1">
-              {!pv && c.hasHistory && <span className="shrink-0 text-indigo-500"><HistoryIcon className="h-5 w-5" title="Tiene cambios en el historial" /></span>}
-              {!pv && <GeoIcon status={c.geo} />}
+            {!isApp && !pane && <ListWebLinks webs={c.webs} />}
+            <Link to={`/contacts/${c.id}`} replace={swapDetail} tabIndex={-1} aria-hidden="true" className="flex items-center gap-3 self-stretch pl-2 pr-1">
+              {c.hasHistory && <span className="shrink-0 text-indigo-500"><HistoryIcon className="h-5 w-5" title="Tiene cambios en el historial" /></span>}
+              <GeoIcon status={c.geo} />
             </Link>
-            {!pv && <ListFavoriteButton contact={c} />}
+            <ListFavoriteButton contact={c} />
             </div>
             </SwipeRow>
           </li>

@@ -95,6 +95,8 @@ export const contacts = pgTable(
   "contacts",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. Con el espacio cerrado el servidor no lo entrega ni lo sincroniza. */
+    privateLevel: smallint("private_level").notNull().default(0),
     ownerId: uuid("owner_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -135,6 +137,8 @@ export const contacts = pgTable(
 
 export const importantDates = pgTable("important_dates", {
   id: uuid("id").primaryKey().defaultRandom(),
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. */
+  privateLevel: smallint("private_level").notNull().default(0),
   contactId: uuid("contact_id")
     .notNull()
     .references(() => contacts.id, { onDelete: "cascade" }),
@@ -191,6 +195,8 @@ export const giftIdeas = pgTable(
   "gift_ideas",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. Con el espacio cerrado el servidor no lo entrega ni lo sincroniza. */
+    privateLevel: smallint("private_level").notNull().default(0),
     /** Nulo = idea sin asignar a nadie (solo en estado «idea») */
     contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "cascade" }),
     userId: uuid("user_id")
@@ -361,6 +367,8 @@ export const interactions = pgTable(
   "interactions",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. Con el espacio cerrado el servidor no lo entrega ni lo sincroniza. */
+    privateLevel: smallint("private_level").notNull().default(0),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -858,6 +866,8 @@ export const appointments = pgTable(
   "appointments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. Con el espacio cerrado el servidor no lo entrega ni lo sincroniza. */
+    privateLevel: smallint("private_level").notNull().default(0),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -1016,3 +1026,11 @@ export const syncIgnored = pgTable(
   },
   (t) => [primaryKey({ columns: [t.accountId, t.href] })],
 );
+
+/** Claves del espacio privado (3.0): solo huellas (argon2). La 2 existe siempre (aleatoria si no hay segunda clave) para no delatarla. */
+export const privateKeys = pgTable("private_keys", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  hash1: text("hash1").notNull(),
+  hash2: text("hash2").notNull(),
+  ...timestamps,
+});

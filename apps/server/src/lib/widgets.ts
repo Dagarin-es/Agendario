@@ -5,6 +5,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { messagingApps, type MessagingApp } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
+import { visibleContacts } from "./access.js";
 import { eventsBetween } from "./events.js";
 import { favoritesOf } from "./favorites.js";
 
@@ -75,7 +76,7 @@ export async function widgetData(userId: string): Promise<WidgetData> {
   const soon = [...events].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 12);
   const soonIds = [...new Set(soon.map((e) => e.contactId))];
   const withPhoto = new Set(
-    soonIds.length ? (await db.select({ id: c.id, photo: c.photoKey }).from(c).where(inArray(c.id, soonIds))).filter((r) => !!r.photo).map((r) => r.id) : [],
+    soonIds.length ? (await db.select({ id: c.id, photo: c.photoKey }).from(c).where(and(inArray(c.id, soonIds), visibleContacts(userId)))).filter((r) => !!r.photo).map((r) => r.id) : [],
   );
   const next: WidgetEvent[] = soon.map((e) => ({
     contactId: e.contactId, name: e.contactName, label: e.label, kind: e.kind, date: e.date, daysLeft: e.daysLeft, emoji: e.emoji ?? (e.kind === "birthday" ? "🎂" : "📅"),
@@ -83,7 +84,7 @@ export async function widgetData(userId: string): Promise<WidgetData> {
   }));
 
   const favIds = [...(await favoritesOf(userId))];
-  const favs = favIds.length ? await db.select({ id: c.id, name: c.displayName }).from(c).where(and(inArray(c.id, favIds), isNull(c.deletedAt))) : [];
+  const favs = favIds.length ? await db.select({ id: c.id, name: c.displayName }).from(c).where(and(inArray(c.id, favIds), visibleContacts(userId))) : [];
   favs.sort((a, b) => a.name.localeCompare(b.name, "es"));
 
   // Efemérides: las que vienen, de la más próxima a la más lejana desde hoy
@@ -101,7 +102,7 @@ export async function widgetData(userId: string): Promise<WidgetData> {
   // Felicitación de hoy: cumpleaños, aniversarios y las fechas marcadas con «Felicitar» con el teléfono, correo y chat que se usarían por defecto
   const todays = events.filter((e) => e.daysLeft === 0 && e.felicitar);
   const ids = [...new Set(todays.map((e) => e.contactId))];
-  const rows = ids.length ? await db.select({ id: c.id, phones: c.phones, emails: c.emails }).from(c).where(inArray(c.id, ids)) : [];
+  const rows = ids.length ? await db.select({ id: c.id, phones: c.phones, emails: c.emails }).from(c).where(and(inArray(c.id, ids), visibleContacts(userId))) : [];
   const cp = ids.length ? await db.select({ id: schema.contactPrefs.contactId, prefs: schema.contactPrefs.prefs }).from(schema.contactPrefs).where(and(eq(schema.contactPrefs.userId, userId), inArray(schema.contactPrefs.contactId, ids))) : [];
   const [up] = await db.select({ prefs: schema.userPrefs.prefs }).from(schema.userPrefs).where(eq(schema.userPrefs.userId, userId));
   const country = String((up?.prefs as { countryCode?: string } | undefined)?.countryCode ?? "34");

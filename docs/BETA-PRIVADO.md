@@ -1,5 +1,8 @@
 # Beta privada: espacio privado cifrado (rama `beta-privado`)
 
+> **Giro de diseño (3.0.0-beta.9, 13-12-2026): marcar y ocultar.** Daniel decidió que el cifrado en el cliente era excesivo: se busca una opción *discreta* para que ojos curiosos no vean los contactos. Ahora el servidor guarda todo como siempre, cada cosa lleva una marca de privacidad (0 normal, 1 privado, 2 más privado) y solo se entrega con el espacio abierto (clave 1 o clave 2). Lo privado **no se sincroniza** (Gmail, Fastmail, CardDAV, calendarios, Todoist); lo que ya estuviera fuera **se queda como está**. Se pueden marcar un contacto entero, o fechas, ideas de regalo, apuntes y citas sueltos. Lo de abajo describe el diseño cifrado anterior (betas 3-8) y queda solo como historia; el detalle técnico vigente está en `CLAUDE.md`.
+
+
 Rama de prueba, partiendo de `main` 2.8.1. **No se mezcla con `main` ni con `lite`.** Si Daniel decide no seguir, se borra la rama (GitHub y local) y no queda nada.
 
 ## Idea (decidida con Daniel el 12-12-2026)

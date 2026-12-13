@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { contactPrefsSchema, emptyTastes, type Tastes, userPrefsSchema, type ContactPrefs, type Interaction, type InteractionAttachment, type UserPrefs } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { attachmentsFor } from "./attachments.js";
+import { visibleLevel } from "./privacy.js";
 
 const i = schema.interactions;
 
@@ -17,6 +18,7 @@ export function toInteraction(r: typeof i.$inferSelect, attachments: Interaction
     projectId: r.projectId ?? null,
     createdAt: r.createdAt.toISOString(),
     attachments,
+    privateLevel: r.privateLevel,
   };
 }
 
@@ -25,7 +27,7 @@ export async function interactionsOf(userId: string, contactId: string) {
   const rows = await db
     .select()
     .from(i)
-    .where(and(eq(i.userId, userId), eq(i.contactId, contactId)))
+    .where(and(eq(i.userId, userId), eq(i.contactId, contactId), visibleLevel(i.privateLevel)))
     .orderBy(desc(i.occurredAt))
     .limit(500);
   const atts = await attachmentsFor(rows.map((r) => r.id));

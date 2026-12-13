@@ -10,11 +10,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 *(La 3.0.0-beta.6 recoge lo apuntado de la beta privada: modo prueba visible y conmutable, 5 toques en la cabecera, foco en citas, tiempo de desbloqueo y ajustes con la clave adicional. Pendiente de allí: apuntar en `LITE.md` el foco en «Escribe la cita» cuando toque.)*
 
-*(La 3.0.0-beta.8 recoge: contacto privado integrado en la lista con ficha completa editable, lo privado mezclado en fechas, apuntes e ideas de la ficha, banda «BETA» abajo en el icono, arreglo del cierre de la app beta y `versionCode` con el número de beta.)*
-
-- **Beta privada · lo privado que aún sale aparte (pedido por Daniel el 13-12)**: falta mezclar lo privado con lo normal, con su candado y en su sitio por orden, en **las citas** (pestaña de la ficha y Fechas › Citas, dos columnas por día) y en **las listas generales** (Regalos, Fechas/`Upcoming.tsx`: fechas privadas por próxima aparición). Hoy salen debajo con `PrivateInPlace`. Quitar esa dependencia cuando estén. Pendiente también de la ficha privada: ver y editar citas, avisos y relaciones sin devolverlo a normal. Lite: no aplica.
-
-## Cosas para más adelante
+*(La 3.0.0-beta.9 recoge: giro a «marcar y ocultar» (sin cifrado, sin sincronizar lo privado) y el botón Duplicar contacto. La 3.0.0-beta.8 recogía: contacto privado integrado en la lista con ficha completa editable, lo privado mezclado en fechas, apuntes e ideas de la ficha, banda «BETA» abajo en el icono, arreglo del cierre de la app beta y `versionCode` con el número de beta.)*
 
 - **Cita rápida en el menú desplegable de la app**: hoy está en Fechas → Citas; cuando haya menú desplegable, moverla allí (`AppointmentDialog quick`).
 - **Purgar datos antiguos** (idea del 10-12): opción en Ajustes para limpiar avisos hechos, registro de llamadas e historial de contactos, a mano y quizá automática. Avisar antes y valorar copia previa. Aplicaría también a la Lite.
