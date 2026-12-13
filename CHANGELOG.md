@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 3.0.0-beta.13 — Beta privada: asistente de configuración rehecho
+- **El asistente de configuración inicial, más cuidado:** barra de título con el logo de Agendario y «Asistente de configuración de Agendario», diseño de cristal como el resto de la app, todo centrado y con más margen, y una **barra de progreso** de seis pasos (hecho ✓ · saltado – · paso actual).
+- Cada paso abre con su frase: «Ten tu espacio solo para ti…», «No solo de notificaciones se vive.», «Tus contactos son tuyos, pero puede que desees tenerlos a mano en otros servicios.» y «Que no se te pase nada, apúntalo en tu lista de tareas.» (con aviso de que pronto habrá más servicios).
+- En el paso del espacio privado solo se ofrece **«Crear espacio privado»** (sin hablar de la segunda clave) y el texto del correo de avisos ya no menciona los fallos de clave.
+- Sin cambios en el servidor ni migraciones.
+
 ## 3.0.0-beta.12 — Beta privada: correo de avisos y asistente inicial
 - **Correo de avisos** (Ajustes › Cuenta). Cada usuario elige su servicio —Fastmail, Gmail u otro servidor SMTP— y la app le pide solo los datos de ese. Fastmail y Gmail usan una contraseña de aplicación. Hay botón de correo de prueba. Si alguien falla 5 veces seguidas con la clave del espacio privado (y cada 5 más), Agendario avisa al correo de la cuenta; el mensaje no lleva claves ni datos privados. Sin migraciones (se guarda por usuario en los ajustes).
 - **Asistente de configuración inicial.** En una cuenta nueva (sin contactos) sale solo la primera vez y guía por: espacio privado, correo de avisos, Fastmail/Gmail y Todoist. Todos los pasos se pueden saltar y se repite desde Ajustes › Cuenta › «Abrir el asistente».

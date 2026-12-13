@@ -137,7 +137,7 @@ export function UnlockDialog({ onClose, create }: { onClose: () => void; create?
   );
 }
 
-function CreateDialog({ onClose }: { onClose: () => void }) {
+export function CreateDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [a, setA] = useState("");
   const [b, setB] = useState("");
