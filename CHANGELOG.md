@@ -1,5 +1,8 @@
 # Historial de cambios
 
+## 3.0.0-beta.10 — Beta privada: arreglo al meter la clave en la APK
+- **Arreglado el «sin conexión» al meter la clave en la app.** El servidor no permitía la cabecera nueva `X-Privado` entre las de la APK (CORS), así que en cuanto el espacio se abría, las peticiones se bloqueaban y la app creía estar sin conexión. En la web no pasaba. Sin migraciones.
+
 ## 3.0.0-beta.9 — Beta privada: nuevo diseño «marcar y ocultar» y botón Duplicar
 - **Giro de diseño del espacio privado: se acabó el cifrado.** Lo privado ahora son tus datos de siempre con una **marca** (privado o más privado). Con el espacio cerrado, el servidor **no los entrega** (ni la lista, ni el buscador, ni las fechas, regalos, apuntes, citas, widgets, avisos del móvil ni exportaciones); con el espacio abierto salen **exactamente igual que los demás, con su candadito**. La ficha de un contacto privado es la ficha normal, con todas sus opciones, su foto y su diseño.
 - **Se puede marcar un contacto entero o cosas sueltas**: botón «Hacer privado» en la ficha (arrastra sus fechas, ideas, apuntes y las citas que son solo suyas) y selector «Privacidad» en cada fecha, idea de regalo, apunte o cita (al crearla y al editarla). Lo nuevo de un contacto privado nace privado (se puede cambiar).

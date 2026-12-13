@@ -114,7 +114,7 @@ app.use(
     // La API de las listas (/api/l, sin cookies: entra con el código del enlace) se puede llamar desde cualquier
     // origen, p. ej. desde el Agendario del invitado («Añadir a mi Agendario»)
     origin: (origin, c) => (c.req.path.startsWith("/api/l/") ? "*" : ["https://localhost", "http://localhost", "capacitor://localhost"].includes(origin) ? origin : null),
-    allowHeaders: ["Content-Type", "Authorization", "X-Agendario-Client", "X-Lista-Token"],
+    allowHeaders: ["Content-Type", "Authorization", "X-Agendario-Client", "X-Lista-Token", "X-Privado"],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     exposeHeaders: ["Content-Disposition"],
     maxAge: 86400,
