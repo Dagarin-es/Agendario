@@ -51,3 +51,22 @@ Un **espacio privado opcional** (solo si el usuario lo activa) con **dos niveles
 - APK beta: otro `applicationId` (sufijo `.beta`), nombre «Agendario Beta», apuntando al servidor beta; se instala junto a la normal.
 - Versionado propio, p. ej. `2.8.1-privado.1`.
 - No tocar `/opt/agendario/.env` ni `/opt/agendario/data`.
+
+## Pendiente para la próxima beta (pedido por Daniel el 13-12): «Hacer privado» no puede perder nada
+
+Hoy, al hacer privado un contacto, se borra del servidor (`DELETE /contacts/:id` + purga) y todo lo que cuelga de él se va en cascada **sin copia**: foto y portada, etiquetas, relaciones, citas, avisos, regalos recibidos, historial… Hay que guardar **todo** cifrado y devolverlo al hacerlo normal, incluido el **historial** (que al volver a ser público debe volver con sus fechas originales).
+
+Inventario de lo que cuelga de un contacto (de `schema.ts`):
+- Ficha: campos del contacto, `photo_key` y `cover_key` (ficheros), empresa enlazada (`organization_contact_id`).
+- `relationships` (en los dos sentidos: las que tiene y las que otros contactos tienen con él), `contact_tags` y `contact_item_tags` (etiquetas del contacto y de cada dato), `contact_prefs` (regalo/emoji por evento), `contact_favorites`, `contact_tastes`.
+- `important dates`, `gift_ideas` (+ imagen), `gifts_received` (+ imagen, valoración) y `gift_received_contacts`, `interactions` (+ `interaction_attachments`, ficheros), `reminders` (+ `other_contact_ids`, Todoist), `appointments` (+ adjuntos, `appointment_contacts`), `project_contacts`, `contact_history` (60 días), `unknown_calls`/enlaces de llamadas.
+- Enlaces de sincronización (`gmail_links`, `sync_links`, `dav_resources`, `sync_group_links`): no se guardan; al borrar el contacto se retira de Gmail/Fastmail/CardDAV/calendarios, y al volverlo normal se vuelve a sincronizar como nuevo.
+
+Cuestiones de diseño que hay que resolver:
+1. **Tamaño**: un elemento cifrado admite ~90 000 bytes. Foto y adjuntos exigen troceo en varios `vault_items` (o subir los ficheros ya cifrados) y más tamaño en el servidor.
+2. **Compartidos con otros contactos**: una cita, un regalo recibido, un aviso o un proyecto con varias personas sobrevive para las demás al borrar uno. Decidir: llevarse solo su parte (el enlace) y recrear el enlace al volver; los datos propios solo de él, completos.
+3. **Relaciones**: se restauran por contacto enlazado; si el otro contacto ya no existe o es otro, se avisa de cuáles no se han podido recomponer.
+4. **Ids nuevos al volver**: los ids cambian; hay que remapear las referencias internas (aviso → llamada, etc.).
+5. **Historial**: guardarlo cifrado con sus fechas y reinsertarlo al volver a normal (la purga de 60 días no debe borrarlo mientras esté en privado).
+6. **Aviso previo**: antes de confirmar, mostrar qué se guarda con recuentos (foto, N etiquetas, N citas…) y lo que no se pueda guardar, con confirmación explícita.
+7. Mientras no esté hecho, no usar «Hacer privado» con contactos reales.
