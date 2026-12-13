@@ -305,7 +305,8 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 ## Pedidos del 13-12 (valorados para la Lite)
 
 - **Exportar «mis datos»** (copia manual solo de datos, sin ajustes ni sincronización; ver `PENDIENTES.md`): **encaja y casi ya está hecho**: la Lite no tiene usuarios y «Pasar a Agendario» ya genera un fichero con todos los datos. Al hacerlo, que el fichero `.agendario` de la completa y el de la Lite sean **el mismo formato** (así se puede ir y venir entre las dos) y que en Ajustes › Copias haya un botón «Exportar mis datos» con casillas de qué incluir y cifrado opcional.
-- **Replantear los ajustes** (tres propuestas en https://claude.ai/artifact/Hy4pjDNQw334Fp3zknFwwC; pendiente de elegir): **solo encaja la parte de «Datos» y «Apariencia»**. La Lite no tiene Gmail, Fastmail, CardDAV, calendarios, Todoist, usuarios ni servidor, así que la estructura de servicios no se aplica. Cuando se elija, ordenar sus pocos ajustes igual: Datos (exportar, importar, copia en Drive, Pasar a Agendario) · Apariencia (incluye fechas) · Avisos y gestos.
+- **Replantear los ajustes** (Daniel eligió el 13-12 la opción B «Por función»; maqueta https://claude.ai/artifact/Hy4pjDNQw334Fp3zknFwwC): **solo encaja la parte de «Datos» y «Apariencia»**. La Lite no tiene Gmail, Fastmail, CardDAV, calendarios, Todoist, usuarios ni servidor. Al hacerlo, ordenar sus pocos ajustes igual: Datos (exportar, importar, copia en Drive, Pasar a Agendario) · Fechas (lo de fechas que hoy esté en Apariencia) · Apariencia · Avisos y gestos.
+- **Posponer un aviso por el tiempo que se quiera** («Dentro de…» con número y unidad, recordando la última): **encaja** (la Lite tiene avisos con Hecho/Posponer/«Otro día…», alarmas locales). Aplicarlo en su ventana de posponer y en la acción «Otro día…» de la notificación.
 
 ## Puesta al día con la completa (revisión del 13-12)
 
