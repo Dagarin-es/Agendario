@@ -63,6 +63,9 @@ export async function initNative() {
     mailApps(): Promise<{ apps: MailApp[] }>;
     openMail(o: { to: string; package?: string; subject?: string; body?: string }): Promise<void>;
     leaveApp(o: { message?: string }): Promise<void>;
+    biometricStatus(): Promise<{ available: boolean }>;
+    biometricAuth(o: { title?: string; negative?: string }): Promise<void>;
+    setSecure(o: { on: boolean }): Promise<void>;
     readProduct(o: { url: string }): Promise<ProductPage>;
     copyText(o: { text: string }): Promise<void>;
     openExternal(o: { url: string }): Promise<void>;
@@ -78,6 +81,9 @@ export async function initNative() {
   nativeApi.mailApps = () => MaterialYou.mailApps().then((r) => r.apps ?? []);
   nativeApi.openMail = (to, pkg, extra) => MaterialYou.openMail({ to, ...(pkg ? { package: pkg } : {}), ...extra });
   nativeApi.leaveApp = (message) => MaterialYou.leaveApp(message ? { message } : {});
+  nativeApi.biometricStatus = () => MaterialYou.biometricStatus();
+  nativeApi.biometricAuth = (title, negative) => MaterialYou.biometricAuth({ ...(title ? { title } : {}), ...(negative ? { negative } : {}) });
+  nativeApi.setSecure = (on) => MaterialYou.setSecure({ on });
   nativeApi.readProduct = (url) => MaterialYou.readProduct({ url });
   nativeApi.copyText = (text) => MaterialYou.copyText({ text });
   nativeApi.openExternal = (url) => MaterialYou.openExternal({ url });
@@ -142,6 +148,9 @@ export const nativeApi: {
   mailApps?: () => Promise<MailApp[]>;
   openMail?: (to: string, pkg?: string, extra?: { subject?: string; body?: string }) => Promise<void>;
   leaveApp?: (message?: string) => Promise<void>;
+  biometricStatus?: () => Promise<{ available: boolean }>;
+  biometricAuth?: (title?: string, negative?: string) => Promise<void>;
+  setSecure?: (on: boolean) => Promise<void>;
   readProduct?: (url: string) => Promise<ProductPage>;
   copyText?: (text: string) => Promise<void>;
   openExternal?: (url: string) => Promise<void>;
@@ -248,7 +257,7 @@ export async function syncNativeReminders() {
       items.push({
         id: `storage-${new Date(disk.alertSince).getTime()}`, kind: "storage",
         text: `Queda poco espacio en el disco del servidor: ${disk.freePct.toFixed(1).replace(".", ",")} % libre.`,
-        dueAt: new Date(disk.alertSince).getTime(), contactId: "", contactName: "", path: "/settings?tab=copias",
+        dueAt: new Date(disk.alertSince).getTime(), contactId: "", contactName: "", path: "/settings?tab=servidor",
       });
     }
     await p.setReminders({ items: JSON.stringify(items) });

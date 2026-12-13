@@ -68,7 +68,7 @@ export function StorageSettings() {
             </label>
             <p className="text-xs text-slate-500">Por defecto 10 %. El aviso sale en la cabecera y, en la app, como notificación. Para probarlo, sube el porcentaje por encima de lo que tienes libre (ahora, {data.freePct.toFixed(0)} %); al recuperar espacio —o al bajar el límite— se quita solo.</p>
           </div>
-          <p className="text-xs text-slate-400">Medido {new Date(data.checkedAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · <Link className="text-indigo-700 hover:underline" to="/settings?tab=copias">Copias de seguridad</Link> abajo.</p>
+          <p className="text-xs text-slate-400">Medido {new Date(data.checkedAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · <Link className="text-indigo-700 hover:underline" to="/settings?tab=servidor">Copias de seguridad</Link> abajo.</p>
         </div>
       )}
     </section>
@@ -81,7 +81,7 @@ export function DiskAlertBanner() {
   const { data } = useStorage(!!me?.isAdmin);
   if (!me?.isAdmin || !data?.alert) return null;
   return (
-    <Link to="/settings?tab=copias" className="disk-banner mt-1 flex w-full items-center gap-2 rounded-2xl px-3 py-1.5 text-xs font-medium" role="alert">
+    <Link to="/settings?tab=servidor" className="disk-banner mt-1 flex w-full items-center gap-2 rounded-2xl px-3 py-1.5 text-xs font-medium" role="alert">
       <span aria-hidden="true">⚠️</span>
       <span className="min-w-0 flex-1">Queda poco espacio en el disco: {data.freePct.toFixed(1).replace(".", ",")} % libre ({formatBytes(data.freeBytes)}). Toca para verlo.</span>
     </Link>

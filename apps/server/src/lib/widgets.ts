@@ -23,12 +23,43 @@ export interface WidgetEvent {
   gift: string | null;
 }
 
+export interface WidgetEfemeride {
+  id: string;
+  title: string;
+  emoji: string;
+  /** Próxima vez que se cumple (AAAA-MM-DD) */
+  date: string;
+  daysLeft: number;
+  /** Años que se cumplen (si se sabe el año de origen y se repite cada año) */
+  years: number | null;
+  hasPhoto: boolean;
+}
+
 export interface WidgetData {
   generatedAt: string;
   next: WidgetEvent[];
+  /** 2.10.0 · las próximas efemérides, de la más cercana a la más lejana */
+  efemerides: WidgetEfemeride[];
   favorites: { contactId: string; name: string }[];
   /** Fechas de hoy a felicitar, con lo necesario para los botones */
   today: { contactId: string; name: string; label: string; kind: string; turning: number | null; phone: string; email: string; chat: string; chatApp: string }[];
+}
+
+/** Próxima vez que cae una efeméride desde `today` (hoy incluido); null si ya pasó y no se repite. */
+function nextOccurrence(date: string, yearly: boolean, today: Date): { date: Date; years: number | null } | null {
+  const noYear = date.startsWith("--");
+  const y0 = noYear ? null : Number(date.slice(0, 4));
+  const m = Number(date.slice(noYear ? 2 : 5, noYear ? 4 : 7));
+  const d = Number(date.slice(noYear ? 5 : 8));
+  if (!m || !d) return null;
+  const at = (y: number) => {
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    return new Date(Date.UTC(y, m - 1, m === 2 && d === 29 && !leap ? 28 : d));
+  };
+  if (!yearly) return y0 && at(y0) >= today ? { date: at(y0), years: null } : null;
+  let next = at(today.getUTCFullYear());
+  if (next < today) next = at(today.getUTCFullYear() + 1);
+  return { date: next, years: y0 ? next.getUTCFullYear() - y0 : null };
 }
 
 const digits = (s: string) => s.replace(/[^\d+]/g, "");
@@ -38,7 +69,8 @@ export async function widgetData(userId: string): Promise<WidgetData> {
   const from = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   const events = await eventsBetween(userId, from, new Date(from.getTime() + 90 * 86_400_000));
 
-  const next: WidgetEvent[] = events.slice(0, 12).map((e) => ({
+  // De la fecha más próxima a la más lejana desde hoy
+  const next: WidgetEvent[] = [...events].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 12).map((e) => ({
     contactId: e.contactId, name: e.contactName, label: e.label, kind: e.kind, date: e.date, daysLeft: e.daysLeft, emoji: e.emoji ?? (e.kind === "birthday" ? "🎂" : "📅"),
     gift: e.gift,
   }));
@@ -46,6 +78,18 @@ export async function widgetData(userId: string): Promise<WidgetData> {
   const favIds = [...(await favoritesOf(userId))];
   const favs = favIds.length ? await db.select({ id: c.id, name: c.displayName }).from(c).where(and(inArray(c.id, favIds), isNull(c.deletedAt))) : [];
   favs.sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+  // Efemérides: las que vienen, de la más próxima a la más lejana desde hoy
+  const pe = schema.personalEvents;
+  const evs = await db.select({ id: pe.id, title: pe.title, date: pe.date, emoji: pe.emoji, yearly: pe.yearly, photoKey: pe.photoKey }).from(pe).where(eq(pe.userId, userId));
+  const efemerides: WidgetEfemeride[] = evs
+    .map((e) => {
+      const n = nextOccurrence(e.date, e.yearly, from);
+      return n && { id: e.id, title: e.title, emoji: e.emoji || "⭐", date: n.date.toISOString().slice(0, 10), daysLeft: Math.round((n.date.getTime() - from.getTime()) / 86_400_000), years: n.years, hasPhoto: !!e.photoKey };
+    })
+    .filter((e): e is WidgetEfemeride => !!e && e.daysLeft <= 400)
+    .sort((a, b) => a.daysLeft - b.daysLeft || a.title.localeCompare(b.title, "es"))
+    .slice(0, 6);
 
   // Felicitación de hoy: cumpleaños, aniversarios y las fechas marcadas con «Felicitar» con el teléfono, correo y chat que se usarían por defecto
   const todays = events.filter((e) => e.daysLeft === 0 && e.felicitar);
@@ -70,5 +114,5 @@ export async function widgetData(userId: string): Promise<WidgetData> {
     };
   });
 
-  return { generatedAt: new Date().toISOString(), next, favorites: favs.slice(0, 12).map((f) => ({ contactId: f.id, name: f.name })), today };
+  return { generatedAt: new Date().toISOString(), next, efemerides, favorites: favs.slice(0, 12).map((f) => ({ contactId: f.id, name: f.name })), today };
 }

@@ -1,7 +1,7 @@
 {
   "name": "agendario",
   "private": true,
-  "version": "2.9.2",
+  "version": "2.10.0",
   "workspaces": [
     "packages/*",
     "apps/*"

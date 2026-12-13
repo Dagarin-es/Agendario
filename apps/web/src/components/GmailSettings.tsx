@@ -202,7 +202,7 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
             isApp ? (
               <div className="space-y-2 rounded-lg bg-indigo-50 px-3 py-2.5 text-sm text-slate-700 ring-1 ring-indigo-100">
                 <p>{accounts.length ? "Para añadir otra cuenta de Google" : "Para conectar una cuenta de Google"}, entra en la web de Agendario: <strong>Ajustes → Aplicaciones externas → Gmail</strong>. Google solo deja conectarlas desde el navegador.</p>
-                <a className="btn-ghost inline-flex border border-indigo-200 bg-white" href={`${getServer()}/settings?tab=apps`} target="_blank" rel="noopener"><Emo e="🌐" /> Abrir en el navegador</a>
+                <a className="btn-ghost inline-flex border border-indigo-200 bg-white" href={`${getServer()}/settings?tab=contactos`} target="_blank" rel="noopener"><Emo e="🌐" /> Abrir en el navegador</a>
               </div>
             ) : (
               <div className="space-y-2">

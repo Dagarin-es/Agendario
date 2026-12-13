@@ -102,6 +102,14 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_idea_info" />
         </receiver>
+        <receiver android:name=".Widgets$EfemWidget" android:exported="true" android:label="Efemérides">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_efem_info" />
+        </receiver>
+        <!-- Ajustes de cada widget (fondo sólido o cristal, foto de la efeméride) -->
+        <activity android:name=".WidgetConfigActivity" android:exported="true" android:theme="@style/AppTheme.NoActionBar" android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
         <receiver android:name=".OutgoingCallReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.NEW_OUTGOING_CALL" />
@@ -225,6 +233,7 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Botón «Estoy aquí» del mapa (solo cuando se pulsa, en primer plano) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

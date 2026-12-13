@@ -10,10 +10,10 @@
 </table>
 
 <h2>Sincronizar todo ahora</h2>
-<p>En <b>Ajustes → Sincronización</b>, el botón <b>Sincronizar todo ahora</b> lanza de una vez todas las vías que tengas configuradas (contactos con Fastmail o CardDAV, cuentas de Gmail, calendarios y Todoist) y enseña cómo ha ido <b>cada una</b>, con el error concreto si alguna falla. Una vía que falla no impide las demás. Agendario envía y recoge lo suyo al momento; lo que tarda después en llegar al móvil (por ejemplo, el nombre en WhatsApp) depende de la sincronización propia de Google o de DAVx5, que Agendario no puede forzar.</p>
+<p>En <b>Ajustes → Contactos</b>, el botón <b>Sincronizar todo ahora</b> lanza de una vez todas las vías que tengas configuradas (contactos con Fastmail o CardDAV, cuentas de Gmail, calendarios y Todoist) y enseña cómo ha ido <b>cada una</b>, con el error concreto si alguna falla. Una vía que falla no impide las demás. Agendario envía y recoge lo suyo al momento; lo que tarda después en llegar al móvil (por ejemplo, el nombre en WhatsApp) depende de la sincronización propia de Google o de DAVx5, que Agendario no puede forzar.</p>
 
 <h2>La agenda del móvil y del Mac (CardDAV)</h2>
-<p>En <b>Ajustes → Sincronización → Contactos en el móvil</b> eliges las libretas (lo normal, solo «Agendario», con todo) y ves la dirección del servidor.</p>
+<p>En <b>Ajustes → Contactos → Contactos en el móvil</b> eliges las libretas (lo normal, solo «Agendario», con todo) y ves la dirección del servidor.</p>
 <figure class="w alto"><img src="img/web-carddav.jpg" alt=""><figcaption>Libretas, datos de conexión y contraseñas de aplicación.</figcaption></figure>
 <h3>Contraseñas de aplicación</h3>
 <p>No pongas en otros programas la contraseña de tu cuenta: crea una <b>contraseña de aplicación</b> para cada dispositivo. Se muestra una sola vez, solo sirve para los contactos y puedes quitarla sin afectar a las demás. En cuanto creas la primera, CardDAV deja de aceptar la de tu cuenta.</p>
@@ -29,7 +29,7 @@
 <h2>Fastmail u otro CardDAV</h2>
 <ol class="pasos">
 <li>En Fastmail, crea una <b>contraseña de app</b> con acceso a contactos.</li>
-<li>En <b>Ajustes → Sincronización → + Añadir sincronización</b>, elige Fastmail (u «Otro servidor CardDAV»: Nextcloud, Radicale, iCloud…) y conecta.</li>
+<li>En <b>Ajustes → Contactos → + Añadir sincronización</b>, elige Fastmail (u «Otro servidor CardDAV»: Nextcloud, Radicale, iCloud…) y conecta.</li>
 <li>Elige las <b>etiquetas</b> que viajan y cada cuánto.</li>
 <li>Revisa la <b>vista previa</b> y empieza.</li>
 </ol>
@@ -44,7 +44,7 @@
 <li>En <b>APIs y servicios → Biblioteca</b>, habilita <b>People API</b>.</li>
 <li>En <b>Google Auth Platform → Público</b>: tipo Externo y estado <b>En producción</b> (en pruebas, el permiso caduca cada 7 días).</li>
 <li>En <b>Clientes → Crear cliente</b>: tipo <b>Aplicación web</b>, con la URI de redirección <code>https://agendario.midominio.es/api/gmail/callback</code>.</li>
-<li>Pega el ID y el secreto en <b>Ajustes → Aplicaciones externas → Gmail</b>.</li>
+<li>Pega el ID y el secreto en <b>Ajustes → Contactos → Gmail</b>.</li>
 </ol>
 <h3>Conectar y elegir etiquetas</h3>
 <ol class="pasos">
@@ -60,7 +60,7 @@
 </ul>
 
 <h2>Calendarios para las citas (CalDAV)</h2>
-<p>En <b>Ajustes → Sincronización → Calendarios</b> añades cuentas CalDAV. Si ya tienes una cuenta de Fastmail en Sincronización, se reutiliza su usuario y contraseña; si no, añade una nueva (Fastmail u otro servidor CalDAV). La contraseña de aplicación de Fastmail necesita permiso de <b>Calendarios</b>.</p>
+<p>En <b>Ajustes → Fechas → Calendarios</b> añades cuentas CalDAV. Si ya tienes una cuenta de Fastmail en Sincronización, se reutiliza su usuario y contraseña; si no, añade una nueva (Fastmail u otro servidor CalDAV). La contraseña de aplicación de Fastmail necesita permiso de <b>Calendarios</b>.</p>
 <ul>
 <li>Cada cita elige su calendario; lo que Agendario crea se queda en el calendario y, si lo cambias allí o aquí, el cambio llega al otro lado (solo para las citas creadas desde Agendario).</li>
 <li>Si borras la cita en Agendario, se borra el evento. Si borras el evento en el calendario, la cita se queda en Agendario, sin calendario.</li>
@@ -68,7 +68,7 @@
 </ul>
 
 <h2>Calendario para suscribirse (.ics)</h2>
-<p>En <b>Ajustes → Sincronización → Calendario para suscribirse</b>, elige Eventos, Efemérides o ambos, crea el enlace y añádelo en tu calendario («Desde URL», «Calendario suscrito»…). Google y Apple solo leen enlaces <b>https</b> accesibles desde internet.</p>
+<p>En <b>Ajustes → Fechas → Calendario para suscribirse</b>, elige Eventos, Efemérides o ambos, crea el enlace y añádelo en tu calendario («Desde URL», «Calendario suscrito»…). Google y Apple solo leen enlaces <b>https</b> accesibles desde internet.</p>
 <figure class="w bajo"><img src="img/web-calendario.jpg" alt=""><figcaption>El enlace de suscripción.</figcaption></figure>
 <div class="warn">⚠️ El enlace es privado: quien lo tenga ve tus fechas. <b>Cambiar el enlace</b> anula el anterior.</div>
 
@@ -76,7 +76,7 @@
 <p>Cada aviso crea una tarea con el contacto y un enlace a su ficha. Completar, cambiar o borrar en un lado se refleja en el otro.</p>
 <ol class="pasos">
 <li>En Todoist: Ajustes → Integraciones → Desarrollador → copia la <b>clave de API</b>.</li>
-<li>En <b>Ajustes → Aplicaciones externas → Todoist</b>, pégala y conecta.</li>
+<li>En <b>Ajustes → Avisos y tareas → Todoist</b>, pégala y conecta.</li>
 <li>Elige proyecto y etiqueta, y si el móvil sigue avisando además de Todoist.</li>
 </ol>
 <figure class="w bajo"><img src="img/web-todoist.jpg" alt=""><figcaption>Todoist conectado.</figcaption></figure>
@@ -85,7 +85,7 @@
 <p>Si empezaste con <b>Agendario Lite</b> (sin servidor), puedes traer aquí todo lo que tenías: contactos con sus fotos y etiquetas, regalos, fechas, citas, apuntes, avisos y efemérides.</p>
 <ol class="pasos">
 <li>En la Lite, entra en <b>«Pasar a Agendario»</b> y guarda el fichero de copia. Apunta la contraseña que le pongas.</li>
-<li>Aquí, en <b>Ajustes → Sincronización → Traer de Agendario Lite</b> (web o app), elige el fichero y escribe esa contraseña.</li>
+<li>Aquí, en <b>Ajustes → Datos → Importar un fichero .agendario o la copia de la Lite</b> (web o app), elige el fichero y escribe esa contraseña.</li>
 <li>Pulsa <b>Ver lo que trae</b>, revisa el resumen y confirma con <b>Importar</b>.</li>
 </ol>
 <ul>
@@ -96,4 +96,4 @@
 </ul>
 
 <h2>Importar y exportar .vcf</h2>
-<p>En <b>Ajustes → Sincronización</b>: <b>Importar .vcf</b> (capítulo 2), <b>Exportar .vcf</b> con todos tus contactos y fotos, y <b>Exportar .vcf con regalos</b>, que incluye tus ideas. Las subetiquetas viajan con su ruta («Personales › Club») y al importar se vuelven a colocar donde estaban.</p>
+<p>En <b>Ajustes → Datos</b>: <b>Importar .vcf</b> (capítulo 2), <b>Exportar .vcf</b> con todos tus contactos y fotos, y <b>Exportar .vcf con regalos</b>, que incluye tus ideas. Las subetiquetas viajan con su ruta («Personales › Club») y al importar se vuelven a colocar donde estaban.</p>

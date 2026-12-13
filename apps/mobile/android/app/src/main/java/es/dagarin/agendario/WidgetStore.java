@@ -66,6 +66,7 @@ final class WidgetStore {
                 if (e == null) continue;
                 ContactPhotos.round(ctx, e.optString("contactId"), e.optString("name"), true);
             }
+            prefetchEfem(ctx);
             JSONArray fav = array(ctx, "favorites");
             for (int i = 0; i < Math.min(fav.length(), 12); i++) {
                 JSONObject f = fav.optJSONObject(i);
@@ -73,6 +74,76 @@ final class WidgetStore {
             }
         } catch (Exception ignored) {
             // sin fotos: salen las iniciales
+        }
+    }
+
+    // ---------- Ajustes de cada widget (2.10.0) ----------
+
+    /** Fondo: 0 sólido (por defecto) · 1 cristal. */
+    static int style(Context ctx, int id) { return prefs(ctx).getInt("wstyle_" + id, 0); }
+    /** Transparencia del cristal: 0 suave · 1 media (por defecto) · 2 intensa. */
+    static int level(Context ctx, int id) { return prefs(ctx).getInt("wlevel_" + id, 1); }
+    /** Efemérides: enseñar su foto (por defecto sí). */
+    static boolean showPhoto(Context ctx, int id) { return prefs(ctx).getBoolean("wphoto_" + id, true); }
+
+    static void saveConfig(Context ctx, int id, int style, int level, boolean photo) {
+        prefs(ctx).edit().putInt("wstyle_" + id, style).putInt("wlevel_" + id, level).putBoolean("wphoto_" + id, photo).apply();
+    }
+
+    static void forget(Context ctx, int[] ids) {
+        SharedPreferences.Editor e = prefs(ctx).edit();
+        for (int id : ids) e.remove("wstyle_" + id).remove("wlevel_" + id).remove("wphoto_" + id);
+        e.apply();
+    }
+
+    // ---------- Fotos de las efemérides ----------
+
+    private static File efemFile(Context ctx, String id) {
+        File d = new File(ctx.getFilesDir(), "efem-photos");
+        if (!d.exists()) d.mkdirs();
+        return new File(d, id.replaceAll("[^A-Za-z0-9-]", "") + ".img");
+    }
+
+    /** Foto guardada de la efeméride, o null. */
+    static android.graphics.Bitmap efemPhoto(Context ctx, String id) {
+        File f = efemFile(ctx, id);
+        if (!f.exists()) return null;
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+        int sample = 1;
+        while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 800) sample *= 2;
+        o = new android.graphics.BitmapFactory.Options();
+        o.inSampleSize = sample;
+        return android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+    }
+
+    private static void prefetchEfem(Context ctx) {
+        try {
+            String server = prefs(ctx).getString("server", "");
+            if (server.isEmpty()) return;
+            JSONArray list = array(ctx, "efemerides");
+            for (int i = 0; i < Math.min(list.length(), 6); i++) {
+                JSONObject e = list.optJSONObject(i);
+                if (e == null || !e.optBoolean("hasPhoto")) continue;
+                File out = efemFile(ctx, e.optString("id"));
+                if (out.exists() && System.currentTimeMillis() - out.lastModified() < 7L * 24 * 3600 * 1000) continue;
+                HttpURLConnection con = (HttpURLConnection) new URL(server + "/api/personal-events/" + e.optString("id") + "/photo?size=full").openConnection();
+                con.setConnectTimeout(4000);
+                con.setReadTimeout(6000);
+                con.setRequestProperty("Authorization", "Bearer " + prefs(ctx).getString("token", ""));
+                con.setRequestProperty("X-Agendario-Client", "app");
+                if (con.getResponseCode() != 200) continue;
+                File tmp = new File(out.getPath() + ".tmp");
+                try (InputStream in = con.getInputStream(); FileOutputStream fo = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
+                }
+                tmp.renameTo(out);
+            }
+        } catch (Exception ignored) {
+            // sin conexión: se queda lo guardado
         }
     }
 

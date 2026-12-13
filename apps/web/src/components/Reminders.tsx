@@ -1,3 +1,4 @@
+import { Select } from "./Select";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -88,10 +89,34 @@ function useReminderActions(r: Reminder, onChanged?: () => void) {
   };
 }
 
-/** Posponer: atajos («en 1 hora», «mañana»…) o elegir otro día y hora. */
+/** 2.10.0 · «Dentro de…»: un número y una unidad; se recuerda la última elegida. */
+const UNITS = {
+  min: { label: "minutos", ms: 60_000 },
+  h: { label: "horas", ms: 3_600_000 },
+  d: { label: "días", ms: 86_400_000 },
+  w: { label: "semanas", ms: 7 * 86_400_000 },
+} as const;
+type Unit = keyof typeof UNITS;
+const SNOOZE_KEY = "agendario-posponer-ultimo";
+function lastSnooze(): { amount: string; unit: Unit } {
+  try {
+    const v = JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? "null") as { amount?: unknown; unit?: unknown } | null;
+    if (v && typeof v.amount === "string" && /^\d{1,3}$/.test(v.amount) && typeof v.unit === "string" && v.unit in UNITS) return { amount: v.amount, unit: v.unit as Unit };
+  } catch { /* sin almacenamiento */ }
+  return { amount: "30", unit: "min" };
+}
+function saveLast(amount: string, unit: Unit) {
+  try { localStorage.setItem(SNOOZE_KEY, JSON.stringify({ amount, unit })); } catch { /* sin almacenamiento */ }
+}
+const inFromNow = (n: number, u: Unit) => new Date(Date.now() + n * UNITS[u].ms);
+
+/** Posponer: atajos («en 1 hora», «mañana»…), «Dentro de…» o elegir otro día y hora. */
 export function SnoozeDialog({ r, onClose, onDone }: { r: Reminder; onClose: () => void; onDone?: () => void }) {
   const { snooze } = useReminderActions(r, onDone);
   const [custom, setCustom] = useState(localInput(new Date(Math.max(Date.now(), new Date(r.dueAt).getTime()) + 86_400_000)));
+  const last = lastSnooze();
+  const [amount, setAmount] = useState(last.amount);
+  const [unit, setUnit] = useState<Unit>(last.unit);
   const go = (d: Date) => snooze.mutate(d, { onSuccess: onClose });
   const options = quickTimes().filter((q) => q.label !== "Esta tarde" || true);
   return (
@@ -102,6 +127,17 @@ export function SnoozeDialog({ r, onClose, onDone }: { r: Reminder; onClose: () 
             <span className="font-medium">{q.label}</span><span className="text-sm text-slate-500">{dueText(q.date.toISOString())}</span>
           </button>
         ))}
+        <div className="mt-1 rounded-lg border border-slate-200 p-3">
+          <span className="label">Dentro de…</span>
+          <div className="flex gap-2">
+            <input type="number" min={1} max={999} inputMode="numeric" className="input w-20 shrink-0" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Cuánto tiempo" />
+            <Select className="input" value={unit} onChange={(e) => setUnit(e.target.value as Unit)} aria-label="Unidad de tiempo">
+              {(Object.keys(UNITS) as Unit[]).map((u) => <option key={u} value={u}>{UNITS[u].label}</option>)}
+            </Select>
+            <button type="button" className="btn-primary shrink-0" disabled={!(Number(amount) >= 1) || snooze.isPending} onClick={() => { saveLast(amount, unit); go(inFromNow(Number(amount), unit)); }}>Posponer</button>
+          </div>
+          {Number(amount) >= 1 && <p className="mt-1 text-xs text-slate-500">Saltará {dueText(inFromNow(Number(amount), unit).toISOString())}.</p>}
+        </div>
         <div className="mt-1 rounded-lg border border-slate-200 p-3">
           <span className="label">Otro día y hora</span>
           <div className="flex gap-2">

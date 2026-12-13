@@ -34,7 +34,7 @@ export function LiteImport() {
 
   const open = async (e: FormEvent) => {
     e.preventDefault();
-    if (!file || !password) return;
+    if (!file) return;
     setBusy("open");
     setError("");
     setDone(null);
@@ -81,27 +81,27 @@ export function LiteImport() {
   const nothing = done && !Object.values(done).some(Boolean);
 
   return (
-    <Section icon="📲" title="Traer de Agendario Lite" desc="Si empezaste con Agendario Lite, trae aquí lo que tenías. Se añade a tu usuario: no se borra ni se cambia nada de lo que ya hay.">
+    <Section icon="📲" title="Importar un fichero .agendario o la copia de la Lite" desc="Trae aquí lo que exportaste con «Exportar mis datos» o la copia de Agendario Lite. Se añade a tu usuario: no se borra ni se cambia nada de lo que ya hay.">
       {!found && (
         <form onSubmit={open} className="space-y-3">
-          <p className="text-sm text-slate-600">En la Lite, entra en <strong>«Pasar a Agendario»</strong> y guarda el fichero de copia. Después elígelo aquí y escribe la contraseña que le pusiste.</p>
+          <p className="text-sm text-slate-600">Elige el fichero <strong>.agendario</strong>, o el de <strong>«Pasar a Agendario»</strong> de la Lite. Si lleva contraseña, escríbela.</p>
           <input ref={input} type="file" className="hidden" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(""); setDone(null); }} />
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn-ghost" onClick={() => input.current?.click()}>Elegir fichero…</button>
             <span className="min-w-0 break-all text-sm text-slate-500">{file ? file.name : "Ningún fichero elegido"}</span>
           </div>
           <label className="block max-w-sm">
-            <span className="label">Contraseña de la copia</span>
+            <span className="label">Contraseña (solo si el fichero está cifrado)</span>
             <input className="input" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
-          <button className="btn-primary" disabled={!file || !password || !!busy}>{busy === "open" ? "Abriendo la copia…" : "Ver lo que trae"}</button>
+          <button className="btn-primary" disabled={!file || !!busy}>{busy === "open" ? "Abriendo la copia…" : "Ver lo que trae"}</button>
         </form>
       )}
 
       {found && (
         <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3">
           <p className="text-sm font-semibold text-indigo-950">
-            Copia de Agendario Lite{found.createdAt && ` del ${new Date(found.createdAt).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" })}`}
+            {found.source === "datos" ? "Fichero de Agendario" : "Copia de Agendario Lite"}{found.createdAt && ` del ${new Date(found.createdAt).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" })}`}
           </p>
           <ul className="list-disc pl-5 text-sm text-slate-700">{lines(found).map((l) => <li key={l}>{l}</li>)}</ul>
           {found.alreadyHere > 0 && (

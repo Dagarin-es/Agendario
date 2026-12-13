@@ -12,6 +12,7 @@ import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { eventsBetween, pendingGifts } from "../lib/events.js";
 import { expandTagIds } from "../lib/tags.js";
 import { buildVcf, vcfHeaders } from "../lib/export.js";
+import { createDataExport } from "../lib/dataExport.js";
 
 const idParam = zValidator("param", z.object({ id: z.string().uuid() }));
 
@@ -63,6 +64,31 @@ export const exportRoutes = new Hono<AppEnv>()
       const { vcf } = ids.length ? await buildVcf(user.id, ids, gifts === "true", tag) : { vcf: "" };
       const slug = t.name.normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase();
       return c.body(vcf, 200, vcfHeaders(`contactos-${slug || "etiqueta"}`));
+    },
+  )
+  /** 2.10.0 · «Exportar mis datos»: todo lo del usuario en un .agendario (sin usuarios, ajustes ni sincronización). */
+  .post(
+    "/data",
+    zValidator(
+      "json",
+      z.object({
+        dates: z.boolean().default(true),
+        gifts: z.boolean().default(true),
+        notes: z.boolean().default(true),
+        projects: z.boolean().default(true),
+        wishes: z.boolean().default(false),
+        password: z.string().max(200).optional(),
+      }),
+    ),
+    async (c) => {
+      const { password, ...opts } = c.req.valid("json");
+      if (password && password.length < 8) throw new HTTPException(400, { message: "La contraseña debe tener al menos 8 caracteres" });
+      const out = await createDataExport(c.get("user").id, opts, password || undefined);
+      return c.body(out.body as unknown as ArrayBuffer, 200, {
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": `attachment; filename="${out.name}"; filename*=UTF-8''${encodeURIComponent(out.name)}`,
+        "Cache-Control": "no-store",
+      });
     },
   )
   /** Solo los contactos seleccionados en la lista. */

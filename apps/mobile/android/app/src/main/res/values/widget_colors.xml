@@ -4,4 +4,11 @@
     <color name="widget_text">#FF0F172A</color>
     <color name="widget_sub">#FF475569</color>
     <color name="widget_btn">#FF4338CA</color>
+    <color name="widget_card">#FFF1F5F9</color>
+    <color name="widget_glass_1">#4DFFFFFF</color>
+    <color name="widget_glass_2">#8CFFFFFF</color>
+    <color name="widget_glass_3">#CCFFFFFF</color>
+    <color name="widget_glass_card">#33FFFFFF</color>
+    <color name="widget_stroke">#99FFFFFF</color>
+    <color name="widget_shadow">#66FFFFFF</color>
 </resources>

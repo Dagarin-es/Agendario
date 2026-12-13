@@ -85,7 +85,7 @@ function PublicUrlNotice({ url }: { url: string }) {
   return (
     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
       <b>Falta la dirección pública de las listas.</b> Sin ella puedes preparar tus deseos y ocasiones, pero no mandar enlaces.{" "}
-      {me?.isAdmin ? <Link to="/settings?tab=sync" className="font-semibold text-indigo-700 underline">Configúrala en Ajustes</Link> : "Pídesela al administrador del servidor."}
+      {me?.isAdmin ? <Link to="/settings?tab=servidor" className="font-semibold text-indigo-700 underline">Configúrala en Ajustes</Link> : "Pídesela al administrador del servidor."}
     </div>
   );
 }

@@ -1,5 +1,19 @@
 # Historial de cambios
 
+## 2.10.0 — Widgets en fichas con efemérides y fondo de cristal, PIN y huella, «Exportar mis datos» y ajustes reorganizados
+- **Widgets de Android** (hace falta la APK 2.10.0):
+  - **Próximas fechas** pasa a **fichas** con la **foto del contacto** (o sus iniciales), cuánto falta y el semáforo del regalo, **de la fecha más cercana a la más lejana desde hoy**. Según el tamaño: 2×2 → 1 ficha, 4×2 y 2×4 → 2, 2×6 → 3, 4×4 → 4, 4×6 → 6.
+  - **Widget nuevo «Efemérides»**: mismas fichas, con la **foto de la efeméride a toda la ficha** y los años que se cumplen. Se puede quitar la foto en sus ajustes.
+  - **Fondo sólido o cristal**, a elegir en cada widget (también en Favoritos y Nueva idea): al colocarlo sale una pantalla de ajustes (sólido o cristal; con cristal, transparencia suave, media o intensa) y se puede volver a abrir **dejando pulsado el widget y eligiendo «Reconfigurar»** (Android 9 o posterior; depende del lanzador del móvil). Por defecto, sólido. Un widget no puede desenfocar el fondo: el cristal es un velo translúcido con borde.
+- **Privacidad: PIN y huella (opcional)**: en **Ajustes → Cuenta → Privacidad y bloqueo**. Un PIN de 4 a 8 cifras para abrir Agendario en ese dispositivo y, en la app, **huella o cara**; eliges cuándo se vuelve a pedir (al abrir o tras 1, 5 o 15 minutos) y si se oculta el contenido en «apps recientes» y capturas. Es un bloqueo de pantalla por dispositivo: el PIN no es tu contraseña, no viaja al servidor y no cifra datos. Tras 5 fallos hay que esperar; si lo olvidas, se cierra la sesión y se vuelve a entrar con la contraseña. Llamadas, notificaciones y widgets no piden el PIN.
+- **Exportar mis datos** (Ajustes → Datos): fichero `.agendario` con toda tu agenda (contactos y fotos, etiquetas, favoritos, fechas, y a elegir efemérides, regalos, apuntes y citas, avisos y proyectos, deseos), **sin usuarios, ajustes ni sincronización**, con cifrado opcional. Se **importa** en el mismo sitio que la copia de la Lite («Importar un fichero .agendario…»); importarlo dos veces no duplica.
+- **Ajustes reorganizados por función**: Cuenta · Contactos (sincronización, Gmail, Fastmail, CardDAV, mensajería) · Fechas (calendarios, calendario para suscribirse, santos) · Avisos y tareas (Todoist, avisos de regalos y gestos) · Datos (exportar e importar) · Apariencia · Servidor (solo admin: usuarios, disco, copias, dirección de las listas de deseos). Los enlaces antiguos siguen llevando a su sitio.
+- **Posponer un aviso «Dentro de…»**: un número de minutos, horas, días o semanas; recuerda el último que usaste. Vale en todos los sitios que posponen (también desde la notificación del móvil).
+- **Efemérides**: botón **Borrar** también al editar (abajo a la izquierda) y en la vista de lectura, en el mismo sitio.
+- **Ficha**: las fechas importantes (cumpleaños, santo y demás) salen **de la más próxima a la más lejana desde hoy**.
+- Sin migraciones. Dependencias: sin cambios (`npm audit --omit=dev` limpio; solo quedan versiones mayores). Nuevo en la APK: `androidx.biometric` 1.1.0.
+- **Es necesaria la APK 2.10.0** para los widgets nuevos y la huella; el resto funciona en la web y con la APK anterior.
+
 ## 2.9.2 — Retoques de las citas, la cabecera web y el widget de fechas
 - **«Todas las citas» (Ver más)**: se abre con la **Lista** a la izquierda y como vista inicial; el **Calendario** queda a su derecha.
 - **«Escribe la cita»**:

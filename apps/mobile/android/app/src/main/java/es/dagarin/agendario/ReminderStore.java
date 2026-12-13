@@ -273,7 +273,7 @@ final class ReminderStore {
         String id = r.optString("id");
         int nid = id.hashCode();
         String text = r.optString("text");
-        PendingIntent open = CallNotify.openPath(ctx, nid + 1, r.optString("path", "/settings?tab=copias"));
+        PendingIntent open = CallNotify.openPath(ctx, nid + 1, r.optString("path", "/settings?tab=servidor"));
         NotificationCompat.Builder nb = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_note)
             .setContentTitle("💾 Poco espacio en disco")
