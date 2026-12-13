@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 3.0.0-beta.12 — Beta privada: correo de avisos y asistente inicial
+- **Correo de avisos** (Ajustes › Cuenta). Cada usuario elige su servicio —Fastmail, Gmail u otro servidor SMTP— y la app le pide solo los datos de ese. Fastmail y Gmail usan una contraseña de aplicación. Hay botón de correo de prueba. Si alguien falla 5 veces seguidas con la clave del espacio privado (y cada 5 más), Agendario avisa al correo de la cuenta; el mensaje no lleva claves ni datos privados. Sin migraciones (se guarda por usuario en los ajustes).
+- **Asistente de configuración inicial.** En una cuenta nueva (sin contactos) sale solo la primera vez y guía por: espacio privado, correo de avisos, Fastmail/Gmail y Todoist. Todos los pasos se pueden saltar y se repite desde Ajustes › Cuenta › «Abrir el asistente».
+- **5 toques en la cabecera:** ahora han de ser seguidos. Un toque en cualquier otra parte (o en un botón de la cabecera) reinicia la cuenta.
+- Incluye los arreglos de las betas 10 y 11: ya no sale «sin conexión» al meter la clave en la app, y la banda «BETA» del icono va abajo, a lo ancho. **Hay que instalar la APK nueva** (la compila GitHub Actions al subir la etiqueta).
+- Nueva dependencia del servidor: `nodemailer`.
+
+## 3.0.0-beta.11 — Beta privada: banda «BETA» abajo
+- **El icono de la beta lleva ahora una banda amarilla «BETA» en la parte inferior**, a lo ancho de todo el icono (antes era una cinta en diagonal arriba a la izquierda que apenas se veía). Se aplica a todos los iconos, incluidos los de cada tema de color. La pone la compilación de la APK; no cambia nada en el servidor ni en la web.
+
 ## 3.0.0-beta.10 — Beta privada: arreglo al meter la clave en la APK
 - **Arreglado el «sin conexión» al meter la clave en la app.** El servidor no permitía la cabecera nueva `X-Privado` entre las de la APK (CORS), así que en cuanto el espacio se abría, las peticiones se bloqueaban y la app creía estar sin conexión. En la web no pasaba. Sin migraciones.
 

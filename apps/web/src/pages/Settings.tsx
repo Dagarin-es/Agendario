@@ -1,4 +1,6 @@
 import { VaultSettings } from "../components/Vault";
+import { MailSettings } from "../components/MailSettings";
+import { openWizard } from "../components/Wizard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIconStyle, setIconStyle } from "../lib/iconStyle";
 import { WishPublicUrlSettings } from "../components/Wishes";
@@ -742,6 +744,10 @@ export function SettingsPage() {
           <AccountSettings Section={Section} me={me} />
           <PrivacySettings />
           <VaultSettings Section={Section} />
+          <MailSettings Section={Section} />
+          <Section icon="🧭" title="Asistente de configuración" desc="Un paso a paso para dejar tu usuario listo: espacio privado, correo de avisos, Fastmail/Gmail y Todoist.">
+            <button className="btn-ghost border border-slate-200" onClick={openWizard}>Abrir el asistente</button>
+          </Section>
         </>
       )}
       {tab === "contactos" && (

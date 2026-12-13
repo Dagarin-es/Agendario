@@ -46,10 +46,15 @@ export function VaultHost() {
   useEffect(() => {
     const times: number[] = [];
     const onClick = (e: MouseEvent) => {
-      const hit = (e.target as HTMLElement | null)?.closest?.("[data-vault-tap]");
-      if (!hit) return;
+      const target = e.target as HTMLElement | null;
+      let hit = target?.closest?.("[data-vault-tap]") ?? null;
+      // Un botón, campo o enlace de dentro de la cabecera (buscar, atrás…) es «otro toque»; solo vale el propio logo/título
+      const ctl = target?.closest?.("button,input,select,textarea,a,[role=button]");
+      if (hit && ctl && ctl !== hit && hit.contains(ctl)) hit = null;
+      // Un toque en cualquier otra parte reinicia la cuenta: han de ser 5 toques seguidos en la cabecera
+      if (!hit) { times.length = 0; return; }
       // «movil»: solo cuenta en pantallas estrechas (en el ordenador la cabecera no cuenta; allí va el atajo de teclado)
-      if (hit.getAttribute("data-vault-tap") === "movil" && window.innerWidth >= 640) return;
+      if (hit.getAttribute("data-vault-tap") === "movil" && window.innerWidth >= 640) { times.length = 0; return; }
       const now = Date.now();
       // Si el elemento es un enlace (el logo, en la web del móvil), del segundo toque en adelante no se vuelve a navegar
       if (times.length > 0 && hit.closest("a")) e.preventDefault();

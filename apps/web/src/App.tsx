@@ -31,6 +31,8 @@ import { CallNotePage } from "./pages/CallNote";
 import { ShareImagePage } from "./pages/ShareImage";
 import { UnknownCallPage } from "./pages/UnknownCall";
 
+import { WizardHost } from "./components/Wizard";
+
 export function App() {
   const [server, setServerState] = useState(getServer());
   const { data: me, isLoading } = useMe(!isApp || !!server);
@@ -59,6 +61,7 @@ export function App() {
   return (
     <>
     <VaultHost />
+    <WizardHost />
     <Routes>
       <Route element={isApp ? <AppShell /> : <Layout />}>
         <Route index element={<ContactListPage />} />

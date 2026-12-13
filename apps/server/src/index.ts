@@ -50,6 +50,7 @@ import { storageRoutes } from "./routes/storage.js";
 import { testModeRoutes } from "./routes/testMode.js";
 import { loadTestMode } from "./lib/testMode.js";
 import { privadoRoutes } from "./routes/privado.js";
+import { mailRoutes, wizardRoutes } from "./routes/mail.js";
 import { startStorageMonitor } from "./lib/storage.js";
 import { randomBytes } from "node:crypto";
 
@@ -154,6 +155,8 @@ const api = new Hono()
   .route("/storage", storageRoutes)
   .route("/test-mode", testModeRoutes)
   .route("/privado", privadoRoutes)
+  .route("/mail", mailRoutes)
+  .route("/wizard", wizardRoutes)
   .route("/sync", syncRoutes)
   // Vuelta de Google al conectar Gmail (sin sesión; antes que las rutas con sesión)
   .route("/gmail", gmailPublicRoutes)

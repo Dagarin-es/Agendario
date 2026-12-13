@@ -69,6 +69,8 @@ export function failAttempt(key: string) {
   f.n += 1;
   if (f.n >= 5) { f.until = Date.now() + Math.min(15 * 60_000, 15_000 * 2 ** (f.n - 5)); }
   fails.set(key, f);
+  // Aviso por correo (si el usuario lo ha configurado) al llegar a 5 fallos seguidos y cada 5 más
+  if (f.n % 5 === 0) void import("./mailer.js").then((m) => m.alertPrivateFailures(key, f.n)).catch(() => {});
 }
 export const clearAttempts = (key: string) => fails.delete(key);
 
