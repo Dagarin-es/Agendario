@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.10.1";
+export const APP_VERSION = "2.10.2";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -695,6 +695,8 @@ export const calendarAccountInputSchema = z.object({
   syncAccountId: z.string().uuid().nullable().default(null),
   /** Google Calendar: cuenta de Gmail de Sincronización (id de la cuenta) */
   googleAccountId: z.string().max(40).nullable().default(null),
+  /** Calendarios de la cuenta que no se usan (2.10.2) */
+  hiddenUrls: z.array(z.string().max(2000)).max(200).default([]),
 });
 export const calendarAccountPatchSchema = patchOf(calendarAccountInputSchema).extend({ enabled: z.boolean().optional() });
 export type CalendarAccountInput = z.infer<typeof calendarAccountInputSchema>;
@@ -708,6 +710,8 @@ export interface CalendarAccount {
   googleAccountId: string | null;
   /** Calendarios de los que se traen los eventos solos (2.9.0) */
   importUrls: string[];
+  /** Calendarios que no se usan (2.10.2) */
+  hiddenUrls: string[];
   enabled: boolean;
   lastSyncAt: string | null;
   lastStatus: string;
@@ -739,6 +743,8 @@ export interface ImportPreview {
 export interface CalendarInfo {
   url: string;
   name: string;
+  /** Solo en la lista completa (`?all=1`): el usuario lo ha dejado fuera */
+  hidden?: boolean;
 }
 export interface AppointmentAlarm {
   id: string;

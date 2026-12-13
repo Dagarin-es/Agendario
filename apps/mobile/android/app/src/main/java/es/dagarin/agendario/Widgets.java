@@ -15,7 +15,9 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Path;
 import android.graphics.Shader;
 import android.util.TypedValue;
 import android.widget.RemoteViews;
@@ -127,7 +129,7 @@ public final class Widgets {
                 RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_list_item);
                 row.setInt(R.id.li_row, "setBackgroundResource", cardBackground(ctx, id));
                 row.setImageViewBitmap(R.id.li_photo, ContactPhotos.round(ctx, cid, e.optString("name"), false, px));
-                row.setInt(R.id.li_dot, "setColorFilter", WidgetStore.color(st));
+                row.setImageViewBitmap(R.id.li_dot, dot(WidgetStore.color(st), st, density));
                 row.setTextViewText(R.id.li_name, e.optString("emoji") + " " + e.optString("name"));
                 row.setTextViewTextSize(R.id.li_name, TypedValue.COMPLEX_UNIT_SP, nameSp);
                 row.setTextViewText(R.id.li_sub, e.optString("label") + " · " + WidgetStore.when(d) + giftNote(e, st));
@@ -162,7 +164,7 @@ public final class Widgets {
                         String cid = e.optString("contactId");
                         Bitmap big = e.optBoolean("hasPhoto") ? ContactPhotos.big(ctx, cid, false) : null;
                         card.setInt(R.id.nc_card, "setBackgroundResource", cardBackground(ctx, id));
-                        card.setInt(R.id.nc_dot, "setColorFilter", WidgetStore.color(st));
+                        card.setImageViewBitmap(R.id.nc_dot, dot(WidgetStore.color(st), st, density));
                         card.setTextViewText(R.id.nc_name, e.optString("emoji") + " " + e.optString("name"));
                         card.setTextViewTextSize(R.id.nc_name, TypedValue.COMPLEX_UNIT_SP, nameSp);
                         card.setTextViewText(R.id.nc_sub, e.optString("label") + " · " + WidgetStore.when(d) + giftNote(e, st));
@@ -294,7 +296,7 @@ public final class Widgets {
         return v;
     }
 
-    /** Foto recortada al tamaño de la ficha, con esquinas redondas y un degradado oscuro abajo. */
+    /** Foto recortada al tamaño de la ficha, con esquinas redondas, reflejos de cristal, reborde luminoso y un degradado oscuro abajo. */
     private static Bitmap photoCard(Bitmap src, int w, int h, int radius) {
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(out);
@@ -305,9 +307,57 @@ public final class Widgets {
         float scale = Math.max(w / (float) src.getWidth(), h / (float) src.getHeight());
         float sw = src.getWidth() * scale, sh = src.getHeight() * scale;
         cv.drawBitmap(src, null, new RectF((w - sw) / 2f, (h - sh) / 2f, (w + sw) / 2f, (h + sh) / 2f), p);
+        // Degradado oscuro abajo para que se lea el texto
         Paint gr = new Paint(Paint.ANTI_ALIAS_FLAG);
         gr.setShader(new LinearGradient(0, h * 0.35f, 0, h, 0x00000000, 0xCC000000, Shader.TileMode.CLAMP));
         cv.drawRoundRect(rect, radius, radius, gr);
+        float stroke = Math.max(2f, radius / 7f);
+        // Reflejo diagonal en la esquina de arriba a la izquierda (como la luz sobre un cristal)
+        Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+        sheen.setShader(new LinearGradient(0, 0, w * 0.75f, h * 0.55f, new int[] { 0x66FFFFFF, 0x1FFFFFFF, 0x00FFFFFF }, new float[] { 0f, 0.45f, 1f }, Shader.TileMode.CLAMP));
+        cv.drawRoundRect(rect, radius, radius, sheen);
+        // Banda de brillo curva en la parte de arriba
+        Path band = new Path();
+        band.addRoundRect(new RectF(stroke, stroke, w - stroke, h * 0.42f), new float[] { radius, radius, radius, radius, h * 0.30f, h * 0.30f, h * 0.30f, h * 0.30f }, Path.Direction.CW);
+        Paint top = new Paint(Paint.ANTI_ALIAS_FLAG);
+        top.setShader(new LinearGradient(0, 0, 0, h * 0.42f, 0x33FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        cv.drawPath(band, top);
+        // Reborde luminoso: más claro arriba a la izquierda y más tenue abajo a la derecha
+        Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        edge.setStyle(Paint.Style.STROKE);
+        edge.setStrokeWidth(stroke);
+        edge.setShader(new LinearGradient(0, 0, w, h, new int[] { 0xE6FFFFFF, 0x55FFFFFF, 0x26FFFFFF, 0x99FFFFFF }, new float[] { 0f, 0.4f, 0.7f, 1f }, Shader.TileMode.CLAMP));
+        cv.drawRoundRect(new RectF(stroke / 2f, stroke / 2f, w - stroke / 2f, h - stroke / 2f), radius, radius, edge);
+        // Filo interior oscuro muy fino, para dar grosor al cristal
+        Paint inner = new Paint(Paint.ANTI_ALIAS_FLAG);
+        inner.setStyle(Paint.Style.STROKE);
+        inner.setStrokeWidth(Math.max(1f, stroke / 2.5f));
+        inner.setColor(0x26000000);
+        cv.drawRoundRect(new RectF(stroke * 1.2f, stroke * 1.2f, w - stroke * 1.2f, h - stroke * 1.2f), Math.max(2, radius - stroke), Math.max(2, radius - stroke), inner);
+        return out;
+    }
+
+    /** Punto del semáforo: con aro blanco y resplandor; el rojo (falta regalo) y el ámbar (se acerca) más llamativos. */
+    private static Bitmap dot(int color, int state, float density) {
+        int size = Math.round(40 * density);
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(out);
+        float c = size / 2f;
+        boolean hot = state == 1 || state == 2;
+        float core = size * (hot ? 0.30f : 0.24f);
+        Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int g = (color & 0x00FFFFFF);
+        glow.setShader(new RadialGradient(c, c, c, new int[] { (hot ? 0xAA000000 : 0x55000000) | g, 0x00000000 | g }, new float[] { 0.35f, 1f }, Shader.TileMode.CLAMP));
+        cv.drawCircle(c, c, c, glow);
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setColor(0xFFFFFFFF);
+        cv.drawCircle(c, c, core + size * 0.06f, ring);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setColor(color);
+        cv.drawCircle(c, c, core, fill);
+        Paint shine = new Paint(Paint.ANTI_ALIAS_FLAG);
+        shine.setColor(0x66FFFFFF);
+        cv.drawCircle(c - core * 0.3f, c - core * 0.3f, core * 0.35f, shine);
         return out;
     }
 

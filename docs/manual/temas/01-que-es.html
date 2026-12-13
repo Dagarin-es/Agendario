@@ -108,7 +108,10 @@ bash /opt/actualizar-agendario.sh</pre></li>
 <ol class="pasos">
 <li><b>Hosts → Proxy Hosts → Add Proxy Host</b>. Dominio, por ejemplo <code>agendario.midominio.es</code>; esquema <code>http</code>; IP del host Docker; puerto <code>3002</code>; activa <i>Block Common Exploits</i>.</li>
 <li>Pestaña <b>SSL</b>: certificado de Let's Encrypt con <i>Force SSL</i> y <i>HTTP/2</i>.</li>
-<li>Pestaña <b>Advanced</b>, para subir fotos y adjuntos grandes:<pre>client_max_body_size 30m;</pre></li>
+<li>Pestaña <b>Advanced</b> (imprescindible para subir fotos, adjuntos y <b>copias de seguridad o ficheros importados</b>; sin esto salen errores):<pre>client_max_body_size 700m;
+proxy_request_buffering off;
+proxy_read_timeout 600s;
+proxy_send_timeout 600s;</pre>El primer valor es el tamaño máximo de una subida (700 MB, algo más que los 600 MB que admite Agendario); los otros tres evitan que una subida grande se corte por tiempo o se quede en espera en el proxy. Si no los pones, al importar una copia o restaurarla verás un error de «fichero demasiado grande» o de tiempo agotado.</li>
 <li>En el <code>.env</code> pon <code>SECURE_COOKIES=true</code> y aplica con <code>docker compose up -d</code>.</li>
 </ol>
 <div class="tip">💡 Si solo lo usas en casa o por tu VPN (WireGuard, Tailscale), puedes hacer lo mismo con un dominio interno y un certificado por DNS-01.</div>

@@ -2,7 +2,7 @@
 
 <img src="design/icons/agendario-libreta.svg" alt="" width="72">
 
-> **Tus contactos, tu servidor.** Versión estable 2.10.1 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
+> **Tus contactos, tu servidor.** Versión estable 2.10.2 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
 >
 > **[English summary below](#english)** · [Capturas y presentación](https://dagarin.es/agendario) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
 
@@ -270,9 +270,12 @@ Para usar Agendario fuera de casa y la agenda del móvil (CardDAV) **hace falta 
    - *Scheme*: `http` · *Forward Hostname/IP*: la IP del host Docker · *Forward Port*: `3002`
    - Activa *Block Common Exploits*
 2. Pestaña **SSL**: pide un certificado de Let's Encrypt y activa *Force SSL* y *HTTP/2*.
-3. Si al subir fotos grandes te aparece un error 413, añade esto en la pestaña **Advanced**:
+3. En la pestaña **Advanced** pon esto (hace falta para subir fotos, adjuntos y, sobre todo, **copias de seguridad y ficheros que importes**; sin ello sale un error 413 o de tiempo agotado):
    ```nginx
-   client_max_body_size 30m;
+   client_max_body_size 700m;
+   proxy_request_buffering off;
+   proxy_read_timeout 600s;
+   proxy_send_timeout 600s;
    ```
 4. En el `.env`, pon `SECURE_COOKIES=true` y reinicia:
    ```bash

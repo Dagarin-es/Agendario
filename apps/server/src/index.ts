@@ -118,8 +118,9 @@ app.use(
   }),
 );
 // Las copias que se suben (restaurar, o traer las de Agendario Lite) llevan fotos y adjuntos: admiten más
-const smallBody = bodyLimit({ maxSize: 32 * 1024 * 1024 });
-const copyBody = bodyLimit({ maxSize: 600 * 1024 * 1024 });
+const tooBig = (mb: number) => (c: import("hono").Context) => c.json({ error: `El fichero es demasiado grande: Agendario admite hasta ${mb} MB en esta pantalla.` }, 413);
+const smallBody = bodyLimit({ maxSize: 32 * 1024 * 1024, onError: tooBig(32) });
+const copyBody = bodyLimit({ maxSize: 600 * 1024 * 1024, onError: tooBig(600) });
 const api = new Hono()
   .use((c, next) => (/^\/api\/(backup\/restore|import\/lite\/open)$/.test(c.req.path) ? copyBody : smallBody)(c, next))
   // Cualquier cambio en contactos o etiquetas: Gmail se pone al día al poco (solo envía lo que haya cambiado)

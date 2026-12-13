@@ -842,6 +842,8 @@ export const calendarAccounts = pgTable(
     googleAccountId: text("google_account_id"),
     /** Calendarios de los que se traen los eventos a Agendario sin preguntar (2.9.0) */
     importUrls: text("import_urls").array().notNull().default(sql`'{}'::text[]`),
+    /** Calendarios que el usuario no quiere usar (2.10.2) */
+    hiddenUrls: text("hidden_urls").array().notNull().default(sql`'{}'::text[]`),
     enabled: boolean("enabled").notNull().default(true),
     lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
     lastStatus: text("last_status").notNull().default(""),

@@ -16,7 +16,7 @@ type SectionT = (p: { icon: ReactNode; title: string; desc?: string; children: R
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "todavía no";
 
-/** Ajustes → Aplicaciones externas → Gmail: los contactos de las etiquetas marcadas, a una o varias cuentas de Google Contactos (para Outlook). */
+/** Ajustes → Contactos → Gmail: los contactos de las etiquetas marcadas, a una o varias cuentas de Google Contactos (para Outlook). */
 export function GmailSettings({ Section }: { Section: SectionT }) {
   const qc = useQueryClient();
   const showAlert = useAlert();
@@ -216,7 +216,7 @@ export function GmailSettings({ Section }: { Section: SectionT }) {
           {st.appConfigured && (
             isApp ? (
               <div className="space-y-2 rounded-lg bg-indigo-50 px-3 py-2.5 text-sm text-slate-700 ring-1 ring-indigo-100">
-                <p>{accounts.length ? "Para añadir otra cuenta de Google" : "Para conectar una cuenta de Google"}, entra en la web de Agendario: <strong>Ajustes → Aplicaciones externas → Gmail</strong>. Google solo deja conectarlas desde el navegador.</p>
+                <p>{accounts.length ? "Para añadir otra cuenta de Google" : "Para conectar una cuenta de Google"}, entra en la web de Agendario: <strong>Ajustes → Contactos → Gmail</strong>. Google solo deja conectarlas desde el navegador.</p>
                 <a className="btn-ghost inline-flex border border-indigo-200 bg-white" href={`${getServer()}/settings?tab=contactos`} target="_blank" rel="noopener"><Emo e="🌐" /> Abrir en el navegador</a>
               </div>
             ) : (

@@ -316,6 +316,13 @@
       "when": 1797900000000,
       "tag": "0044_calendario_traer",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797990000000,
+      "tag": "0045_calendarios_ocultos",
+      "breakpoints": true
     }
   ]
 }

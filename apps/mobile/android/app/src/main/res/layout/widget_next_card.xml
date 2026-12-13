@@ -7,5 +7,5 @@
         <TextView android:id="@+id/nc_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_text" android:textSize="16sp" android:textStyle="bold" android:shadowColor="@color/widget_shadow" android:shadowRadius="3" />
         <TextView android:id="@+id/nc_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textColor="@color/widget_sub" android:textSize="13sp" android:shadowColor="@color/widget_shadow" android:shadowRadius="3" />
     </LinearLayout>
-    <ImageView android:id="@+id/nc_dot" android:layout_width="14dp" android:layout_height="14dp" android:layout_gravity="end|top" android:layout_margin="8dp" android:src="@drawable/widget_dot" android:contentDescription="@null" />
+    <ImageView android:id="@+id/nc_dot" android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="end|top" android:layout_margin="4dp" android:src="@drawable/widget_dot" android:contentDescription="@null" />
 </FrameLayout>

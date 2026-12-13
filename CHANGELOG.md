@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## 2.10.2 — Widgets con aspecto de cristal, calendarios de Google a tu medida y avisos más claros al subir ficheros
+- **Widgets de Android** (hace falta la APK 2.10.2):
+  - **Las fotos de las fichas tienen efecto cristal**: reborde luminoso, reflejo en la esquina y brillo arriba, como un cristal, en Próximas fechas y en Efemérides.
+  - **El semáforo destaca más**: punto más grande con aro blanco y resplandor; el rojo (falta regalo) y el ámbar (se acerca) son los más llamativos.
+- **Calendarios**:
+  - **Reconectar sin borrar**: si una cuenta falla, la fila sale en rojo con un botón **Reconectar**. En **Ajustes** de la cuenta puedes elegir otra vez la cuenta de Google (por ejemplo, tras volver a conectar Gmail) y pulsar **Revisar conexión**, sin perder las citas enlazadas.
+  - **El botón «Añadir cuenta» pasa a llamarse «Conectar calendario»** (lo que hace es usar una cuenta que ya tienes enlazada) y se explica en el diálogo.
+  - **Elige qué calendarios quieres usar**: al conectar una cuenta (y luego en **Ajustes**) marcas los que te interesan. Los demás no salen al elegir calendario de una cita ni al traer eventos.
+- **Subir ficheros grandes**: si Nginx Proxy Manager corta una subida por tamaño, ahora se dice «El fichero es demasiado grande para el servidor…» (y, si tarda demasiado, «El servidor ha tardado demasiado…») en vez de «Error 413». Si lo rechaza Agendario, dice su límite (600 MB las copias, 32 MB lo demás). **Manual y README**: en la configuración de Nginx Proxy Manager se indica el bloque completo de **Advanced** (`client_max_body_size 700m;`, `proxy_request_buffering off;`, `proxy_read_timeout 600s;`, `proxy_send_timeout 600s;`), necesario para importar o restaurar copias.
+- Base de datos: columna nueva en las cuentas de calendario (migración 0045; las copias anteriores se restauran igual).
+
 ## 2.10.1 — Widgets de fechas con la foto de fondo, reconectar Gmail y enlaces de Maps de la app
 - **Widgets de Android** (hace falta la APK 2.10.1):
   - **Próximas fechas con la foto del contacto de fondo** (si la tiene), con el texto abajo sobre un degradado; sin foto, la ficha lisa con sus iniciales.

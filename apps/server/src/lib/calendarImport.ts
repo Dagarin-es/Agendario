@@ -127,7 +127,7 @@ export async function autoImport(acc: AccountRow) {
   let names: CalendarInfo[] = [];
   try { names = await (await driverOf(acc)).discover(); } catch { /* sin nombres: se usa la dirección */ }
   let total = 0;
-  for (const url of acc.importUrls) {
+  for (const url of acc.importUrls.filter((u) => !(acc.hiddenUrls ?? []).includes(u))) {
     const { out, d } = await importable(acc, url, from, to);
     if (!out.length) continue;
     const byEmail = await matchByEmail(acc.userId, out.flatMap((x) => x.ev.attendees.map((g) => g.email)));
