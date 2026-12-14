@@ -29,7 +29,7 @@ const xml = new XMLParser({ removeNSPrefix: true, ignoreAttributes: true, parseT
 const TIMEOUT = 60_000;
 
 /** Petición con autenticación básica que sigue redirecciones a mano (sin perder la cabecera Authorization). */
-async function dav(method: string, url: string, auth: DavAuth, opts: { body?: string; headers?: Record<string, string>; depth?: "0" | "1" } = {}) {
+export async function dav(method: string, url: string, auth: DavAuth, opts: { body?: string; headers?: Record<string, string>; depth?: "0" | "1" } = {}) {
   let target = url;
   for (let i = 0; i < 6; i++) {
     const headers: Record<string, string> = {
@@ -58,20 +58,20 @@ async function dav(method: string, url: string, auth: DavAuth, opts: { body?: st
       target = next.toString();
       continue;
     }
-    if (res.status === 401) throw new DavError("Usuario o contraseña incorrectos. En Fastmail, usa una contraseña de app con acceso a contactos.", 401);
+    if (res.status === 401) throw new DavError("Usuario o contraseña incorrectos. En Fastmail, usa una contraseña de app con acceso a contactos y calendarios.", 401);
     if (res.status === 403) throw new DavError("El servidor no permite esta operación con esas credenciales.", 403);
     return { res, url: target };
   }
   throw new DavError("Demasiadas redirecciones.");
 }
 
-type Prop = Record<string, unknown>;
-interface Resp {
+export type Prop = Record<string, unknown>;
+export interface Resp {
   href: string;
   props: Prop;
 }
 
-function parseMultistatus(text: string, base: string): Resp[] {
+export function parseMultistatus(text: string, base: string): Resp[] {
   const doc = xml.parse(text) as { multistatus?: { response?: unknown[] } };
   const out: Resp[] = [];
   for (const r of (doc.multistatus?.response ?? []) as { href?: string[]; propstat?: { status?: string; prop?: Prop }[] }[]) {
@@ -84,8 +84,8 @@ function parseMultistatus(text: string, base: string): Resp[] {
   return out;
 }
 
-const text = (v: unknown): string => (v == null ? "" : typeof v === "object" ? String((v as Record<string, unknown>)["#text"] ?? "") : String(v)).trim();
-const firstHref = (v: unknown): string | null => {
+export const text = (v: unknown): string => (v == null ? "" : typeof v === "object" ? String((v as Record<string, unknown>)["#text"] ?? "") : String(v)).trim();
+export const firstHref = (v: unknown): string | null => {
   if (!v || typeof v !== "object") return null;
   const h = (v as { href?: unknown[] }).href;
   return h?.length ? text(h[0]) : null;
@@ -167,7 +167,7 @@ export async function fetchCards(bookUrl: string, auth: DavAuth, hrefs: string[]
   return out;
 }
 
-const escapeXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const escapeXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Crea o actualiza una tarjeta. Devuelve el ETag nuevo si el servidor lo da. */
 export async function putCard(href: string, auth: DavAuth, vcard: string, match: { etag?: string; create?: boolean }) {

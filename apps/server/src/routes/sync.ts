@@ -3,12 +3,13 @@ import { and, count, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { syncAccountInputSchema, syncConnectSchema, type SyncAccount, type SyncLogEntry, type SyncSummary } from "@agendario/shared";
+import { syncAccountInputSchema, syncConnectSchema, type SyncAccount, type SyncConflictVersions, type SyncLogEntry, type SyncSummary } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { assertOwnTags } from "../lib/tags.js";
 import { DavError } from "../lib/carddav.js";
-import { discoverAddressBooks, isRunning, previewSync, providers, runSync, SyncBlocked } from "../lib/sync.js";
+import { syncAllNow } from "../lib/syncAll.js";
+import { discoverAddressBooks, isRunning, keepConflictVersion, previewSync, providers, runSync, SyncBlocked } from "../lib/sync.js";
 
 const sa = schema.syncAccounts;
 const sl = schema.syncLinks;
@@ -54,6 +55,15 @@ function davFail(e: unknown): never {
 
 export const syncRoutes = new Hono<AppEnv>()
   .use(requireAuth)
+
+  // 2.7.0 · Todas las vías configuradas, una tras otra (antes que «/:id/…»)
+  .post("/all", async (ctx) => {
+    try {
+      return ctx.json(await syncAllNow(ctx.get("user").id));
+    } catch (e) {
+      throw new HTTPException(409, { message: (e as Error).message });
+    }
+  })
 
   .get("/", async (ctx) => {
     const user = ctx.get("user");
@@ -132,7 +142,32 @@ export const syncRoutes = new Hono<AppEnv>()
     await own(id, user.id);
     const lg = schema.syncLog;
     const rows = await db.select().from(lg).where(eq(lg.accountId, id)).orderBy(desc(lg.at), lg.action).limit(ctx.req.valid("query").limit);
-    return ctx.json(rows.map((r) => ({ id: r.id, runId: r.runId, action: r.action, contactId: r.contactId, contactName: r.contactName, detail: r.detail, at: r.at.toISOString() })) satisfies SyncLogEntry[]);
+    return ctx.json(rows.map((r) => ({ id: r.id, runId: r.runId, action: r.action, contactId: r.contactId, contactName: r.contactName, detail: r.detail, at: r.at.toISOString(), hasVersions: !!r.versions })) satisfies SyncLogEntry[]);
+  })
+
+  // Conflictos: las dos versiones guardadas y quedarse con una
+  .get("/:id/log/:logId/versions", zValidator("param", z.object({ id: z.string().uuid(), logId: z.string().uuid() })), async (ctx) => {
+    const user = ctx.get("user");
+    const { id, logId } = ctx.req.valid("param");
+    await own(id, user.id);
+    const lg = schema.syncLog;
+    const [r] = await db.select().from(lg).where(and(eq(lg.id, logId), eq(lg.accountId, id)));
+    if (!r?.versions) throw new HTTPException(404, { message: "No hay versiones guardadas de este cambio" });
+    return ctx.json({
+      id: r.id, contactId: r.contactId, contactName: r.contactName, at: r.at.toISOString(), service: r.versions.service, winner: r.versions.winner,
+      local: r.versions.local, remote: r.versions.remote, kept: r.versions.kept ?? null,
+    } as unknown as SyncConflictVersions);
+  })
+  .post("/:id/log/:logId/keep", zValidator("param", z.object({ id: z.string().uuid(), logId: z.string().uuid() })), zValidator("json", z.object({ side: z.enum(["local", "remote"]) })), async (ctx) => {
+    const user = ctx.get("user");
+    const { id, logId } = ctx.req.valid("param");
+    await own(id, user.id);
+    try {
+      await keepConflictVersion(user.id, logId, ctx.req.valid("json").side);
+    } catch (e) {
+      throw new HTTPException(400, { message: (e as Error).message });
+    }
+    return ctx.json({ ok: true });
   })
 
   .get("/:id/preview", idParam, async (ctx) => {

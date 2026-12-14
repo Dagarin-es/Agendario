@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
-import type { DuplicateMode, ImportResult, Tag, Visibility } from "@agendario/shared";
-import { useTags } from "../components/Tags";
+import type { DuplicateMode, ImportResult, Tag } from "@agendario/shared";
+import { useTags, tagTree } from "../components/Tags";
 import { api } from "../lib/api";
+import { Select } from "../components/Select";
 
 type Loaded = { files: string[]; cards: string[]; bytes: number };
 
@@ -53,9 +54,9 @@ export function ImportPage() {
   const [tagMode, setTagMode] = useState<"new" | "existing" | "none">("new");
   const [newTagName, setNewTagName] = useState(`Importado ${today()}`);
   const [existingTag, setExistingTag] = useState("");
+  const [newParent, setNewParent] = useState("");
   const [categoriesAsTags, setCategoriesAsTags] = useState(true);
   const [onDuplicate, setOnDuplicate] = useState<DuplicateMode>("skip");
-  const [visibility, setVisibility] = useState<Visibility>("private");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<(ImportResult & { tagId: string | null }) | null>(null);
   const [error, setError] = useState("");
@@ -89,7 +90,7 @@ export function ImportPage() {
       let tagId: string | null = null;
       if (tagMode === "new" && newTagName.trim()) {
         const existing = tags?.find((t) => t.name.toLowerCase() === newTagName.trim().toLowerCase());
-        tagId = existing?.id ?? (await api.post<Tag>("/tags", { name: newTagName.trim(), color: "amber" })).id;
+        tagId = existing?.id ?? (await api.post<Tag>("/tags", { name: newTagName.trim(), color: "amber", parentId: newParent || null })).id;
       } else if (tagMode === "existing" && existingTag) tagId = existingTag;
 
       const total: ImportResult & { tagId: string | null } = { created: 0, updated: 0, skipped: 0, failed: [], tagId };
@@ -102,7 +103,6 @@ export function ImportPage() {
           tagIds: tagId ? [tagId] : [],
           categoriesAsTags,
           onDuplicate,
-          visibility,
         });
         total.created += r.created;
         total.updated += r.updated;
@@ -168,14 +168,23 @@ export function ImportPage() {
               Nueva:
               <input className="input" value={newTagName} onChange={(e) => { setNewTagName(e.target.value); setTagMode("new"); }} />
             </label>
+            {tagMode === "new" && tags && tags.length > 0 && (
+              <label className="flex items-center gap-2 pl-6 text-sm">
+                Cuelga de:
+                <Select className="input" value={newParent} onChange={(e) => setNewParent(e.target.value)}>
+                  <option value="">Ninguna</option>
+                  {tagTree(tags).map((n) => <option key={n.tag.id} value={n.tag.id}>{n.path}</option>)}
+                </Select>
+              </label>
+            )}
             {tags && tags.length > 0 && (
               <label className="flex items-center gap-2 text-sm">
                 <input type="radio" checked={tagMode === "existing"} onChange={() => setTagMode("existing")} />
                 Existente:
-                <select className="input" value={existingTag} onChange={(e) => { setExistingTag(e.target.value); setTagMode("existing"); }}>
+                <Select className="input" value={existingTag} onChange={(e) => { setExistingTag(e.target.value); setTagMode("existing"); }}>
                   <option value="">Elegir…</option>
                   {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
+                </Select>
               </label>
             )}
             <label className="flex items-center gap-2 text-sm">
@@ -193,19 +202,12 @@ export function ImportPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Si un contacto ya existe</label>
-              <select className="input" value={onDuplicate} onChange={(e) => setOnDuplicate(e.target.value as DuplicateMode)}>
+              <Select className="input" value={onDuplicate} onChange={(e) => setOnDuplicate(e.target.value as DuplicateMode)}>
                 <option value="skip">Saltarlo</option>
                 <option value="update">Actualizarlo con los datos del fichero</option>
                 <option value="duplicate">Importarlo igualmente (duplicado)</option>
-              </select>
+              </Select>
               <p className="mt-1 text-[11px] text-slate-400">Se considera el mismo si coincide el UID del vCard o, si no lo tiene, el nombre y un email o teléfono.</p>
-            </div>
-            <div>
-              <label className="label">Visibilidad de los nuevos contactos</label>
-              <select className="input" value={visibility} onChange={(e) => setVisibility(e.target.value as Visibility)}>
-                <option value="private">Privados</option>
-                <option value="public">Públicos (todos los usuarios)</option>
-              </select>
             </div>
           </div>
 

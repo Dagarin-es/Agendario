@@ -1,0 +1,78 @@
+<h1>Ajustes, usuarios y copias de seguridad</h1>
+<p><b>Ajustes</b> se organiza por función, en pestañas: <b>Cuenta</b>, <b>Contactos</b>, <b>Fechas</b>, <b>Avisos y tareas</b>, <b>Datos</b>, <b>Apariencia</b> y <b>Servidor</b> <span class="et admin">ADMIN</span>. Google aparece en dos sitios (contactos y calendario) y cada uno enlaza con el otro. Los enlaces antiguos siguen funcionando.</p>
+<h2>Cuenta</h2>
+<figure class="w alto"><img src="img/web-cuentas.jpg" alt=""><figcaption>Tu cuenta.</figcaption></figure>
+<ul>
+<li><b>Foto de perfil</b>: sube una o marca tu propia ficha como «mi ficha».</li>
+<li><b>Contraseña</b>: al cambiarla se cierran las demás sesiones. <b>Cerrar sesión en los demás dispositivos</b> lo hace cuando quieras.</li>
+</ul>
+<h3>Privacidad y bloqueo (opcional)</h3>
+<p>Apagado por defecto: quien no lo active nunca ve una pantalla de clave. Al activarlo eliges un <b>PIN</b> de 4 a 8 cifras (se pide dos veces). En la <b>app</b> puedes añadir <b>huella o cara</b> (el PIN sigue valiendo siempre), elegir <b>cuándo se vuelve a pedir</b> (al abrir la app o tras 0 s, 1, 5 o 15 minutos fuera de ella) y <b>ocultar el contenido en «apps recientes» y en capturas</b>. En la web solo hay PIN.</p>
+<ul>
+<li>Es un bloqueo <b>de la pantalla de la app en ese dispositivo</b>: el PIN no es tu contraseña, no viaja al servidor y <b>no cifra tus datos</b> (ni los del servidor ni el espacio privado cifrado de la beta 3.0, que son cosas distintas).</li>
+<li>Tras 5 fallos seguidos hay que esperar (30 s, 1, 5, 15 y 60 minutos).</li>
+<li><b>«¿Has olvidado el PIN?»</b> cierra la sesión y borra las copias guardadas en el dispositivo; vuelves a entrar con tu contraseña.</li>
+<li>Las llamadas entrantes, las notificaciones y los widgets <b>no piden el PIN</b>.</li>
+</ul>
+<h2>Contactos</h2>
+<p>Todo lo que mueve tus contactos fuera de Agendario: <b>Sincronizar todo ahora</b>, Fastmail y otros CardDAV, cada cuenta de <b>Gmail</b> con sus etiquetas y fotos, el servidor CardDAV para el móvil y la app de mensajería, correo y prefijo por defecto (capítulo 9).</p>
+<h2>Fechas</h2>
+<p>Calendarios de citas (Fastmail, Google, CalDAV) con <b>Traer eventos</b>, el calendario para suscribirse y lo que se ve en Fechas (santos automáticos, efemérides y regalos).</p>
+<h2>Avisos y tareas</h2>
+<p><b>Todoist</b> y, en la app, los avisos de regalos y los gestos de deslizar.</p>
+<h2>Datos</h2>
+<ul>
+<li><b>Exportar mis datos</b>: crea un fichero <code>.agendario</code> con toda tu agenda —contactos y fotos, etiquetas, favoritos, fechas importantes y relaciones, y, si lo marcas, efemérides, regalos, apuntes, llamadas y citas, avisos, proyectos y deseos—, <b>sin usuarios, ajustes ni sincronización</b>. Es como un .vcf pero completo. Puedes <b>cifrarlo con contraseña</b>.</li>
+<li><b>Importar un fichero .agendario</b> (o la copia de Agendario Lite): se añade a tu usuario sin borrar nada y, si lo importas dos veces, no se duplica. Si el fichero está cifrado, escribe su contraseña.</li>
+<li><b>Importar y exportar .vcf</b>, también con regalos.</li>
+</ul>
+<h2 class="junto">Apariencia</h2>
+<div class="al-lado">
+<div>
+<ul>
+<li><b>Modo</b>: claro, oscuro o automático. Se guarda en cada dispositivo.</li>
+<li><b>Estilo de los iconos</b>: <b>Minimalista</b> (por defecto, todos de línea y en el color del tema) o <b>Colorido</b> (cada icono con su color). Se guarda en cada dispositivo.</li>
+<li><b>Reducir transparencia</b>: quita el efecto de cristal de barras y menús, en ese dispositivo.</li>
+<li><b>Tema de color</b>: Índigo, Océano, Laguna, Lavanda, Arcilla o Grafito; cambia también el icono de la app. En Android, además, el de tu fondo de pantalla (Material You).</li>
+<li><b>Calendario</b>: santos automáticos por el nombre.</li>
+</ul>
+</div>
+<figure class="m"><img src="img/app-apariencia.jpg" alt=""><figcaption>Apariencia en la app.</figcaption></figure>
+</div>
+
+<h2>Copias de seguridad <span class="et admin">ADMIN</span></h2>
+<p><b>Espacio en disco</b>: al principio de la pestaña Copias se ve el espacio total y libre del disco donde Agendario guarda sus datos y cuánto ocupa cada cosa (base de datos, fotos, adjuntos, copias). Si queda menos del porcentaje que elijas (10 % por defecto) sale un aviso rojo bajo la cabecera —al tocarlo te lleva aquí— y, en la app, una notificación.</p>
+<p>Cada copia es un único fichero <code>agendario-AAAA-MM-DD_HHMM.tar.gz.age</code> con toda la base de datos (todos los usuarios, historial incluido), las fotos y los adjuntos, <b>cifrado con tu contraseña</b>.</p>
+<figure class="w alto"><img src="img/web-copias.jpg" alt=""><figcaption>Ajustes → Servidor → Copias de seguridad.</figcaption></figure>
+<p>Puedes tener <b>varias copias</b> (una al NAS y otra a Drive, por ejemplo), cada una con su destino, contraseña, programación y registro.</p>
+<table>
+<tr><th style="width:20%">Destino</th><th>Configuración</th></tr>
+<tr><td><b>Carpeta local</b></td><td>En <code>/opt/agendario/data/app/backups</code>. Útil, pero ten otra fuera del servidor.</td></tr>
+<tr><td><b>NFS</b></td><td>Escribe el servidor y elige la carpeta de la lista; no hay que montar nada. En el NAS, da lectura y escritura a la IP del servidor de Agendario (en Synology: Carpeta compartida → Editar → Permisos NFS).</td></tr>
+<tr><td><b>SMB</b></td><td>Servidor, recurso compartido, usuario y contraseña.</td></tr>
+<tr><td><b>Google Drive</b></td><td>Pulsa <b>Conectar</b>, abre <code>google.com/device</code>, escribe el código y acepta. Agendario solo ve los ficheros que crea él.</td></tr>
+</table>
+<ol class="pasos">
+<li>Elige el destino y pulsa <b>Probar conexión</b>.</li>
+<li>Elige cuándo (cada día, semana o mes, y la hora), cuántas copias guardar y la <b>contraseña de cifrado</b>.</li>
+<li>Guarda y pulsa <b>Hacer copia ahora</b> para comprobar que funciona.</li>
+</ol>
+<div class="warn">⚠️ Guarda la contraseña de cifrado en un sitio seguro (Vaultwarden, por ejemplo). Sin ella no se puede abrir ninguna copia.</div>
+<h3>Restaurar</h3>
+<ol class="pasos">
+<li>En la copia, <b>Restaurar una copia</b>: elige una del destino o sube el fichero.</li>
+<li>Escribe su contraseña y pulsa <b>Comprobar</b>.</li>
+<li><b>Restaurar ahora</b> sustituye todos los datos. Antes se guarda el estado actual en <code>data/app/backups</code>. Después hay que volver a entrar.</li>
+</ol>
+<p>También se pueden abrir sin Agendario, con la herramienta <b>age</b>:</p>
+<pre>age -d agendario-2026-11-15_0330.tar.gz.age | tar xz     <i># pide la contraseña</i></pre>
+
+<h2>Seguridad y privacidad</h2>
+<ul>
+<li>Tus datos no salen de tu servidor salvo por lo que tú actives (sincronizaciones, Gmail, Todoist, copias, calendario, listas de deseos). El buscador de direcciones y los mapas consultan OpenStreetMap.</li>
+<li>Contraseñas guardadas con argon2; las sesiones, solo como huella.</li>
+<li>Bloqueo temporal tras varios intentos de acceso fallidos.</li>
+<li>Contraseñas de aplicación revocables para CardDAV.</li>
+<li>Copias cifradas y código abierto.</li>
+</ul>
+<div class="tip">💡 Publica Agendario solo por https o detrás de tu VPN, usa una contraseña larga y una contraseña de aplicación por dispositivo.</div>

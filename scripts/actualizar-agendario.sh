@@ -121,11 +121,20 @@ if [ "$SUBIR" = s ]; then
   fi
   [ -n "$GIT_NAME" ] && git -C "$REPO" config user.name "$GIT_NAME"
   [ -n "$GIT_EMAIL" ] && git -C "$REPO" config user.email "$GIT_EMAIL"
+  git -C "$REPO" config http.postBuffer 524288000   # pushes grandes (manual PDF) sin error 408
   [ -n "$(git -C "$REPO" config user.name)" ] && [ -n "$(git -C "$REPO" config user.email)" ] || fallo "Git no sabe quién eres. Pon GIT_NAME y GIT_EMAIL en $CONF  o ejecuta:  git config --global user.name \"Tu nombre\"  y  git config --global user.email \"tu@correo\""
   gh -C "$REPO" ls-remote -q origin >/dev/null 2>&1 || fallo "No consigo hablar con GitHub desde $REPO (¿credenciales?). Prueba a mano:  cd $REPO && git ls-remote origin"
   case "$ZV" in
     *-*) echo "  Es una beta ($ZV): irá a la rama «beta» y no se borra ninguna etiqueta.";;
-    *)   printf "  Es una versión estable ($ZV) y irá a «main». ¿Versión anterior cuya etiqueta se borra? (Enter = ninguna) "
+    *)   # Qué versión está activa ahora en GitHub: la de package.json en «main» y las últimas etiquetas estables
+         gh -C "$REPO" fetch -q origin main 2>/dev/null || true
+         ACTIVA="$(git -C "$REPO" show origin/main:package.json 2>/dev/null | grep -m1 '"version"' | sed -E 's/.*"version": *"([^"]+)".*/\1/')"
+         ETIQ="$(gh -C "$REPO" ls-remote --tags --refs origin 'v*' 2>/dev/null | sed -E 's#.*refs/tags/v##' | grep -v -e '-' | sort -V | tail -3 | tr '\n' ' ')"
+         echo "  Es una versión estable ($ZV) y irá a «main»."
+         echo "  Versión activa ahora en GitHub (main): ${ACTIVA:-no he podido leerla}"
+         echo "  Últimas etiquetas estables en GitHub:  ${ETIQ:-ninguna}"
+         [ "$ACTIVA" = "$ZV" ] && echo "  ⚠ Es la misma versión que vas a subir: su etiqueta se sustituye sola, no hace falta borrarla."
+         printf "  ¿Etiqueta de qué versión anterior se borra? (solo el número, p. ej. %s; Enter = ninguna) " "${ACTIVA:-1.7.0}"
          read -r OLD_TAG;;
   esac
 fi
@@ -235,6 +244,9 @@ if [ "$SUBIR" = s ]; then
     elif git show-ref -q --verify "refs/remotes/origin/$RAMA"; then git checkout -q -b "$RAMA" "origin/$RAMA"
     else git checkout -q -b "$RAMA" 2>/dev/null || git checkout -q --orphan "$RAMA"; fi
   fi
+  # Claude sube a GitHub los apuntes (PENDIENTES.md) entre versiones: se parte de lo que hay en GitHub
+  # para que el push no se rechace. Sin --hard: los ficheros se sustituyen igualmente por los del zip.
+  if git show-ref -q --verify "refs/remotes/origin/$RAMA"; then git reset -q "origin/$RAMA"; fi
   find "$REPO" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
   cp -a "$SRC/." "$REPO/"
   git add -A

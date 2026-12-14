@@ -1,8 +1,12 @@
+import { VaultSettings } from "../components/Vault";
+import { MailSettings } from "../components/MailSettings";
+import { openWizard } from "../components/Wizard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useIconStyle, setIconStyle } from "../lib/iconStyle";
+import { WishPublicUrlSettings } from "../components/Wishes";
+import { Chevron } from "../components/Chevron";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  APP_NAME,
-  APP_VERSION,
   backupDestLabels,
   backupDestTypes,
   messagingAppLabels,
@@ -23,33 +27,36 @@ import {
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { useUserPrefs } from "../components/QuickActions";
 import { api, apiUrl } from "../lib/api";
+import { useScrollMore } from "../lib/scrollMore";
 import { useMe } from "../lib/auth";
 import { copyText } from "../lib/clipboard";
+import { TodoistSettings } from "../components/TodoistSettings";
+import { GmailSettings } from "../components/GmailSettings";
 import { CalendarFeedSettings } from "../components/CalendarFeedSettings";
+import { LiteImport } from "../components/LiteImport";
+import { DataExport } from "../components/DataExport";
+import { PrivacySettings } from "../components/PrivacySettings";
 import { SyncSettings } from "../components/SyncSettings";
+import { SyncAll } from "../components/SyncAll";
+import { CalendarSettings } from "../components/Appointments";
 import { CardDavSettings } from "../components/CardDavSettings";
 import { AccountSettings, UsersSettings } from "../components/UsersSettings";
 import { ColorThemePicker, ModeSelector } from "../components/Personalize";
+import { reducedTransparency, setReducedTransparency } from "../lib/glass";
+import { GiftAlertSettings } from "../components/GiftAlertSettings";
+import { GestureSettings } from "../components/GestureSettings";
+import { StorageSettings } from "../components/StorageSettings";
+import { TestModeSettings } from "../components/TestMode";
 import { isApp } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
-import { CallLogSettings } from "../components/CallLogSettings";
 import { Link, useSearchParams } from "react-router";
+import { Section } from "../components/Section";
+import { Icon, Emo } from "../components/Icon";
+import { Select } from "../components/Select";
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 const size = (n: number | null) => (n == null ? "" : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const weekdays = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
-
-function Section({ title, icon, children, desc }: { title: string; icon: string; desc?: string; children: ReactNode }) {
-  return (
-    <section className="card space-y-4">
-      <div>
-        <h2 className="flex items-center gap-2 text-base font-semibold text-indigo-950"><span aria-hidden="true">{icon}</span> {title}</h2>
-        {desc && <p className="mt-0.5 text-sm text-slate-500">{desc}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function Sub({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -83,15 +90,15 @@ function Communication() {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="label">App de correo</span>
-          <select className="input" value={p.emailApp} onChange={(e) => set({ emailApp: e.target.value as EmailApp })}>
+          <Select className="input" value={p.emailApp} onChange={(e) => set({ emailApp: e.target.value as EmailApp })}>
             {onlyInstalled(emailApps, p.emailApp).map((a) => <option key={a} value={a}>{emailAppLabels[a]}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="label">App de mensajería por defecto</span>
-          <select className="input" value={p.messagingApp} onChange={(e) => set({ messagingApp: e.target.value as MessagingApp })}>
+          <Select className="input" value={p.messagingApp} onChange={(e) => set({ messagingApp: e.target.value as MessagingApp })}>
             {onlyInstalled(messagingApps, p.messagingApp).map((a) => <option key={a} value={a}>{messagingAppLabels[a]}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="label">Prefijo para los números sin prefijo</span>
@@ -184,7 +191,7 @@ function NfsFields({ d, set }: { d: BackupConfig["dest"]; set: (v: Partial<Backu
         <label className="block">
           <span className="label">Carpeta compartida</span>
           {list && list.length > 0 && !manual ? (
-            <select
+            <Select
               className="input"
               value={inList ? d.share : ""}
               onChange={(e) => (e.target.value === "__otra" ? setManual(true) : set({ share: e.target.value }))}
@@ -194,7 +201,7 @@ function NfsFields({ d, set }: { d: BackupConfig["dest"]; set: (v: Partial<Backu
                 <option key={x.path} value={x.path}>{x.path}</option>
               ))}
               <option value="__otra">Escribir otra ruta…</option>
-            </select>
+            </Select>
           ) : (
             <input className="input" placeholder={list ? "/volume1/copias" : "Escribe el servidor y sal del campo"} value={d.share} onChange={(e) => set({ share: e.target.value })} />
           )}
@@ -207,7 +214,7 @@ function NfsFields({ d, set }: { d: BackupConfig["dest"]; set: (v: Partial<Backu
         </label>
       </div>
       <button type="button" className="text-xs text-indigo-700 hover:underline" onClick={() => setAdv(!adv)}>
-        {adv ? "▾" : "▸"} Usuario y grupo con los que escribir (avanzado)
+        <Chevron dir="right" open={adv} className="h-4 w-4 inline" /> Usuario y grupo con los que escribir (avanzado)
       </button>
       {adv && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -437,7 +444,7 @@ function BackupJobs() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Copias de seguridad">
         {jobs.map((j) => (
-          <button key={j.id} role="tab" aria-selected={cur.id === j.id} onClick={() => setSel(j.id)} className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-medium ${cur.id === j.id ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:bg-white/60"}`}>
+          <button key={j.id} role="tab" aria-selected={cur.id === j.id} onClick={() => setSel(j.id)} className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-medium ${cur.id === j.id ? "bg-indigo-700 text-white shadow-sm ring-1 ring-indigo-700" : "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"}`}>
             <span className={`h-2 w-2 rounded-full ${dot(j)}`} aria-hidden="true" /> {j.name}
           </button>
         ))}
@@ -509,8 +516,8 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
   return (
     <Section icon="🛟" title={title} desc="Copia cifrada de toda la base de datos (todos los usuarios) y de las fotos. Solo la ve el administrador. Cada copia tiene su destino, contraseña, programación y registro.">
       <div className="-mt-2 flex flex-wrap gap-3 text-xs">
-        <button className="text-indigo-700 hover:underline" onClick={onRename}>✏️ Cambiar el nombre</button>
-        {onDelete && <button className="text-red-700 hover:underline" onClick={onDelete}>🗑️ Quitar esta copia</button>}
+        <button className="text-indigo-700 hover:underline" onClick={onRename}><Icon name="edit" /> Cambiar el nombre</button>
+        {onDelete && <button className="text-red-700 hover:underline" onClick={onDelete}><Icon name="trash" /> Quitar esta copia</button>}
       </div>
       {/* Estado */}
       <div className="grid gap-2 rounded-xl bg-indigo-50/60 p-3 text-sm sm:grid-cols-[1fr_auto] sm:items-center">
@@ -536,9 +543,9 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
       )}
 
       <Sub title="Dónde se guardan">
-        <select className="input" value={cfg.dest.type} onChange={(e) => setDest({ type: e.target.value as BackupConfig["dest"]["type"], path: "" })}>
+        <Select className="input" value={cfg.dest.type} onChange={(e) => setDest({ type: e.target.value as BackupConfig["dest"]["type"], path: "" })}>
           {backupDestTypes.map((t) => <option key={t} value={t}>{backupDestLabels[t]}</option>)}
-        </select>
+        </Select>
         <DestFields cfg={cfg} set={setDest} />
         {isOauth && (
           <Connect
@@ -562,26 +569,26 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">
             <span className="label">Frecuencia</span>
-            <select className="input" value={cfg.frequency} onChange={(e) => set({ frequency: e.target.value as BackupConfig["frequency"] })}>
+            <Select className="input" value={cfg.frequency} onChange={(e) => set({ frequency: e.target.value as BackupConfig["frequency"] })}>
               <option value="daily">Cada día</option>
               <option value="weekly">Cada semana</option>
               <option value="monthly">Cada mes</option>
-            </select>
+            </Select>
           </label>
           {cfg.frequency === "weekly" && (
             <label className="block">
               <span className="label">Día</span>
-              <select className="input" value={cfg.weekday} onChange={(e) => set({ weekday: Number(e.target.value) })}>
+              <Select className="input" value={cfg.weekday} onChange={(e) => set({ weekday: Number(e.target.value) })}>
                 {weekdays.map((w, i) => <option key={w} value={i + 1}>{w}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           {cfg.frequency === "monthly" && (
             <label className="block">
               <span className="label">Día del mes</span>
-              <select className="input" value={cfg.monthDay} onChange={(e) => set({ monthDay: Number(e.target.value) })}>
+              <Select className="input" value={cfg.monthDay} onChange={(e) => set({ monthDay: Number(e.target.value) })}>
                 {Array.from({ length: 28 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           <label className="block">
@@ -609,7 +616,7 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
           <span className="label">Contraseña de cifrado {cfg.hasEncryptionPassword && <span className="font-normal text-slate-400">(guardada; escribe otra solo para cambiarla)</span>}</span>
           <input className="input" type="password" autoComplete="new-password" minLength={8} placeholder="Mínimo 8 caracteres" value={cfg.encryptionPassword ?? ""} onChange={(e) => set({ encryptionPassword: e.target.value || undefined })} />
         </label>
-        <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">⚠️ Apúntala en un sitio seguro (por ejemplo, en Vaultwarden). <b>Sin ella no se puede abrir ninguna copia.</b> Si la cambias, las copias anteriores siguen necesitando la antigua. Las copias se pueden abrir también fuera de la app con <code>age -d</code>.</p>
+        <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900"><Emo e="⚠️" /> Apúntala en un sitio seguro (por ejemplo, en Vaultwarden). <b>Sin ella no se puede abrir ninguna copia.</b> Si la cambias, las copias anteriores siguen necesitando la antigua. Las copias se pueden abrir también fuera de la app con <code>age -d</code>.</p>
       </Sub>
 
       <div className="flex justify-end gap-2">
@@ -643,11 +650,32 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
 }
 
 function Appearance() {
+  const [solid, setSolid] = useState(reducedTransparency);
+  const iconStyle = useIconStyle();
   return (
     <Section icon="🎨" title="Apariencia" desc="El tema de color se guarda en tu cuenta y te sigue en todos tus dispositivos; el modo claro u oscuro, en cada dispositivo.">
       <div className="space-y-1.5">
         <span className="label">Modo</span>
         <div className="max-w-sm"><ModeSelector /></div>
+      </div>
+      <label className="flex max-w-sm cursor-pointer items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium text-slate-800">Reducir transparencia</span>
+          <span className="block text-xs text-slate-500">Quita el efecto de cristal de las barras y los menús. Solo en este dispositivo.</span>
+        </span>
+        <input type="checkbox" className="m3-switch" checked={solid} onChange={(e) => { setSolid(e.target.checked); setReducedTransparency(e.target.checked); }} />
+      </label>
+      <div className="space-y-1.5">
+        <span className="label">Estilo de los iconos</span>
+        <div className="seg-iconos flex max-w-sm gap-2" role="radiogroup" aria-label="Estilo de los iconos">
+          {([["mono", "Minimalista", "Todos de línea, en el color del tema"], ["color", "Colorido", "Cada icono con su color"]] as const).map(([k, t, d]) => (
+            <button key={k} type="button" role="radio" aria-checked={iconStyle === k} onClick={() => setIconStyle(k)}
+              className={`glass glass-btn gb flex-1 !h-auto !flex-col !items-start !justify-start gap-0.5 !px-5 !py-2.5 text-left ${iconStyle === k ? "gb-primary" : ""}`}>
+              <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon name={k === "mono" ? "user" : "palette"} size={16} />{t}{iconStyle === k && <Icon name="check" size={14} />}</span>
+              <span className="text-xs font-normal opacity-80">{d}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <div className="space-y-1.5">
         <span className="label">Tema de color</span>
@@ -659,69 +687,118 @@ function Appearance() {
 }
 
 const TABS = [
-  { id: "cuentas", label: "Cuentas", icon: "👤" },
-  { id: "apps", label: "Aplicaciones externas", icon: "💬" },
-  { id: "sync", label: "Sincronización", icon: "🔄" },
+  { id: "cuenta", label: "Cuenta", icon: "👤" },
+  { id: "contactos", label: "Contactos", icon: "📇" },
+  { id: "fechas", label: "Fechas", icon: "📅" },
+  { id: "avisos", label: "Avisos y tareas", icon: "🔔" },
+  { id: "datos", label: "Datos", icon: "📦" },
   { id: "apariencia", label: "Apariencia", icon: "🎨" },
-  { id: "copias", label: "Copias", icon: "🛟", admin: true },
+  { id: "servidor", label: "Servidor", icon: "🖥️", admin: true },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
+
+/** Enlaces de antes de la 2.10.0 (`?tab=apps`, `sync`, `gestos`, `copias`…): siguen llevando a su sitio. */
+const OLD_TABS: Record<string, TabId> = { cuentas: "cuenta", apps: "contactos", sync: "contactos", gestos: "avisos", copias: "servidor" };
+
+/** Pista con enlace a otra pestaña (Google sale en Contactos y en Fechas). */
+function GoTo({ tab, children }: { tab: TabId; children: ReactNode }) {
+  return (
+    <p className="px-1 text-sm text-slate-500">
+      {children} <Link to={tab === "cuenta" ? "/settings" : `/settings?tab=${tab}`} replace className="font-semibold text-indigo-700 underline">Ir a {TABS.find((t) => t.id === tab)!.label}</Link>
+    </p>
+  );
+}
 
 export function SettingsPage() {
   const { data: me } = useMe();
   const [params, setParams] = useSearchParams();
   const tabs = TABS.filter((t) => !("admin" in t) || me?.isAdmin);
-  const tab: TabId = (tabs.find((t) => t.id === params.get("tab"))?.id ?? "cuentas") as TabId;
+  const asked = params.get("tab") ?? "";
+  const wanted = OLD_TABS[asked] ?? asked;
+  const tab: TabId = (tabs.find((t) => t.id === wanted)?.id ?? "cuenta") as TabId;
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => { navRef.current?.querySelector<HTMLElement>(".is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
+  const { more, slide } = useScrollMore(navRef);
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">⚙️ Ajustes</h1>
-      <nav className="sticky top-[var(--header-h,0px)] z-[5] -mx-4 flex gap-1.5 overflow-x-auto bg-slate-50 px-4 py-2 sm:mx-0 sm:px-0" role="tablist" aria-label="Secciones de ajustes">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            ref={(el) => { if (el && tab === t.id) el.scrollIntoView({ inline: "center", block: "nearest" }); }}
-            onClick={() => setParams(t.id === "cuentas" ? {} : { tab: t.id }, { replace: true })}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${tab === t.id ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
-          >
-            <span aria-hidden="true">{t.icon}</span> {t.label}
-          </button>
-        ))}
-      </nav>
-      {tab === "cuentas" && me && (
+      <h1 className="page-title text-xl font-semibold"><Emo e="⚙️" /> Ajustes</h1>
+      <div className="m3-subtabs-wrap banda-fija">
+        <nav ref={navRef} className="m3-subtabs" role="tablist" aria-label="Secciones de ajustes">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setParams(t.id === "cuenta" ? {} : { tab: t.id }, { replace: true })}
+              className={`m3-subtab ${tab === t.id ? "is-on" : ""}`}
+            >
+              <span className="sub-emoji" aria-hidden="true"><Emo e={t.icon} /></span>{t.label}
+            </button>
+          ))}
+        </nav>
+        {more.left && <button type="button" className="subtabs-more is-left" onClick={() => slide(-1)} aria-label="Ver pestañas anteriores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>}
+        {more.right && <button type="button" className="subtabs-more is-right" onClick={() => slide(1)} aria-label="Ver más pestañas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>}
+      </div>
+      {tab === "cuenta" && me && (
         <>
           <AccountSettings Section={Section} me={me} />
-          {me.isAdmin && <UsersSettings Section={Section} me={me} />}
+          <PrivacySettings />
+          <VaultSettings Section={Section} />
+          <MailSettings Section={Section} />
+          <Section icon="🧭" title="Asistente de configuración" desc="Un paso a paso para dejar tu usuario listo: espacio privado, correo de avisos, Fastmail/Gmail y Todoist.">
+            <button className="btn-ghost border border-slate-200" onClick={openWizard}>Abrir el asistente</button>
+          </Section>
         </>
       )}
-      {tab === "apps" && (
+      {tab === "contactos" && (
         <>
-          <Communication />
-          {isApp && <CallLogSettings Section={Section} />}
-        </>
-      )}
-      {tab === "sync" && (
-        <>
+          <SyncAll Section={Section} />
           <SyncSettings Section={Section} />
+          <GmailSettings Section={Section} />
+          <GoTo tab="fechas">El calendario de Google y los demás calendarios de citas están en Fechas.</GoTo>
           {me && <CardDavSettings Section={Section} me={me} />}
+          <Communication />
+        </>
+      )}
+      {tab === "fechas" && (
+        <>
+          <CalendarSettings />
+          <GoTo tab="contactos">Google Calendar usa las cuentas de Google que conectas en Contactos.</GoTo>
           <CalendarFeedSettings Section={Section} />
+          <DatesSettings />
+        </>
+      )}
+      {tab === "avisos" && (
+        <>
+          <TodoistSettings Section={Section} />
+          {isApp && <GiftAlertSettings />}
+          {isApp && <GestureSettings />}
+          {!isApp && <p className="px-1 text-sm text-slate-500">Los avisos de regalos y los gestos de deslizar se ajustan desde la app del móvil.</p>}
+        </>
+      )}
+      {tab === "datos" && (
+        <>
+          <DataExport />
+          <LiteImport />
           <Section icon="📇" title="Importar y exportar .vcf" desc="Para traer contactos de otra agenda o sacar una copia que abre cualquier programa de contactos.">
             <div className="flex flex-wrap gap-2">
-              <Link to="/import" className="btn-ghost border border-slate-200">📥 Importar .vcf</Link>
-              <a href={apiUrl("/export/contacts.vcf")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200">📤 Exportar .vcf</a>
-              <a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200">🎁 Exportar .vcf con regalos</a>
+              <Link to="/import" className="btn-ghost border border-slate-200"><Emo e="📥" /> Importar .vcf</Link>
+              <a href={apiUrl("/export/contacts.vcf")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="📤" /> Exportar .vcf</a>
+              <a href={apiUrl("/export/contacts.vcf?gifts=true")} target={isApp ? "_blank" : undefined} rel="noreferrer" className="btn-ghost border border-slate-200"><Emo e="🎁" /> Exportar .vcf con regalos</a>
             </div>
           </Section>
         </>
       )}
-      {tab === "apariencia" && (
+      {tab === "apariencia" && <Appearance />}
+      {tab === "servidor" && me?.isAdmin && (
         <>
-          <Appearance />
-          <DatesSettings />
+          <UsersSettings Section={Section} me={me} />
+          <TestModeSettings />
+          <StorageSettings />
+          <BackupJobs />
+          <WishPublicUrlSettings Section={Section} />
         </>
       )}
-      {tab === "copias" && me?.isAdmin && <BackupJobs />}
     </div>
   );
 }

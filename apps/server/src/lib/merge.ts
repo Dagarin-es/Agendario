@@ -6,6 +6,7 @@ import { normalizeEmail, normalizePhone } from "./duplicates.js";
 import { deletePhoto } from "./photos.js";
 import { rawContact, recordHistory } from "./history.js";
 import { ensureItemIds, itemIdsOf } from "./items.js";
+import { refreshLinkedAddresses } from "./linkedAddresses.js";
 
 const c = schema.contacts;
 const dd = schema.duplicateDismissals;
@@ -67,6 +68,7 @@ export function autoMergeValues(keep: Row, remove: Row): Omit<MergeRequest, "kee
       givenName: pick(keep.givenName, remove.givenName),
       familyName: pick(keep.familyName, remove.familyName),
       nickname: pick(keep.nickname, remove.nickname),
+      mobileName: ((keep.mobileName && keep.mobileName !== "full" ? keep.mobileName : remove.mobileName) ?? "full") as "full" | "nickname" | "display",
       organization: pick(keep.organization, remove.organization),
       organizationContactId: keep.organization.trim() ? keep.organizationContactId : remove.organizationContactId,
       jobTitle: pick(keep.jobTitle, remove.jobTitle),
@@ -86,7 +88,7 @@ export function autoMergeValues(keep: Row, remove: Row): Omit<MergeRequest, "kee
 /**
  * Fusiona `removeId` en `keepId`:
  * - el que se conserva recibe `values` (elegidos en el panel o calculados automáticamente);
- * - se trasladan etiquetas, regalos, fechas, relaciones y compartidos;
+ * - se trasladan etiquetas, regalos, fechas y relaciones;
  * - el duplicado se borra y su UID se recuerda para no recrearlo al reimportar.
  */
 export async function mergeContacts(userId: string, req: MergeRequest) {
@@ -129,9 +131,46 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
       .where(eq(c.id, keepId));
 
     await tx.update(schema.giftIdeas).set({ contactId: keepId }).where(eq(schema.giftIdeas.contactId, removeId));
+    // Regalos recibidos: los del eliminado pasan al que se queda (sin repetir si ya estaba en los dos)
+    await tx.execute(sql`INSERT INTO gift_received_contacts (gift_id, contact_id)
+      SELECT gift_id, ${keepId}::uuid FROM gift_received_contacts WHERE contact_id = ${removeId}::uuid ON CONFLICT DO NOTHING`);
+    await tx.delete(schema.giftReceivedContacts).where(eq(schema.giftReceivedContacts.contactId, removeId));
     await tx.update(schema.giftsReceived).set({ contactId: keepId }).where(eq(schema.giftsReceived.contactId, removeId));
     await tx.update(schema.interactions).set({ contactId: keepId }).where(eq(schema.interactions.contactId, removeId));
+    // Citas: las del eliminado pasan al que se queda (sin repetir si estaban los dos en la misma cita)
+    await tx.execute(sql`INSERT INTO appointment_contacts (appointment_id, contact_id)
+      SELECT appointment_id, ${keepId}::uuid FROM appointment_contacts WHERE contact_id = ${removeId}::uuid ON CONFLICT DO NOTHING`);
+    await tx.delete(schema.appointmentContacts).where(eq(schema.appointmentContacts.contactId, removeId));
+    // Proyectos: participa el que se queda
+    await tx.execute(sql`INSERT INTO project_contacts (project_id, contact_id)
+      SELECT project_id, ${keepId}::uuid FROM project_contacts WHERE contact_id = ${removeId}::uuid ON CONFLICT DO NOTHING`);
+    await tx.delete(schema.projectContacts).where(eq(schema.projectContacts.contactId, removeId));
+    // Avisos: también pasan al que se queda
+    await tx.update(schema.reminders).set({ contactId: keepId }).where(eq(schema.reminders.contactId, removeId));
+    // …y donde estaba entre las otras personas de un aviso (sin repetir ni dejar al principal en la lista)
+    await tx.execute(sql`UPDATE reminders SET other_contact_ids = ARRAY(
+        SELECT DISTINCT x FROM unnest(array_replace(other_contact_ids, ${removeId}::uuid, ${keepId}::uuid)) AS x
+        WHERE x IS DISTINCT FROM contact_id)
+      WHERE ${removeId}::uuid = ANY(other_contact_ids)`);
     await tx.delete(schema.contactPrefs).where(eq(schema.contactPrefs.contactId, removeId));
+    // Favoritos: si era favorito para alguien, lo sigue siendo el que se queda
+    await tx.execute(sql`INSERT INTO contact_favorites (user_id, contact_id)
+      SELECT user_id, ${keepId}::uuid FROM contact_favorites WHERE contact_id = ${removeId}::uuid ON CONFLICT DO NOTHING`);
+    await tx.delete(schema.contactFavorites).where(eq(schema.contactFavorites.contactId, removeId));
+    // Gustos: no se pierde ningún texto; si los dos tenían, se juntan
+    const joined = (col: string) => sql.raw(`${col} = CASE
+      WHEN btrim(contact_tastes.${col}) = '' THEN excluded.${col}
+      WHEN btrim(excluded.${col}) = '' OR btrim(excluded.${col}) = btrim(contact_tastes.${col}) THEN contact_tastes.${col}
+      ELSE contact_tastes.${col} || E'\n' || excluded.${col} END`);
+    await tx.execute(sql`INSERT INTO contact_tastes (user_id, contact_id, likes, dislikes, notes)
+      SELECT user_id, ${keepId}::uuid, likes, dislikes, notes FROM contact_tastes WHERE contact_id = ${removeId}::uuid
+      ON CONFLICT (user_id, contact_id) DO UPDATE SET ${joined("likes")}, ${joined("dislikes")}, ${joined("notes")}, updated_at = now()`);
+    await tx.delete(schema.contactTastes).where(eq(schema.contactTastes.contactId, removeId));
+    // Las direcciones enlazadas a la empresa duplicada pasan a la que se conserva
+    await tx.execute(sql`UPDATE contacts SET addresses = (
+        SELECT jsonb_agg(CASE WHEN x->'from'->>'contactId' = ${removeId} THEN jsonb_set(x, '{from,contactId}', to_jsonb(${keepId}::text)) ELSE x END ORDER BY n)
+        FROM jsonb_array_elements(addresses) WITH ORDINALITY AS t(x, n))
+      WHERE addresses @> ${JSON.stringify([{ from: { contactId: removeId } }])}::jsonb`);
 
     await tx.execute(sql`
       INSERT INTO contact_tags (contact_id, tag_id)
@@ -153,15 +192,6 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
       WHERE a.ctid > b.ctid AND a.contact_id = b.contact_id
         AND a.related_contact_id = b.related_contact_id AND a.type = b.type
         AND a.contact_id = ${keepId}`);
-
-    await tx.execute(sql`
-      INSERT INTO contact_shares (contact_id, user_id, group_id, permission)
-      SELECT ${keepId}, s.user_id, s.group_id, s.permission FROM contact_shares s
-      WHERE s.contact_id = ${removeId}
-        AND NOT EXISTS (
-          SELECT 1 FROM contact_shares k WHERE k.contact_id = ${keepId}
-            AND k.user_id IS NOT DISTINCT FROM s.user_id AND k.group_id IS NOT DISTINCT FROM s.group_id)`);
-    await tx.delete(schema.contactShares).where(eq(schema.contactShares.contactId, removeId));
 
     await tx.delete(dd).where(or(eq(dd.aId, removeId), eq(dd.bId, removeId)));
     // Los contactos que tenían como empresa al duplicado pasan a apuntar al principal
@@ -191,6 +221,7 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
     meta: { mergedInto: { id: keepId, displayName: keptNow.displayName } },
   });
   await syncOrgName(keepId);
+  await refreshLinkedAddresses();
 }
 
 /**

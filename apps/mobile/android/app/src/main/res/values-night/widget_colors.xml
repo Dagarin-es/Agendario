@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#FF1E293B</color>
+    <color name="widget_text">#FFF1F5F9</color>
+    <color name="widget_sub">#FFCBD5E1</color>
+    <color name="widget_btn">#FF818CF8</color>
+    <color name="widget_card">#FF334155</color>
+    <color name="widget_glass_1">#4D0F172A</color>
+    <color name="widget_glass_2">#8C0F172A</color>
+    <color name="widget_glass_3">#CC0F172A</color>
+    <color name="widget_glass_card">#26FFFFFF</color>
+    <color name="widget_stroke">#55FFFFFF</color>
+    <color name="widget_shadow">#99000000</color>
+</resources>

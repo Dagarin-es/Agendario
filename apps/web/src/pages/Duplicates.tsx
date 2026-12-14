@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { duplicateReasonLabels, type DuplicateContact, type DuplicateGroup } from "@agendario/shared";
 import { Avatar } from "../components/Avatar";
@@ -8,8 +8,9 @@ import { api } from "../lib/api";
 import { useConfirm } from "../components/Dialogs";
 import { FullCardsModal, PreviewModal } from "../components/DuplicateModals";
 import { formatPartialDate } from "../lib/format";
+import { Icon, Emo } from "../components/Icon";
 
-function Lines({ icon, items, max = 2 }: { icon: string; items: string[]; max?: number }) {
+function Lines({ icon, items, max = 2 }: { icon: ReactNode; items: string[]; max?: number }) {
   if (!items.length) return null;
   return (
     <div className="flex gap-1.5 text-xs text-slate-600">
@@ -54,7 +55,7 @@ function MiniContact({
           className="ml-auto rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:border-indigo-500 hover:text-indigo-700"
           title="Editar este contacto"
         >
-          ✏️ Editar
+          <Icon name="edit" /> Editar
         </Link>
         <span
           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[11px] ${marked ? "border-red-500 bg-red-500 text-white" : "border-slate-300 bg-white"}`}
@@ -71,8 +72,8 @@ function MiniContact({
         </div>
       </div>
       {(c.jobTitle || c.organization) && <div className="truncate text-xs text-slate-500">{[c.jobTitle, c.organization].filter(Boolean).join(" · ")}</div>}
-      <Lines icon="📞" items={c.phones} />
-      <Lines icon="✉️" items={c.emails} />
+      <Lines icon={<Icon name="phone" size={14} />} items={c.phones} />
+      <Lines icon={<Icon name="mail" size={14} />} items={c.emails} />
       <Lines icon="📍" items={c.addresses} max={1} />
       {c.birthday && <Lines icon="🎂" items={[formatPartialDate(c.birthday)]} />}
       {c.tags.length > 0 && <div className="flex flex-wrap gap-1">{c.tags.map((t) => <TagChip key={t.id} tag={t} small />)}</div>}
@@ -166,13 +167,13 @@ function GroupCard({ g, onDone }: { g: DuplicateGroup; onDone: (msg: string) => 
       <div className="flex flex-wrap gap-2">
         <button className={`${action} border-red-200 text-red-700 hover:bg-red-50 disabled:border-slate-200 disabled:text-slate-400`} disabled={busy || !marked} onClick={askDelete}
           title={marked ? "Borrar el contacto marcado" : "Marca primero uno de los dos contactos"}>
-          🗑️ Borrar
+          <Icon name="trash" /> Borrar
         </button>
         <button className={`${action} border-indigo-700 bg-indigo-700 text-white hover:bg-indigo-800`} disabled={busy} onClick={() => merge.mutate()}>{merge.isPending ? "Combinando…" : "⚡ Combinar"}</button>
-        <button className={`${action} border-indigo-200 text-indigo-800 hover:bg-indigo-50`} disabled={busy} onClick={() => setModal("preview")}>👁️ Vista previa</button>
+        <button className={`${action} border-indigo-200 text-indigo-800 hover:bg-indigo-50`} disabled={busy} onClick={() => setModal("preview")}><Emo e="👁️" /> Vista previa</button>
         <Link to={`/duplicates/merge?a=${pair[0]!.id}&b=${pair[1]!.id}&p=${keep.id}`} className={`${action} border-indigo-200 text-indigo-800 hover:bg-indigo-50`}>✋ Combinar manualmente</Link>
-        <button className={`${action} border-slate-200 text-slate-700 hover:bg-slate-50`} disabled={busy} onClick={() => setModal("full")}>📄 Ver fichas completas</button>
-        <button className={`${action} border-slate-300 text-slate-700 hover:bg-slate-50`} disabled={busy} onClick={() => dismiss.mutate()}>🚫 No son duplicados</button>
+        <button className={`${action} border-slate-200 text-slate-700 hover:bg-slate-50`} disabled={busy} onClick={() => setModal("full")}><Emo e="📄" /> Ver fichas completas</button>
+        <button className={`${action} border-slate-300 text-slate-700 hover:bg-slate-50`} disabled={busy} onClick={() => dismiss.mutate()}><Emo e="🚫" /> No son duplicados</button>
       </div>
       {error && <p className="text-xs text-red-600">{error}</p>}
 
@@ -243,8 +244,8 @@ export function DuplicatesPage() {
             disabled={mergeAll.isPending}
             onClick={async () => {
               const ok = await confirm({
-                title: `¿Combinar automáticamente los ${groups.length} grupos?`,
-                message: `En cada grupo se conservará el contacto más completo y se le añadirán los datos que le falten de los otros. Se eliminarán ${extra} contactos.`,
+                title: groups.length === 1 ? "¿Combinar automáticamente este grupo?" : `¿Combinar automáticamente los ${groups.length} grupos?`,
+                message: `En cada grupo se conservará el contacto más completo y se le añadirán los datos que le falten de los otros. ${extra === 1 ? "Se eliminará 1 contacto" : `Se eliminarán ${extra} contactos`}.`,
                 confirmText: "Combinar todos",
               });
               if (ok) mergeAll.mutate();
@@ -262,14 +263,14 @@ export function DuplicatesPage() {
         </div>
       )}
       {isLoading && <p className="text-slate-500">Buscando duplicados…</p>}
-      {groups && groups.length === 0 && <div className="card text-center text-slate-500">🎉 No hay posibles duplicados.</div>}
+      {groups && groups.length === 0 && <div className="card text-center text-slate-500"><Emo e="🎉" /> No hay posibles duplicados.</div>}
 
       <ul className="space-y-3">
         {groups?.map((g) => <GroupCard key={`${g.contacts[0]!.id}|${g.contacts[1]!.id}`} g={g} onDone={done} />)}
       </ul>
 
       <p className="text-center text-[11px] text-slate-400">
-        Solo se buscan entre tus contactos (no los que te comparten). «Combinar» conserva el más completo y le añade lo que le falte del otro; etiquetas, regalos y fechas pasan siempre al que se conserva.
+        «Combinar» conserva el más completo y le añade lo que le falte del otro; etiquetas, regalos y fechas pasan siempre al que se conserva.
       </p>
       <div className="text-center">
         <button className="btn-ghost text-xs" onClick={() => restore.mutate()}>Volver a revisar las parejas marcadas como «no son duplicados»</button>

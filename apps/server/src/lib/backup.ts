@@ -60,28 +60,51 @@ export async function jobExists(id: string) {
 /** Tablas en orden de dependencias (para restaurar). Las sesiones no se copian. */
 const TABLES = [
   "users",
-  "groups",
-  "group_members",
+  "app_passwords",
   "contacts",
-  "contact_shares",
+  "projects", // antes de llamadas, avisos y citas, que lo enlazan
+  "project_contacts",
+  "project_notes",
   "important_dates",
   "personal_events",
   "relationships",
   "gift_ideas",
   "gifts_received",
+  "gift_received_contacts",
   "tags",
   "contact_tags",
   "duplicate_dismissals",
   "contact_item_tags",
   "contact_history",
   "interactions",
+  "reminders",
+  "unknown_calls",
   "user_prefs",
   "contact_prefs",
+  "contact_favorites",
+  "contact_tastes",
   "sync_accounts",
   "sync_links",
   "sync_log",
   "dav_resources",
   "sync_group_links",
+  "calendar_accounts",
+  "appointments",
+  "appointment_contacts",
+  "interaction_attachments", // después de las citas (también cuelgan de ellas)
+  "gmail_links",
+  "wishes",
+  "wish_lists",
+  "wish_list_items",
+  "wish_guests",
+  "wish_claims",
+  "wish_claim_people",
+  "wish_suggestions",
+  "private_keys", // espacio privado (3.0): claves (hash)
+  "vaults", // beta antigua cifrada: ya no se usa
+  "vault_items",
+  "vault_blobs",
+  "sync_ignored",
   "settings",
 ] as const;
 
@@ -91,6 +114,7 @@ type Secrets = { destPassword?: string; encryptionPassword?: string; token?: str
 
 const dataPath = (...p: string[]) => join(config.dataDir, ...p);
 const photosDir = () => dataPath("photos");
+const attachmentsDir = () => dataPath("attachments");
 
 // ---------- Configuración ----------
 
@@ -184,6 +208,7 @@ export const isRunning = (job = "main") => running.has(job);
 
 export function startBackupScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     for (const { id } of await listJobs().catch(() => [])) {
       try {
         const cfg = await loadConfig(id);
@@ -409,8 +434,11 @@ export async function createArchive(password: string, name = `agendario-${stamp(
   await writeFile(join(work, "db.json"), JSON.stringify(dump));
   await mkdir(photosDir(), { recursive: true });
   await symlink(photosDir(), join(work, "photos"));
+  // Adjuntos de las llamadas (desde la 1.2)
+  await mkdir(attachmentsDir(), { recursive: true });
+  await symlink(attachmentsDir(), join(work, "attachments"));
   const tgz = join(work, "backup.tar.gz");
-  await tar.c({ gzip: true, file: tgz, cwd: work, follow: true, portable: true }, ["manifest.json", "db.json", "photos"]);
+  await tar.c({ gzip: true, file: tgz, cwd: work, follow: true, portable: true }, ["manifest.json", "db.json", "photos", "attachments"]);
   const e = new Encrypter();
   e.setPassphrase(password);
   const out = join(work, name);
@@ -530,12 +558,33 @@ export async function restoreArchive(work: string) {
       const prepared =
         t === "contacts" ? rows.map((r) => ({ ...(r as object), organization_contact_id: null }))
         : t === "tags" ? rows.map((r) => ({ ...(r as object), parent_id: null }))
+        // Copias anteriores a la 1.3.1: sin cuenta → la conexión de entonces («main»)
+        : t === "gmail_links" ? rows.map((r) => ({ account_id: "main", ...(r as object) }))
         : rows;
+      // Solo las columnas que trae la copia: las que se han añadido después (p. ej. una nota nueva)
+      // toman su valor por defecto en vez de NULL, así las copias de versiones anteriores siguen restaurando.
+      const tableCols = new Set(
+        ((await tx.execute(sql`SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ${t}`)) as unknown as { column_name: string }[]).map((r) => r.column_name),
+      );
       for (let i = 0; i < prepared.length; i += 2000) {
-        const chunk = JSON.stringify(prepared.slice(i, i + 2000));
+        const part = prepared.slice(i, i + 2000) as Record<string, unknown>[];
+        const cols = [...new Set(part.flatMap((r) => Object.keys(r)))].filter((k) => tableCols.has(k));
+        if (!cols.length) continue;
+        const list = sql.join(cols.map((k) => sql.identifier(k)), sql`, `);
         await tx.execute(
-          sql`INSERT INTO ${sql.identifier(t)} SELECT * FROM json_populate_recordset(NULL::${sql.identifier(t)}, ${chunk}::json) ON CONFLICT DO NOTHING`,
+          sql`INSERT INTO ${sql.identifier(t)} (${list}) SELECT ${list} FROM json_populate_recordset(NULL::${sql.identifier(t)}, ${JSON.stringify(part)}::json) ON CONFLICT DO NOTHING`,
         );
+      }
+      // Copias anteriores a la 1.3.2: sin fecha de evento aparte (era la de givenAt)
+      if (t === "gift_ideas") {
+        await tx.execute(sql`UPDATE gift_ideas SET event_date = given_at WHERE event_date IS NULL AND event_key IS NOT NULL AND status <> 'idea'`);
+      }
+      // Copias anteriores a la 1.3.2: cada regalo recibido era de un solo contacto (contact_id)
+      if (t === "gift_received_contacts") {
+        await tx.execute(sql`INSERT INTO gift_received_contacts (gift_id, contact_id)
+          SELECT g.id, g.contact_id FROM gifts_received g
+          WHERE g.contact_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM gift_received_contacts l WHERE l.gift_id = g.id)
+          ON CONFLICT DO NOTHING`);
       }
       if (t === "tags") {
         const parents = JSON.stringify((rows as { id: string; parent_id?: string | null }[]).filter((r) => r.parent_id).map((r) => ({ id: r.id, p: r.parent_id })));
@@ -556,6 +605,12 @@ export async function restoreArchive(work: string) {
   await mkdir(photosDir(), { recursive: true });
   for (const f of await readdir(photosDir())) await unlink(join(photosDir(), f)).catch(() => {});
   for (const f of files) await copyFile(join(src, f), join(photosDir(), f));
+  // Adjuntos: igual (las copias anteriores a la 1.2 no los llevan: se queda sin ninguno, como sus llamadas)
+  const srcA = join(work, "x", "attachments");
+  const filesA = await readdir(srcA).catch(() => [] as string[]);
+  await mkdir(attachmentsDir(), { recursive: true });
+  for (const f of await readdir(attachmentsDir())) await unlink(join(attachmentsDir(), f)).catch(() => {});
+  for (const f of filesA) await copyFile(join(srcA, f), join(attachmentsDir(), f));
 }
 
 // ---------- Conectar Google Drive (código de dispositivo) ----------

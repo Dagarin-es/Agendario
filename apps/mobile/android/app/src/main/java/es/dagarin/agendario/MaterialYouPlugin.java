@@ -1,10 +1,17 @@
 package es.dagarin.agendario;
 
 import android.content.ComponentName;
+import android.view.WindowManager;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import java.util.Arrays;
 import java.util.HashSet;
+import android.widget.Toast;
 import java.util.List;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -60,24 +67,28 @@ public class MaterialYouPlugin extends Plugin {
         if (!known) theme = "indigo";
         Context ctx = getContext();
         PackageManager pm = ctx.getPackageManager();
-        String pkg = ctx.getPackageName();
         // Primero se activa el nuevo y luego se apagan los demás (nunca se queda sin icono)
         String[] order = new String[ICON_THEMES.length];
         order[0] = theme;
         int i = 1;
         for (String t : ICON_THEMES) if (!t.equals(theme)) order[i++] = t;
         for (String t : order) {
-            ComponentName cn = new ComponentName(pkg, pkg + ".Icon" + Character.toUpperCase(t.charAt(0)) + t.substring(1));
+            // La clase es siempre «es.dagarin.agendario.IconXxx» (el espacio de nombres), aunque el paquete de la app sea
+            // «es.dagarin.agendario.beta»: con `pkg + ".Icon…"` la app beta fallaba («componente desconocido») y se cerraba
+            ComponentName cn = new ComponentName(ctx, "es.dagarin.agendario.Icon" + Character.toUpperCase(t.charAt(0)) + t.substring(1));
             int want = t.equals(theme) ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-            int cur = pm.getComponentEnabledSetting(cn);
-            boolean curEnabled = cur == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (cur == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && t.equals("indigo"));
-            boolean wantEnabled = want == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-            if (curEnabled != wantEnabled) pm.setComponentEnabledSetting(cn, want, PackageManager.DONT_KILL_APP);
+            try {
+                int cur = pm.getComponentEnabledSetting(cn);
+                boolean curEnabled = cur == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (cur == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && t.equals("indigo"));
+                boolean wantEnabled = want == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+                if (curEnabled != wantEnabled) pm.setComponentEnabledSetting(cn, want, PackageManager.DONT_KILL_APP);
+            } catch (RuntimeException e) {
+                // Un icono que falla nunca debe cerrar la app
+            }
         }
         call.resolve();
     }
 
-    /** Qué apps de la lista están instaladas (para ofrecer solo esas en Ajustes). */
     /** Apps de correo instaladas (las que atienden un enlace mailto:). */
     @PluginMethod
     public void mailApps(PluginCall call) {
@@ -101,12 +112,118 @@ public class MaterialYouPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /** Apps a las que se puede mandar un enlace «intent://» desde la web. */
+    private static final List<String> CHAT_APPS = Arrays.asList("com.whatsapp", "com.whatsapp.w4b");
+
+    /**
+     * El WebView de Capacitor no entiende los enlaces «intent://…» (no hacía nada al pulsar WhatsApp).
+     * Aquí se abren con la app que indican, sin dejar que Android elija otra (WhatsApp ≠ WhatsApp Business).
+     */
+    @Override
+    public Boolean shouldOverrideLoad(Uri url) {
+        if (url == null || !"intent".equals(url.getScheme())) return null;
+        try {
+            Intent parsed = Intent.parseUri(url.toString(), Intent.URI_INTENT_SCHEME);
+            String pkg = parsed.getPackage();
+            Uri data = parsed.getData();
+            if (pkg == null || !CHAT_APPS.contains(pkg) || data == null || !"whatsapp".equals(data.getScheme())) return true;
+            // Se construye un Intent limpio: nada de componentes ni extras que vengan en el enlace
+            Intent i = new Intent(Intent.ACTION_VIEW, data);
+            i.setPackage(pkg);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(getContext(), "No se ha podido abrir la app", Toast.LENGTH_SHORT).show();
+        }
+        return true;
+    }
+
+    /** Vuelve a la app desde la que se compartió (Agendario queda detrás), con un aviso breve opcional. */
+    @PluginMethod
+    public void leaveApp(PluginCall call) {
+        String message = call.getString("message", "");
+        getActivity().runOnUiThread(() -> {
+            if (message != null && !message.isEmpty()) Toast.makeText(getContext().getApplicationContext(), message, Toast.LENGTH_SHORT).show();
+            getActivity().moveTaskToBack(true);
+            call.resolve();
+        });
+    }
+
+    /** ¿Hay huella o cara configuradas en el móvil? (2.10.0, bloqueo con PIN) */
+    @PluginMethod
+    public void biometricStatus(PluginCall call) {
+        int r = BiometricManager.from(getContext()).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK);
+        JSObject o = new JSObject();
+        o.put("available", r == BiometricManager.BIOMETRIC_SUCCESS);
+        call.resolve(o);
+    }
+
+    /** Pide la huella o la cara; el botón negativo vuelve al PIN. Resuelve si se reconoce, rechaza en cualquier otro caso. */
+    @PluginMethod
+    public void biometricAuth(PluginCall call) {
+        final String title = call.getString("title", "Desbloquear Agendario");
+        final String negative = call.getString("negative", "Usar el PIN");
+        final FragmentActivity act = getActivity();
+        act.runOnUiThread(() -> {
+            try {
+                BiometricPrompt prompt = new BiometricPrompt(act, ContextCompat.getMainExecutor(act), new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        call.resolve();
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int errorCode, CharSequence errString) {
+                        call.reject(String.valueOf(errString), String.valueOf(errorCode));
+                    }
+                });
+                BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                    .setTitle(title)
+                    .setNegativeButtonText(negative)
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                    .build();
+                prompt.authenticate(info);
+            } catch (Exception e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
+    /** Oculta el contenido en «apps recientes» y en las capturas (FLAG_SECURE). Se recuerda para aplicarlo al arrancar. */
+    @PluginMethod
+    public void setSecure(PluginCall call) {
+        final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getContext().getSharedPreferences("agendario_lock", Context.MODE_PRIVATE).edit().putBoolean("secure", on).apply();
+        getActivity().runOnUiThread(() -> {
+            if (on) getActivity().getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+            else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            call.resolve();
+        });
+    }
+
+    /** Título, precio y foto de un producto de Amazon, leídos desde el propio móvil (ver PageReader). */
+    @PluginMethod
+    public void readProduct(PluginCall call) {
+        String url = call.getString("url", "");
+        Uri u = Uri.parse(url == null ? "" : url);
+        if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) { call.reject("Enlace no válido"); return; }
+        if (!PageReader.isAmazon(u.getHost())) { call.reject("No es una página de Amazon"); return; }
+        getActivity().runOnUiThread(() -> new PageReader(getActivity(), call).read("https" + url.substring(url.indexOf(':'))));
+    }
+
     /** Escribe un correo con la app indicada (o con la predeterminada / el selector si no se indica). */
     @PluginMethod
     public void openMail(PluginCall call) {
         String to = call.getString("to", "");
         String pkg = call.getString("package");
-        Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(to, "@")));
+        String subject = call.getString("subject", "");
+        String body = call.getString("body", "");
+        // El asunto y el texto van en el enlace y como extras: cada app de correo lee una cosa u otra
+        StringBuilder uri = new StringBuilder("mailto:").append(Uri.encode(to, "@"));
+        if (!subject.isEmpty() || !body.isEmpty()) uri.append("?subject=").append(Uri.encode(subject)).append("&body=").append(Uri.encode(body));
+        Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse(uri.toString()));
+        if (!subject.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, subject);
+        if (!body.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, body);
         if (pkg != null && !pkg.isEmpty()) i.setPackage(pkg);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
@@ -121,6 +238,7 @@ public class MaterialYouPlugin extends Plugin {
         }
     }
 
+    /** Qué apps de la lista están instaladas (para ofrecer solo esas en Ajustes). */
     @PluginMethod
     public void installedApps(PluginCall call) {
         JSObject ret = new JSObject();
@@ -145,6 +263,174 @@ public class MaterialYouPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /** Copia un texto al portapapeles (la pulsación larga no siempre deja hacerlo desde el WebView). */
+    @PluginMethod
+    public void copyText(PluginCall call) {
+        String text = call.getString("text", "");
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) { call.reject("Sin portapapeles"); return; }
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Agendario", text));
+        call.resolve();
+    }
+
+    /** Abre un enlace web fuera de Agendario (la tienda, una red social… con su app si la tiene). */
+    @PluginMethod
+    public void openExternal(PluginCall call) {
+        Uri u = Uri.parse(call.getString("url", ""));
+        if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) { call.reject("Enlace no válido"); return; }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, u);
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No hay ninguna app para abrir el enlace");
+        }
+    }
+
+    private java.io.File shareFileFor(String name) throws java.io.IOException {
+        java.io.File dir = new java.io.File(getContext().getCacheDir(), "share");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("No se puede guardar el fichero");
+        String clean = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        if (clean.isEmpty() || clean.startsWith(".")) clean = "agendario";
+        return new java.io.File(dir, clean);
+    }
+
+    private Uri contentUri(java.io.File f) {
+        return androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+    }
+
+    /** Descarga un documento del servidor (el manual) y lo abre con el visor de PDF del móvil. */
+    @PluginMethod
+    public void openFile(PluginCall call) {
+        String url = call.getString("url", "");
+        String name = call.getString("name", "documento.pdf");
+        String mime = call.getString("mime", "application/pdf");
+        if (!url.startsWith("https://") && !url.startsWith("http://")) { call.reject("Enlace no válido"); return; }
+        new Thread(() -> {
+            try {
+                java.io.File f = shareFileFor(name);
+                java.io.File part = new java.io.File(f.getPath() + ".part");
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(60000);
+                try {
+                    int status = c.getResponseCode();
+                    if (status != 200) throw new java.io.IOException("el servidor responde " + status);
+                    String type = String.valueOf(c.getContentType());
+                    if (type.startsWith("text/html")) throw new java.io.IOException("el servidor devuelve una página web en lugar del documento");
+                    try (java.io.InputStream in = c.getInputStream(); java.io.OutputStream out = new java.io.FileOutputStream(part)) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    }
+                } finally {
+                    c.disconnect();
+                }
+                if (!part.renameTo(f)) throw new java.io.IOException("no se puede guardar");
+                Intent view = new Intent(Intent.ACTION_VIEW);
+                view.setDataAndType(contentUri(f), mime);
+                view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    getContext().startActivity(view);
+                } catch (android.content.ActivityNotFoundException e) {
+                    // Sin visor de PDF: se ofrece mandarlo a otra app (Drive, Archivos…)
+                    startChooser(new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, contentUri(f)), contentUri(f));
+                }
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("No se ha podido abrir: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    /**
+     * Envía un «SEND» (con adjunto) solo a apps de correo: la preferida si está y lo admite; si no, un
+     * selector limitado a las que atienden mailto:. Sin «setSelector», que no encuentra actividad.
+     */
+    private void sendByMail(Intent send, Uri uri, String preferred) {
+        Context ctx = getContext();
+        PackageManager pm = ctx.getPackageManager();
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (uri != null) send.setClipData(android.content.ClipData.newRawUri("", uri));
+        Intent mailto = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+        List<ResolveInfo> list = Build.VERSION.SDK_INT >= 33
+            ? pm.queryIntentActivities(mailto, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL))
+            : pm.queryIntentActivities(mailto, PackageManager.MATCH_ALL);
+        java.util.LinkedHashSet<String> mails = new java.util.LinkedHashSet<>();
+        for (ResolveInfo r : list) mails.add(r.activityInfo.packageName);
+        if (preferred != null && mails.contains(preferred)) {
+            mails.clear();
+            mails.add(preferred);
+        }
+        java.util.ArrayList<Intent> targets = new java.util.ArrayList<>();
+        for (String pkg : mails) {
+            Intent t = new Intent(send).setPackage(pkg);
+            if (t.resolveActivity(pm) == null) continue;
+            if (uri != null) ctx.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            targets.add(t);
+        }
+        if (targets.size() == 1) {
+            ctx.startActivity(targets.get(0).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
+        if (targets.isEmpty()) {
+            // La app preferida no admite el adjunto o no se ha encontrado ninguna de correo: selector general
+            if (preferred != null && !preferred.isEmpty()) sendByMail(send, uri, null);
+            else startChooser(send, uri);
+            return;
+        }
+        Intent chooser = Intent.createChooser(targets.remove(0), "Enviar correo con…");
+        chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, targets.toArray(new Intent[0]));
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        ctx.startActivity(chooser);
+    }
+
+    private void startChooser(Intent send, Uri uri) {
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (uri != null) send.setClipData(android.content.ClipData.newRawUri("", uri));
+        Intent chooser = Intent.createChooser(send, "Compartir con…");
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        getContext().startActivity(chooser);
+    }
+
+    /**
+     * Compartir un texto o un fichero (la ficha en PDF o la tarjeta .vcf): con el selector de Android o,
+     * con «mail», solo en apps de correo y ya redactado con el fichero adjunto.
+     */
+    @PluginMethod
+    public void shareContent(PluginCall call) {
+        try {
+            String text = call.getString("text", "");
+            String subject = call.getString("subject", "");
+            String data = call.getString("data", "");
+            String mime = call.getString("mime", "text/plain");
+            boolean mail = Boolean.TRUE.equals(call.getBoolean("mail", false));
+            Intent i = new Intent(Intent.ACTION_SEND);
+            Uri uri = null;
+            if (!data.isEmpty()) {
+                java.io.File f = shareFileFor(call.getString("name", "contacto"));
+                try (java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+                    out.write(android.util.Base64.decode(data, android.util.Base64.DEFAULT));
+                }
+                uri = contentUri(f);
+                i.putExtra(Intent.EXTRA_STREAM, uri);
+            }
+            i.setType(mime);
+            if (!text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+            if (!subject.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, subject);
+            if (mail) {
+                sendByMail(i, uri, call.getString("package"));
+            } else {
+                startChooser(i, uri);
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No se ha podido compartir: " + e.getMessage());
+        }
+    }
+
     // ----- «Compartir» desde otra app (Añadir idea de regalo) -----
     static JSObject pendingShare = null;
     static MaterialYouPlugin instance = null;
@@ -157,6 +443,14 @@ public class MaterialYouPlugin extends Plugin {
     static void deliverShare(JSObject data) {
         if (instance != null && instance.hasListeners("share")) instance.notifyListeners("share", data, true);
         else pendingShare = data;
+    }
+
+    /** El sistema ha cambiado entre claro y oscuro con la app abierta. */
+    static void deliverNight(boolean dark) {
+        if (instance == null) return;
+        JSObject data = new JSObject();
+        data.put("dark", dark);
+        instance.notifyListeners("night", data);
     }
 
     static JSObject pendingOpen = null;

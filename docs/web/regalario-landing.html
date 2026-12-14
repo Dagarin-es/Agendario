@@ -1,0 +1,378 @@
+<!--
+  ============================================================================
+  REGALARIO · Landing para dagarin.es/regalario (WordPress + Elementor)
+  ----------------------------------------------------------------------------
+  El diario de los regalos: ideas, comprados, regalados y recibidos. Y, para
+  quien llega desde una lista de deseos de Agendario (botón «Añadir a mi
+  Agendario» y enlace «¿Qué es Agendario?»), el botón de la portada que baja a
+  su explicación (#lista).
+  Cómo usarla (igual que la de Agendario):
+   1. Página «Regalario» con la plantilla «Elementor Canvas».
+   2. Widget «HTML» y pega TODO este fichero dentro.
+   3. Sube por SFTP las imágenes regalario_*-v242.webp y app_deseos-v242.webp a la
+      carpeta fija wp-content/uploads/agendario/ (la misma que las de Agendario).
+      Mientras falte una imagen se ve un recuadro con su nombre.
+   Todo el CSS va dentro de #regalario: no toca el resto del blog.
+  ============================================================================
+-->
+<div id="regalario">
+<style>
+#regalario{--ind:#4338ca;--ind-d:#312e81;--ind-l:#eef0ff;--ind-m:#a5b4fc;--yel:#fcd34d;--ink:#1e1b3a;--mut:#5b5f77;--line:#e4e6f0;--bg:#fafbff;--r:20px;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:17px;overflow:hidden;-webkit-font-smoothing:antialiased}
+#regalario *,#regalario *::before,#regalario *::after{box-sizing:border-box}
+#regalario h1,#regalario h2,#regalario h3{font-family:inherit;color:var(--ink);line-height:1.15;margin:0;letter-spacing:-.02em;font-weight:800;text-transform:none}
+#regalario p{margin:0 0 1em}
+#regalario a{color:var(--ind);text-decoration:none}
+#regalario img{max-width:100%;display:block}
+#regalario .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+#regalario section{padding:88px 0;position:relative}
+#regalario .eyebrow{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ind);background:var(--ind-l);padding:6px 12px;border-radius:999px;margin-bottom:16px}
+#regalario .h2{font-size:clamp(30px,4vw,44px);margin-bottom:16px}
+#regalario .lead{font-size:clamp(17px,1.6vw,20px);color:var(--mut);max-width:720px}
+#regalario .center{text-align:center}#regalario .center .lead{margin-left:auto;margin-right:auto}
+#regalario .btn{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16px;padding:14px 24px;border-radius:14px;border:0;cursor:pointer;transition:transform .15s,background .15s;font-family:inherit;line-height:1.2}
+#regalario .btn:hover{transform:translateY(-2px)}
+#regalario a.btn-p,#regalario button.btn-p{background:var(--ind)!important;color:#fff!important;box-shadow:0 10px 30px -10px rgba(67,56,202,.6)}
+#regalario a.btn-p:hover,#regalario button.btn-p:hover{background:var(--ind-d)!important}
+#regalario a.btn-g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+#regalario a.btn-w{background:#fff!important;color:var(--ind)!important}
+/* Navegación */
+#regalario .nav{position:sticky;top:0;z-index:50;background:rgba(250,251,255,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+#regalario .nav .wrap{display:flex;align-items:center;gap:20px;height:62px}
+#regalario .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--ink)}
+#regalario .brand svg{width:32px;height:32px}
+#regalario .brand small{font-weight:600;color:var(--mut);font-size:14px}
+#regalario .nav .btn{margin-left:auto;padding:9px 16px;font-size:14px}
+/* Portada */
+#regalario .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+#regalario .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+#regalario .phone{border-radius:34px;background:#1e1b3a;padding:9px;box-shadow:0 40px 80px -36px rgba(67,56,202,.6);max-width:300px;margin:0 auto}
+#regalario .phone .shot,#regalario .phone .ph{border-radius:26px;width:100%;aspect-ratio:9/19.3;object-fit:cover;object-position:top}
+#regalario .tilt{transform:rotate(3deg)}
+@media(max-width:900px){#regalario .hero .wrap{grid-template-columns:1fr}#regalario .tilt{transform:none}}
+/* Pasos */
+#regalario .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
+#regalario .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px}
+#regalario .card h3{font-size:18px;margin:12px 0 6px}
+#regalario .card p{color:var(--mut);margin:0;font-size:15.5px}
+#regalario .ico{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:25px;background:var(--ind-l)}
+#regalario .ico.y{background:#fff7d6}#regalario .ico.p{background:#fde7f3}#regalario .ico.g{background:#e7f8ef}
+#regalario .num{font-size:13px;font-weight:800;color:var(--ind-m)}
+@media(max-width:1000px){#regalario .steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){#regalario .steps{grid-template-columns:1fr}}
+/* Galería de móviles */
+#regalario .phones{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:44px}
+#regalario .phones figure{margin:0}
+#regalario .phones figcaption{text-align:center;color:var(--mut);font-size:14.5px;margin-top:12px;padding:0 6px}
+#regalario .phones figcaption b{display:block;color:var(--ink);font-size:16px}
+@media(max-width:1000px){#regalario .phones{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){#regalario .phones{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding-bottom:8px;margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px}#regalario .phones figure{flex:0 0 72%;scroll-snap-align:center}}
+#regalario .phones.tres{grid-template-columns:repeat(3,minmax(0,300px));justify-content:center;gap:36px}
+@media(max-width:900px){#regalario .phones.tres{grid-template-columns:repeat(3,1fr);gap:18px}}
+@media(max-width:560px){#regalario .phones.tres{justify-content:flex-start;gap:16px}}
+/* Ancla bajo la barra fija */
+#regalario section[id]{scroll-margin-top:62px}
+/* Botón de la portada para quien llega con una lista */
+#regalario .hero .btn-lista{font-size:18px;padding:17px 26px;box-shadow:0 0 0 5px rgba(252,211,77,.25),0 14px 30px -12px rgba(0,0,0,.6)}
+/* Dos columnas */
+#regalario .grid2{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+@media(max-width:900px){#regalario .grid2{grid-template-columns:1fr;gap:32px}}
+#regalario ul.ticks{list-style:none;margin:20px 0 0;padding:0}
+#regalario ul.ticks li{display:flex;gap:14px;padding:9px 0;font-size:16px;color:var(--mut)}
+#regalario ul.ticks li b{color:var(--ink);display:block}
+#regalario ul.ticks .ico{flex-shrink:0;width:44px;height:44px;font-size:21px}
+/* Banda oscura */
+#regalario .dark{background:linear-gradient(160deg,#1e1b3a,#312e81);color:#e7e9ff}
+#regalario .dark h2,#regalario .dark h3{color:#fff}
+#regalario .dark .lead,#regalario .dark p{color:#c7cbf5}
+#regalario .dark .eyebrow{background:rgba(255,255,255,.1);color:var(--yel)}
+#regalario .dark .card{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+#regalario .dark .card p{color:#c7cbf5}
+#regalario .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+@media(max-width:900px){#regalario .grid3{grid-template-columns:1fr}}
+/* Lite */
+#regalario .lite{background:#fff}
+#regalario .soon{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#92400e;background:#fff4d6;border-radius:999px;padding:6px 12px;margin-bottom:14px}
+#regalario .form{display:grid;gap:12px;margin-top:18px;max-width:520px}
+#regalario .form input{width:100%;font:inherit;font-size:16px;padding:13px 15px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+#regalario .form small{color:var(--mut);font-size:13px}
+#regalario .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){#regalario .row{grid-template-columns:1fr}}
+/* CTA final */
+#regalario .final{background:linear-gradient(150deg,var(--ind),#6d28d9 60%,#db2777);color:#fff;text-align:center}
+#regalario .final h2{color:#fff;font-size:clamp(28px,4vw,44px);max-width:820px;margin:0 auto 16px}
+#regalario .final p{color:#eef0ff;max-width:640px;margin:0 auto 26px;font-size:18px}
+/* Pie */
+#regalario .foot{background:#1e1b3a;color:#b9bde6;padding:44px 0;font-size:15px}
+#regalario .foot .wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center}
+#regalario .foot a{color:#fff}
+/* Huecos de captura */
+#regalario .ph{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;background:repeating-linear-gradient(45deg,#f1f2fb 0 12px,#e9ebf8 12px 24px);color:#6366f1;font:600 13px/1.3 ui-monospace,Menlo,monospace}
+/* Aparición al desplazar */
+#regalario .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+#regalario .rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){#regalario .rv{opacity:1;transform:none;transition:none}}
+#regalario .genio{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.15em}#regalario .genio-img{width:1.15em;height:1.15em;display:inline-block}
+#regalario .foot .credit{flex-basis:100%;margin:6px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:#8f94c9;text-align:center}
+/* Cabecera de Regalario (barra y portada oscura) */
+#regalario .brand{line-height:1.1;white-space:nowrap}#regalario .brand span{display:flex;flex-direction:column}#regalario .brand small{font-size:12px}
+#regalario .brand svg{width:38px;height:38px}
+#regalario .nav .btn{white-space:nowrap}
+#regalario header.hero{padding:48px 0 52px;background:radial-gradient(700px 420px at 88% 8%,#6d5ae6 0,transparent 65%),linear-gradient(160deg,#1e1b3a,#312e81)}
+#regalario .hero .top{display:flex;align-items:center;gap:18px;margin-bottom:18px}
+#regalario .hero .top .big{flex-shrink:0;width:104px;height:104px;border-radius:25px;line-height:0;transform:rotate(-5deg);box-shadow:0 0 0 2px rgba(255,255,255,.22),0 20px 34px -12px rgba(0,0,0,.55)}
+#regalario .hero .top .big svg{width:100%;height:100%}
+#regalario .hero .eyebrow{background:rgba(255,255,255,.12);color:var(--yel);margin:0;line-height:1.5}
+#regalario .hero h1{color:#fff;font-size:clamp(34px,5vw,62px);line-height:1.08;margin:0 0 18px;text-wrap:balance}
+#regalario .hero h1 span{display:block;margin-top:6px;background:linear-gradient(90deg,#fcd34d,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+#regalario .hero .lead{color:#c7cbf5;margin-bottom:24px;max-width:600px}#regalario .hero .lead b{color:#fff}
+#regalario .hero .btn-y{background:var(--yel)!important;color:var(--ink)!important}
+#regalario .hero .btn-o{background:rgba(255,255,255,.1);color:#fff!important;border:1px solid rgba(255,255,255,.28)}
+#regalario .hero .phone{box-shadow:0 0 0 2px rgba(255,255,255,.16),0 40px 70px -30px rgba(0,0,0,.7)}
+@media(max-width:600px){
+ #regalario .wrap{padding:0 20px}
+ #regalario header.hero{padding:24px 0 34px}
+ #regalario .hero .top{gap:16px}
+ #regalario .hero .top .big{width:78px;height:78px;border-radius:19px}
+ #regalario .hero .eyebrow{font-size:12px;border-radius:14px;padding:8px 14px}
+ #regalario .hero h1{font-size:clamp(30px,8.6vw,44px)}
+ #regalario .hero .lead{font-size:16px}
+ #regalario .hero .cta{flex-direction:column;gap:10px}#regalario .hero .btn{justify-content:center}
+ #regalario .hero .phone{max-width:270px}
+}
+</style>
+
+<nav class="nav" aria-label="Regalario">
+  <div class="wrap">
+    <a class="brand" href="#inicio"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><rect x="38" y="24" width="10" height="56" fill="#FCD34D"/><rect x="22" y="45" width="44" height="10" fill="#FCD34D"/><g transform="translate(43 29) scale(1.15)" fill="#FCD34D" stroke="#312E81" stroke-width="1.6" stroke-linejoin="round"><path d="M0 0 C-4 -12 -18 -13 -17 -5 C-16 1 -7 1 0 0 Z"/><path d="M0 0 C4 -12 18 -13 17 -5 C16 1 7 1 0 0 Z"/><circle cx="0" cy="-1" r="4"/></g></svg><span>Regalario<small>by Agendario</small></span></a>
+    <a class="btn btn-p" href="https://dagarin.es/agendario">Agendario →</a>
+  </div>
+</nav>
+
+<!-- ======================= 1 · PORTADA ======================= -->
+<header class="hero" id="inicio">
+  <div class="wrap">
+    <div class="rv">
+      <div class="top"><span class="big" aria-hidden="true"><svg viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><rect x="38" y="24" width="10" height="56" fill="#FCD34D"/><rect x="22" y="45" width="44" height="10" fill="#FCD34D"/><g transform="translate(43 29) scale(1.15)" fill="#FCD34D" stroke="#312E81" stroke-width="1.6" stroke-linejoin="round"><path d="M0 0 C-4 -12 -18 -13 -17 -5 C-16 1 -7 1 0 0 Z"/><path d="M0 0 C4 -12 18 -13 17 -5 C16 1 7 1 0 0 Z"/><circle cx="0" cy="-1" r="4"/></g></svg></span><span class="eyebrow">El diario de tus regalos</span></div>
+      <h1>Todo lo que regalas<span>y te regalan,<br>guardado.</span></h1>
+      <p class="lead">Regalario es la parte de Agendario que lleva el <b>diario de tus regalos</b>: las ideas que se te ocurren, lo que compras, lo que das y lo que recibes. Cada cosa en la ficha de su persona.</p>
+      <div class="cta">
+        <a class="btn btn-y btn-lista" href="#lista">🔗 ¿Te han enviado una lista?</a>
+        <a class="btn btn-o" href="#diario">Cómo es el diario ↓</a>
+      </div>
+    </div>
+    <div class="rv"><div class="phone tilt"><span data-shot="regalario_ficha"></span></div></div>
+  </div>
+</header>
+
+<!-- ======================= 2 · EL DIARIO ======================= -->
+<section id="diario">
+  <div class="wrap">
+    <div class="center rv">
+      <span class="eyebrow">El diario</span>
+      <h2 class="h2">De la idea al recuerdo</h2>
+      <p class="lead">Un regalo empieza mucho antes de envolverlo y no termina al entregarlo. Aquí queda escrito todo el camino, año tras año.</p>
+    </div>
+    <div class="steps">
+      <div class="card rv"><div class="ico y">💡</div><h3>Se te ocurre</h3><p>Apunta la idea cuando surge, con foto, precio y enlace. Para alguien concreto o sin asignar todavía.</p></div>
+      <div class="card rv"><div class="ico g">🛍️</div><h3>Lo compras</h3><p>Márcalo como comprado para su cumpleaños, su santo o Navidad. De un vistazo sabes a quién te falta.</p></div>
+      <div class="card rv"><div class="ico">🎁</div><h3>Lo regalas</h3><p>Queda a quién, qué día y por qué ocasión, con su foto, tus estrellas y una nota: «le encantó».</p></div>
+      <div class="card rv"><div class="ico p">🎀</div><h3>Te regalan</h3><p>Apunta lo que recibes y de quién, aunque sea de varios a la vez. Nunca más «¿esto quién me lo trajo?».</p></div>
+    </div>
+    <div class="phones">
+      <figure class="rv"><div class="phone"><span data-shot="regalario_ideas"></span></div><figcaption><b>Ideas</b>Las asignadas y las que aún no tienen dueño.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_fechas"></span></div><figcaption><b>Por regalar</b>Quién cumple pronto y qué tienes ya.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_regalados"></span></div><figcaption><b>Regalados</b>Con estrellas, foto y nota.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_recibidos"></span></div><figcaption><b>Recibidos</b>Qué, cuándo y de quién.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 3 · PARA QUÉ SIRVE ======================= -->
+<section id="para-que" style="background:linear-gradient(180deg,var(--bg),#f1f3ff)">
+  <div class="wrap grid2">
+    <div class="rv">
+      <span class="eyebrow">Para qué sirve</span>
+      <h2 class="h2">Para acertar sin hacer memoria</h2>
+      <ul class="ticks">
+        <li><span class="ico">🔁</span><span><b>No repetir regalo</b>Antes de comprar miras su ficha: ahí está lo que ya le diste y qué tal sentó.</span></li>
+        <li><span class="ico y">⏰</span><span><b>No quedarte sin ideas la víspera</b>Lo que se te ocurrió en mayo lo tienes delante en diciembre. Y si se acerca un cumpleaños sin nada comprado, la app de Android te avisa.</span></li>
+        <li><span class="ico p">🤔</span><span><b>Recordar quién te regaló qué</b>Para dar las gracias, para corresponder o simplemente para acordarte.</span></li>
+        <li><span class="ico g">📤</span><span><b>Apuntarlo en dos toques</b>Desde la app de la tienda o el navegador de tu Android, comparte la página con Agendario y elige para quién es.</span></li>
+      </ul>
+    </div>
+    <div class="rv"><div class="phone tilt"><span data-shot="regalario_compartir"></span></div></div>
+  </div>
+</section>
+
+<!-- ======================= 4 · MIS DESEOS Y LISTAS ======================= -->
+<section id="deseos">
+  <div class="wrap">
+    <div class="center rv">
+      <span class="eyebrow"><span class="genio">🧞</span> Mis deseos</span>
+      <h2 class="h2">Y lo que tú quieres, en una lista</h2>
+      <p class="lead">Guarda tus deseos y haz listas para tu cumpleaños, para Navidad o siempre abiertas, con un enlace personal para cada invitado. Con la sorpresa activada no ves quién regala qué hasta que llega el momento; después se apunta solo en tus recibidos.</p>
+    </div>
+    <div class="phones tres">
+      <figure class="rv"><div class="phone"><span data-shot="regalario_app_ocasion"></span></div><figcaption><b>Tu lista</b>Invitas a quien quieras.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_app_enviar"></span></div><figcaption><b>Un enlace para cada uno</b>Por WhatsApp, correo o como prefieras.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_app_revelado"></span></div><figcaption><b>La sorpresa, revelada</b>Quién te regaló qué, ya apuntado.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= TE HAN ENVIADO UNA LISTA ======================= -->
+<section id="lista">
+  <div class="wrap">
+    <div class="center rv">
+      <span class="eyebrow">¿Te han enviado una lista?</span>
+      <h2 class="h2">Regala lo que de verdad quiere, sin chivatazos</h2>
+      <p class="lead">Abre tu enlace en cualquier móvil (iPhone o Android) o en el ordenador, <b>sin instalar nada ni crear cuenta</b>. Cuatro pasos y ni un regalo repetido.</p>
+    </div>
+    <div class="steps">
+      <div class="card rv"><div class="ico">🔗</div><span class="num">PASO 1</span><h3>Abre tu enlace</h3><p>Es personal: la lista ya sabe quién eres y te saluda por tu nombre. No hace falta app, ni cuenta, ni contraseña.</p></div>
+      <div class="card rv"><div class="ico y">🎁</div><span class="num">PASO 2</span><h3>Elige qué regalas</h3><p>Cada deseo trae su foto, su precio y el enlace a la tienda. Pulsa «Lo regalo yo» y nadie más podrá elegirlo.</p></div>
+      <div class="card rv"><div class="ico g">👥</div><span class="num">PASO 3</span><h3>O entre varios</h3><p>Marca con quién lo regaláis, entre los invitados o escribiendo un nombre. Los apuntados lo ven en su enlace y aceptan o dicen «No participo».</p></div>
+      <div class="card rv"><div class="ico p">🤫</div><span class="num">PASO 4</span><h3>Y él, sin saber nada</h3><p>Todos los invitados ven quién regala qué. Quien hizo la lista no, hasta el día después: entonces se revela y se apunta solo en su Agendario.</p></div>
+    </div>
+    <div class="phones">
+      <figure class="rv"><div class="phone"><span data-shot="regalario_lista"></span></div><figcaption><b>Tu lista</b>Lo que ya está elegido y por quién.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_varios"></span></div><figcaption><b>Entre varios</b>Elige con quién, o añade un nombre.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_apuntado"></span></div><figcaption><b>Te han apuntado</b>Acepta o di que no participas.</figcaption></figure>
+      <figure class="rv"><div class="phone"><span data-shot="regalario_falta"></span></div><figcaption><b>¿Falta alguien?</b>Sugiere a quién más invitar.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= TRANQUILIDAD ======================= -->
+<section class="dark" id="tranquilidad">
+  <div class="wrap">
+    <div class="center rv">
+      <span class="eyebrow">Privacidad</span>
+      <h2 class="h2">Un enlace que no pide nada</h2>
+      <p class="lead">Agendario es software libre que cada persona instala en su propio servidor. La lista que has abierto vive en el servidor de quien te la mandó, no en una gran plataforma.</p>
+    </div>
+    <div class="grid3">
+      <div class="card rv"><div class="ico">🙅</div><h3>Sin registro ni datos</h3><p>No te pedimos email, ni teléfono, ni contraseña. Solo verás tu nombre, tal como te ha invitado.</p></div>
+      <div class="card rv"><div class="ico">🕵️</div><h3>Sin rastreadores</h3><p>Ni publicidad, ni analíticas, ni nada de terceros. La página no carga nada de fuera.</p></div>
+      <div class="card rv"><div class="ico">⏳</div><h3>Caduca sola</h3><p>Tu enlace solo sirve para esa lista y deja de funcionar al pasar la fecha. Es tuyo: no lo reenvíes.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= YA USAS AGENDARIO ======================= -->
+<section id="ya-lo-uso" style="padding-top:56px;padding-bottom:56px">
+  <div class="wrap">
+    <div class="card rv" style="display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center">
+      <div class="ico" style="width:64px;height:64px;font-size:32px">📲</div>
+      <div>
+        <h3 style="font-size:22px;margin:0 0 6px">¿Ya usas Agendario?</h3>
+        <p style="margin:0">Pulsa <b>«Añadir a mi Agendario»</b> en la página de la lista (en Android se abre la app) o pega el enlace en <b>Regalos › Deseos › Listas de otras personas</b>. Lo que regales se apuntará solo en la ficha de quien te la mandó.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 5 · AGENDARIO Y LITE ======================= -->
+<section class="lite" id="lite">
+  <div class="wrap grid2">
+    <div class="rv">
+      <span class="soon">📱 Ya disponible para Android</span>
+      <h2 class="h2">Agendario Lite: sin servidor, en tu móvil</h2>
+      <p class="lead">Todo lo de los regalos y tu agenda, en una app para Android que no necesita servidor: tus datos se quedan en el móvil, con copia cifrada en tu Google Drive. Ideal si no tienes un homelab.</p>
+      <p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px"><a class="btn btn-p" href="https://dagarin.es/agendario-lite/">Conocer Agendario Lite →</a></p>
+    </div>
+    <div class="rv"><div class="phone tilt"><span data-shot="app_deseos"></span></div></div>
+  </div>
+</section>
+
+<!-- ======================= CTA FINAL ======================= -->
+<section class="final" id="todo">
+  <div class="wrap rv">
+    <h2>¿Quieres conocer y desplegar todo el poder de Agendario?</h2>
+    <p>Tu agenda en tu propio servidor: contactos, fechas, ideas de regalo, llamadas y apuntes, sincronización con tu móvil y copias cifradas. Software libre y gratuito.</p>
+    <a class="btn btn-w" href="https://dagarin.es/agendario">Descubre Agendario →</a>
+  </div>
+</section>
+
+<!-- ======================= CAFÉ / KO-FI ======================= -->
+<style>#regalario .cafe{padding:72px 0}
+#regalario .cafe-box{max-width:760px;margin:0 auto;text-align:center;background:#fff;border:1px solid #e4e6f0;border-radius:30px;padding:44px 28px}
+#regalario .cafe-eye{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#4338ca;background:#eef0ff;padding:6px 13px;border-radius:999px;margin-bottom:16px}
+#regalario .cafe-h2{font-size:clamp(26px,3.4vw,38px);margin:0 0 14px;color:#1e1b3a}
+#regalario .cafe-lead{font-size:18px;color:#5b5f77;max-width:620px;margin:0 auto 22px}
+#regalario .cafe-iph{text-align:left;background:#eef0ff;border-radius:20px;padding:20px 22px;margin:0 auto 26px;max-width:640px}
+#regalario .cafe-iph h3{font-size:19px;margin:0 0 8px;color:#1e1b3a}
+#regalario .cafe-iph p{font-size:16px;color:#5b5f77;margin:0}
+#regalario a.cafe-btn,#regalario a.cafe-btn:visited{display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:10px;background:#fcd34d!important;color:#312e81!important;font-weight:800;font-size:17px;padding:15px 28px;border-radius:14px;text-decoration:none!important;box-shadow:0 10px 28px -12px rgba(0,0,0,.35);transition:transform .15s}
+#regalario a.cafe-btn:hover{transform:translateY(-2px)}
+#regalario .cafe-small{font-size:14px;color:#5b5f77;margin:16px 0 0}</style>
+<section class="cafe" id="cafe"><div class="wrap">
+  <div class="cafe-box">
+    <span class="cafe-eye">☕ Solo si te apetece</span>
+    <h2 class="cafe-h2">Es gratis, y seguirá siéndolo</h2>
+    <p class="cafe-lead">Úsala sin pagar nada, hoy y siempre. Si la estás disfrutando y te apetece, puedes invitarme a un café: es solo una propina, no una cuota, y no desbloquea nada.</p>
+    <div class="cafe-iph"><h3>¿La quieres en tu iPhone?</h3><p>Para publicar una app en la App Store, Apple exige una cuenta de desarrollador de pago (unos 120 € al año). Si quieres tener Agendario Lite en tu iPhone, puedes contribuir a través de Ko-fi. Solo la haré si consigo llegar al objetivo (150 €); si no se alcanza, no se hará.</p></div>
+    <a class="cafe-btn" href="https://ko-fi.com/dagarin" target="_blank" rel="noopener">☕ Invítame a un café en Ko-fi</a>
+    <p class="cafe-small">Es voluntario: si no contribuyes, no pierdes ninguna función ni ninguna actualización.</p>
+  </div>
+</div></section>
+<footer class="foot">
+  <div class="wrap">
+    <div>Agendario · Agenda + diario. Tus contactos, tu servidor.<br>Software libre bajo licencia <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3</a>.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:20px">
+      <a href="https://ko-fi.com/dagarin" target="_blank" rel="noopener">☕ Invítame a un café</a>
+      <a href="https://dagarin.es/agendario">Agendario</a>
+      <a href="https://dagarin.es/agendario/privacidad">Política de privacidad</a>
+      <a data-mail href="#">Contacto: <span data-email></span></a>
+    </div>
+    <p class="credit">Página generada mediante Claude bajo la dirección de Dagarín</p>
+  </div>
+</footer>
+
+<script>
+window.REGALARIO_CONFIG = {
+  email: "agendario@dagarin.com",
+  // Carpeta fija donde están las capturas *.webp (acaba en /)
+  shotsBase: "https://dagarin.es/wp-content/uploads/agendario/",
+  suffix: "-v242",
+  // Para alguna captura rehecha después, con su propio sufijo
+  suffixFor: {},
+  ext: ".webp",
+  // URL sueltas para alguna imagen concreta (tienen prioridad)
+  shots: {}
+};
+(function () {
+  var root = document.getElementById("regalario"); if (!root) return;
+  var C = window.REGALARIO_CONFIG;
+  /* Favicon de Regalario solo en esta página (el resto del blog conserva el suyo) */
+  (function () {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#4338CA"/><rect x="22" y="16" width="44" height="64" rx="6" fill="#fff"/><rect x="66" y="20" width="12" height="14" rx="3" fill="#FCD34D"/><rect x="66" y="38" width="12" height="14" rx="3" fill="#A5B4FC"/><rect x="66" y="56" width="12" height="14" rx="3" fill="#F9A8D4"/><rect x="38" y="24" width="10" height="56" fill="#FCD34D"/><rect x="22" y="45" width="44" height="10" fill="#FCD34D"/><g transform="translate(43 29) scale(1.15)" fill="#FCD34D" stroke="#312E81" stroke-width="1.6" stroke-linejoin="round"><path d="M0 0 C-4 -12 -18 -13 -17 -5 C-16 1 -7 1 0 0 Z"/><path d="M0 0 C4 -12 18 -13 17 -5 C16 1 7 1 0 0 Z"/><circle cx="0" cy="-1" r="4"/></g></svg>';
+    Array.prototype.forEach.call(document.querySelectorAll('link[rel~="icon"],link[rel="shortcut icon"]'), function (l) { l.parentNode.removeChild(l); });
+    var l = document.createElement("link"); l.rel = "icon"; l.type = "image/svg+xml"; l.href = "data:image/svg+xml," + encodeURIComponent(svg);
+    document.head.appendChild(l);
+  })();
+  var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
+  $$("[data-shot]").forEach(function (el) {
+    var key = el.getAttribute("data-shot");
+    var url = C.shots[key] || (C.shotsBase ? C.shotsBase + key + ((C.suffixFor || {})[key] || C.suffix || "") + (C.ext || ".webp") : "");
+    el.outerHTML = url ? '<img class="shot" loading="lazy" alt="" src="' + url + '">' : '<div class="ph">' + key + "</div>";
+  });
+  $$("[data-email]").forEach(function (el) { el.textContent = C.email; });
+  $$("[data-mail]").forEach(function (el) { el.href = "mailto:" + C.email; });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }); }, { threshold: 0.12 });
+    $$(".rv").forEach(function (el, i) { el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
+  } else $$(".rv").forEach(function (el) { el.classList.add("in"); });
+})();
+/* Genio de «Mis deseos»: dibujo de Noto Emoji (Google, licencia Apache 2.0) incrustado,
+   para que se vea igual en todos los sistemas (Apple dibuja otro genio) */
+(function () {
+  var G = "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz48c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzFfY29weSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeD0iMHB4IgoJIHk9IjBweCIgdmlld0JveD0iMCAwIDEyOCAxMjgiIHN0eWxlPSJlbmFibGUtYmFja2dyb3VuZDpuZXcgMCAwIDEyOCAxMjg7IiB4bWw6c3BhY2U9InByZXNlcnZlIj48cmFkaWFsR3JhZGllbnQgaWQ9IlNWR0lEXzFfIiBjeD0iMzEuODQ1NSIgY3k9IjExNi43MTc0IiByPSI2Mi4zMzg0IiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KDEuMDI4Njc5ZS0xMyAtMSAxLjA5ODIgMS4xMjk3MjBlLTEzIC05Ni4zMzY0IDE0OC41NjI5KSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wICBvZmZzZXQ9IjAuMTQ0NCIgc3R5bGU9InN0b3AtY29sb3I6IzI5QjZGNiIvPjxzdG9wICBvZmZzZXQ9IjAuOTQ1MSIgc3R5bGU9InN0b3AtY29sb3I6IzAyNzdCRCIvPjwvcmFkaWFsR3JhZGllbnQ+PHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8xXyk7IiBkPSJNMTExLjE3LDg3LjIzYy0xLjYxLDEuMTctMTMuNjUsMy4xOS02LjE1LTEuMDRjNC45My0yLjc4LDcuNDctMTIuMDEtMy42OC0xNC44CglDODkuOTMsNjguNTYsNzcuNzQsODguNDYsNzYsOTIuNjNjLTQuMTMsOS44OS05Ljg1LDE4LjItMjEuNTgsMjQuMTdjLTEwLjQ5LDUuMzUtMjAuMjgsNS44NS0zMi41My0wLjA4CgljLTkuOTgtNC44My0xMy4xNi0xMy45Ni0xMS43OS0yNS44OGMwLjE3LTEuNTEsMC4zNi0yLjgzLDAuNTYtMy45OWMwLjE0LTAuODIsMC4yOC0xLjU2LDAuNDItMi4yNGMxLjM5LTYuNzUsMi43NS03LjY3LDAuNjQtMTYuOTUKCWwxOC4yMy0yLjAzbDMuMTItMC4zNWwyNS42MS0yLjg2YzAsNi43Mi0wLjc3LDExLjgyLTEwLjU0LDIxLjI4Yy0zLjg4LDMuNzYtMTAuNTQsNi45Ni0xMS45LDExLjg5Yy0wLjQ1LDEuNjUtMC43NSwzLjQxLDAuNzIsNS42CgljMS42OCwyLjUyLDEzLjU0LDguNTEsMjQuNzktNy40NmMxLjE1LTEuNjMsNy41Mi0xMS4zLDkuMjUtMTMuOTFjNC4yNi02LjQzLDguOS0xMi4xLDE2LTE1LjY0QzExMiw1MS43LDEyMy45Miw3Ny45NiwxMTEuMTcsODcuMjN6CgkiLz48bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzJfIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjQ3Ljg4NjYiIHkxPSI0Ni4wODcxIiB4Mj0iMjIuNTQ4NSIgeTI9IjE4LjM4MzUiIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoMSAwIDAgLTEgMCAxMjgpIj48c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojMDA1NTg0O3N0b3Atb3BhY2l0eTowIi8+PHN0b3AgIG9mZnNldD0iMC44NDEyIiBzdHlsZT0ic3RvcC1jb2xvcjojMDA1NTg0Ii8+PC9saW5lYXJHcmFkaWVudD48cGF0aCBzdHlsZT0iZmlsbDp1cmwoI1NWR0lEXzJfKTsiIGQ9Ik0zNy43OSw3OS42M2MtMy40OCwzLjIyLTcuNTYsNS43MS0xMS4zNyw4LjU0cy03LjQ1LDYuMTEtOS41NywxMC4zNXMtMi40Niw5LjYzLDAuMTUsMTMuNTkKCWMxLjE2LDEuNzYsNC41LDUuNDMsMTMuMTIsNy43NGMwLDAtMTMuNDYtNi41Ni01Ljc2LTE3LjZjMi40NC0zLjUsMTIuNDgtOS4zNSwxNS43Mi0xMi4xMnMyLjUyLTEuNjQsNS40OC00LjcxCgljMy4zNy0zLjQ5LDcuNjgtOC42Nyw5LjQzLTEzLjE5YzEuMjMtMy4xOCwyLjk3LTguMzctMi40MS04LjM3UzQwLjg3LDc2Ljc5LDM3Ljc5LDc5LjYzeiIvPjxsaW5lYXJHcmFkaWVudCBpZD0iU1ZHSURfM18iIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iODguNDg1NSIgeTE9IjM5LjM3MzQiIHgyPSIxMTYuNDIiIHkyPSIzOS4zNzM0IiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIC0xIDAgMTI4KSI+PHN0b3AgIG9mZnNldD0iMCIgc3R5bGU9InN0b3AtY29sb3I6I0ZGRDU0RiIvPjxzdG9wICBvZmZzZXQ9IjAuMDk1MSIgc3R5bGU9InN0b3AtY29sb3I6I0ZFQzg0NiIvPjxzdG9wICBvZmZzZXQ9IjAuMjcwNyIgc3R5bGU9InN0b3AtY29sb3I6I0ZBQTYzMCIvPjxzdG9wICBvZmZzZXQ9IjAuMzg0OSIgc3R5bGU9InN0b3AtY29sb3I6I0Y3OEMxRiIvPjxzdG9wICBvZmZzZXQ9IjAuNjg5MSIgc3R5bGU9InN0b3AtY29sb3I6I0YzN0YyMSIvPjxzdG9wICBvZmZzZXQ9IjEiIHN0eWxlPSJzdG9wLWNvbG9yOiNFRDZEMjMiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfM18pOyIgZD0iTTkxLjA1LDEwMy44OGMtMC42MS0wLjItMS4zMS0wLjQyLTEuNDktMC43OGMtMi4zNi00Ljc5LTAuNzQtMTAuMDksMy45NS0xMi45CgljMS42NS0wLjk4LDQuNjctMS44Nyw2Ljg4LTIuNTFjMC41My0wLjE1LDEuMDItMC4zLDEuNDUtMC40M2M2LjU5LTIuMDIsMTAuOTUtNS4xLDEyLjk1LTkuMTZjMC45NC0xLjkxLDEuMTQtMy4zNiwxLjEzLTQuNzgKCWMwLjI1LDEuMDgsMC41LDIuMjcsMC41LDQuNDZjMCw2LjM1LTMuNzEsOS4xNy03LjczLDExLjI2Yy0yLjIsMS4xNS00LjQ3LDEuNTgtNi44NywyLjAzYy0yLjM1LDAuNDUtNC43OSwwLjkxLTcuMTEsMi4xMQoJYy0yLjMzLDEuMjEtMy44LDIuNzctNC4zNSw0LjY2Yy0wLjUyLDEuNzYtMC4yNCwzLjgsMC44Miw2LjA5QzkxLjEzLDEwMy45MSw5MS4wOSwxMDMuOSw5MS4wNSwxMDMuODh6Ii8+PGxpbmVhckdyYWRpZW50IGlkPSJTVkdJRF80XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSI3OC42MTgxIiB5MT0iNTcuMTg4OCIgeDI9IjYzLjgyMzEiIHkyPSIxOS44MDgzIiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIC0xIDAgMTI4KSI+PHN0b3AgIG9mZnNldD0iMC4zNjY2IiBzdHlsZT0ic3RvcC1jb2xvcjojRjc4QzFGIi8+PHN0b3AgIG9mZnNldD0iMC42Nzk4IiBzdHlsZT0ic3RvcC1jb2xvcjojRjM3RjIxIi8+PHN0b3AgIG9mZnNldD0iMSIgc3R5bGU9InN0b3AtY29sb3I6I0VENkQyMyIvPjwvbGluZWFyR3JhZGllbnQ+PHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF80Xyk7IiBkPSJNNDkuMjMsMTE5LjA2YzMuMTUtMy4wMiwxMC41NS0xMC41NywxMy4zNy0xOC44NmM2LjY0LTE5LjU5LDkuNDUtMjIuNzMsMTMuNzEtMjcuNWwwLjA3LTAuMDgKCWM0Ljc3LTUuNTcsMTAuMy05LjAxLDE2LjAyLTEwLjYyYy01LjAyLDMuNzctOC4zMSwxMC40MS0xMS4xOSwxOC4yOGMtMi44Niw3Ljg0LTYuMTEsMTYuNzQtMTIuODksMjYuMDEKCUM2NC4wNCwxMTIuMTQsNTYuNjYsMTE2LjkzLDQ5LjIzLDExOS4wNnoiLz48cGF0aCBzdHlsZT0iZmlsbDojRkZENTRGOyIgZD0iTTQ5LjI0LDExOC45OEM2NCwxMDksNzEsOTIsNzYuODIsNzYuNjdjMS4wNC0yLjU5LDIuMjctNS4wOSwzLjY2LTcuNDljMS4zOS0yLjQsMi45NC00LjcxLDQuNTktNi45NAoJYzAuODYtMS4xNSwxLjg0LTIuMjMsMi45MS0zLjIyYzEuMDktMC45NywyLjI4LTEuODUsMy41Ni0yLjU4YzIuNTgtMS40NCw1LjUzLTIuMjYsOC40OS0yLjI5YzIuOTctMC4wMiw1LjksMC43NSw4LjQ5LDIuMTIKCWMyLjU3LDEuMzksNC45MSwzLjM4LDYuMzYsNi4wNGMwLjc0LDEuMzIsMS4xOCwyLjgzLDEuMzcsNC4yNWMwLjIxLDEuNDQsMC4yMywyLjksMC4wOSw0LjMzYy0wLjMyLDIuODYtMS4yOCw1LjYzLTIuOSw3Ljk5CgljLTAuODEsMS4xNy0xLjgyLDIuMjItMi44NywzLjExYy0xLjA1LDAuOTEtMi4xNSwxLjczLTMuMjksMi41Yy0yLjI4LDEuNTItNC42OCwyLjkyLTcuMjksMy43MWMxLjI2LTAuNTIsMi40My0xLjIxLDMuNTUtMS45NgoJYzEuMTMtMC43NCwyLjIyLTEuNTUsMy4yNi0yLjRjMi4wNS0xLjcyLDQuMTYtMy40OSw1LjQtNS43NWMxLjI5LTIuMjQsMS45OC00LjgxLDIuMDgtNy4zNmMwLjExLTIuNTMtMC4zMS01LjE4LTEuNTQtNy4yCgljLTEuMjYtMi4wOC0zLjI0LTMuNzUtNS40Ny00Ljg3cy00Ljc0LTEuNjgtNy4yMS0xLjYzQzk3LjU5LDU3LjA3LDk1LjE2LDU3Ljc3LDkzLDU5Yy0xLjA3LDAuNjMtMi4wNywxLjM4LTMuMDEsMi4yMgoJYy0wLjkxLDAuODctMS43NywxLjgtMi41NSwyLjgxYy0xLjYsMi4xMi0zLjEsNC4zMi00LjQ3LDYuNmMtMC4wMSwwLjAyLTAuMDMsMC4wNS0wLjA0LDAuMDdjLTEuOTQsMy4yNC0zLjQ5LDYuNzEtNC43NSwxMC4yNwoJYy01LjI2LDE0LjkzLTEyLjk3LDI3LjkxLTI3LjA2LDM3LjExQzUwLjU0LDExOC40Niw0OS45MywxMTguODMsNDkuMjQsMTE4Ljk4eiIvPjxwYXRoIHN0eWxlPSJmaWxsOiMwMzlCRTU7IiBkPSJNNjMuOTgsNjguNzJsLTYuMjgtMC4xMWwtMTguOTMtMC4zM2wtMS4yNC0wLjAzaC0wLjE4bC0yLjA0LTAuMDRsLTEuMDQtMC4wMWwtMS4yMi0wLjAybC0xLjM2LTAuMDMKCUgzMS4ybC0xLjMtMC4wM2wtMS4yMS0wLjAybC0xNC41LTAuMjZsLTQuMDktMC4wN2MxLjIyLTYuNTMsNC4wOS05LjQxLDcuMjctMTFjMi43My0xLjM3LDUuNjktMS43OSw4LjAxLTIuNzUKCWMwLjMyLTAuMTIsMC42Mi0wLjI2LDAuOTEtMC40MmMwLjQyLTAuMjIsMC44MS0wLjQ3LDEuMTctMC43NmMwLjEyLTAuMSwwLjI0LTAuMjEsMC4zNi0wLjMzYzAuMDEsMCwwLjAxLDAsMC4wMSwwCgljMC0wLjAxLDAuMDEtMC4wMiwwLjAxLTAuMDJjMS4wNC0xLjAyLDEuNy0yLjQ5LDEuNzctNC43N2wxMS43NC0wLjYyYy0wLjE0LDIuNjUsMC43Myw0LjMsMi4yLDUuNDRjMC4wNywwLjA2LDAuMTQsMC4xMSwwLjIxLDAuMTYKCWMwLjE3LDAuMTIsMC4zNSwwLjI0LDAuNTMsMC4zNWMwLjQ1LDAuMjYsMC45MywwLjUsMS40NSwwLjcyYzAuMzEsMC4xMiwwLjYyLDAuMjQsMC45NSwwLjM1YzAuMjcsMC4xLDAuNTUsMC4xOSwwLjg0LDAuMjcKCWMwLjA0LDAuMDIsMC4wOCwwLjAzLDAuMTIsMC4wNGMwLjE1LDAuMDUsMC4zLDAuMDksMC40NSwwLjE0YzAuMDgsMC4wMiwwLjE2LDAuMDQsMC4yNSwwLjA2YzEuNjIsMC40NiwzLjM3LDAuODUsNS4xLDEuMzgKCWMwLjI1LDAuMDgsMC41MiwwLjE3LDAuODEsMC4yN2MwLjYyLDAuMiwxLjI0LDAuNDQsMS44NSwwLjdjMC4yMSwwLjEsMC40LDAuMTgsMC41NywwLjI2YzAuMDYsMC4wMiwwLjEyLDAuMDUsMC4xOCwwLjA4CglDNjAuNSw1OS4xLDYzLjQ4LDYyLjE5LDYzLjk4LDY4LjcyeiIvPjxwYXRoIHN0eWxlPSJvcGFjaXR5OjAuMzU7ZmlsbDojMjEyMTIxO2VuYWJsZS1iYWNrZ3JvdW5kOm5ldyAgICA7IiBkPSJNNDYuODcsODcuM2MtMC41MSwwLjc0LTEuMTIsMC45Ny0xLjY2LDEKCWMtMC42MywwLjAzLTEuMTYtMC4yMy0xLjI4LTAuM2MtMC4wMSwwLTAuMDEtMC4wMS0wLjAyLTAuMDFjMCwwLTExLjc4LTcuMzYtOS42NC0xOS43OWMwLjc4LTQuNTcsMy40NS05LjgzLDkuMjgtMTUuNjYKCWMwLjA3LDAuMDYsMC4xNCwwLjExLDAuMjEsMC4xNmMwLjE3LDAuMTIsMC4zNSwwLjI0LDAuNTMsMC4zNWMwLjQ1LDAuMjYsMC45MywwLjUsMS40NSwwLjcyYy0wLjI4LDAuMzQtMC45NiwxLjE0LTEuNzgsMi4yCgljLTMuMTUsMy45OS01LjY2LDguMDQtNi40MywxMi4yOGMtMC4zMSwxLjY5LTAuMzQsMy40MS0wLjAyLDUuMThjMS4wMyw1LjYyLDQuODMsOS40OSw3LjA2LDExLjkxCglDNDUuNTEsODYuMjcsNDYuODcsODcuMjgsNDYuODcsODcuM3oiLz48cmFkaWFsR3JhZGllbnQgaWQ9IlNWR0lEXzVfIiBjeD0iNDcuNTA2NSIgY3k9IjcxLjEzIiByPSIxNC43MTgzIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3AgIG9mZnNldD0iMC4zNjY2IiBzdHlsZT0ic3RvcC1jb2xvcjojRjc4QzFGIi8+PHN0b3AgIG9mZnNldD0iMC42Nzk4IiBzdHlsZT0ic3RvcC1jb2xvcjojRjM3RjIxIi8+PHN0b3AgIG9mZnNldD0iMSIgc3R5bGU9InN0b3AtY29sb3I6I0VENkQyMyIvPjwvcmFkaWFsR3JhZGllbnQ+PHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF81Xyk7IiBkPSJNNTcuNyw2OC42MWMtMC4xMiwxLjM4LTAuMzQsMi42OS0wLjcsMy44MWMtMC4xMiwwLjM5LTAuMjYsMC43NS0wLjQyLDEuMDkKCWMtMC42NywxLjQzLTEuNjMsMi44Ny0yLjYsNC4yNmMtMC4xNywwLjI0LTAuMzMsMC40OC0wLjUsMC43MmwtMC4zMiwwLjQ2Yy0xLjI3LDEuODEtMy43NCw1LjQ5LTUuNDQsOC4wM2wtMS4yNSwxLjg2bC0wLjI1LDAuMzcKCWMtMC4yNS0wLjIxLTAuNTktMC41Mi0xLjAxLTAuOTFjLTIuMzgtMi4zLTcuMDItNy42NC03Ljg4LTE1LjA4YzAtMC4wMSwwLTAuMDEsMC0wLjAyYy0wLjE2LTEuMzctMC4xOC0yLjc0LTAuMDYtNC4xMwoJYzAuMDItMC4yNywwLjA1LTAuNTQsMC4wOC0wLjgyYzAuNTctNS4wMSwyLjg5LTEwLjExLDYuOTQtMTUuMmMwLjQ1LDAuMjYsMC45MywwLjUsMS40NSwwLjcyYzAuMzEsMC4xMiwwLjYyLDAuMjQsMC45NSwwLjM1CgljMC4yNywwLjEsMC41NSwwLjE5LDAuODQsMC4yN2MwLjA0LDAuMDIsMC4wOCwwLjAzLDAuMTIsMC4wNGMwLjE0LDAuMDUsMC4yOSwwLjEsMC40NSwwLjE0YzAuMDgsMC4wMiwwLjE2LDAuMDQsMC4yNSwwLjA2CgljMS42MiwwLjQ2LDMuMzcsMC44NSw1LjEsMS4zOGMwLjI1LDAuMDgsMC41MiwwLjE3LDAuODEsMC4yN2MwLjc1LDAuMjUsMS4zNiwwLjUsMS44NSwwLjdjMC4yMSwwLjEsMC40LDAuMTgsMC41NywwLjI2CgljMC4wNiwwLjAyLDAuMTIsMC4wNSwwLjE3LDAuMDdsMC4wMSwwLjAxQzU3LjMsNTguMTgsNTguMTMsNjMuNzgsNTcuNyw2OC42MXoiLz48cGF0aCBzdHlsZT0iZmlsbDojRkNCMzE2OyIgZD0iTTQ3LjcyLDg2Ljk4bC0xLjI1LDEuODZsLTAuMjUsMC4zN2wtMC4zLDAuNDRjLTAuNDItMC4zMS0xLjEzLTAuODctMS45OS0xLjY1CgljLTAuMDEsMC0wLjAxLTAuMDEtMC4wMi0wLjAxYy0zLjYtMy4yNi05LjgtMTAuMzYtOC42LTE5Ljc4YzAuNi00LjY3LDMuMDEtOS44OSw4LjQ1LTE1LjUxYzAuMTcsMC4xMiwwLjM1LDAuMjQsMC41MywwLjM1CgljMC40NSwwLjI2LDAuOTMsMC41LDEuNDUsMC43MmMwLjMxLDAuMTIsMC42MiwwLjI0LDAuOTUsMC4zNWMtMC4zNCwwLjQxLTAuODcsMS4wNi0xLjQ5LDEuODVjLTMuMTUsNC01LjY3LDguMDYtNi40MywxMi4zMQoJYy0wLjMxLDEuNjgtMC4zNCwzLjM5LTAuMDIsNS4xNWMxLjAzLDUuNjIsNC44Myw5LjQ5LDcuMDYsMTEuOTFDNDYuNDQsODUuOTYsNDcuMjUsODYuNjEsNDcuNzIsODYuOTh6Ii8+PHBhdGggc3R5bGU9Im9wYWNpdHk6MC4zNTtmaWxsOiMyMTIxMjE7ZW5hYmxlLWJhY2tncm91bmQ6bmV3ICAgIDsiIGQ9Ik0zMy4wNSw2OC4xOGMtMC4xMiwxLjE4LTAuMzksMi40Ny0wLjg3LDMuODgKCWMtMS44OCw1LjQ3LTUuMDcsMTQuNTktMjEuNTIsMTQuNzljMC4wMS0wLjA5LDAuMDMtMC4xNywwLjA0LTAuMjVjMC4wMy0wLjE3LDAuMDYtMC4zNCwwLjA5LTAuNWMwLjEtMC41MywwLjE5LTEuMDIsMC4yOS0xLjQ5CgljMC40Mi0wLjQ4LDEuMDMtMC44NywxLjg5LTAuOTRjMTAuOTktMS4xNSwxNC40MS02LjgsMTYuMTItMTEuOGMwLjQ1LTEuMzEsMC43LTIuNTYsMC44MS0zLjc1YzAuMDktMC44NywwLjEtMS43MSwwLjA1LTIuNDkKCWMtMC4wOC0xLjUzLTAuMzctMi44Ni0wLjY5LTMuOTNjLTAuMDYtMC4yMS0wLjE0LTAuNTEtMC4yNC0wLjg3Yy0wLjU4LTIuMTUtMS4zNy00LjM5LTEuNjgtNS4wNWMtMC4zNS0wLjc0LTAuNzgtMS42Mi0xLjA1LTIuMTgKCWMwLjQyLTAuMjIsMC44MS0wLjQ3LDEuMTctMC43NmMwLjEyLTAuMSwwLjI0LTAuMjEsMC4zNi0wLjMzYzAuMDEsMCwwLjAxLDAsMC4wMSwwYzAuMDEsMC4wMSwwLjAzLDAuMDIsMC4wNCwwLjA0CgljMi40NCwyLjA4LDMuODMsNi44Niw0LjI2LDguMjljMC4zNywxLjI0LDAuNzksMi43LDAuOTQsNC40NEMzMy4xNSw2Ni4xNywzMy4xNiw2Ny4xMywzMy4wNSw2OC4xOHoiLz48cmFkaWFsR3JhZGllbnQgaWQ9IlNWR0lEXzZfIiBjeD0iMTkuMjA0OCIgY3k9IjY5LjUzIiByPSIxNC41NjYzIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3AgIG9mZnNldD0iMC4zNjY2IiBzdHlsZT0ic3RvcC1jb2xvcjojRjc4QzFGIi8+PHN0b3AgIG9mZnNldD0iMC42Nzk4IiBzdHlsZT0ic3RvcC1jb2xvcjojRjM3RjIxIi8+PHN0b3AgIG9mZnNldD0iMSIgc3R5bGU9InN0b3AtY29sb3I6I0VENkQyMyIvPjwvcmFkaWFsR3JhZGllbnQ+PHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF82Xyk7IiBkPSJNMzEuMiw2OC4xNWMtMC4wMiwwLjI4LTAuMDYsMC41Ny0wLjEsMC44NmMtMC4xNiwxLjEzLTAuNDIsMi4zLTAuODQsMy41MQoJYy0wLjMsMC44OS0wLjY3LDEuODItMS4xMiwyLjc2Yy0yLjMzLDQuODYtNy4wMSwxMC0xOC4zNSwxMC44MmMtMS4wNCwwLjA4LTIuMTMsMC4xMi0zLjI5LDAuMTJjLTAuMTItMC4wMS0wLjI1LTAuMDEtMC4zNy0wLjAxCgljMC41MS0wLjY1LDEuMTMtMS41OCwxLjc4LTIuN2gwLjAxYzEuMDQtMS43OSwyLjE5LTQuMDcsMy4xLTYuNDJjMC43Mi0xLjg2LDEuMy0zLjc4LDEuNTctNS41M2wwLjAyLTAuMTRsMC4wMy0wLjE2CgljMC4xOC0xLjE2LDAuMzUtMi4zLDAuNTUtMy40MmMwLjUxLTIuOTksMS4xNi01Ljg5LDIuMzUtOC43OWMwLjAzLTAuMDgsMC4wOS0wLjI2LDAuMTgtMC41MWMwLjEyLTAuMzUsMC40LTEuMTksMC42NS0xLjc3CgljMi43My0xLjM3LDUuNjktMS43OSw4LjAxLTIuNzVjMC4zMi0wLjEyLDAuNjItMC4yNiwwLjkxLTAuNDJjMC40Mi0wLjIyLDAuODEtMC40NywxLjE3LTAuNzZjMS40MiwyLjEzLDIuMzQsNS41NCwyLjc4LDcuMTgKCWMwLjA5LDAuMzMsMC4xNiwwLjYsMC4yMiwwLjhDMzEuMDEsNjIuNjYsMzEuNDcsNjUuMjEsMzEuMiw2OC4xNXoiLz48cGF0aCBzdHlsZT0iZmlsbDojRkNCMzE2OyIgZD0iTTMxLjY5LDY4LjE1Yy0wLjEyLDEuNDEtMC40MiwyLjkzLTAuOTYsNC41MkMyOC45Nyw3Ny44MywyNS4wMSw4NS42LDEwLjcsODYuNgoJYy0xLjAxLDAuMDctMi4wOCwwLjExLTMuMiwwLjExYy0wLjI5LDAtMC41NywwLTAuODYtMC4wMWMwLjE5LTAuMjEsMS42Mi0yLjAzLDIuMjctMy4xOWgwLjAxYzAuNTUsMCwxLjQ0LDAuMTEsMi44NS0wLjAxCgljMTAuOTktMS4xNSwxNC40MS02LjgsMTYuMTItMTEuOGMwLjQzLTEuMjUsMC42OC0yLjQ2LDAuOC0zLjZjMC4yOC0yLjYzLTAuMTMtNC45Mi0wLjYzLTYuNTdjLTAuMDYtMC4yMS0wLjE0LTAuNTEtMC4yNC0wLjg3CgljLTAuNTgtMi4xNS0xLjM3LTQuMzktMS42OC01LjA1Yy0wLjI0LTAuNTEtMC41Mi0xLjA5LTAuNzYtMS41OWMwLjMyLTAuMTIsMC42Mi0wLjI2LDAuOTEtMC40MmMwLjQyLTAuMjIsMC44MS0wLjQ3LDEuMTctMC43NgoJYzAuMTItMC4xLDAuMjQtMC4yMSwwLjM2LTAuMzNjMC4wMSwwLDAuMDEsMCwwLjAxLDBjMC0wLjAxLDAuMDEtMC4wMiwwLjAxLTAuMDJjMC4wMSwwLjAyLDAuMDIsMC4wNCwwLjAzLDAuMDYKCWMxLjc0LDIuNTksMi43LDYuOTEsMy4wNiw4LjExQzMxLjQ2LDYyLjQ0LDMxLjk5LDY1LjA1LDMxLjY5LDY4LjE1eiIvPjxwYXRoIHN0eWxlPSJvcGFjaXR5OjAuMzU7ZmlsbDojMjEyMTIxO2VuYWJsZS1iYWNrZ3JvdW5kOm5ldyAgICA7IiBkPSJNNTcsNzIuNDJjLTAuMTIsMC4zOS0wLjI2LDAuNzUtMC40MiwxLjA5CgljLTAuNjcsMS40My0xLjYzLDIuODctMi42LDQuMjZjLTUuOTUtMC4wOS0xMi4yNy0xLjkzLTE2LTQuMjdsLTAuNjUtMC4yOGwtMC45OS0wLjQzYy0xLjY0LDAuNTUtNC4yLDEuNTUtNy4yLDIuNDkKCWMtNS4yLDEuNjMtMTEuNzQsMy4wOS0xNy4xMiwxLjgxYzAuNzItMS44NiwxLjMtMy43OCwxLjU3LTUuNTNsMC4wMi0wLjE0YzIuMzctMS43NSwxMi41OS0yLjQ1LDEzLjAxLTIuNDUKCWMwLjEzLDAsMS45MywwLjAyLDQuNDgsMC4wNGMxLjc5LDAuMDIsMy45NSwwLjA0LDYuMTcsMC4wNmM2LjE0LDAuMDYsMTIuNjcsMC4xMywxMi42NywwLjEzTDU3LDcyLjQyeiIvPjxwYXRoIHN0eWxlPSJmaWxsOiM0RkMzRjc7IiBkPSJNNjMuMDcsNjMuODdjMC4zOCwwLjQ1LDIuNjYsMi41OCwyLjY0LDQuNzZjLTAuMDIsMS43OS0wLjc2LDQuMDctMy4yNSw1LjI4CgljLTYuNTksMy4yMi0xOC44NSwwLjY1LTI0LjQ3LTIuOWMtNi45OS00LjQtMTEuNzQtNi45OS0xMS43NC02Ljk5Yy02LjE0LDEuMy0xMS4yNS0xLjc0LTExLjI1LTEuNzRzLTYuNjcsMS4yOC03Ljc4LDEuMjUKCWMtMS43NS0wLjA0LTIuMTgtMi40LTAuNzMtMi45YzIuODYtMC45OSw5LjctNS4wMiwxMi4zNi00Ljg3YzEuNDUsMC4wOCwxNi4xMywyLjksMjAuMzUsNC4xYzEuMzYsMC4zOSw5LjUzLDEuODUsOS41MywxLjg1Ii8+PHBhdGggc3R5bGU9ImZpbGw6IzRGQzNGNzsiIGQ9Ik0zOS40OSw1OS45NGMwLDAsMTIuODEtNC4yNCwxNS43LTMuNmM3LjIyLDEuNiwxMC42Niw3LjI1LDEwLjc3LDguMjhjLTAuNCwxLjIxLTIuOTksMS45OS01LjU1LDEuMzYKCWMtMy40Mi0wLjg0LTcuMjktMy4zNS0xMS43LTQuMjdDNDguNzEsNjEuNzEsMzkuNjksNjAuMTIsMzkuNDksNTkuOTR6Ii8+PGc+PHBhdGggc3R5bGU9ImZpbGw6IzAyNzdCRDsiIGQ9Ik02NS45Niw2NC42MmMtMC4xMSwwLjYxLTAuNjUsMS4wOS0xLjE5LDEuNGMtMC41NSwwLjMyLTEuMTYsMC41MS0xLjc4LDAuNjQKCQljLTEuMjUsMC4yMi0yLjU2LDAuMTgtMy44My0wLjI4Yy0xLjI5LTAuNDMtMi4zLTEuMzMtMy4yLTIuMDVjLTAuODktMC43Ni0xLjY4LTEuMjktMi41My0xLjMyTDUzLjA5LDYzbC0wLjQ2LDAKCQljLTAuMzEsMC0wLjYzLDAuMDEtMC45MywwYy0wLjYyLTAuMDItMS4yMy0wLjA1LTEuODQtMC4xMmMtMS4yMS0wLjE2LTIuNC0wLjMzLTMuNTctMC42MWMtMi4zNC0wLjU1LTQuNjYtMS4yMS02LjgtMi4zNAoJCWMyLjM3LDAuMzIsNC43MiwwLjU1LDcuMDUsMC44YzEuMTcsMC4wOSwyLjMyLDAuMjIsMy40OCwwLjI2YzAuNTcsMC4wMiwxLjE1LDAuMDYsMS43MSwwLjA1YzAuMjksMC4wMSwwLjU2LTAuMDEsMC44NC0wLjAyCgkJTDUzLDYxLjAxbDAuNTYsMGMwLjc1LDAuMDYsMS41LDAuMzIsMi4xLDAuNjljMC42MSwwLjM3LDEuMTEsMC43OSwxLjU1LDEuMmMwLjg3LDAuODQsMS42NCwxLjU2LDIuNTcsMi4wNAoJCWMwLjkxLDAuNDYsMi4wMywwLjcyLDMuMTMsMC43NGMwLjU2LDAuMDIsMS4xMi0wLjA0LDEuNjYtMC4xN0M2NS4wOCw2NS4zNiw2NS42NSw2NS4xNCw2NS45Niw2NC42MnoiLz48L2c+PHBhdGggc3R5bGU9ImZpbGw6IzRGQzNGNzsiIGQ9Ik0zNi43Myw3MC4yM2MtMS40NiwxLjA4LTE1LjI2LDYuMzYtMjQuNzEsNC4yNGMtMi4xOS0wLjQ5LTUuMTUtMS4xLTUuODQtMy42OQoJYy0wLjg0LTMuMTgsMi45MS03LjQ0LDIuOTEtNy40NGw1LjktMS4wNGwzLjUxLDEuMzJjMS4wNiwwLjQsMi4xOCwwLjU4LDMuMzEsMC41NWw0LjQzLTAuMTRDMjYuMjQsNjQuMDIsMzcuMjUsNzAuMjMsMzYuNzMsNzAuMjN6IgoJLz48cGF0aCBzdHlsZT0iZmlsbDojMDM5QkU1OyIgZD0iTTIwLjgsNDAuNjdjLTEuMDYtMC4yMy0yLjkyLTAuODEtNC4yMS0yLjE2Yy0yLjM2LTIuNDktMy4wOC03LjQ5LTMuMjYtOS4zMQoJYzEuMzEsMC4xMiw0LjI4LDAuNTgsNS44MSwyLjM5TDIwLjgsNDAuNjd6Ii8+PHBhdGggc3R5bGU9ImZpbGw6I0ZDQjMxNjsiIGQ9Ik0xOC4wNCwzOC40MmMtMC4xNCwxLjY0LTAuOTYsMy4wMS0yLjIsMy4wM2MtMS4yNCwwLjAzLTIuMjctMS4zLTIuMy0yLjk1CgljLTAuMDItMS4yNSwwLjUzLTIuMzMsMS4zNC0yLjc5bDAuNDcsMC45N2MtMC40MSwwLjI4LTAuNzYsMC45NS0wLjc0LDEuODFjMC4wMiwxLjE0LDAuNjUsMS45MiwxLjIxLDEuOTEKCWMwLjU2LTAuMDEsMS4xNi0wLjgxLDEuMTUtMS45NWMtMC4wMS0wLjk0LTAuMTQtMS4yMy0wLjM4LTEuNzVjLTAuMzktMC44OCwwLjI2LTEuNTYsMC44OC0wLjdDMTcuNDcsMzYsMTguMTcsMzYuODQsMTguMDQsMzguNDJ6IgoJLz48cGF0aCBzdHlsZT0iZmlsbDojMDM5QkU1OyIgZD0iTTUxLjI4LDMxLjU5YzEuNTMtMS44Miw0LjUtMi4yNyw1LjgxLTIuMzljLTAuMTgsMS44Mi0wLjksNi44Mi0zLjI2LDkuMzEKCWMtMS4yOSwxLjM2LTMuMTUsMS45NC00LjIxLDIuMTZMNTEuMjgsMzEuNTl6Ii8+PHBhdGggc3R5bGU9ImZpbGw6IzRGQzNGNzsiIGQ9Ik0zMy42OCw1Mi4xM2wxLjIyLDAuMDhoMS42MmM5LjAxLTAuNiwxNS4wNC04Ljk0LDE1LjIzLTIyLjE0YzAuMTktMTMuMTMtNy45LTE5Ljc1LTE2LjIzLTE5Ljg3CglzLTE2LjYyLDYuMjUtMTYuODEsMTkuMzhDMTguNTEsNDIuOCwyNS4xMyw1MS40NCwzMy42OCw1Mi4xM3oiLz48Zz48cGF0aCBzdHlsZT0iZmlsbDojMDE1NzlCOyIgZD0iTTMwLjc2LDI5LjhjLTAuMzEsMC4yOC0wLjc5LDAuMDktMS4yMy0wLjA4Yy0wLjk4LTAuMzctMS40NC0wLjY2LTIuNTMtMC44NwoJCWMtMC45MS0wLjE3LTIuMDUtMC4yMi0yLjk0LDAuMDVjLTAuODEsMC4yNC0wLjcyLTAuMDUtMC4xNy0wLjUyYzEuMTUtMC45OCwyLjE0LTEuMTUsMy42My0xLjA5QzI5LjcxLDI3LjM5LDMxLjgsMjguODYsMzAuNzYsMjkuOAoJCXoiLz48cGF0aCBzdHlsZT0iZmlsbDojMDE1NzlCOyIgZD0iTTM5LjcsMjkuOGMwLjMxLDAuMjgsMC43OSwwLjA5LDEuMjMtMC4wOGMwLjk4LTAuMzcsMS40NC0wLjY2LDIuNTMtMC44NwoJCWMwLjkxLTAuMTcsMi4wNS0wLjIyLDIuOTQsMC4wNWMwLjgxLDAuMjQsMC43Mi0wLjA1LDAuMTctMC41MmMtMS4xNS0wLjk4LTIuMTQtMS4xNS0zLjYzLTEuMDlDNDAuNzYsMjcuMzksMzguNjcsMjguODYsMzkuNywyOS44egoJCSIvPjwvZz48cGF0aCBzdHlsZT0iZmlsbDojMDI3N0JEOyIgZD0iTTM3LjExLDM4LjE5Yy0wLjA1LTAuMDItMC4xLTAuMDMtMC4xNS0wLjA0bC0zLjQyLTAuMDVjLTAuMDUsMC4wMS0wLjEsMC4wMi0wLjE2LDAuMDQKCWMtMC4zMSwwLjEyLTAuNDksMC40NC0wLjM1LDAuNzhzMC44MSwxLjMxLDIuMTgsMS4zM3MyLjA3LTAuOTMsMi4yMi0xLjI3UzM3LjQxLDM4LjMyLDM3LjExLDM4LjE5eiIvPjxwYXRoIHN0eWxlPSJmaWxsOiM0RTM0MkU7IiBkPSJNMzkuMzEsNDIuMTNjLTEuNTUsMC44OS02LjYsMC44Mi04LjEyLTAuMTJjLTAuODgtMC41NC0xLjc5LDAuMjUtMS40NCwxLjA2CgljMC4zNSwwLjc5LDMuMDgsMi42Nyw1LjQ2LDIuN3M1LjEzLTEuNzYsNS41LTIuNTRDNDEuMDgsNDIuNDMsNDAuMiw0MS42MiwzOS4zMSw0Mi4xM3oiLz48cGF0aCBzdHlsZT0iZmlsbDojRkNCMzE2OyIgZD0iTTUyLjk1LDM2YzAuNjItMC44NiwxLjI3LTAuMTgsMC44OCwwLjdjLTAuMjQsMC41Mi0wLjM3LDAuODEtMC4zOCwxLjc1CgljLTAuMDEsMS4xNCwwLjU5LDEuOTQsMS4xNSwxLjk1czEuMTktMC43NywxLjIxLTEuOTFjMC4wMi0wLjg2LTAuMzMtMS41My0wLjc0LTEuODFsMC40Ny0wLjk3YzAuODEsMC40NiwxLjM2LDEuNTQsMS4zNCwyLjc5CgljLTAuMDMsMS42NS0xLjA2LDIuOTgtMi4zLDIuOTVjLTEuMjQtMC4wMi0yLjA2LTEuMzktMi4yLTMuMDNDNTIuMjUsMzYuODQsNTIuOTUsMzYsNTIuOTUsMzZ6Ii8+PGc+PGNpcmNsZSBzdHlsZT0iZmlsbDojMjEyMTIxOyIgY3g9IjI3LjI5IiBjeT0iMzMuNiIgcj0iMi4zOCIvPjxjaXJjbGUgc3R5bGU9ImZpbGw6IzIxMjEyMTsiIGN4PSI0My4xNyIgY3k9IjMzLjYiIHI9IjIuMzgiLz48L2c+PGxpbmVhckdyYWRpZW50IGlkPSJTVkdJRF83XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIxMDYuMDkzMSIgeTE9IjE2Ljk1ODkiIHgyPSIxMDIuMTAzMSIgeTI9IjUuMjE4OSIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgxIDAgMCAtMSAwIDEyOCkiPjxzdG9wICBvZmZzZXQ9IjAiIHN0eWxlPSJzdG9wLWNvbG9yOiNFQTYxMDAiLz48c3RvcCAgb2Zmc2V0PSIxIiBzdHlsZT0ic3RvcC1jb2xvcjojRUQ2RDIzIi8+PC9saW5lYXJHcmFkaWVudD48cGF0aCBzdHlsZT0iZmlsbDp1cmwoI1NWR0lEXzdfKTsiIGQ9Ik0xMTYuMjQsMTEzLjU3Yy01LjU4LTAuODktNS4xLTIuNi01LjYzLTQuMTlsLTUuMzMtMS41NmMtMS4yMiwxLjA1LTIuMzgsMy4yMy02Ljk3LDAuOTkKCWMtMS40MS0wLjY5LTYuMTctNC43Mi02LjE3LTQuNzJsLTMuNTktMC45MWMwLjQ2LDAuNDIsNC4zNyw1LjQ1LDcuNyw5LjY2YzQuMTYsNS4yNyw2LjY1LDYuMjUsOC40OCw2Ljc4CgljMi43NCwwLjgsNS45MiwwLjQsNS45MiwwLjRzNS4zNCwwLjU4LDktMC43NmMzLjgtMS4zOSw1LjUzLTQuOSw1LjUzLTQuOVMxMTguNzYsMTEzLjgxLDExNi4yNCwxMTMuNTd6IE0xMTkuMDUsMTE3LjYzCgljLTEuMzgsMC41LTMuMDYsMC43LTQuNTQsMC43NmMxLjI4LTAuOTMsMi4xMy0yLjA2LDIuNjYtMi45OGMxLjAyLDAuMDksMi41MSwwLjIzLDQuNzEsMC40MgoJQzEyMS4xNiwxMTYuNTIsMTIwLjIyLDExNy4yMSwxMTkuMDUsMTE3LjYzeiIvPjxyYWRpYWxHcmFkaWVudCBpZD0iU1ZHSURfOF8iIGN4PSIxMDkuOTciIGN5PSIxNS4xMyIgcj0iOC42OTkyIiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KDAuOTcyNiAtMC4yMzI2IC0wLjIxNzUgLTAuOTA5NCA1Ljk1IDE1My42NDkyKSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wICBvZmZzZXQ9IjAuMjcxNiIgc3R5bGU9InN0b3AtY29sb3I6I0ZFQkMxMiIvPjxzdG9wICBvZmZzZXQ9IjAuNDk5OSIgc3R5bGU9InN0b3AtY29sb3I6I0ZFQTcwOSIvPjxzdG9wICBvZmZzZXQ9IjAuODA5IiBzdHlsZT0ic3RvcC1jb2xvcjojRkY5MDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cGF0aCBzdHlsZT0iZmlsbDp1cmwoI1NWR0lEXzhfKTsiIGQ9Ik0xMjEuODgsMTE1Ljg0Yy0wLjcyLDAuNjktMS42NiwxLjM3LTIuODMsMS44Yy0xLjM4LDAuNS0zLjA2LDAuNy00LjU0LDAuNzYKCWMxLjA4LTAuNzksMi4xMy0yLjE2LDIuNjYtMi45OGMtMywwLjE2LTYuODctMC4xNC0xMC43OS0xLjI5Yy03LjM2LTIuMTYtMTMuNTgtOC45My0xNC42NC0xMC4xNGwtMy4xOS0wLjgxCgljMC40NiwwLjQyLDQuMzcsNS40NSw3LjcsOS42NmMyLjgxLDMuNTUsNC44NSw1LjE1LDYuNDUsNS45OGMtMy40MS0wLjExLTUuNDQsMS45Ny01LjQ0LDEuOTdsMTMuMTcsMy44NmMwLDAtMC41OS0yLjg3LTMuNTYtNC42MgoJYzIuMDMsMC4yMiwzLjc4LDAsMy43OCwwczUuMzQsMC41OCw5LTAuNzZjMy44LTEuMzksNS41My00LjksNS41My00LjlMMTIxLjg4LDExNS44NEwxMjEuODgsMTE1Ljg0eiIvPjxyYWRpYWxHcmFkaWVudCBpZD0iU1ZHSURfOV8iIGN4PSIxMDYuODciIGN5PSIyNy4zIiByPSIzLjc3NDciIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoMC45NTk2IDAuMjgxMiAwLjI4MTIgLTAuOTU5NiAtMC4xNzg2IDk3LjkwNTgpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3AgIG9mZnNldD0iMCIgc3R5bGU9InN0b3AtY29sb3I6I0ZFQkMxMiIvPjxzdG9wICBvZmZzZXQ9IjEiIHN0eWxlPSJzdG9wLWNvbG9yOiNGRjhGMDAiLz48L3JhZGlhbEdyYWRpZW50PjxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfOV8pOyIgZD0iTTEwOC4zNCwxMDQuOTRsLTMuMjcsMy4xMmw1LjY1LDEuNjZsLTEuNS00LjQ4bDEuMTYtMC45NWMwLjMzLTAuMjcsMC41LTAuNjgsMC40Ni0xLjEKCWwtMC4yMS0yLjQyYy0wLjA0LTAuNDgtMC42NC0wLjY4LTAuOTYtMC4zMWwtMS42MSwxLjg1Yy0wLjMxLDAuMzUtMC40LDAuODUtMC4yMywxLjI5QzEwNy44MywxMDMuNiwxMDguMzQsMTA0Ljk0LDEwOC4zNCwxMDQuOTR6IgoJLz48cmFkaWFsR3JhZGllbnQgaWQ9IlNWR0lEXzEwXyIgY3g9IjEwNi44MjMzIiBjeT0iNi45NCIgcj0iNC4zODU5IiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KDAuOTU5NiAwLjI4MTIgMC4yODEyIC0wLjk1OTYgLTAuMTc4NiA5Ny45MDU4KSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wICBvZmZzZXQ9IjAiIHN0eWxlPSJzdG9wLWNvbG9yOiNGRUY1OUYiLz48c3RvcCAgb2Zmc2V0PSIwLjkwNDQiIHN0eWxlPSJzdG9wLWNvbG9yOiNGQUM1MzciLz48c3RvcCAgb2Zmc2V0PSIxIiBzdHlsZT0ic3RvcC1jb2xvcjojRjlCRjJDIi8+PC9yYWRpYWxHcmFkaWVudD48cG9seWdvbiBzdHlsZT0iZmlsbDp1cmwoI1NWR0lEXzEwXyk7IiBwb2ludHM9IjExMC4wNCwxMjMuNTkgOTguMTksMTIwLjExIDk5LjY3LDExOS4zMyAxMDkuMTgsMTIyLjEyICIvPjxwYXRoIHN0eWxlPSJmaWxsOiMwRjNCN0M7IiBkPSJNNDYuMDQsMjIuNjNjLTMuODQsMC03LjUyLTEuMzgtMTAuOTQtNC4xMWMtMy44Ny0zLjA5LTYuOTUtMy43NC04Ljg0LTMuNzQKCWMtMS4wMywwLTEuODYsMC4xOC0yLjQ5LDAuNGMwLjM4LTMuNDYsMi40LTYuNzUsNS4zMS04LjU0YzIuMzEtMS40Myw0Ljg5LTIuMTUsNy42OC0yLjE1YzIuMTksMCw0LjAyLDAuNDcsNC45MiwwLjg3CgljMy4yMiwxLjQ0LDUuMjgsMiw3LjM0LDJjMS4zNCwwLDIuNzItMC4yNSw0LjM3LTAuNzljLTAuMzYsMS40Ny0xLjM2LDIuOC0yLjcsMy41bC0xLjA4LDAuNTdMNTAuNzksMTEKCWMwLjYxLDAuMTgsMS4yNywwLjI3LDEuOTUsMC4yN2M0LjA1LDAsOC4xNC0zLjIxLDkuNzktNC42OGMwLjE4LDMuMTktMC4yOSwxMy4wNi0xMi40NiwxNS41N0M0OS4yOCwyMi4zMyw0Ny44MSwyMi42Myw0Ni4wNCwyMi42M3oKCSIvPjxyYWRpYWxHcmFkaWVudCBpZD0iU1ZHSURfMTFfIiBjeD0iNDguNjE0MyIgY3k9IjcuODQ4NCIgcj0iMjUuOTA1NCIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgwLjkwMjMgLTAuNDMxMSAtMC4zMTk4IC0wLjY2OTUgLTEuNjA1MiAzNS4yMTM5KSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wICBvZmZzZXQ9IjAuNjEwNyIgc3R5bGU9InN0b3AtY29sb3I6IzAwODM4RjtzdG9wLW9wYWNpdHk6MCIvPjxzdG9wICBvZmZzZXQ9IjEiIHN0eWxlPSJzdG9wLWNvbG9yOiMwMDgzOEYiLz48L3JhZGlhbEdyYWRpZW50PjxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfMTFfKTsiIGQ9Ik02Mi41Myw2LjU5Yy0wLjA3LDEuMDYsMS4xNiwxMi42LTEyLjQyLDE1LjU0Yy04Ljk1LDEuOTQtMTMuOTktMi44LTE0LjE3LTIuOTcKCWMwLDAsNS4zOSwwLjEsNS44MS0xLjA4YzAuNTQtMS41Mi0wLjIzLTIuODMtMC4yMy0yLjgzQzUyLjc5LDE1LjQzLDU4LjU1LDkuODUsNjIuNTMsNi41OXoiLz48cmFkaWFsR3JhZGllbnQgaWQ9IlNWR0lEXzEyXyIgY3g9IjE4LjE2MjciIGN5PSItMTQuNDIxNyIgcj0iMjAuNDU0NyIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgtMC45Njc0IDAuMjUzNCAwLjE4OCAwLjcxNzcgNjEuOTE3IDIyLjkzOTYpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3AgIG9mZnNldD0iMC42MTA3IiBzdHlsZT0ic3RvcC1jb2xvcjojMDA4MzhGO3N0b3Atb3BhY2l0eTowIi8+PHN0b3AgIG9mZnNldD0iMSIgc3R5bGU9InN0b3AtY29sb3I6IzAwODM4RiIvPjwvcmFkaWFsR3JhZGllbnQ+PHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8xMl8pOyIgZD0iTTIzLjc3LDE1LjE4YzAuMjEtMC44LDAuNjgtOC42MSwxMC4zOC0xMC40N2MwLjY0LTAuMTIsMS40My0wLjE3LDIuMTUtMC4yMwoJYzIuMjEtMC4xNiw0LjM4LDAuNDgsNS43OCwxLjA1YzEuNTcsMC42NCwyLjU3LDEuMDcsNC4yMSwxLjQ5YzIuNDgsMC42NC0wLjQ5LDMuMzctMy4yOSwzLjY4Yy0xLjI5LDAuMTQtMi41MywwLjIzLTMuMjEsMC4xNgoJYy0wLjU2LTAuMDYtNi4zOCw2LjA1LTkuNTUsNC43NEMyNy4yNiwxNC4zOCwyNC40MywxNC44MiwyMy43NywxNS4xOHoiLz48cmFkaWFsR3JhZGllbnQgaWQ9IlNWR0lEXzEzXyIgY3g9Ii0yMS4zNTUiIGN5PSItNjguMTg1NyIgcj0iMTMuNjg4NiIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgwLjk4MTEgMC4xOTM1IDAuMTQzNSAtMC43Mjc5IDcyLjMwNzcgLTQyLjEzODIpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3AgIG9mZnNldD0iMC42MTA3IiBzdHlsZT0ic3RvcC1jb2xvcjojMDA4MzhGO3N0b3Atb3BhY2l0eTowIi8+PHN0b3AgIG9mZnNldD0iMSIgc3R5bGU9InN0b3AtY29sb3I6IzAwODM4RiIvPjwvcmFkaWFsR3JhZGllbnQ+PHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8xM18pOyIgZD0iTTUzLjM5LDYuNTdjLTAuMzcsMS41NC0xLjIzLDIuOTUtMy43OCw0LjA3Yy0xLjUxLDAuNjYtNC4yOCwwLjk0LTUuMzUsMC42MQoJYy01Ljk2LTEuODItMi01LjQ1LDAuOTYtNC41MkM0OC4yMSw3LjY3LDUwLjIyLDcuNTYsNTMuMzksNi41N3oiLz48Zz48cGF0aCBzdHlsZT0iZmlsbDojMDI3N0JEOyIgZD0iTTYyLjQ1LDczLjkxYy0yLjg3LDEuNjMtNi4zMiwyLjA2LTkuNjEsMmMtMy4zMi0wLjA3LTYuNjItMC42My05LjgxLTEuNjIKCQljLTEuNTktMC41MS0zLjE3LTEuMTEtNC42Ny0xLjkzYy0wLjc3LTAuNDItMS40NS0wLjg1LTIuMTQtMS4yOGwtMi4wOC0xLjI2Yy0yLjc1LTEuNzEtNS41Ni0zLjM3LTguMzQtNWwwLjYyLDAuMDkKCQljLTEuMDEsMC4xNy0yLjAzLDAuMy0zLjA1LDAuMjhjLTEuMDItMC4wMS0yLjAzLTAuMTItMy4wMi0wLjMxYy0wLjk5LTAuMTktMS45Ny0wLjQ1LTIuOS0wLjgyYy0wLjk0LTAuMzYtMS44My0wLjc3LTIuNzItMS4zMgoJCWwwLjM2LDAuMDZjLTEuMzEsMC4xOC0yLjYxLDAuMzQtMy45MywwLjQ5bC0xLjk3LDAuMTljLTAuNjYsMC4wNC0xLjMyLDAuMS0xLjk4LDAuMDZjMC42NS0wLjA3LDEuMjktMC4yNCwxLjkzLTAuMzhsMS45Mi0wLjQ1CgkJbDMuODMtMC45MmwwLjE2LTAuMDRsMC4yMSwwLjFjMC44LDAuNCwxLjcxLDAuNzMsMi42LDAuOThjMC45LDAuMjUsMS44MSwwLjQ1LDIuNzMsMC41NmMwLjkyLDAuMTIsMS44NCwwLjE2LDIuNzYsMC4xMQoJCWMwLjkyLTAuMDEsMS44Mi0wLjE3LDIuNzEtMC4zNWwwLjMyLTAuMDZsMC4zLDAuMTVjMi45MiwxLjUyLDUuNzIsMy4xOSw4LjUyLDQuODdsMi4wOCwxLjNjMC42OSwwLjQ0LDEuMzgsMC44OCwyLjA0LDEuMjUKCQljMS4zNiwwLjc0LDIuODEsMS4zOCw0LjMsMS45MmMxLjUsMC41MiwzLjAzLDAuOTYsNC41OSwxLjMzYzEuNTYsMC4zNCwzLjE0LDAuNjMsNC43MywwLjhDNTYuMDksNzUuMDIsNTkuMzYsNzUuMDIsNjIuNDUsNzMuOTF6IgoJCS8+PC9nPjwvc3ZnPg==";
+  Array.prototype.forEach.call(document.querySelectorAll("#regalario .genio"), function (s) {
+    var i = document.createElement("img"); i.src = G; i.alt = "🧞"; i.className = "genio-img";
+    s.textContent = ""; s.appendChild(i);
+  });
+})();
+</script>
+</div>

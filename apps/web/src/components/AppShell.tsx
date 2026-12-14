@@ -1,23 +1,34 @@
+import { VaultLockButton } from "./Vault";
+import { Emo } from "./Icon";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { useTrackHistory } from "../lib/nav";
+import { ForcedPasswordChange } from "./UsersSettings";
 import { keepInView } from "../lib/keepInView";
 /**
- * Marco de la app de Android con Material 3 (Material You): barra superior, píldora de navegación
- * inferior flotante (los destinos al alcance del pulgar; tu foto abre la hoja con el resto), botón flotante.
- * La web (PWA) sigue usando Layout; las páginas son las mismas.
+ * Marco de la app de Android con Material 3 (Material You): barra superior con el título grande de la
+ * sección, banda de navegación inferior fija y translúcida (los destinos al alcance del pulgar; tu foto
+ * abre la hoja con el resto), aviso de duplicados encima de la banda y botón flotante.
+ * La web sigue usando Layout; las páginas son las mismas.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { APP_NAME, APP_VERSION } from "@agendario/shared";
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
+import { APP_NAME, APP_VERSION, classifyShare } from "@agendario/shared";
 import { useDuplicateCount } from "./Layout";
 import { useLogout, useMe } from "../lib/auth";
-import { useGiftsToBuy, usePendingGifts } from "../lib/gifts";
-import { getServer, setServer } from "../lib/platform";
+import { DiskAlertBanner } from "./StorageSettings";
+import { TestModeBanner } from "./TestMode";
+import { Dock, DupAccessory } from "./Dock";
+import { useStuckBands } from "../lib/glass";
+import { getServer, isApp } from "../lib/platform";
 import { haptic } from "../lib/native";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
 import { UserAvatar } from "./UserAvatar";
 import { AboutModal } from "./About";
+import { ChangelogModal } from "./Changelog";
 import { ContactListPage } from "../pages/ContactList";
 import { OfflineBanner } from "./OfflineBanner";
 import { sortOptions, useSortPref } from "../lib/sort";
+import { giftSortOptions, useGiftSort } from "../lib/giftSort";
 
 // ---------- Iconos (24 px, trazo, estilo Material Symbols) ----------
 const I = ({ d, filled, className = "h-6 w-6" }: { d: ReactNode; filled?: boolean; className?: string }) => (
@@ -39,6 +50,9 @@ export const icons = {
   gift: (f?: boolean) => (
     <I filled={f} d={f ? <path d="M20 7h-2.2A3 3 0 0 0 12 3.8 3 3 0 0 0 6.2 7H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h7V7h2v5h7a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1Zm-11-.1a1 1 0 1 1 1-1V7H9a1 1 0 0 1 0-.1Zm6 .1h-1V5.9a1 1 0 1 1 1 1.1ZM4 13v6a2 2 0 0 0 2 2h5v-8Zm9 8h5a2 2 0 0 0 2-2v-6h-7Z" /> : <><rect x="3.5" y="7.5" width="17" height="4.5" rx="1" /><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 7.5V21M12 7.5S10.5 3.5 8.2 4.3C6 5 7.3 7.5 9 7.5M12 7.5s1.5-4 3.8-3.2C18 5 16.7 7.5 15 7.5" /></>} />
   ),
+  alarm: (f?: boolean) => (
+    <I filled={f} d={f ? <path d="M12 4a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm1 4v4.6l3.2 1.9-1 1.7-4.2-2.5V8h2ZM3.3 6.6 6.8 3.6l1.3 1.5-3.5 3ZM20.7 6.6l-1.3 1.5-3.5-3 1.3-1.5Z" /> : <><circle cx="12" cy="12.8" r="7.7" /><path d="M12 8.6v4.4l2.8 1.7M3.8 6.6l3.4-2.9M20.2 6.6l-3.4-2.9" /></>} />
+  ),
   back: () => <I d={<path d="M19 12H5M11 18l-6-6 6-6" />} />,
   add: () => <I d={<path d="M12 5v14M5 12h14" strokeWidth={2.2} />} />,
 };
@@ -47,14 +61,24 @@ const tabs = [
   { to: "/", end: true, label: "Contactos", icon: icons.contacts },
   { to: "/gifts", label: "Regalos", icon: icons.gift },
   { to: "/upcoming", label: "Fechas", icon: icons.event },
-  { to: "/duplicates", label: "Duplicados", icon: icons.merge },
+  { to: "/reminders", label: "Avisos", icon: icons.alarm },
 ] as const;
 
 const titles: [RegExp, string][] = [
   [/^\/$/, "Contactos"],
+  [/^\/gifts\/lists\/new/, "Nueva lista"],
+  [/^\/gifts\/lists\//, "Lista de deseos"],
+  [/^\/gifts\/remote/, "Lista de otra persona"],
   [/^\/gifts/, "Regalos"],
   [/^\/share-gift/, "Añadir idea de regalo"],
+  [/^\/share-place/, "Guardar dirección"],
+  [/^\/share-profile/, "Guardar enlace"],
   [/^\/upcoming/, "Fechas"],
+  [/^\/reminders/, "Avisos"],
+  [/^\/menu/, "Menú"],
+  [/^\/notes/, "Últimas notas"],
+  [/^\/projects\//, "Proyecto"],
+  [/^\/projects/, "Proyectos"],
   [/^\/duplicates\/merge/, "Combinar"],
   [/^\/duplicates/, "Duplicados"],
   [/^\/contacts\/new/, "Nuevo contacto"],
@@ -63,9 +87,19 @@ const titles: [RegExp, string][] = [
   [/^\/contacts\//, "Contacto"],
   [/^\/settings/, "Ajustes"],
   [/^\/tags/, "Etiquetas"],
-  [/^\/groups/, "Grupos"],
   [/^\/trash/, "Papelera"],
   [/^\/import/, "Importar"],
+  [/^\/call-log/, "Registro de llamadas"],
+];
+
+/** Páginas del menú de usuario: la barra muestra «← Agendario › Sección» en una sola línea. */
+const menuPages: [RegExp, string, string][] = [
+  [/^\/settings/, "⚙️", "Ajustes"],
+  [/^\/notes/, "📝", "Últimas notas"],
+  [/^\/projects/, "🗂️", "Proyectos"],
+  [/^\/call-log/, "📞", "Registro de llamadas"],
+  [/^\/tags/, "🏷️", "Etiquetas"],
+  [/^\/trash/, "🗑️", "Papelera"],
 ];
 
 function useMedia(q: string) {
@@ -102,24 +136,35 @@ function useKeyboardOpen() {
 export function AppShell() {
   const location = useLocation();
   const nav = useNavigate();
+  useTrackHistory();
   const { data: me } = useMe();
   const dupCount = useDuplicateCount();
-  const gifts = useGiftsToBuy();
-  const pending = usePendingGifts().data?.length ?? 0;
-  const [sheet, setSheet] = useState(false);
   const [about, setAbout] = useState(false);
+  const [news, setNews] = useState(false);
   useColorThemeFromPrefs();
   const icon = useThemeIcon();
   const headerRef = useRef<HTMLElement>(null);
+  const [params, setParams] = useSearchParams();
+  const menuOpen = params.get("menu") === "1";
+  const openMenu = () => { void haptic(); const n = new URLSearchParams(params); n.set("menu", "1"); setParams(n); };
   const isTab = tabs.some((t) => location.pathname === t.to);
+  const tabTitle = tabs.find((t) => location.pathname === t.to)?.label;
   const title = titles.find(([re]) => re.test(location.pathname))?.[1] ?? APP_NAME;
+  const menuPage = menuPages.find(([re]) => re.test(location.pathname));
   // Pantalla ancha (Galaxy Fold abierto, tablet): barra lateral y lista + ficha en dos paneles
   const wide = useMedia("(min-width: 600px)");
   const kb = useKeyboardOpen();
   useEffect(() => { document.documentElement.classList.toggle("kb-open", kb); }, [kb]);
-  const twoPane = wide && (location.pathname === "/" || /^\/contacts\/(?!new$)[^/]+$/.test(location.pathname));
+  // Lista y ficha a la vez solo si la ficha tiene sitio (con menos, queda aplastada)
+  const roomy = useMedia("(min-width: 720px)");
+  const twoPane = roomy && (location.pathname === "/" || /^\/contacts\/(?!new$)[^/]+$/.test(location.pathname));
 
-  useEffect(() => setSheet(false), [location.pathname]);
+  // «Acerca de» se abre desde la pestaña del menú (que es una página)
+  useEffect(() => {
+    const on = () => setAbout(true);
+    window.addEventListener("agendario-about", on);
+    return () => window.removeEventListener("agendario-about", on);
+  }, []);
   useEffect(() => {
     const el = headerRef.current;
     if (!el) return;
@@ -132,7 +177,7 @@ export function AppShell() {
   // La barra superior cambia de tono al desplazarse (como en Material 3)
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 4);
+    const on = () => { const v = window.scrollY > 40; setScrolled(v); document.documentElement.classList.toggle("hdr-scrolled", v); };
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
@@ -140,61 +185,81 @@ export function AppShell() {
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ text?: string; title?: string }>).detail;
-      nav(`/share-gift?${new URLSearchParams({ text: d.text ?? "", title: d.title ?? "" })}`);
+      // Google Maps → dirección; perfil de una red social → web del contacto; lo demás → idea de regalo
+      const kind = classifyShare(d.text, d.title);
+      const ruta = kind === "maps" ? "share-place" : kind === "social" ? "share-profile" : "share-gift";
+      nav(`/${ruta}?${new URLSearchParams({ text: d.text ?? "", title: d.title ?? "" })}`);
     };
+    // «Compartir» una imagen desde la galería → foto o portada de un contacto
+    const img = () => nav("/share-image");
+    window.addEventListener("agendario-share-image", img);
     window.addEventListener("agendario-share", on);
     const open = (e: Event) => nav((e as CustomEvent<string>).detail);
     window.addEventListener("agendario-open", open);
-    return () => { window.removeEventListener("agendario-share", on); window.removeEventListener("agendario-open", open); };
+    return () => { window.removeEventListener("agendario-share", on); window.removeEventListener("agendario-open", open); window.removeEventListener("agendario-share-image", img); };
   }, [nav]);
 
-  // «Duplicados» solo aparece cuando los hay (o si estás en esa pantalla)
-  const visibleTabs = tabs.filter((t) => t.to !== "/duplicates" || dupCount > 0 || location.pathname.startsWith("/duplicates"));
-  const badge = (to: string) => (to === "/duplicates" ? dupCount || null : to === "/upcoming" ? gifts.count + pending || null : null);
-  const navItems = (
-    <>
-      {visibleTabs.map((t) => (
-        <NavLink key={t.to} to={t.to} end={"end" in t} onClick={() => void haptic()} className="m3-nav-item">
-          {({ isActive }) => (
-            <>
-              <span className={`m3-nav-indicator ${isActive || (t.to === "/" && twoPane && location.pathname.startsWith("/contacts/")) ? "is-active" : ""}`}>
-                {t.icon(isActive)}
-                {badge(t.to) && <span className={`m3-badge ${t.to === "/upcoming" && !gifts.red ? "bg-amber-600" : "bg-red-600"}`}>{badge(t.to)}</span>}
-              </span>
-              <span className={`text-[11px] leading-none ${isActive ? "font-bold" : "font-medium"}`}>{t.label}</span>
-            </>
-          )}
-        </NavLink>
-      ))}
-      <button className="m3-nav-item" onClick={() => { void haptic(); setSheet(true); }} aria-haspopup="dialog" aria-label="Tu cuenta y más opciones">
-        <span className={`m3-nav-indicator ${sheet || location.pathname.startsWith("/settings") ? "is-active" : ""}`}>
-          <UserAvatar me={me} size={26} className="ring-2 ring-white/70" />
-        </span>
-        <span className="max-w-full truncate px-1 text-[11px] font-medium leading-none">{me?.name?.split(" ")[0] ?? "Tú"}</span>
-      </button>
-    </>
-  );
+  useStuckBands(location.pathname + location.search);
+  // «Duplicados» no es una sección: si los hay, sale un accesorio sobre la píldora
+  const showDupBand = dupCount > 0 && !kb && !location.pathname.startsWith("/duplicates") && !me?.mustChangePassword;
+  useEffect(() => { document.documentElement.classList.toggle("has-dup-band", showDupBand && !wide); }, [showDupBand, wide]);
+  const onContacts = location.pathname === "/";
 
+  // Botones de la derecha de la cabecera (para centrar el título de las pestañas en el móvil)
+  const showSort = (onContacts || (twoPane && location.pathname.startsWith("/contacts/"))) && !wide;
+  const showGiftSort = location.pathname === "/gifts" && !params.get("vista") && !wide;
+  const showAdd = onContacts || twoPane;
+  const showSpacer = isTab && !wide && !onContacts && location.pathname !== "/gifts";
+  const rightCount = Number(showSort) + Number(showGiftSort) + Number(showAdd) + Number(showSpacer);
   return (
     <div className={`m3 flex min-h-dvh flex-col ${wide ? "pl-[calc(88px+var(--sal,0px))]" : ""}`}>
-      {/* Barra superior: baja y siempre «Agendario» (la sección ya se ve en la navegación) */}
-      <header ref={headerRef} className={`sticky top-0 z-20 flex h-[calc(3.25rem+var(--sat))] items-center gap-1 px-1 pt-[var(--sat)] transition-colors ${scrolled ? "m3-surface-2" : "m3-surface"}`}>
+      {/* Cabecera sin barra: tu foto (menú) o «atrás» y, a la derecha, los botones de cristal de cada sección */}
+      <header ref={headerRef} data-vault-tap className="lg-header sticky top-0 z-20 px-3.5 pt-[var(--sat)]">
+      <div className="flex h-16 items-center gap-2">
         {isTab || twoPane ? (
-          <img src={icon} alt="" className="mx-2.5 h-7 w-7" />
+          <button type="button" className="glass glass-btn" onClick={openMenu} aria-label="Tu cuenta y más opciones" aria-haspopup="dialog">
+            <UserAvatar me={me} size={32} />
+          </button>
         ) : (
-          <button className="m3-icon-btn" onClick={() => nav(-1)} aria-label="Atrás">{icons.back()}</button>
+          <button type="button" className="glass glass-btn" onClick={() => nav(-1)} aria-label="Atrás">{icons.back()}</button>
         )}
-        <span className="min-w-0 flex-1 truncate text-[20px] font-medium tracking-tight text-indigo-950">{APP_NAME}</span>
-        {!wide && location.pathname === "/" && <SortMenu />}
+        <OfflineBanner />
+        {menuPage ? (
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-[19px] font-semibold tracking-tight text-slate-900">
+            <button className="-mx-1 shrink-0 rounded-full px-1 active:bg-indigo-100" onClick={openMenu} aria-label="Volver al menú">{APP_NAME}</button>
+            <span className="crumb-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+            </span>
+            <span className="min-w-0 truncate"><span aria-hidden="true"><Emo e={menuPage[1]} /></span> {menuPage[2]}</span>
+          </span>
+        ) : isTab && !twoPane ? (
+          /* Pestañas (móvil): el título va siempre aquí, centrado y en grande. Los huecos de la izquierda igualan los botones de la derecha para que quede centrado de verdad */
+          <>
+            {Array.from({ length: Math.max(0, rightCount - 1) }, (_, i) => <span key={i} className="w-11 shrink-0" aria-hidden="true" />)}
+            <span data-vault-tap className="lg-header-title is-fixed min-w-0 flex-1 truncate text-center text-[34px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-900">{tabTitle}</span>
+            {rightCount === 0 && <span className="w-11 shrink-0" aria-hidden="true" />}
+          </>
+        ) : (
+          <span data-vault-tap className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900">{twoPane ? APP_NAME : /^\/contacts\/(?!new$)[^/]+$/.test(location.pathname) ? "" : title}</span>
+        )}
+        <VaultLockButton />
+        {showSort && <SortMenu />}
+        {showGiftSort && <GiftSortMenu />}
+        {showAdd && (
+          <Link to="/contacts/new" onClick={() => void haptic()} className="glass glass-btn" aria-label="Nuevo contacto">{icons.add()}</Link>
+        )}
+        {showSpacer && <span className="w-11 shrink-0" aria-hidden="true" />}
         <h1 className="sr-only">{title}</h1>
+      </div>
+      <DiskAlertBanner />
+      <TestModeBanner />
       </header>
 
-      <OfflineBanner />
-      {me?.mustChangePassword && (
-        <Link to="/settings" className="mx-4 mt-2 rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-900">🔑 Estás usando una contraseña provisional: cámbiala en Ajustes.</Link>
-      )}
-
-      {twoPane ? (
+      {me?.mustChangePassword ? (
+        <main className="flex-1 px-4 py-4">
+          <ForcedPasswordChange me={me} />
+        </main>
+      ) : twoPane ? (
         <main className="grid flex-1 grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
           <div className="h-[calc(100dvh-var(--header-h,56px))] overflow-y-auto border-r border-slate-200/70 px-3 pb-6" style={{ ["--header-h" as string]: "0px" }}>
             <ContactListPage pane />
@@ -206,38 +271,22 @@ export function AppShell() {
                 <p>Elige un contacto para ver su ficha</p>
               </div>
             ) : (
-              <Outlet />
+              <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
             )}
           </div>
         </main>
       ) : (
-        <main className={`flex-1 px-4 pt-1 ${wide ? "pb-8" : "pb-[calc(104px+var(--sab))]"}`}>
-          <Outlet />
+        <main className={`flex-1 px-4 pt-1 ${wide ? "pb-8" : showDupBand ? "pb-[calc(156px+var(--sab))]" : "pb-[calc(100px+var(--sab))]"}`}>
+          <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
         </main>
       )}
 
-      {/* Botón flotante: nuevo contacto (en pantalla ancha va arriba en la barra lateral) */}
-      {!wide && !kb && location.pathname === "/" && (
-        <Link to="/contacts/new" onClick={() => void haptic()} className="m3-fab fixed bottom-[calc(92px+var(--sab))] right-4 z-20" aria-label="Nuevo contacto">
-          {icons.add()} <span className="pr-1 text-sm font-medium">Nuevo</span>
-        </Link>
-      )}
+      <Dock rail={wide} hidden={kb} contactsActive={twoPane && location.pathname.startsWith("/contacts/")} />
+      {showDupBand && <DupAccessory count={dupCount} onClick={() => { void haptic(); nav("/duplicates"); }} className={wide ? "!bottom-3 !left-[calc(100px+var(--sal,0px))]" : ""} />}
+      {menuOpen && <MenuSheet onClose={() => nav(-1)} />}
 
-      {wide ? (
-        /* Barra lateral (navigation rail) para pantallas anchas */
-        <nav className="m3-rail fixed bottom-0 left-0 top-0 z-30 flex w-[calc(88px+var(--sal,0px))] flex-col items-center gap-3 pb-[calc(16px+var(--sab))] pl-[var(--sal,0px)] pt-[calc(12px+var(--sat))]" aria-label="Navegación principal">
-          <Link to="/contacts/new" onClick={() => void haptic()} className="m3-fab mb-3 !h-14 !w-14 !justify-center !px-0" aria-label="Nuevo contacto">{icons.add()}</Link>
-          <div className="flex flex-1 flex-col gap-3">{navItems}</div>
-        </nav>
-      ) : (
-        /* Píldora de navegación flotante translúcida; se esconde con el teclado abierto */
-        <nav className={`m3-pill fixed bottom-[calc(12px+var(--sab))] left-1/2 z-20 grid w-[min(calc(100vw-24px),460px)] -translate-x-1/2 transition-[opacity,transform] duration-200 ${kb ? "pointer-events-none translate-y-24 opacity-0" : ""}`} aria-label="Navegación principal" style={{ gridTemplateColumns: `repeat(${visibleTabs.length + 1}, minmax(0, 1fr))` }}>
-          {navItems}
-        </nav>
-      )}
-
-      {sheet && <MoreSheet onClose={() => setSheet(false)} onAbout={() => { setSheet(false); setAbout(true); }} />}
-      {about && <AboutModal onClose={() => setAbout(false)} />}
+      {about && <AboutModal onClose={() => setAbout(false)} onNews={() => { setAbout(false); setNews(true); }} />}
+      {news && <ChangelogModal onClose={() => setNews(false)} />}
     </div>
   );
 }
@@ -245,18 +294,27 @@ export function AppShell() {
 /** «Ordenar por» en la cabecera (pestaña Contactos en el móvil). */
 function SortMenu() {
   const [sort, setSort] = useSortPref();
+  return <HeaderSortMenu options={sortOptions} value={sort} onChange={setSort} />;
+}
+
+/** «Ordenar por» en la cabecera (pestaña Regalos · Regalar, en el móvil). */
+function GiftSortMenu() {
+  const [sort, setSort] = useGiftSort();
+  return <HeaderSortMenu options={giftSortOptions} value={sort} onChange={setSort} />;
+}
+
+function HeaderSortMenu<T extends string>({ options, value: sort, onChange: setSort }: { options: readonly { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   const [open, setOpen] = useState(false);
-  const label = sortOptions.find((o) => o.id === sort)?.label ?? "";
+  const label = options.find((o) => o.id === sort)?.label ?? "";
   return (
-    <div className="relative mr-1">
-      <button className="flex max-w-[11rem] items-center gap-1 rounded-full px-3 py-1.5 text-sm text-slate-600 active:bg-indigo-100" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
-        <span className="truncate"><span className="text-slate-400">Ordenar por</span> <span className="font-medium text-slate-800">{label}</span></span>
-        <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z" /></svg>
+    <div className="relative">
+      <button type="button" className="glass glass-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={`Ordenar por ${label}`} title={`Ordenar por ${label}`}>
+        <svg viewBox="0 0 24 24" className="h-5.5 w-5.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
       </button>
       {open && <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />}
       {open && (
-        <div ref={keepInView} role="menu" className="m3-sheet absolute right-0 top-full z-40 mt-1 w-56 overflow-hidden rounded-2xl py-1 shadow-lg ring-1 ring-black/5">
-          {sortOptions.map((o) => (
+        <div ref={keepInView} role="menu" className="glass is-dense absolute right-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-3xl py-1">
+          {options.map((o) => (
             <button key={o.id} role="menuitemradio" aria-checked={sort === o.id} className={`flex w-full items-center justify-between px-4 py-3 text-left text-sm ${sort === o.id ? "font-semibold text-indigo-800" : "text-slate-700"} active:bg-indigo-100`} onClick={() => { setSort(o.id); setOpen(false); }}>
               {o.label} {sort === o.id && <span aria-hidden="true">✓</span>}
             </button>
@@ -267,48 +325,38 @@ function SortMenu() {
   );
 }
 
-/** Hoja inferior con tu cuenta y el resto de opciones. Se cierra tocando fuera, con atrás o deslizando hacia abajo. */
-function MoreSheet({ onClose, onAbout }: { onClose: () => void; onAbout: () => void }) {
+/** Hoja de cristal del menú (se abre desde tu foto; «atrás» la cierra). */
+function MenuSheet({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
   const logout = useLogout();
   const { data: me } = useMe();
-  const [dy, setDy] = useState(0);
-  const start = useRef<number | null>(null);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", k);
-    return () => document.removeEventListener("keydown", k);
-  }, [onClose]);
-  const item = "flex h-13 min-h-[52px] w-full items-center gap-4 rounded-full px-4 text-left text-base active:bg-indigo-100";
+  const item = "flex min-h-[52px] w-full items-center gap-4 rounded-full px-4 text-left text-base active:bg-indigo-100";
   return (
     <>
-      <div className="fixed inset-0 z-40 flex items-end bg-black/35" style={{ opacity: Math.max(0.2, 1 - dy / 400) }} onClick={onClose} role="dialog" aria-modal="true" aria-label="Tu cuenta y más opciones">
-        <div
-          className="m3-sheet max-h-[90dvh] w-full overflow-y-auto rounded-t-[28px] px-3 pb-[calc(16px+var(--sab))] pt-1"
-          style={{ transform: dy ? `translateY(${dy}px)` : undefined, transition: start.current === null ? "transform .2s" : "none" }}
-          onClick={(e) => e.stopPropagation()}
-          onTouchStart={(e) => { if ((e.currentTarget.scrollTop ?? 0) <= 0) start.current = e.touches[0]!.clientY; }}
-          onTouchMove={(e) => { if (start.current !== null) setDy(Math.max(0, e.touches[0]!.clientY - start.current)); }}
-          onTouchEnd={() => { const d = dy; start.current = null; if (d > 90) onClose(); else setDy(0); }}
-        >
-          <div className="flex justify-center py-2.5"><div className="h-1 w-8 rounded-full bg-slate-400/60" /></div>
-          <Link to="/settings" className="mb-3 flex items-center gap-3 rounded-3xl px-3 py-2 active:bg-indigo-100">
-            <UserAvatar me={me} size={48} />
-            <span className="min-w-0">
-              <span className="block text-base font-medium">{me?.name}</span>
-              <span className="block truncate text-sm text-slate-500">{me?.email} · {getServer().replace(/^https?:\/\//, "")}</span>
-            </span>
-          </Link>
-          <div className="mb-2 px-2"><ModeSelector /></div>
-          <Link to="/tags" className={item}>🏷️ Etiquetas</Link>
-          <Link to="/groups" className={item}>👪 Grupos</Link>
-          <Link to="/trash" className={item}>🗑️ Papelera</Link>
-          <Link to="/settings" className={item}>⚙️ Ajustes</Link>
-          <div className="my-1 h-px bg-slate-200" />
-          <button className={item} onClick={() => { setServer(null); void logout().then(() => window.location.reload()); }}>🔁 Cambiar de servidor</button>
-          <button className={item} onClick={onAbout}>📒 Acerca de {APP_NAME}</button>
-          <button className={`${item} text-red-700`} onClick={() => void logout()}>🚪 Salir</button>
-          <p className="mt-2 px-4 text-xs text-slate-400">{APP_NAME} {APP_VERSION}</p>
-        </div>
+      <div className="lg-scrim" onClick={onClose} />
+      <div className="lg-sheet glass is-dense space-y-1" role="dialog" aria-modal="true" aria-label="Menú">
+      <Link replace to="/settings" className="mb-3 flex items-center gap-3 rounded-3xl px-3 py-2 active:bg-indigo-100">
+        <UserAvatar me={me} size={56} />
+        <span className="min-w-0">
+          <span className="block text-lg font-medium">{me?.name}</span>
+          <span className="block truncate text-sm text-slate-500">{me?.email} · {getServer().replace(/^https?:\/\//, "")}</span>
+        </span>
+      </Link>
+      <div className="mb-2 px-2"><ModeSelector /></div>
+      <Link replace to="/projects" className={item}><Emo e="🗂️" /> Proyectos</Link>
+      <Link replace to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>
+      {isApp && <Link replace to="/call-log" className={item}><Emo e="📞" /> Registro de llamadas</Link>}
+      <Link replace to="/tags" className={item}><Emo e="🏷️" /> Etiquetas</Link>
+      <Link replace to="/trash" className={item}><Emo e="🗑️" /> Papelera</Link>
+      <Link replace to="/settings" className={item}><Emo e="⚙️" /> Ajustes</Link>
+      <div className="my-1 h-px bg-slate-200" />
+      {isApp && <button className={item} onClick={() => window.dispatchEvent(new Event("agendario-change-server"))}><Emo e="🔁" /> Cambiar de servidor</button>}
+      <button className={item} onClick={() => { onClose(); window.dispatchEvent(new Event("agendario-about")); }}><Emo e="📒" /> <span className="min-w-0 flex-1">Acerca de {APP_NAME}</span><span className="shrink-0 text-sm font-normal text-slate-500">· {APP_VERSION}</span></button>
+      <button className={`${item} text-red-700`} onClick={() => void logout()}><Emo e="🚪" /> Salir</button>
       </div>
     </>
   );

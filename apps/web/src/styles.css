@@ -16,6 +16,9 @@
 @utility input {
   @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20;
 }
+/* «Escribe la cita»: cuadro de texto con lo entendido marcado por detrás (misma letra y mismos márgenes en los dos) */
+.cita-line { font-size: .875rem; line-height: 1.25rem; padding: .5rem .75rem; border: 1px solid transparent; min-height: 2.375rem; }
+.app .cita-line { font-size: 16px; line-height: 24px; min-height: 48px; padding-top: 11px; padding-bottom: 11px; }
 @utility label {
   @apply mb-1 block text-xs font-medium text-slate-600;
 }
@@ -23,7 +26,7 @@
   @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm;
 }
 @utility section-title {
-  @apply mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500;
+  @apply mb-3 flex items-center gap-2 text-[17px] font-semibold leading-tight text-indigo-950;
 }
 
 @keyframes dialogIn {
@@ -31,19 +34,88 @@
   to { opacity: 1; transform: none; }
 }
 
-/* Desplegables: la misma flecha (grande y del color del texto) en toda la app */
-select.input,
-select.select {
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23475569'%3E%3Cpath d='M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.55rem center;
-  background-size: 1.15rem 1.15rem;
-  padding-right: 2.2rem;
+/* ★ de favoritos junto al buscador (1.4) */
+@utility fav-toggle {
+  @apply inline-flex h-auto min-h-[38px] w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-400 transition hover:text-amber-500;
 }
-select.select {
-  border: 1px solid var(--color-slate-300);
-  border-radius: 0.5rem;
-  background-color: white;
+.fav-toggle.is-on { border-color: var(--color-amber-300); background: var(--color-amber-50); color: var(--color-amber-500); }
+.app .fav-toggle { min-height: 48px; width: 52px; border-radius: 12px; }
+.app .fav-toggle svg { height: 24px; width: 24px; }
+
+/* Colores de etiqueta nuevos (1.4): ficha (tagc-*) y punto (tagd-*) */
+.tagc-navy { background-color: #eff6ff; color: #1e3a8a; --tw-ring-color: color-mix(in oklab, #1e40af 35%, transparent); }
+.tagd-navy { background-color: #1e40af; }
+.tagc-lime { background-color: #f7fee7; color: #4d7c0f; --tw-ring-color: color-mix(in oklab, #84cc16 35%, transparent); }
+.tagd-lime { background-color: #84cc16; }
+.tagc-forest { background-color: #dcfce7; color: #14532d; --tw-ring-color: color-mix(in oklab, #166534 35%, transparent); }
+.tagd-forest { background-color: #166534; }
+.tagc-turquoise { background-color: #f0fdfa; color: #0f766e; --tw-ring-color: color-mix(in oklab, #14b8a6 35%, transparent); }
+.tagd-turquoise { background-color: #14b8a6; }
+.tagc-cyan { background-color: #ecfeff; color: #0e7490; --tw-ring-color: color-mix(in oklab, #06b6d4 35%, transparent); }
+.tagd-cyan { background-color: #06b6d4; }
+.tagc-eggplant { background-color: #f3e8ff; color: #581c87; --tw-ring-color: color-mix(in oklab, #6b21a8 35%, transparent); }
+.tagd-eggplant { background-color: #6b21a8; }
+.tagc-fuchsia { background-color: #fdf4ff; color: #a21caf; --tw-ring-color: color-mix(in oklab, #d946ef 35%, transparent); }
+.tagd-fuchsia { background-color: #d946ef; }
+.tagc-maroon { background-color: #ffe4e6; color: #881337; --tw-ring-color: color-mix(in oklab, #9f1239 35%, transparent); }
+.tagd-maroon { background-color: #9f1239; }
+.tagc-brown { background-color: #f5ebe0; color: #5b3412; --tw-ring-color: color-mix(in oklab, #7c4a1e 35%, transparent); }
+.tagd-brown { background-color: #7c4a1e; }
+.tagc-black { background-color: #e5e7eb; color: #111111; --tw-ring-color: color-mix(in oklab, #111111 35%, transparent); }
+.tagd-black { background-color: #111111; }
+
+/* Etiquetas (1.4): arrastrar y soltar */
+.tag-dragging, .tag-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+.tag-drop-inside { background: var(--color-indigo-50) !important; box-shadow: inset 0 0 0 2px var(--color-indigo-500); }
+.tag-drop-before::before, .tag-drop-after::after {
+  content: ""; position: absolute; left: 8px; right: 8px; height: 3px; border-radius: 3px; background: var(--color-indigo-500); pointer-events: none;
 }
+.tag-drop-before::before { top: -2px; }
+.tag-drop-after::after { bottom: -2px; }
+.tag-field-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--color-slate-600); }
+.tags-fab { bottom: 24px; }
+.app .tags-fab { bottom: calc(90px + var(--sab)); }
+/* Interruptor (Material 3) con una casilla */
+.m3-switch { appearance: none; -webkit-appearance: none; position: relative; width: 52px; height: 32px; flex-shrink: 0; border-radius: 9999px; background: var(--color-slate-200); border: 2px solid var(--color-slate-400); transition: background .2s, border-color .2s; cursor: pointer; }
+.m3-switch::after { content: ""; position: absolute; top: 50%; left: 6px; width: 16px; height: 16px; border-radius: 9999px; background: var(--color-slate-500); transform: translateY(-50%); transition: all .2s; }
+.m3-switch:checked { background: var(--color-indigo-700); border-color: var(--color-indigo-700); }
+.m3-switch:checked::after { left: 24px; width: 24px; height: 24px; background: #fff; }
+.m3-switch:disabled { opacity: .5; cursor: default; }
+.app.has-dup-band .tags-fab { bottom: calc(138px + var(--sab)); }
+.app.has-dup-band { --fab-gap: 206px; }
+
+/* Aviso breve abajo (colores fijos: se lee igual en claro y oscuro) */
+.toast { position: fixed; left: 50%; bottom: calc(24px + var(--sab, 0px)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); width: max-content; padding: 11px 18px; border-radius: 999px; background: #1e1b4b; color: #fff; font-size: 14px; font-weight: 500; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .55), 0 0 0 1px rgb(255 255 255 / .12); animation: dialogIn .15s ease-out; }
+.toast-undo { color: #fde047; font-weight: 700; flex-shrink: 0; }
+.app .toast { bottom: calc(104px + var(--sab, 0px)); }
+
+/* Mantener pulsado para copiar: sin menú ni selección del sistema */
+.copyable-touch { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: pan-y; border-radius: 6px; transition: background-color .35s; }
+.copyable-touch a { -webkit-user-drag: none; -webkit-touch-callout: none; }
+.copyable-touch.is-holding { background-color: color-mix(in oklab, var(--color-indigo-200) 60%, transparent); }
+.copyable-touch.inline-block { vertical-align: bottom; }
+
+/* «Ver en la tienda ↗» */
+.store-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; line-height: 1.5; color: var(--color-indigo-800); background: var(--color-indigo-50); border: 1px solid var(--color-indigo-200); }
+.store-link:hover { background: var(--color-indigo-100); }
+.store-link.is-icon { flex: none; padding: 7px 9px; }
+.store-link.is-icon > span { display: none; }
+
+/* Botones pequeños de la ficha (Editar, Compartir, Historial…): que se note que son botones */
+.chip-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 auto; min-height: 36px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--color-slate-700); background: var(--color-slate-50); border: 1px solid var(--color-slate-300); box-shadow: 0 1px 2px rgb(15 23 42 / .08); }
+.chip-btn:hover { background: var(--color-indigo-50); border-color: var(--color-indigo-300); color: var(--color-indigo-800); }
+.chip-btn:active { transform: translateY(1px); box-shadow: none; }
+.chip-btn.is-danger { color: var(--color-red-700); border-color: var(--color-red-200); background: var(--color-red-50); }
+.chip-btn.is-danger:hover { background: var(--color-red-100); }
+@media (min-width: 640px) { .chip-btn { flex: 0 0 auto; } }
+
+/* 2.4.2 · Aviso «Sin conexión»: píldora en la cabecera, junto a la foto del usuario (colores fijos: es una alerta, también en oscuro) */
+.offline-chip { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .35); font-size: 11px; font-weight: 700; line-height: 1.08; text-align: center; white-space: pre-line; color: #fff; cursor: pointer; box-shadow: 0 2px 6px rgb(15 23 42 / .22), inset 0 1px 0 rgb(255 255 255 / .3); }
+.offline-chip.is-offline, .offline-chip.is-failed { background: #dc2626; }
+.offline-chip.is-sending { background: #d97706; }
+.offline-chip:active { transform: translateY(1px); box-shadow: none; }
+
+/* 2.3.2 · Emoji del modo Colorido: en oscuro, un halo claro para que no se pierdan los de tonos oscuros (🗑️ 📎 ✉️ 🖼️…) */
+.dark .icon-emoji { filter: drop-shadow(0 0 1px rgb(255 255 255 / .7)) drop-shadow(0 0 3px rgb(255 255 255 / .25)); }
+/* 2.4.0 · Reordenar arrastrando: la tarjeta de destino se marca */
+.sort-over { outline: 2px solid var(--color-indigo-500); outline-offset: 1px; border-radius: 12px; }

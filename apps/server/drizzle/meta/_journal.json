@@ -148,6 +148,216 @@
       "when": 1795130000000,
       "tag": "0020_personal_events_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795140000000,
+      "tag": "0021_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795150000000,
+      "tag": "0022_personal_event_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795250000000,
+      "tag": "0023_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795350000000,
+      "tag": "0024_attachments_todoist",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795450000000,
+      "tag": "0025_gmail_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795550000000,
+      "tag": "0026_gmail_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795650000000,
+      "tag": "0027_gifts_received_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795750000000,
+      "tag": "0028_contact_favorites",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795850000000,
+      "tag": "0029_gift_ratings",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795950000000,
+      "tag": "0030_remove_sharing",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796050000000,
+      "tag": "0031_wishes",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796900000000,
+      "tag": "0032_wish_private_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796900100000,
+      "tag": "0033_sync_conflict_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796900200000,
+      "tag": "0034_reminder_call",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796986600000,
+      "tag": "0035_gift_ideas_unassigned",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797100000000,
+      "tag": "0036_tastes",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797200000000,
+      "tag": "0037_citas",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0038_citas_resultado",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0039_calendario_google",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797500000000,
+      "tag": "0040_proyectos",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797600000000,
+      "tag": "0041_proyecto_color",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797700000000,
+      "tag": "0042_efemerides_adjuntos",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0043_avisos_varias_personas",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0044_calendario_traer",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797990000000,
+      "tag": "0045_calendarios_ocultos",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798000000000,
+      "tag": "0045_espacio_privado",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798000001000,
+      "tag": "0046_espacio_privado_ficheros",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798000002000,
+      "tag": "0047_sync_ignorados",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798000003000,
+      "tag": "0048_calendarios_ocultos_beta",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798000004000,
+      "tag": "0049_marcas_privadas",
+      "breakpoints": true
     }
   ]
 }

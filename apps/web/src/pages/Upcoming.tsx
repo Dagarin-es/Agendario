@@ -1,8 +1,11 @@
+import { Emo } from "../components/Icon";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
 import type { PersonalEvent, UpcomingEvent } from "@agendario/shared";
 import { PersonalEventsView, personalPhoto, usePersonalEvents } from "../components/PersonalEvents";
+import { AppointmentsView } from "../components/Appointments";
 import { usePendingGifts } from "../lib/gifts";
 import { Avatar } from "../components/Avatar";
 import { api } from "../lib/api";
@@ -118,33 +121,35 @@ function EventRow({ e }: { e: UpcomingEvent }) {
   );
 }
 
-/** Fechas: dos pestañas, «Eventos» (de tus contactos) y «Efemérides» (tus fechas personales). */
+type View = "eventos" | "efemerides" | "citas";
+
+/** Fechas: tres pestañas, «Eventos» (de tus contactos), «Citas» (tus próximas citas) y «Efemérides» (tus fechas personales). Los recordatorios tienen su propia pantalla. */
 export function UpcomingPage() {
   const [sp, setSp] = useSearchParams();
-  const view = sp.get("vista") === "efemerides" ? "efemerides" : "eventos";
-  const go = (v: "eventos" | "efemerides", e?: string | null) => {
+  const v = sp.get("vista");
+  // Enlaces antiguos (avisos de Android ya programados): Fechas → Recordatorios
+  if (v === "recordatorios") return <Navigate to="/reminders" replace />;
+  const view: View = v === "efemerides" || v === "citas" ? v : "eventos";
+  const go = (v: View, e?: string | null) => {
     const n = new URLSearchParams();
-    if (v === "efemerides") n.set("vista", "efemerides");
-    if (e) n.set("e", e);
-    setSp(n, { replace: v === view });
+    if (v !== "eventos") n.set("vista", v);
+    if (e) n.set(v === "citas" ? "c" : "e", e);
+    setSp(n, { replace: true }); // cambiar de pestaña no añade «atrás»
   };
   return (
     <div className="space-y-4">
       <h1 className="sr-only">Fechas</h1>
-      <div className="flex gap-1 rounded-2xl bg-slate-100 p-1" role="tablist" aria-label="Fechas">
-        {([["eventos", "🎂 Eventos"], ["efemerides", "📔 Efemérides"]] as const).map(([k, t]) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={view === k}
-            onClick={() => go(k)}
-            className={`flex-1 rounded-xl px-3 py-2 text-sm font-medium transition ${view === k ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
-          >
-            {t}
+      {/* Siempre arriba al desplazar */}
+      <div className="m3-subtabs-wrap banda-fija">
+      <div className="m3-subtabs" role="tablist" aria-label="Fechas">
+        {([["eventos", "🎉", "Eventos"], ["citas", "📅", "Citas"], ["efemerides", "📜", "Efemérides"]] as const).map(([k, icon, t]) => (
+          <button key={k} role="tab" aria-selected={view === k} onClick={() => go(k)} className={`m3-subtab ${view === k ? "is-on" : ""}`}>
+            <span aria-hidden="true"><Emo e={icon} /> </span>{t}
           </button>
         ))}
       </div>
-      {view === "eventos" ? <EventsView /> : <PersonalEventsView openId={sp.get("e")} onOpen={(id) => go("efemerides", id)} />}
+      </div>
+      {view === "eventos" ? <EventsView /> : view === "citas" ? <AppointmentsView openId={sp.get("c")} onOpened={() => go("citas")} /> : <PersonalEventsView openId={sp.get("e")} onOpen={(id) => go("efemerides", id)} />}
     </div>
   );
 }
@@ -220,7 +225,7 @@ function EventsView() {
       {/* Regalos comprados sin entregar cuya fecha ya pasó */}
       {pending && pending.length > 0 && (
         <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <p className="font-semibold">🛍️ Regalos comprados que no has marcado como regalados</p>
+          <p className="font-semibold"><Emo e="🛍️" /> Regalos comprados que no has marcado como regalados</p>
           <ul className="space-y-1.5">
             {pending.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-2">
@@ -235,7 +240,7 @@ function EventsView() {
         </div>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       {/* Calendario (a la derecha en ordenador) */}
       <section className="card p-3 lg:sticky lg:order-2" style={{ top: "calc(var(--header-h, 68px) + 1rem)" }}>
         <div className="mb-2 flex items-center gap-2">

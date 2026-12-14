@@ -1,3 +1,5 @@
+import { config } from "../config.js";
+import { refreshLinkedAddresses } from "./linkedAddresses.js";
 /**
  * Sincronización bidireccional con un servicio CardDAV (Fastmail u otro), por etiquetas.
  *
@@ -11,6 +13,7 @@
  * - La primera vez: vista previa y emparejado de los que ya existen en los dos lados, que se
  *   combinan sin perder datos.
  */
+import { favoritesOf, withFavoriteCategory } from "./favorites.js";
 import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Address, LabeledValue, SyncPreview, SyncSummary, TagLite } from "@agendario/shared";
@@ -68,8 +71,18 @@ const stdTypes: Record<string, string> = { móvil: "CELL", movil: "CELL", casa: 
 export type Items = { phones: LabeledValue[]; emails: LabeledValue[]; urls: LabeledValue[]; addresses: Address[] };
 
 /** Cuerpo del vCard (sin foto, REV ni extras): sirve también de huella del estado local. */
-function vcardCore(row: ContactRow, items: Items, uid: string): string[] {
-  const lines = ["BEGIN:VCARD", "VERSION:3.0", `UID:${uid}`, `FN:${esc(row.displayName)}`, `N:${esc(row.familyName)};${esc(row.givenName)};;;`];
+/** Nombre para el móvil según «Nombre en el móvil» de la ficha (solo servidor CardDAV); null = nombre y apellidos. */
+export function mobileAlias(row: Pick<ContactRow, "mobileName" | "nickname" | "displayName">): string | null {
+  if (row.mobileName === "nickname" && row.nickname.trim()) return row.nickname.trim();
+  if (row.mobileName === "display" && row.displayName.trim()) return row.displayName.trim();
+  return null;
+}
+
+function vcardCore(row: ContactRow, items: Items, uid: string, mobile = false): string[] {
+  const alias = mobile ? mobileAlias(row) : null;
+  const lines = alias
+    ? ["BEGIN:VCARD", "VERSION:3.0", `UID:${uid}`, `FN:${esc(alias)}`, `N:;${esc(alias)};;;`]
+    : ["BEGIN:VCARD", "VERSION:3.0", `UID:${uid}`, `FN:${esc(row.displayName)}`, `N:${esc(row.familyName)};${esc(row.givenName)};;;`];
   if (row.nickname) lines.push(`NICKNAME:${esc(row.nickname)}`);
   if (row.organization) lines.push(`ORG:${esc(row.organization)}`);
   if (row.jobTitle) lines.push(`TITLE:${esc(row.jobTitle)}`);
@@ -94,12 +107,13 @@ function vcardCore(row: ContactRow, items: Items, uid: string): string[] {
   return lines;
 }
 
-function localHash(row: ContactRow, items: Items, uid: string) {
-  return createHash("sha256").update(vcardCore(row, items, uid).join("\n")).update(`|photo:${row.photoKey ?? ""}`).digest("hex").slice(0, 32);
+function localHash(row: ContactRow, items: Items, uid: string, fav = false) {
+  // «|fav» solo en los favoritos: así los demás conservan el hash de antes de la 1.4 (no se reenvía todo)
+  return createHash("sha256").update(vcardCore(row, items, uid).join("\n")).update(`|photo:${row.photoKey ?? ""}`).update(fav ? "|fav" : "").digest("hex").slice(0, 32);
 }
 
-export async function buildVCard(row: ContactRow, items: Items, uid: string, extra: string): Promise<string> {
-  const lines = vcardCore(row, items, uid);
+export async function buildVCard(row: ContactRow, items: Items, uid: string, extra: string, mobile = false): Promise<string> {
+  const lines = vcardCore(row, items, uid, mobile);
   if (row.photoKey) {
     try {
       const img = await readPhoto(row.photoKey, "full");
@@ -188,7 +202,7 @@ export function mergeFromRemote(row: ContactRow, exported: Items, parsed: Parsed
       const [old] = pool.splice(i, 1);
       if (k === "addresses") {
         const o = old as Address;
-        return { ...(r as Address), id: o.id, lat: o.lat ?? null, lon: o.lon ?? null };
+        return { ...(r as Address), id: o.id, lat: o.lat ?? null, lon: o.lon ?? null, ...(o.from ? { from: o.from } : {}) };
       }
       return { ...r, id: old!.id };
     });
@@ -255,14 +269,15 @@ function buildMatcher(rows: ContactRow[]) {
 
 const running = new Set<string>();
 
-type LogEntry = { action: string; contactId?: string | null; contactName?: string; detail?: string };
+type Versions = NonNullable<typeof schema.syncLog.$inferInsert.versions>;
+type LogEntry = { action: string; contactId?: string | null; contactName?: string; detail?: string; versions?: Versions };
 const sl_log = schema.syncLog;
 
 /** Guarda las entradas de una pasada (y borra las de más de 60 días). */
 async function saveLog(accountId: string, runId: string, entries: LogEntry[]) {
   const at = new Date();
   for (let i = 0; i < entries.length; i += 500) {
-    await db.insert(sl_log).values(entries.slice(i, i + 500).map((e) => ({ accountId, runId, at, action: e.action, contactId: e.contactId ?? null, contactName: e.contactName ?? "", detail: (e.detail ?? "").slice(0, 500) })));
+    await db.insert(sl_log).values(entries.slice(i, i + 500).map((e) => ({ accountId, runId, at, action: e.action, contactId: e.contactId ?? null, contactName: e.contactName ?? "", detail: (e.detail ?? "").slice(0, 500), versions: e.versions ?? null })));
   }
   await db.delete(sl_log).where(and(eq(sl_log.accountId, accountId), sql`${sl_log.at} < now() - interval '60 days'`));
 }
@@ -274,14 +289,20 @@ export class SyncBlocked extends Error {
 }
 
 async function loadState(account: Account) {
-  const rows = await db.select().from(c).where(and(eq(c.ownerId, account.userId), isNull(c.deletedAt)));
+  const all = await db.select().from(c).where(and(eq(c.ownerId, account.userId), isNull(c.deletedAt)));
+  // Los contactos privados no se sincronizan: ni se suben ni se tocan. Su copia de fuera se queda como está
+  // y su enlace se conserva, para que al quitar la marca no se duplique.
+  const privateIds = new Set(all.filter((r) => r.privateLevel > 0).map((r) => r.id));
+  const rows = all.filter((r) => r.privateLevel === 0);
   const ids = rows.map((r) => r.id);
   const tagMap = await tagsForContacts(ids, account.userId);
   const itemTags = await itemTagsFor(ids, account.userId);
   const tagIds = new Set(await expandTagIds(account.userId, account.tagIds)); // con sus subetiquetas
   const inScope = new Set(rows.filter((r) => (tagMap.get(r.id) ?? []).some((t) => tagIds.has(t.id))).map((r) => r.id));
-  const links = await db.select().from(sl).where(eq(sl.accountId, account.id));
-  return { rows, byId: new Map(rows.map((r) => [r.id, r])), itemTags, tagIds, inScope, links };
+  const allLinks = await db.select().from(sl).where(eq(sl.accountId, account.id));
+  const links = allLinks.filter((l) => !privateIds.has(l.contactId));
+  const privateHrefs = new Set(allLinks.filter((l) => privateIds.has(l.contactId)).map((l) => l.href));
+  return { rows, byId: new Map(rows.map((r) => [r.id, r])), itemTags, tagIds, inScope, links, privateHrefs };
 }
 
 /** Vista previa de la primera sincronización (no cambia nada). */
@@ -290,7 +311,7 @@ export async function previewSync(accountId: string): Promise<SyncPreview> {
   if (!account) throw new Error("No existe esa sincronización");
   const auth = authOf(account);
   const st = await loadState(account);
-  const list = await listCards(account.addressBookUrl, auth);
+  const list = (await listCards(account.addressBookUrl, auth)).filter((x) => !st.privateHrefs.has(x.href));
   const remotes = (await fetchCards(account.addressBookUrl, auth, list.map((x) => x.href))).map(readRemote).filter((r) => !r.isGroup);
   const match = buildMatcher(st.rows);
   const taken = new Set<string>();
@@ -340,6 +361,8 @@ export async function runSync(accountId: string, opts: { force?: boolean } = {})
     await db.update(sa).set({ lastStatus: e instanceof SyncBlocked ? `blocked:${e.code}` : "error", lastError: msg, lastSyncAt: new Date() }).where(eq(sa.id, accountId));
     throw e;
   } finally {
+    // Direcciones enlazadas a la empresa: por si ha llegado un cambio de fuera
+    await refreshLinkedAddresses().catch(() => undefined);
     running.delete(accountId);
   }
 }
@@ -349,10 +372,14 @@ async function doSync(account: Account, force: boolean, log: LogEntry[]): Promis
   const source = `Sincronización con ${account.name}`;
   const sum: SyncSummary = { uploaded: 0, downloaded: 0, created: 0, updatedLocal: 0, deletedRemote: 0, deletedLocal: 0, paired: 0, conflicts: 0, errors: 0 };
   const st = await loadState(account);
-  const remoteList = await listCards(account.addressBookUrl, auth);
+  const ignored = new Set((await db.select({ href: schema.syncIgnored.href }).from(schema.syncIgnored).where(eq(schema.syncIgnored.accountId, account.id))).map((x) => x.href));
+  const remoteList = (await listCards(account.addressBookUrl, auth)).filter((r) => !ignored.has(r.href) && !st.privateHrefs.has(r.href)); // las de contactos privados no se tocan
   const remoteByHref = new Map(remoteList.map((r) => [r.href, r]));
   const linkByContact = new Map(st.links.map((l) => [l.contactId, l]));
   const linkedHrefs = new Set(st.links.map((l) => l.href));
+  // Favoritos del usuario de la cuenta: viajan como categoría «Favoritos» (Fastmail no tiene favoritos)
+  const favs = await favoritesOf(account.userId);
+  const lh = (row: ContactRow, items: Items, uid: string) => localHash(row, items, uid, favs.has(row.id));
   const linkByHref = new Map(st.links.map((l) => [l.href, l]));
 
   // --- Frenos de seguridad ante borrados masivos ---
@@ -401,7 +428,7 @@ async function doSync(account: Account, force: boolean, log: LogEntry[]): Promis
       continue;
     }
     const exported = exportedItems(row, st.itemTags.get(row.id), st.tagIds);
-    const localChanged = localHash(row, exported, link.uid) !== link.localHash;
+    const localChanged = lh(row, exported, link.uid) !== link.localHash;
     const remote = fetched.get(link.href);
     const remoteChanged = !!remote && remoteMeta.etag !== link.etag;
     if (remoteChanged && remote && remote.isGroup) continue;
@@ -409,7 +436,9 @@ async function doSync(account: Account, force: boolean, log: LogEntry[]): Promis
     if (remoteChanged && localChanged) {
       sum.conflicts++;
       useRemote = !!remote!.rev && remote!.rev > row.updatedAt; // gana lo más reciente
-      log.push({ action: "conflict", contactId: row.id, contactName: row.displayName, detail: useRemote ? `Cambió en los dos sitios: gana ${account.name} (más reciente)` : "Cambió en los dos sitios: gana Agendario (más reciente)" });
+      // Se guardan las dos versiones por si luego se quiere revisar y quedarse con la otra
+      const versions: Versions = { winner: useRemote ? "remote" : "local", service: account.name, local: conflictSide(row), remote: conflictSide({ ...row, ...remoteFields(remote!.parsed), ...mergeFromRemote(row, exported, remote!.parsed) }) };
+      log.push({ versions, action: "conflict", contactId: row.id, contactName: row.displayName, detail: useRemote ? `Cambió en los dos sitios: gana ${account.name} (más reciente)` : "Cambió en los dos sitios: gana Agendario (más reciente)" });
     }
     if (useRemote && remote) {
       const updated = await applyRemote(account, row, exported, remote, link, source);
@@ -421,7 +450,7 @@ async function doSync(account: Account, force: boolean, log: LogEntry[]): Promis
       const freshExported = exportedItems(fresh, st.itemTags.get(row.id), st.tagIds);
       // Si Agendario tiene foto y el servicio nunca la tuvo, se envía
       const needsPhoto = !!fresh.photoKey && !remote.photoHash && !link.remotePhotoHash;
-      linkUpdates.push({ ...link, etag: remoteMeta.etag, uid: remote.uid, extra: remote.extra, remotePhotoHash: remote.photoHash, localHash: needsPhoto ? "" : localHash(fresh, freshExported, remote.uid), syncedAt: now });
+      linkUpdates.push({ ...link, etag: remoteMeta.etag, uid: remote.uid, extra: remote.extra, remotePhotoHash: remote.photoHash, localHash: needsPhoto ? "" : lh(fresh, freshExported, remote.uid), syncedAt: now });
       if (needsPhoto) uploads.push({ row: fresh, link, href: link.href, uid: remote.uid, extra: remote.extra, etag: remoteMeta.etag });
       sum.downloaded++;
     } else if (localChanged) {
@@ -452,7 +481,7 @@ async function doSync(account: Account, force: boolean, log: LogEntry[]): Promis
     } else {
       const created = await createFromRemote(account, remote, source);
       const exported = exportedItems(created, undefined, st.tagIds);
-      await db.insert(sl).values({ accountId: account.id, contactId: created.id, href: remote.card.href, etag: remote.card.etag, uid: remote.uid, localHash: localHash(created, exported, remote.uid), remotePhotoHash: remote.photoHash, extra: remote.extra, syncedAt: now }).onConflictDoNothing();
+      await db.insert(sl).values({ accountId: account.id, contactId: created.id, href: remote.card.href, etag: remote.card.etag, uid: remote.uid, localHash: lh(created, exported, remote.uid), remotePhotoHash: remote.photoHash, extra: remote.extra, syncedAt: now }).onConflictDoNothing();
       st.inScope.add(created.id);
       taken.add(created.id);
       sum.created++;
@@ -474,8 +503,8 @@ async function doSync(account: Account, force: boolean, log: LogEntry[]): Promis
     const fresh = (await db.select().from(c).where(eq(c.id, u.row.id)))[0] ?? u.row;
     const exported = exportedItems(fresh, st.itemTags.get(fresh.id), st.tagIds);
     try {
-      await putCard(u.href, auth, await buildVCard(fresh, exported, u.uid, u.extra), u.link ? { etag: u.etag } : { create: true });
-      const values = { accountId: account.id, contactId: fresh.id, href: u.href, uid: u.uid, extra: u.extra, localHash: localHash(fresh, exported, u.uid), syncedAt: now };
+      await putCard(u.href, auth, await buildVCard(fresh, exported, u.uid, withFavoriteCategory(u.extra, favs.has(fresh.id))), u.link ? { etag: u.etag } : { create: true });
+      const values = { accountId: account.id, contactId: fresh.id, href: u.href, uid: u.uid, extra: u.extra, localHash: lh(fresh, exported, u.uid), syncedAt: now };
       await db.insert(sl).values({ ...values, etag: "" }).onConflictDoUpdate({ target: [sl.accountId, sl.contactId], set: values });
       sent.push(u.href);
       sum.uploaded++;
@@ -712,6 +741,38 @@ async function replacePhoto(row: ContactRow, photo: Buffer | null): Promise<stri
 }
 
 /** Aplica los cambios del servicio a un contacto ya enlazado. Devuelve la fila nueva (o null si nada cambió). */
+const SIDE_FIELDS = ["displayName", "givenName", "familyName", "nickname", "organization", "jobTitle", "birthday", "notes", "phones", "emails", "addresses", "urls"] as const;
+
+/** Lo que se guarda de cada versión en un conflicto (lo que se ve y se puede recuperar). */
+function conflictSide(r: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of SIDE_FIELDS) out[k] = r[k] ?? (k === "birthday" ? null : Array.isArray(r[k]) ? [] : "");
+  return out;
+}
+const remoteFields = (p: ParsedContact) => ({ givenName: p.givenName, familyName: p.familyName, displayName: p.displayName, nickname: p.nickname, organization: p.organization, jobTitle: p.jobTitle, birthday: p.birthday, notes: p.notes });
+
+/**
+ * Conflicto revisado a mano: deja el contacto como estaba en el lado elegido. Se aplica en Agendario
+ * (con su entrada en el historial) y la siguiente sincronización lo envía al servicio.
+ */
+export async function keepConflictVersion(userId: string, logId: string, side: "local" | "remote") {
+  const [entry] = await db.select().from(sl_log).where(eq(sl_log.id, logId));
+  if (!entry?.versions || !entry.contactId) throw new Error("Este cambio ya no se puede revisar");
+  const [row] = await db.select().from(c).where(and(eq(c.id, entry.contactId), eq(c.ownerId, userId), isNull(c.deletedAt)));
+  if (!row) throw new Error("El contacto ya no existe");
+  const v = entry.versions[side] as Record<string, unknown>;
+  const patch: Record<string, unknown> = {};
+  for (const k of SIDE_FIELDS) if (k in v) patch[k] = v[k];
+  if (patch.organization !== row.organization) patch.organizationContactId = null;
+  const items = ensureItemIds({ phones: patch.phones as Items["phones"], emails: patch.emails as Items["emails"], addresses: patch.addresses as Items["addresses"], urls: patch.urls as Items["urls"] });
+  const [after] = await db.update(c).set({ ...patch, ...items, updatedAt: new Date(), revision: sql`${c.revision} + 1` }).where(eq(c.id, row.id)).returning();
+  await recordHistory(db, { contactId: row.id, userId, action: "update", before: row, after: after!, meta: { source: `Conflicto revisado: versión de ${side === "local" ? "Agendario" : entry.versions.service}` } });
+  await cleanupItemTags(row.id, itemIdsOf(after!));
+  await refreshLinkedAddresses();
+  await db.update(sl_log).set({ versions: { ...entry.versions, kept: side, keptAt: new Date().toISOString() } }).where(eq(sl_log.id, logId));
+  return after!;
+}
+
 async function applyRemote(account: Account, row: ContactRow, exported: Items, remote: Remote, link: Link, source: string) {
   const p = remote.parsed;
   const items = mergeFromRemote(row, exported, p);
@@ -794,6 +855,7 @@ async function createFromRemote(account: Account, remote: Remote, source: string
 
 export function startSyncScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     try {
       const due = await db
         .select()

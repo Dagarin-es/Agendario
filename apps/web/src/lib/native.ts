@@ -5,12 +5,15 @@ import { registerPlugin } from "@capacitor/core";
  */
 import type { ColorTheme, ThemeScale } from "@agendario/shared";
 import { isApp } from "./platform";
-import { commitNativeIcon, setDynamicScale, setNativeIconHook } from "./theme";
+import { commitNativeIcon, setDynamicScale, setNativeIconHook, setSystemDark } from "./theme";
 import { getServer, getToken } from "./platform";
+import { setSharedImage } from "./shareImage";
+import type { AppointmentAlarm, Reminder } from "@agendario/shared";
 
 type Tones = Record<string, string>; // "0" … "1000" → "#rrggbb"
 interface Palette {
   available: boolean;
+  dark?: boolean;
   accent1?: Tones;
   accent2?: Tones;
   accent3?: Tones;
@@ -58,29 +61,58 @@ export async function initNative() {
     setIcon(o: { theme: string }): Promise<void>;
     installedApps(o: { packages: string[] }): Promise<Record<string, boolean>>;
     mailApps(): Promise<{ apps: MailApp[] }>;
-    openMail(o: { to: string; package?: string }): Promise<void>;
-    consumeShare(): Promise<{ text?: string; title?: string }>;
+    openMail(o: { to: string; package?: string; subject?: string; body?: string }): Promise<void>;
+    leaveApp(o: { message?: string }): Promise<void>;
+    biometricStatus(): Promise<{ available: boolean }>;
+    biometricAuth(o: { title?: string; negative?: string }): Promise<void>;
+    setSecure(o: { on: boolean }): Promise<void>;
+    readProduct(o: { url: string }): Promise<ProductPage>;
+    copyText(o: { text: string }): Promise<void>;
+    openExternal(o: { url: string }): Promise<void>;
+    openFile(o: { url: string; name: string; mime?: string }): Promise<void>;
+    shareContent(o: ShareContentOptions): Promise<void>;
+    consumeShare(): Promise<{ text?: string; title?: string; image?: string }>;
     consumeOpen(): Promise<{ path?: string }>;
     addListener(e: "open", fn: (d: { path?: string }) => void): Promise<unknown>;
-    addListener(e: "share", fn: (d: { text?: string; title?: string }) => void): Promise<unknown>;
+    addListener(e: "night", fn: (d: { dark: boolean }) => void): Promise<unknown>;
+    addListener(e: "share", fn: (d: { text?: string; title?: string; image?: string }) => void): Promise<unknown>;
   }>("MaterialYou");
   nativeApi.installedApps = (packages) => MaterialYou.installedApps({ packages });
   nativeApi.mailApps = () => MaterialYou.mailApps().then((r) => r.apps ?? []);
-  nativeApi.openMail = (to, pkg) => MaterialYou.openMail({ to, ...(pkg ? { package: pkg } : {}) });
+  nativeApi.openMail = (to, pkg, extra) => MaterialYou.openMail({ to, ...(pkg ? { package: pkg } : {}), ...extra });
+  nativeApi.leaveApp = (message) => MaterialYou.leaveApp(message ? { message } : {});
+  nativeApi.biometricStatus = () => MaterialYou.biometricStatus();
+  nativeApi.biometricAuth = (title, negative) => MaterialYou.biometricAuth({ ...(title ? { title } : {}), ...(negative ? { negative } : {}) });
+  nativeApi.setSecure = (on) => MaterialYou.setSecure({ on });
+  nativeApi.readProduct = (url) => MaterialYou.readProduct({ url });
+  nativeApi.copyText = (text) => MaterialYou.copyText({ text });
+  nativeApi.openExternal = (url) => MaterialYou.openExternal({ url });
+  nativeApi.openFile = (url, name, mime) => MaterialYou.openFile({ url, name, ...(mime ? { mime } : {}) });
+  nativeApi.shareContent = (o) => MaterialYou.shareContent(o);
   // «Compartir» desde otra app → Añadir idea de regalo
-  const share = (d: { text?: string; title?: string }) => d?.text && window.dispatchEvent(new CustomEvent("agendario-share", { detail: d }));
+  // «Compartir» una imagen desde la galería → foto o portada de un contacto
+  const share = (d: { text?: string; title?: string; image?: string }) => {
+    if (d?.image) setSharedImage(d.image);
+    else if (d?.text) window.dispatchEvent(new CustomEvent("agendario-share", { detail: d }));
+  };
   void MaterialYou.addListener("share", share).catch(() => undefined);
   setTimeout(() => void MaterialYou.consumeShare().then(share).catch(() => undefined), 800);
   // Abrir una ficha desde un aviso (p. ej. «Abrir ficha» tras una llamada)
   const open = (d: { path?: string }) => d?.path && window.dispatchEvent(new CustomEvent("agendario-open", { detail: d.path }));
   void MaterialYou.addListener("open", open).catch(() => undefined);
   setTimeout(() => void MaterialYou.consumeOpen().then(open).catch(() => undefined), 900);
-  try {
-    palette = await MaterialYou.getPalette();
-    setDynamicScale(dynamicScale());
-  } catch {
-    /* Android anterior a 12: sin colores del fondo de pantalla */
-  }
+  // Claro u oscuro del sistema y colores del fondo de pantalla (en Android anterior a 12 no hay colores)
+  const readSystem = async () => {
+    try {
+      palette = await MaterialYou.getPalette();
+      if (typeof palette.dark === "boolean") setSystemDark(palette.dark);
+      setDynamicScale(dynamicScale());
+    } catch {
+      /* sin plugin: manda la vista web */
+    }
+  };
+  void MaterialYou.addListener("night", (d) => { setSystemDark(d.dark); void readSystem(); }).catch(() => undefined);
+  await readSystem();
   // Icono del lanzador con el tono del tema
   setNativeIconHook((t: ColorTheme) => void MaterialYou.setIcon({ theme: t === "dynamic" ? "indigo" : t }).catch(() => undefined));
   await syncSystemBars();
@@ -89,7 +121,8 @@ export async function initNative() {
   // Botón atrás de Android: atrás en la app; en la pantalla principal, salir
   const { App } = await import("@capacitor/app");
   // El icono del lanzador se cambia al salir de la app (Android la reinicia al cambiarlo)
-  App.addListener("appStateChange", ({ isActive }) => { if (!isActive) commitNativeIcon(); });
+  // Al volver a la app: recordatorios y próximas fechas al día (bola del icono y aviso de las 9:00)
+  App.addListener("appStateChange", ({ isActive }) => { if (!isActive) commitNativeIcon(); else { void readSystem(); void syncNativeReminders(); } });
   // Registro de llamadas: que el envío en segundo plano tenga el servidor y la sesión actuales
   void configureCallLog();
   App.addListener("backButton", ({ canGoBack }) => {
@@ -104,12 +137,25 @@ export async function initNative() {
   await SplashScreen.hide().catch(() => undefined);
 }
 
+/** Compartir texto o un fichero (en base64) con otra app. */
+export interface ShareContentOptions { text?: string; subject?: string; name?: string; mime?: string; data?: string; mail?: boolean; package?: string }
 /** Funciones nativas que usan otras pantallas (solo en la app). */
 export interface MailApp { package: string; label: string }
+/** Lo leído de una ficha de Amazon desde el móvil (textos vacíos si no se ha encontrado). */
+export interface ProductPage { title: string; price: string; image: string }
 export const nativeApi: {
   installedApps?: (packages: string[]) => Promise<Record<string, boolean>>;
   mailApps?: () => Promise<MailApp[]>;
-  openMail?: (to: string, pkg?: string) => Promise<void>;
+  openMail?: (to: string, pkg?: string, extra?: { subject?: string; body?: string }) => Promise<void>;
+  leaveApp?: (message?: string) => Promise<void>;
+  biometricStatus?: () => Promise<{ available: boolean }>;
+  biometricAuth?: (title?: string, negative?: string) => Promise<void>;
+  setSecure?: (on: boolean) => Promise<void>;
+  readProduct?: (url: string) => Promise<ProductPage>;
+  copyText?: (text: string) => Promise<void>;
+  openExternal?: (url: string) => Promise<void>;
+  openFile?: (url: string, name: string, mime?: string) => Promise<void>;
+  shareContent?: (o: ShareContentOptions) => Promise<void>;
 } = {};
 
 // ---------- Registro de llamadas ----------
@@ -126,6 +172,13 @@ export interface CallLogStatus {
   lastUnmatched?: number;
   lastSkipped?: number;
   since?: number;
+  /** Aviso tras llamadas de más de un minuto con números que no son contactos */
+  unknownNotify?: boolean;
+  /** Tarjeta flotante con tus notas al sonar o marcar, y burbuja para anotar durante la llamada */
+  overlay?: boolean;
+  overlayAllowed?: boolean;
+  /** Notificación fija «Llamada con X · Anotar» durante la llamada */
+  ongoing?: boolean;
 }
 interface CallLogPlugin {
   getStatus(): Promise<CallLogStatus>;
@@ -136,6 +189,19 @@ interface CallLogPlugin {
   syncNow(): Promise<CallLogStatus>;
   setNotify(o: { enabled: boolean }): Promise<CallLogStatus>;
   openBatterySettings(): Promise<void>;
+  setOptions(o: { unknownNotify?: boolean; overlay?: boolean; ongoing?: boolean }): Promise<CallLogStatus>;
+  openOverlaySettings(): Promise<void>;
+  setReminders(o: { items: string }): Promise<void>;
+  /** Desde la 1.2.1 (con una APK anterior no existe) */
+  setUpcoming?(o: { items: string }): Promise<void>;
+  noteDial(o: { number: string }): Promise<void>;
+  /** Desde la 2.5.0: si Android deja programar alarmas a la hora exacta */
+  alarmStatus?(): Promise<{ exact: boolean }>;
+  openAlarmSettings?(): Promise<void>;
+  /** Desde la 2.9.0: datos de los widgets y de la felicitación del día (JSON de /upcoming/widgets) */
+  setWidgets?(o: { data: string }): Promise<void>;
+  /** Desde la 2.6.0: qué notificaciones de regalos se quieren */
+  setGiftAlerts?(o: { config: string }): Promise<void>;
 }
 let callLog: CallLogPlugin | null = null;
 /**
@@ -151,6 +217,7 @@ export async function configureCallLog() {
   const p = getCallLog();
   const token = getToken();
   if (p && token) await p.configure({ server: getServer(), token }).catch(() => undefined);
+  void syncNativeReminders();
   // Si el registro está activo con aviso tras la llamada pero falta el permiso de notificaciones
   // (p. ej. se activó antes de existir el aviso), se pide al abrir la app; como mucho dos veces.
   if (!p) return;
@@ -164,4 +231,53 @@ export async function configureCallLog() {
   } catch {
     /* sin plugin o sin almacenamiento: no pasa nada */
   }
+}
+
+/** Pasa a la app de Android los recordatorios pendientes para que avise a su hora (sin conexión también). */
+export async function syncNativeReminders() {
+  const p = getCallLog();
+  if (!p || !getToken()) return;
+  try {
+    const { api } = await import("./api");
+    const list = await api.get<Reminder[]>("/reminders");
+    // Enlazados con Todoist con los avisos del móvil apagados: avisa Todoist, no Agendario
+    const items: Record<string, unknown>[] = list.filter((r) => r.phoneAlert !== false).map((r) => ({
+      id: r.id, kind: r.kind, text: r.text, dueAt: new Date(r.dueAt).getTime(),
+      contactId: r.contactId ?? "", contactName: r.contact?.displayName ?? "",
+    }));
+    // Citas con aviso: se programan igual que los avisos (con su propio texto en la notificación)
+    const cites = await api.get<AppointmentAlarm[]>("/appointments/alarms").catch(() => [] as AppointmentAlarm[]);
+    items.push(...cites.map((a) => ({
+      id: a.id, kind: a.kind, text: a.text, dueAt: new Date(a.dueAt).getTime(), contactId: a.contactId, contactName: a.contactName,
+      startAt: new Date(a.startAt).getTime(), place: a.place, allDay: a.allDay, path: a.path,
+    })));
+    // Poco espacio en disco (solo administrador): una notificación por cada vez que salta la alerta
+    const disk = await api.get<{ alert: boolean; alertSince: string | null; freePct: number }>("/storage").catch(() => null);
+    if (disk?.alert && disk.alertSince) {
+      items.push({
+        id: `storage-${new Date(disk.alertSince).getTime()}`, kind: "storage",
+        text: `Queda poco espacio en el disco del servidor: ${disk.freePct.toFixed(1).replace(".", ",")} % libre.`,
+        dueAt: new Date(disk.alertSince).getTime(), contactId: "", contactName: "", path: "/settings?tab=servidor",
+      });
+    }
+    await p.setReminders({ items: JSON.stringify(items) });
+    // Próximas fechas para los avisos de las 9:00 (cumpleaños de la semana y regalos sin comprar a 30, 15 y 7 días)
+    if (p.setUpcoming) {
+      const upcoming = await api.get<unknown[]>("/upcoming?days=31");
+      await p.setUpcoming({ items: JSON.stringify(upcoming) }).catch(() => undefined);
+    }
+    // Widgets de la pantalla de inicio y felicitación del día
+    if (p.setWidgets) {
+      const widgets = await api.get<unknown>("/upcoming/widgets");
+      await p.setWidgets({ data: JSON.stringify(widgets) }).catch(() => undefined);
+    }
+  } catch {
+    /* sin conexión: se queda con los que ya tenía */
+  }
+}
+
+/** Antes de llamar desde Agendario: la app sabe el número para la tarjeta de notas (la app de teléfono no lo dice). */
+export async function noteDial(number: string) {
+  const p = getCallLog();
+  if (p) await p.noteDial({ number }).catch(() => undefined);
 }

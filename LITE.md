@@ -1,0 +1,160 @@
+# Agendario Lite
+
+Plan de la edición **Lite** (decidida por Daniel el 27-11-2026). **No se genera hasta que Daniel diga que toca esta versión.** Es la que se presentará en **Google Play**.
+
+## Decisiones del 08-12-2026
+
+- **Se empieza a preparar la Lite.** Siguiente paso: prueba técnica de la base de datos en el móvil.
+- **Citas**: entran, sin calendario externo. **Proyectos**: solo en la completa.
+- **Idioma**: solo castellano al principio.
+- **Distribución**: de momento, botón de descarga de la APK en su propia landing. Google Play, bastante más adelante. Registrar `es.dagarin.agendario.lite` en Play Console (verificación de desarrollador, misma clave). Propuesta por confirmar: que la app avise de versiones nuevas.
+- **Sincronización con la agenda del móvil**: lo último que se hace y **desactivada por defecto** (copia `.vcf` y aviso antes de activarla). Mientras tanto, importar contactos sin escribir en la agenda.
+- **Mismo repositorio**, sin rama aparte; etiquetas `lite-v*`.
+- **Landing y manual** propios. La landing anima a pasar a la completa y dice claro que exige servidor propio.
+- Ojo al probar las dos en el mismo móvil: la agenda de Android es común (la completa manda contactos a Gmail).
+- Orden: prueba técnica → app local, icono y copia en Drive → Pasar a Agendario (la completa necesita importarlo) → manual y landing → sincronización con la agenda. Play, después.
+
+## Prueba técnica de la base de datos (08-12-2026)
+
+- **PGlite 0.6.2 (PostgreSQL en el móvil) funciona**: las 41 migraciones del servidor se aplican sin cambios (44 tablas).
+- Crear las tablas en el móvil es lento (21 s en escritorio): **incluir en la app una base ya creada** (`dumpDataDir`, ~5 MB, cargada con `loadDataDir`).
+- **Sin `relaxedDurability`** y con `await syncToFs()` tras la primera carga: si no, un cierre inmediato deja la base vacía. La app real debe detectar una base vacía y volver a cargar la plantilla.
+- Con 3000 contactos, en navegador de escritorio con CPU frenada x4: arranque 2,0 s, lista 0,3 s, guardar 0,3 s, copia 1,9 s (5,3 MB). La APK ocupa ~15 MB.
+- **Medido en el móvil de Daniel** (SM-F971B, Android 17): arranque 0,5 s (también la 1ª vez), importar 3000 contactos 0,3 s, lista 67 ms, guardar 66 ms, copia 0,3 s; la marca se conserva tras cerrar la app del todo. **Decidido: PGlite**; no hace falta comparar con SQLite.
+- El código del servidor no es copiar y pegar: 26 de 63 ficheros de `routes/` y `lib/` usan módulos de Node o nativos (sharp, crypto, ficheros, pdfkit…); varios son de funciones que la Lite no lleva.
+
+## Nombres
+
+- **Agendario Lite**: la de esta hoja.
+- **Agendario** (a secas): la de siempre, con servidor propio, web y registro de llamadas. Quien quiera todo, pasa a esta.
+
+## Idea básica
+
+- **Solo app Android**. Sin versión web (ni con ni sin servidor).
+- **Un solo móvil**: los datos viven en el móvil (base de datos local, funciona sin conexión).
+- **Google Drive como copia, no como sincronización**: copia automática en la carpeta privada de la app en Drive (appDataFolder, permiso `drive.appdata`; comprobar su clasificación en Google al hacerlo). Si se cambia de móvil, se restaura desde Drive y el móvil antiguo deja de copiar (marca de «dispositivo dueño» en Drive; al restaurar en otro, se avisa y el anterior queda fuera). Nunca escriben dos dispositivos a la vez: sin conflictos.
+- **Copia siempre cifrada**, sin opción de no cifrar: contraseña obligatoria al activar la copia (age, como en la edición con servidor). Avisar con claridad de que, si se olvida, la copia no se puede recuperar; valorar un código de recuperación que se guarde aparte.
+
+## Icono
+
+- **Icono propio de la Lite**: el de Agendario (libreta índigo con lápiz) con algún cambio que la distinga (p. ej. una marca o etiqueta «Lite», otro tono). Proponer opciones a Daniel cuando nos pongamos con ella.
+
+## Duplicar contacto (pedido el 13-12-2026, encaja en la Lite)
+
+Botón «Duplicar» en la ficha: crea «Nombre (copia)» con nombre, empresa, cargo, cumpleaños, teléfonos, correos, webs, direcciones, notas y fechas importantes (no historial, apuntes, citas, avisos, regalos, etiquetas ni foto). Hecho en la 3.0.0-beta.9; llevarlo a la Lite cuando se retome.
+
+## Se mantiene (todo local)
+
+Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendario, efemérides, regalos (ideas, regalados con valoración y anotación, recibidos con foto; lo de la versión con las tres pestañas), apuntes (sin llamadas), recordatorios con aviso en el móvil (alarmas locales), duplicados y combinar, historial, papelera, temas e iconos, exportar/importar .vcf, miniaturas de los enlaces de regalos (descargadas desde la propia app).
+
+## Se quita
+
+- Usuarios, inicio de sesión y compartir contactos (una persona, un móvil, sin contraseña de la app).
+- Gmail, Fastmail y Todoist (escriben en servicios de fuera; el permiso de contactos de Google exige verificación pesada).
+- Servidor CardDAV, enlace de calendario .ics y contraseñas de aplicación.
+- Copias a NAS (NFS/SMB) y a Drive con rclone: las sustituye la copia cifrada en Drive.
+- Crear listas de deseos para mandar a invitados (necesitan la página pública de un servidor). Sí se mantiene **Mis deseos** como lista personal y **ser invitado**: abrir la lista de otra persona («Añadir a mi Agendario») y que lo regalado se apunte en su ficha.
+- Registro de llamadas y todo lo que cuelga de él: burbuja durante la llamada, aviso al colgar, números desconocidos, notas por Android Auto, adjuntos de llamada. Sin permisos `READ_CALL_LOG`, `PROCESS_OUTGOING_CALLS`, `SYSTEM_ALERT_WINDOW` ni servicio en primer plano `specialUse`.
+
+## Se añade
+
+- **«Pasar a Agendario»**: exportar todo en un fichero que el servidor importe tal cual (contactos, fotos, fechas, regalos, apuntes, recordatorios…), para cambiar a la edición completa sin perder nada.
+
+## Listas de deseos en la Lite (decidido el 30-11-2026)
+
+- Se valoró mandar la lista «ya hecha» dentro de un enlace entre usuarios de la Lite (sin servidor), pero **Daniel lo descartó**: no convencía ninguna forma de coordinar quién regala qué sin servidor. **Se sigue como hasta ahora**: las listas de deseos con enlace para invitados son de la edición con servidor; los invitados las abren en el navegador, sin app ni cuenta.
+
+## Agenda del móvil: sincronización en las dos direcciones (decidido el 05-12-2026)
+
+- La Lite **escribe en la agenda del móvil y lee de ella**: lo creado, cambiado o borrado en cualquiera de los dos sitios pasa al otro. Así no hay dos agendas y WhatsApp y el teléfono lo ven todo.
+- Propuesta técnica: trabajar sobre la cuenta que ya usa la persona (p. ej. Google), sin crear copias en otra cuenta, para no duplicar; detectar cambios con las versiones de `ContactsContract` y los borrados con `DeletedContacts`, con disparador de WorkManager. Permisos `READ_CONTACTS` y `WRITE_CONTACTS`.
+- Regalos, apuntes, efemérides, historial, etc. se quedan solo en Agendario (la agenda de Android no los admite).
+- Seguridad obligatoria: copia `.vcf` antes de la primera sincronización; borrados a la papelera; nunca borrados en masa sin confirmar; conflictos (mismo dato cambiado en los dos sitios) con elección, como en Fastmail; tocar solo los campos que Agendario entiende.
+- Al restaurar en otro móvil, volver a emparejar por teléfono/email (los identificadores de Android cambian).
+- Empezar con una prueba técnica.
+
+## Para alguien que no conoce a Daniel (apuntado el 05-12-2026, por decidir)
+
+- Asistente inicial: permiso explicado, elegir cuentas, fotos/cumpleaños/grupos/destacados, copia `.vcf`, duplicados, copia en Drive y avisos (saltables). Alternativa sin permisos: importar `.vcf`.
+- Idioma (solo hispanohablantes o traducir); prefijo, moneda y fechas según el móvil; mapa mundial en vez del IGN; santoral solo si el móvil está en español.
+- Sin avisos de «autoalojado» llamativos; ayuda dentro de la app y política de privacidad propia.
+- Código de recuperación de la copia; copia a archivo para quien no tenga Google; botón «Probar aviso» (ahorro de batería).
+- La página de invitado de las listas de deseos tiene que abrir también la Lite (otro `applicationId`).
+- Play: justificar el permiso de contactos (gestor de contactos) al apuntar a Android 17; prueba cerrada con al menos 12 testers 14 días seguidos (reclutar 15–20).
+
+## Donaciones (decidido el 09-12-2026)
+
+- **Ko-fi solo en la web (dagarin.es/agendario) y en la versión completa.** **Ni botón ni enlace en la Lite, en Google Play ni en iOS**: la política de pagos de Play puede dar aviso por enlazar a otro método de pago, y Apple tampoco los admite bien. Daniel prefiere no arriesgar la Lite.
+- **F-Droid descartado** (ni oficial ni repositorio propio por ahora).
+
+## Técnica (a valorar al empezar)
+
+- Reaprovechar el código del servidor con **PGlite** (Postgres dentro de la app) + Drizzle, o SQLite nativo. Decidir con una prueba antes de empezar.
+- Mismo repositorio, otra variante de compilación (otro `applicationId`, p. ej. `es.dagarin.agendario.lite`, para poder tener las dos instaladas); firma con la misma clave por GitHub Actions.
+- Revisar qué permisos quedan (notificaciones, alarmas exactas para los recordatorios) y justificar cada uno en Play.
+
+## iPhone / App Store (idea posible, no probable; apuntado el 03-12-2026)
+
+**Estado**: solo una posibilidad lejana. Daniel lo valoraría únicamente si compensa el coste, porque estar en la App Store sería un **capricho propio, no una necesidad**. No se prepara nada para iOS: la Lite se hace primero para Android (plan de arriba) y, con la app ya estable, se vuelve a valorar.
+
+**Financiación con Ko-fi (idea del 09-12-2026, para más adelante)**: abrir en Ko-fi una **meta («Goal») «Agendario para iPhone»** cuyo primer objetivo sea la cuenta de Apple Developer (99 €/año), **solo cuando la Lite esté estable en Android** y solo visible en la web y en la versión completa (nunca en la Lite, Play ni iOS). Dejar claro en la meta que, si no se llega, el dinero va a mantener Agendario; no prometer fecha ni aprobación de Apple. Nada decidido: Daniel dijo que lo de las metas queda para después.
+
+**Alternativa ya disponible para iPhone**: la edición con servidor funciona como PWA (añadir a pantalla de inicio), sin pasar por la App Store.
+
+**¿Entraría en la App Store?** Probablemente sí, pero sin garantía. Conclusiones de la consulta (03-12-2026; no se leyó el texto oficial completo de las normas, solo fuentes que lo citan; **volver a comprobar antes de decidir**):
+- Una agenda de contactos es una categoría normal. La Lite no tiene registro de llamadas (iOS no lo permite), servidor ni cuentas, y los datos quedan en el móvil: la ficha de privacidad sería sencilla.
+- Norma 5.1.2: Apple prohíbe usar los contactos del usuario para montar una base de datos propia o para vender o ceder. No es el caso: todo es del usuario, y la copia cifrada va a su propio almacenamiento por decisión suya.
+- **Riesgo principal: norma 4.2 («funcionalidad mínima»)**. Agendario es web envuelta con Capacitor y Apple rechaza las apps que no ofrecen más que su web; hay apps de Capacitor rechazadas aun con funciones nativas. La Lite se defiende por funcionar sin conexión con base de datos local, recordatorios en el móvil, fotos, importar/exportar `.vcf` y compartir hacia la app; convendría reforzarla con algo claramente de iPhone (importar desde los contactos de iOS, un widget).
+- Revisar la norma 4.8 (inicios de sesión de terceros) por si el acceso a Google solo para copias la activara; Apple también exige política de privacidad y enlace de soporte (sirve la de dagarin.es con retoques).
+
+**Trabajo técnico que habría que hacer** (aparte de la cuenta de desarrollador de Apple):
+- Un Mac con Xcode y el proyecto iOS de Capacitor.
+- Rehacer lo nativo de Android: compartir hacia la app (en iOS, una extensión de compartir en Swift), el tema Material You, las alarmas y los iconos alternativos.
+- **Límite de iOS: 64 notificaciones locales pendientes a la vez**; los recordatorios tendrían que programarse por tandas.
+- La copia en Google Drive es menos natural en iPhone: lo normal sería iCloud o un archivo cifrado que el usuario guarda donde quiera.
+- Ficha de privacidad en App Store Connect, capturas y revisión de Apple (con posibles rechazos y reenvíos).
+
+## Google Play
+
+- La revisión de Google Play se plantea **con la Lite**. Lo apuntado en `PENDIENTES.md` («Revisión en Google Play») sobre el formulario de permisos de llamadas, el vídeo de llamadas y el usuario de demostración en el servidor **ya no aplica**: se rehará para la Lite (ficha de la tienda, seguridad de los datos, privacidad con Drive, capturas).
+
+### Calidad adaptable en Google Play (plegables y pantallas grandes)
+
+Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android.com/blog/posts/google-play-adaptive-quality-standards). Guardado el 28-11-2026. **Revisar antes de enviar la Lite**, por si ha cambiado.
+
+**Fechas**
+- **Abril de 2027**: las apps nuevas y las actualizaciones deben cumplir el **nivel 3 («Adaptable»)** en plegables. Si no, **no se pueden publicar ni actualizar** y pueden perder visibilidad en la tienda (las ya publicadas que no se actualicen siguen descargándose). Desde esa fecha, la ficha necesita además **3 capturas de plegable + 2 de móvil normal**.
+- **Agosto de 2027**: apps nuevas y actualizaciones con **targetSdk 37 (Android 17)**. Desaparece la opción de bloquear la orientación o el cambio de tamaño en pantallas grandes: la app tiene que adaptarse a cualquier tamaño.
+- Ya (noviembre de 2026): se pueden subir capturas de plegable en Play Console; cumplir los niveles 2 o 1 permite pedir la insignia de pantalla grande.
+
+**Nivel 3 (obligatorio) — lo que tiene que cumplir la Lite**
+- Usar toda la pantalla, sin bandas negras ni modo de compatibilidad (en Capacitor: no fijar `screenOrientation` ni `resizeableActivity="false"` en el manifiesto; la web ya es adaptable).
+- **Conservar el estado** al girar, plegar/desplegar y cambiar de tamaño: posición del desplazamiento, texto que se esté escribiendo, pestaña y pantalla abiertas. En Capacitor, comprobar que la actividad no se recrea perdiendo lo escrito (`configChanges` en el manifiesto y estado guardado en la web).
+- Funcionar en **multiventana** (pantalla dividida y ventana flotante).
+
+**Niveles 2 y 1 (opcionales, dan insignia)**: diseño a varios paneles en pantalla grande sin elementos estirados (lista de contactos + ficha al lado), teclado, ratón, trackpad y lápiz; el nivel 1 (posturas de mesa/libro, imagen en imagen, varias instancias) es para apps de vídeo, lectura o multitarea: no aplica.
+
+**Capturas para la ficha** (se pueden sacar del emulador de Android con perfil de plegable)
+- Móvil normal: vertical 9:16 (obligatoria; la horizontal 16:9 es opcional).
+- Plegable con pantalla interior 1:1 (tipo Pixel Fold / Z Fold Ultra): al menos una desplegada a 1:1.
+- Plegable con pantalla interior 4:3 (tipo Z Fold): al menos una desplegada a 4:3 y una vertical de la exterior plegada a 10:16 (horizontal 16:10 opcional).
+- Probar con plegables 1:1 y 4:3 del emulador, o con Android Device Streaming: plegar, desplegar y girar sin perder nada.
+
+**Enlaces**: nivel 3 https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3 · nivel 2 https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2 · capturas con Android CLI y emulador https://developer.android.com/google/play/requirements/screenshots-android-cli · normas de capturas de Play https://support.google.com/googleplay/android-developer/answer/9866151 · preparar la app para cambio de tamaño (Android 17) https://android-developers.googleblog.com/2026/02/prepare-your-app-for-resizability-and.html
+
+**Estado comprobado en la APK actual (28-11-2026)**, la base de la que saldrá la Lite: no bloquea la orientación ni el cambio de tamaño (sin `screenOrientation` ni `resizeableActivity="false"`), así que usa toda la pantalla y admite multiventana; la actividad principal declara `configChanges` (orientación, tamaño, pantalla…), así que al girar o plegar no se recrea y no se pierde lo escrito. Falta: **subir `targetSdkVersion` de 36 a 37** antes de agosto de 2027 (cuando Capacitor lo admita), **probarla en los plegables 1:1 y 4:3 del emulador** (plegar, desplegar, girar y pantalla dividida, con un formulario a medio escribir) y **sacar las 3 capturas de plegable** para la ficha.
+
+## Primera versión local (08-12-2026)
+
+- Icono elegido: **C3** (libreta con los colores invertidos y banda rosa «LITE»): `lite/scripts/iconos.mjs`.
+- **El código de Lite vive solo en la rama `lite`** (decisión de Daniel, 08-12-2026, para no poner en riesgo
+  Agendario). Para trabajar en Lite: `git checkout lite`. Las mejoras van de `main` a `lite`
+  (`git merge main` estando en `lite`), **nunca al revés sin que Daniel lo pida**. Sin etiquetas `v*` en `lite`.
+- Código en `lite/`, fuera de los workspaces (no cambia cómo se compila Agendario ni la imagen Docker):
+  `src/motor/` usa las rutas reales del servidor sobre PGlite; la interfaz es `apps/web` con `VITE_LITE=1` (`isLite`).
+  Compilar: `cd lite && npm install && npm run apk`.
+- Ya funciona: contactos, etiquetas, favoritos, relaciones, fechas, direcciones, importar .vcf (sin fotos),
+  duplicados, historial y papelera.
+- Falta: fotos, exportar y compartir, regalos, fechas/calendario, avisos, citas, notas, copia en Drive,
+  Pasar a Agendario, firma definitiva (la APK de prueba habrá que desinstalarla).
+

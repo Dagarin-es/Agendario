@@ -1,6 +1,6 @@
 /**
- * Generación de vCard 4.0 (RFC 6350). Base de la futura copia "formato CardDAV"
- * y del servidor CardDAV. Incluye la foto embebida.
+ * Generación de vCard 4.0 (RFC 6350) para la exportación, y 3.0 (RFC 2426) para «Compartir»:
+ * WhatsApp y otras apps de Android no admiten la 4.0. Incluye la foto embebida.
  */
 
 export interface VCardContact {
@@ -56,18 +56,20 @@ const typeParam = (label: string) => {
 
 const bday = (d: string) => (d.startsWith("--") ? d.replace(/-/g, "").replace(/^/, "--") : d.replace(/-/g, ""));
 
-export function toVCard(c: VCardContact): string {
+export function toVCard(c: VCardContact, version: "3.0" | "4.0" = "4.0"): string {
+  const v3 = version === "3.0";
   const lines = [
     "BEGIN:VCARD",
-    "VERSION:4.0",
-    `UID:urn:uuid:${c.id}`,
+    `VERSION:${version}`,
+    v3 ? `UID:${c.id}` : `UID:urn:uuid:${c.id}`,
     `FN:${esc(c.displayName)}`,
     `N:${esc(c.familyName)};${esc(c.givenName)};;;`,
   ];
   if (c.nickname) lines.push(`NICKNAME:${esc(c.nickname)}`);
   if (c.organization) lines.push(`ORG:${esc(c.organization)}`);
   if (c.jobTitle) lines.push(`TITLE:${esc(c.jobTitle)}`);
-  if (c.birthday) lines.push(`BDAY:${bday(c.birthday)}`);
+  // En 3.0 la fecha completa va con guiones; sin año se deja «--MM-DD», que Android entiende
+  if (c.birthday) lines.push(`BDAY:${v3 ? c.birthday : bday(c.birthday)}`);
   for (const e of c.emails) lines.push(`EMAIL${typeParam(e.label)}:${esc(e.value)}`);
   for (const p of c.phones) lines.push(`TEL${typeParam(p.label)}:${esc(p.value)}`);
   for (const u of c.urls) lines.push(`URL${typeParam(u.label)}:${esc(u.value)}`);
@@ -78,7 +80,11 @@ export function toVCard(c: VCardContact): string {
   }
   if (c.notes) lines.push(`NOTE:${esc(c.notes)}`);
   if (c.categories?.length) lines.push(`CATEGORIES:${c.categories.map(esc).join(",")}`);
-  if (c.photoJpeg) lines.push(`PHOTO:data:image/${c.photoJpeg[0] === 0x89 ? "png" : "jpeg"};base64,${c.photoJpeg.toString("base64")}`);
+  if (c.photoJpeg) {
+    const png = c.photoJpeg[0] === 0x89;
+    const data = c.photoJpeg.toString("base64");
+    lines.push(v3 ? `PHOTO;ENCODING=b;TYPE=${png ? "PNG" : "JPEG"}:${data}` : `PHOTO:data:image/${png ? "png" : "jpeg"};base64,${data}`);
+  }
   for (const x of c.extra ?? []) lines.push(`${x.name}:${esc(x.value)}`);
   lines.push(`REV:${c.updatedAt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`);
   lines.push("END:VCARD");

@@ -1,83 +1,21 @@
+import { widgetData } from "../lib/widgets.js";
+import { requireOpenIfPrivate } from "../lib/privacy.js";
 import { zValidator } from "@hono/zod-validator";
-import { and, count, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import {
-  dateTypeLabels,
   exportSelectionSchema,
-  groupInputSchema,
-  groupMemberSchema,
-  type Group,
-  type UpcomingEvent,
 } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
-import { visibleContacts } from "../lib/access.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { eventsBetween, pendingGifts } from "../lib/events.js";
 import { expandTagIds } from "../lib/tags.js";
 import { buildVcf, vcfHeaders } from "../lib/export.js";
+import { createDataExport } from "../lib/dataExport.js";
 
-const g = schema.groups;
-const gm = schema.groupMembers;
 const idParam = zValidator("param", z.object({ id: z.string().uuid() }));
-
-// ---------- Grupos ----------
-
-async function myGroups(userId: string): Promise<Group[]> {
-  const visible = await db
-    .selectDistinct({ id: g.id, name: g.name, ownerId: g.ownerId })
-    .from(g)
-    .leftJoin(gm, eq(gm.groupId, g.id))
-    .where(or(eq(g.ownerId, userId), eq(gm.userId, userId)))
-    .orderBy(g.name);
-  if (!visible.length) return [];
-  const members = await db
-    .select({ groupId: gm.groupId, id: schema.users.id, name: schema.users.name })
-    .from(gm)
-    .innerJoin(schema.users, eq(schema.users.id, gm.userId))
-    .where(inArray(gm.groupId, visible.map((v) => v.id)));
-  return visible.map((v) => ({
-    ...v,
-    members: members.filter((m) => m.groupId === v.id).map(({ id, name }) => ({ id, name })),
-  }));
-}
-
-async function requireGroupOwner(groupId: string, userId: string) {
-  const [row] = await db.select().from(g).where(and(eq(g.id, groupId), eq(g.ownerId, userId)));
-  if (!row) throw new HTTPException(404, { message: "Grupo no encontrado" });
-}
-
-export const groupRoutes = new Hono<AppEnv>()
-  .use(requireAuth)
-  .get("/", async (c) => c.json(await myGroups(c.get("user").id)))
-  .post("/", zValidator("json", groupInputSchema), async (c) => {
-    const user = c.get("user");
-    const [row] = await db.insert(g).values({ name: c.req.valid("json").name, ownerId: user.id }).returning();
-    await db.insert(gm).values({ groupId: row.id, userId: user.id });
-    return c.json(row, 201);
-  })
-  .delete("/:id", idParam, async (c) => {
-    const user = c.get("user");
-    const { id } = c.req.valid("param");
-    await requireGroupOwner(id, user.id);
-    await db.delete(g).where(eq(g.id, id));
-    return c.body(null, 204);
-  })
-  .post("/:id/members", idParam, zValidator("json", groupMemberSchema), async (c) => {
-    const user = c.get("user");
-    const { id } = c.req.valid("param");
-    await requireGroupOwner(id, user.id);
-    await db.insert(gm).values({ groupId: id, userId: c.req.valid("json").userId }).onConflictDoNothing();
-    return c.json(await myGroups(user.id));
-  })
-  .delete("/:id/members/:userId", zValidator("param", z.object({ id: z.string().uuid(), userId: z.string().uuid() })), async (c) => {
-    const user = c.get("user");
-    const { id, userId } = c.req.valid("param");
-    await requireGroupOwner(id, user.id);
-    await db.delete(gm).where(and(eq(gm.groupId, id), eq(gm.userId, userId)));
-    return c.body(null, 204);
-  });
 
 // ---------- Próximas fechas (cumpleaños + fechas importantes) ----------
 
@@ -99,6 +37,8 @@ export const upcomingRoutes = new Hono<AppEnv>()
     if (t < f || t.getTime() - f.getTime() > 400 * 86_400_000) throw new HTTPException(400, { message: "Intervalo no válido" });
     return c.json(await eventsBetween(c.get("user").id, f, t));
   })
+  // Todo lo que necesitan los widgets de Android y la felicitación del día (2.9.0)
+  .get("/widgets", async (c) => c.json(await widgetData(c.get("user").id)))
   // Comprados sin regalar cuya fecha ya pasó
   .get("/pending-gifts", async (c) => c.json(await pendingGifts(c.get("user").id)));
 
@@ -125,6 +65,32 @@ export const exportRoutes = new Hono<AppEnv>()
       const { vcf } = ids.length ? await buildVcf(user.id, ids, gifts === "true", tag) : { vcf: "" };
       const slug = t.name.normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase();
       return c.body(vcf, 200, vcfHeaders(`contactos-${slug || "etiqueta"}`));
+    },
+  )
+  /** 2.10.0 · «Exportar mis datos»: todo lo del usuario en un .agendario (sin usuarios, ajustes ni sincronización). */
+  .post(
+    "/data",
+    zValidator(
+      "json",
+      z.object({
+        dates: z.boolean().default(true),
+        gifts: z.boolean().default(true),
+        notes: z.boolean().default(true),
+        projects: z.boolean().default(true),
+        wishes: z.boolean().default(false),
+        password: z.string().max(200).optional(),
+      }),
+    ),
+    async (c) => {
+      const { password, ...opts } = c.req.valid("json");
+      if (password && password.length < 8) throw new HTTPException(400, { message: "La contraseña debe tener al menos 8 caracteres" });
+      await requireOpenIfPrivate(c.get("user").id);
+      const out = await createDataExport(c.get("user").id, opts, password || undefined);
+      return c.body(out.body as unknown as ArrayBuffer, 200, {
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": `attachment; filename="${out.name}"; filename*=UTF-8''${encodeURIComponent(out.name)}`,
+        "Cache-Control": "no-store",
+      });
     },
   )
   /** Solo los contactos seleccionados en la lista. */

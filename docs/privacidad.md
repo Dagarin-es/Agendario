@@ -10,6 +10,8 @@ Agendario es una aplicación de agenda de contactos **autoalojada**: cada person
 
 **Credenciales.** La autorización de Google se guarda en el servidor del usuario y solo se usa para subir, listar, descargar y borrar esas copias. No se comparte con nadie ni se usa para ningún otro fin.
 
+**Esta web.** Las páginas de presentación (dagarin.es/agendario y dagarin.es/regalario) no usan cookies propias ni de terceros, ni analíticas ni publicidad, y no guardan nada en el navegador. Para mostrar la última versión publicada, la página de Agendario consulta la API pública de GitHub (api.github.com) y, si se pulsa «Ver todos los cambios», descarga de allí el registro de cambios (raw.githubusercontent.com). En esas consultas GitHub recibe la dirección IP y los datos técnicos del navegador del visitante, como en cualquier petición a un servicio externo; se rigen por la [declaración de privacidad de GitHub](https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement).
+
 **Cesión a terceros.** Agendario no vende, comparte ni transfiere datos a terceros, y no usa los datos de Google para publicidad ni para entrenar modelos de inteligencia artificial.
 
 **Cómo retirar el acceso.** El usuario puede desconectar Google Drive desde Agendario (Ajustes → Copias de seguridad → Desconectar) o en cualquier momento desde su cuenta de Google: Seguridad → Conexiones con terceros.

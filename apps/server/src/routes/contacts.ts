@@ -13,16 +13,17 @@ import {
   contactPatchSchema,
   importantDateInputSchema,
   relationshipInputSchema,
-  sharesInputSchema,
   type BulkResult,
   type Contact,
   type ContactDetail,
   type ContactSummary,
   type GiftStatus,
   relationshipInverse,
-  type Share,
-  type TagLite,
+  type TagLite, patchOf,
+  shareRequestSchema,
+  tastesSchema,
 } from "@agendario/shared";
+import { listReceived } from "../lib/giftsReceived.js";
 import { db, schema } from "../db/index.js";
 import {
   canEditSql,
@@ -37,8 +38,13 @@ import { cleanupItemTags, ensureItemIds, itemIdsOf, itemTagsFor, pickForTag } fr
 import { addTags, assertOwnTags, expandTagIds, tagsForContacts } from "../lib/tags.js";
 import { deleteContacts, syncOrgName } from "../lib/merge.js";
 import { idsWithHistory, rawContact, recordHistory } from "../lib/history.js";
-import { contactPrefsOf, interactionsOf } from "../lib/personal.js";
-import { deletePhoto, MAX_UPLOAD_BYTES, photoType, readPhoto, saveCover, savePhoto } from "../lib/photos.js";
+import { contactPrefsOf, interactionsOf, saveTastes, tastesOf } from "../lib/personal.js";
+import { favoritesOf, setFavorite } from "../lib/favorites.js";
+import { visibleLevel } from "../lib/privacy.js";
+import { adoptUnknownCalls, remindersOf } from "../lib/reminders.js";
+import { copyPhoto, deletePhoto, photoType, readPhoto, saveCover, storeUpload } from "../lib/photos.js";
+
+import { shareFileName, sharePdf, shareVcf } from "../lib/share.js";
 
 const c = schema.contacts;
 
@@ -60,7 +66,7 @@ function baseSelect(userId: string) {
 
 type Row = { contact: typeof c.$inferSelect; ownerName: string; canEdit: boolean };
 
-function toSummary(r: Row, userId: string, tags: TagLite[] = [], shown?: { phone?: string; email?: string }): ContactSummary {
+function toSummary(r: Row, userId: string, tags: TagLite[] = [], shown?: { phone?: string; email?: string }, favorite = false): ContactSummary {
   return {
     id: r.contact.id,
     displayName: r.contact.displayName,
@@ -69,7 +75,7 @@ function toSummary(r: Row, userId: string, tags: TagLite[] = [], shown?: { phone
     nickname: r.contact.nickname,
     organization: r.contact.organization,
     hasPhoto: !!r.contact.photoKey,
-    visibility: r.contact.visibility,
+    visibility: "private", // APK anteriores a la 1.6
     ownerId: r.contact.ownerId,
     ownerName: r.ownerName,
     isMine: r.contact.ownerId === userId,
@@ -78,7 +84,10 @@ function toSummary(r: Row, userId: string, tags: TagLite[] = [], shown?: { phone
     tags,
     phone: shown ? shown.phone : r.contact.phones[0]?.value,
     email: shown ? shown.email : r.contact.emails[0]?.value,
+    webs: r.contact.urls.map((u) => ({ label: u.label, value: u.value })),
     geo: geoStatusOf(r.contact.addresses),
+    favorite,
+    privateLevel: r.contact.privateLevel,
   };
 }
 
@@ -102,10 +111,10 @@ async function checkOrgLink(orgId: string | null | undefined, selfId: string | n
   await getAccess(orgId, userId);
 }
 
-function toContact(r: Row, userId: string, tags: TagLite[] = [], org: OrgContact = null): Contact {
+function toContact(r: Row, userId: string, tags: TagLite[] = [], org: OrgContact = null, favorite = false): Contact {
   const x = r.contact;
   return {
-    ...toSummary(r, userId, tags),
+    ...toSummary(r, userId, tags, undefined, favorite),
     organizationContactId: org ? x.organizationContactId : null,
     organizationContact: org,
     givenName: x.givenName,
@@ -120,6 +129,7 @@ function toContact(r: Row, userId: string, tags: TagLite[] = [], org: OrgContact
     notes: x.notes,
     createdAt: x.createdAt.toISOString(),
     hasCover: !!x.coverKey,
+    mobileName: (x.mobileName ?? "full") as Contact["mobileName"],
   };
 }
 
@@ -133,36 +143,13 @@ async function loadContact(id: string, userId: string) {
   return row;
 }
 
-async function loadShares(contactId: string): Promise<Share[]> {
-  const s = schema.contactShares;
-  const rows = await db
-    .select({
-      userId: s.userId,
-      groupId: s.groupId,
-      permission: s.permission,
-      userName: schema.users.name,
-      groupName: schema.groups.name,
-    })
-    .from(s)
-    .leftJoin(schema.users, eq(schema.users.id, s.userId))
-    .leftJoin(schema.groups, eq(schema.groups.id, s.groupId))
-    .where(eq(s.contactId, contactId));
-  return rows.map((r) => ({
-    userId: r.userId,
-    groupId: r.groupId,
-    permission: r.permission,
-    name: r.userName ?? r.groupName ?? "?",
-  }));
-}
-
 /** Ficha completa de un contacto (con lo personal del usuario: ideas, llamadas, preferencias…). */
 async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
     const row = await loadContact(id, userId);
-    const isMine = row.contact.ownerId === userId;
 
     const related = schema.contacts;
-    const [dates, rels, ideas, received, shares, tagMap] = await Promise.all([
-      db.select().from(schema.importantDates).where(eq(schema.importantDates.contactId, id)),
+    const [dates, rels, ideas, received, tagMap] = await Promise.all([
+      db.select().from(schema.importantDates).where(and(eq(schema.importantDates.contactId, id), visibleLevel(schema.importantDates.privateLevel))),
       db
         .select({
           id: schema.relationships.id,
@@ -177,18 +164,13 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
       db
         .select()
         .from(schema.giftIdeas)
-        .where(and(eq(schema.giftIdeas.contactId, id), eq(schema.giftIdeas.userId, userId)))
+        .where(and(eq(schema.giftIdeas.contactId, id), eq(schema.giftIdeas.userId, userId), visibleLevel(schema.giftIdeas.privateLevel)))
         .orderBy(schema.giftIdeas.given, schema.giftIdeas.createdAt),
-      db
-        .select()
-        .from(schema.giftsReceived)
-        .where(and(eq(schema.giftsReceived.contactId, id), eq(schema.giftsReceived.userId, userId)))
-        .orderBy(sql`${schema.giftsReceived.receivedAt} DESC NULLS LAST`),
-      isMine ? loadShares(id) : Promise.resolve(null),
+      listReceived(userId, { contactId: id }),
       tagsForContacts([id], userId),
     ]);
     const itemTags = (await itemTagsFor([id], userId)).get(id) ?? {};
-    const [interactions, prefs, [{ n: historyCount }], staff] = await Promise.all([
+    const [interactions, prefs, [{ n: historyCount }], staff, reminders, tastes] = await Promise.all([
       interactionsOf(userId, id),
       contactPrefsOf(userId, id),
       db.select({ n: sql<number>`count(*)::int` }).from(schema.contactHistory).where(eq(schema.contactHistory.contactId, id)),
@@ -198,19 +180,22 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
         .from(c)
         .where(and(eq(c.organizationContactId, id), visibleContacts(userId)))
         .orderBy(asc(sql`lower(${c.displayName})`)),
+      remindersOf(userId, { contactId: id, pendingOnly: true }),
+      tastesOf(userId, id),
     ]);
 
     const detail: ContactDetail = {
       interactions,
+      reminders,
       prefs,
       historyCount,
       employees: staff.map((e) => ({
         id: e.id, displayName: e.displayName, jobTitle: e.jobTitle, hasPhoto: !!e.photoKey, updatedAt: e.updatedAt.toISOString(),
         phone: e.phones[0]?.value, email: e.emails[0]?.value,
       })),
-      ...toContact(row, userId, tagMap.get(id), await orgContactOf(row, userId)),
-      importantDates: dates.map(({ id, contactId, label, type, date, remindDaysBefore }) => ({
-        id, contactId, label, type, date, remindDaysBefore,
+      ...toContact(row, userId, tagMap.get(id), await orgContactOf(row, userId), (await favoritesOf(userId, [id])).has(id)),
+      importantDates: dates.map(({ id, contactId, label, type, date, remindDaysBefore, privateLevel }) => ({
+        id, contactId, label, type, date, remindDaysBefore, privateLevel,
       })),
       relationships: rels,
       giftIdeas: ideas.map((g) => ({
@@ -226,20 +211,16 @@ async function buildDetail(id: string, userId: string): Promise<ContactDetail> {
         status: g.status as GiftStatus,
         eventKey: g.eventKey,
         eventLabel: g.eventLabel,
+        eventDate: g.eventDate,
         imageKey: g.imageKey,
+        rating: g.rating,
+        givenNote: g.givenNote,
         createdAt: g.createdAt.toISOString(),
+        privateLevel: g.privateLevel,
       })),
-      giftsReceived: received.map((g) => ({
-        id: g.id,
-        contactId: g.contactId,
-        description: g.description,
-        receivedAt: g.receivedAt,
-        occasion: g.occasion,
-        notes: g.notes,
-        createdAt: g.createdAt.toISOString(),
-      })),
-      shares,
+      giftsReceived: received,
       itemTags,
+      tastes,
     };
     return detail;
 }
@@ -312,6 +293,7 @@ export const contactRoutes = new Hono<AppEnv>()
       .limit(20000);
     const tags = await tagsForContacts(rows.map((r) => r.contact.id), user.id);
     const withHistory = await idsWithHistory(rows.map((r) => r.contact.id));
+    const favs = await favoritesOf(user.id);
     // Con filtro por etiqueta, el teléfono/email que se muestran son los de esa etiqueta
     const itemTags = tag ? await itemTagsFor(rows.map((r) => r.contact.id), user.id) : null;
     return ctx.json(
@@ -322,7 +304,7 @@ export const contactRoutes = new Hono<AppEnv>()
               email: pickForTag(r.contact.emails, itemTags.get(r.contact.id), new Set(tagSet))[0]?.value,
             }
           : undefined;
-        return { ...toSummary(r, user.id, tags.get(r.contact.id), shown), hasHistory: withHistory.has(r.contact.id) };
+        return { ...toSummary(r, user.id, tags.get(r.contact.id), shown, favs.has(r.contact.id)), hasHistory: withHistory.has(r.contact.id) };
       }),
     );
   })
@@ -337,11 +319,19 @@ export const contactRoutes = new Hono<AppEnv>()
   .post("/", zValidator("json", contactInputSchema), async (ctx) => {
     const user = ctx.get("user");
     await checkOrgLink(ctx.req.valid("json").organizationContactId, null, user.id);
+    // Sin foto y con empresa enlazada que tiene foto: se le pone por defecto una copia de la de la empresa
+    let photoKey: string | null = null;
+    const orgId = ctx.req.valid("json").organizationContactId;
+    if (orgId) {
+      const [o] = await db.select({ k: c.photoKey }).from(c).where(eq(c.id, orgId));
+      if (o?.k) photoKey = await copyPhoto(o.k).catch(() => null);
+    }
     const [created] = await db
       .insert(c)
-      .values({ ...ensureItemIds(ctx.req.valid("json")), ownerId: user.id })
+      .values({ ...ensureItemIds(ctx.req.valid("json")), ownerId: user.id, ...(photoKey ? { photoKey } : {}) })
       .returning();
     await recordHistory(db, { contactId: created.id, userId: user.id, action: "create", after: created });
+    await adoptUnknownCalls(user.id, created.id, created.phones);
     const row = await loadContact(created.id, user.id);
     return ctx.json(toContact(row, user.id, [], await orgContactOf(row, user.id)), 201);
   })
@@ -375,10 +365,8 @@ export const contactRoutes = new Hono<AppEnv>()
   .patch("/:id", idParam, zValidator("json", contactPatchSchema), async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
-    const access = await requireEdit(id, user.id);
+    await requireEdit(id, user.id);
     const body = ctx.req.valid("json");
-    // Solo el propietario decide quién ve el contacto.
-    if (body.visibility && !access.isMine) delete body.visibility;
     await checkOrgLink(body.organizationContactId, id, user.id);
     const before = await rawContact(id);
     const [after] = await db
@@ -387,6 +375,7 @@ export const contactRoutes = new Hono<AppEnv>()
       .where(eq(c.id, id))
       .returning();
     await recordHistory(db, { contactId: id, userId: user.id, action: "update", before, after });
+    if (body.phones) await adoptUnknownCalls(user.id, id, after.phones);
     const updated = await loadContact(id, user.id);
     await cleanupItemTags(id, itemIdsOf(updated.contact)); // etiquetas de datos que se han quitado
     if (body.displayName !== undefined) await syncOrgName(id); // si es la empresa de otros contactos, se les actualiza el nombre
@@ -401,14 +390,71 @@ export const contactRoutes = new Hono<AppEnv>()
     return ctx.body(null, 204);
   })
 
+  // ---------- Gustos (para los regalos) ----------
+  // Duplicar: copia los datos de la ficha y sus fechas importantes (no historial, apuntes, citas, avisos, regalos, etiquetas ni foto)
+  .post("/:id/duplicate", idParam, async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    const [src] = await db.select().from(c).where(and(eq(c.id, id), isNull(c.deletedAt), visibleContacts(user.id)));
+    if (!src) throw new HTTPException(404, { message: "Contacto no encontrado" });
+    const fresh = <T extends { id?: string }>(list: T[]) => list.map((x) => ({ ...x, id: undefined }));
+    const [created] = await db
+      .insert(c)
+      .values({
+        ...ensureItemIds({ phones: fresh(src.phones), emails: fresh(src.emails), urls: fresh(src.urls), addresses: fresh(src.addresses) }),
+        ownerId: user.id,
+        givenName: src.givenName, familyName: src.familyName, nickname: src.nickname,
+        displayName: `${src.displayName} (copia)`.slice(0, 200),
+        organization: src.organization, organizationContactId: src.organizationContactId, jobTitle: src.jobTitle,
+        birthday: src.birthday, notes: src.notes, mobileName: src.mobileName,
+        privateLevel: src.privateLevel,
+      })
+      .returning();
+    const dates = await db.select().from(schema.importantDates).where(and(eq(schema.importantDates.contactId, id), visibleLevel(schema.importantDates.privateLevel)));
+    if (dates.length) {
+      await db.insert(schema.importantDates).values(dates.map((d) => ({ contactId: created!.id, type: d.type, label: d.label, date: d.date, privateLevel: d.privateLevel })));
+    }
+    await recordHistory(db, { contactId: created!.id, userId: user.id, action: "create", after: created!, meta: { source: `Duplicado de ${src.displayName}` } });
+    return ctx.json(await buildDetail(created!.id, user.id), 201);
+  })
+
+  .put("/:id/tastes", idParam, zValidator("json", tastesSchema), async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    await loadContact(id, user.id);
+    await saveTastes(user.id, id, ctx.req.valid("json"));
+    return ctx.json(await tastesOf(user.id, id));
+  })
+
+  // ---------- Compartir eligiendo datos (PDF o tarjeta .vcf; el texto lo compone la web) ----------
+  .post("/:id/share/:format", zValidator("param", z.object({ id: z.string().uuid(), format: z.enum(["pdf", "vcf"]) })), zValidator("json", shareRequestSchema), async (ctx) => {
+    const user = ctx.get("user");
+    const { id, format } = ctx.req.valid("param");
+    const detail = await buildDetail(id, user.id);
+    const keys = new Set(ctx.req.valid("json").keys);
+    const row = await loadContact(id, user.id);
+    const photo = keys.has("photo") && row.contact.photoKey ? await readPhoto(row.contact.photoKey, "full").catch(() => null) : null;
+    const cover = keys.has("photo") && row.contact.coverKey ? await readPhoto(row.contact.coverKey, "full").catch(() => null) : null;
+    const base = shareFileName(detail, keys);
+    const data = format === "pdf" ? await sharePdf(detail, keys, photo, cover) : Buffer.from(shareVcf(detail, keys, photo), "utf8");
+    return ctx.body(new Uint8Array(data), 200, {
+      "Content-Type": format === "pdf" ? "application/pdf" : "text/vcard; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${base.replace(/[^\x20-\x7e]|["\\]/g, "_")}.${format}"; filename*=UTF-8''${encodeURIComponent(`${base}.${format}`)}`,
+      "Cache-Control": "no-store",
+    });
+  })
+
   // ---------- Foto ----------
-  .get("/:id/photo", idParam, zValidator("query", z.object({ size: z.enum(["full", "thumb"]).default("thumb") })), async (ctx) => {
+  .get("/:id/photo", idParam, zValidator("query", z.object({ size: z.enum(["full", "thumb", "original"]).default("thumb"), download: z.string().optional() })), async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
     const row = await loadContact(id, user.id);
     if (!row.contact.photoKey) throw new HTTPException(404, { message: "Sin foto" });
-    const data = await readPhoto(row.contact.photoKey, ctx.req.valid("query").size);
+    const q = ctx.req.valid("query");
+    const data = await readPhoto(row.contact.photoKey, q.size);
+    const name = `${(row.contact.displayName || "foto").replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "foto"}.${photoType(row.contact.photoKey) === "image/png" ? "png" : "jpg"}`;
     return ctx.body(new Uint8Array(data), 200, {
+      ...(q.download ? { "Content-Disposition": `attachment; filename="foto.${name.split(".").pop()}"; filename*=UTF-8''${encodeURIComponent(name)}` } : {}),
       "Content-Type": photoType(row.contact.photoKey),
       "Cache-Control": "private, max-age=86400",
       ETag: `"${row.contact.photoKey}"`,
@@ -419,17 +465,7 @@ export const contactRoutes = new Hono<AppEnv>()
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
     await requireEdit(id, user.id);
-    const form = await ctx.req.parseBody();
-    const file = form["photo"];
-    if (!(file instanceof File)) throw new HTTPException(400, { message: "Falta el campo 'photo'" });
-    if (file.size > MAX_UPLOAD_BYTES) throw new HTTPException(413, { message: "La imagen es demasiado grande" });
-
-    let key: string;
-    try {
-      key = await savePhoto(Buffer.from(await file.arrayBuffer()));
-    } catch {
-      throw new HTTPException(400, { message: "No es una imagen válida" });
-    }
+    const key = await storeUpload(ctx);
     const old = await rawContact(id);
     const [after] = await db.update(c).set({ photoKey: key }).where(eq(c.id, id)).returning();
     await recordHistory(db, { contactId: id, userId: user.id, action: "update", before: old, after });
@@ -468,16 +504,7 @@ export const contactRoutes = new Hono<AppEnv>()
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
     await requireEdit(id, user.id);
-    const form = await ctx.req.parseBody();
-    const file = form["photo"];
-    if (!(file instanceof File)) throw new HTTPException(400, { message: "Falta el campo 'photo'" });
-    if (file.size > MAX_UPLOAD_BYTES) throw new HTTPException(413, { message: "La imagen es demasiado grande" });
-    let key: string;
-    try {
-      key = await saveCover(Buffer.from(await file.arrayBuffer()));
-    } catch {
-      throw new HTTPException(400, { message: "No es una imagen válida" });
-    }
+    const key = await storeUpload(ctx, saveCover);
     const old = await rawContact(id);
     await db.update(c).set({ coverKey: key }).where(eq(c.id, id));
     await touchContact(id);
@@ -497,6 +524,14 @@ export const contactRoutes = new Hono<AppEnv>()
   })
 
   // ---------- Etiquetas (personales: basta con poder ver el contacto) ----------
+  // Favorito (personal): basta con poder ver el contacto
+  .put("/:id/favorite", idParam, zValidator("json", z.object({ favorite: z.boolean() })), async (ctx) => {
+    const user = ctx.get("user");
+    const { id } = ctx.req.valid("param");
+    await getAccess(id, user.id);
+    await setFavorite(user.id, id, ctx.req.valid("json").favorite);
+    return ctx.json({ favorite: ctx.req.valid("json").favorite });
+  })
   .put("/:id/tags", idParam, zValidator("json", contactTagsSchema), async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
@@ -547,47 +582,6 @@ export const contactRoutes = new Hono<AppEnv>()
     return ctx.json((await itemTagsFor([id], user.id)).get(id) ?? {});
   })
 
-  // ---------- Compartir (solo propietario) ----------
-  .put("/:id/shares", idParam, zValidator("json", sharesInputSchema), async (ctx) => {
-    const user = ctx.get("user");
-    const { id } = ctx.req.valid("param");
-    await requireOwner(id, user.id);
-    const { shares } = ctx.req.valid("json");
-    const clean = shares.filter((s) => s.userId !== user.id);
-
-    // Solo se puede compartir con grupos propios o de los que eres miembro.
-    const groupIds = clean.map((s) => s.groupId).filter((g): g is string => !!g);
-    if (groupIds.length) {
-      const allowed = await db
-        .select({ id: schema.groups.id })
-        .from(schema.groups)
-        .leftJoin(schema.groupMembers, eq(schema.groupMembers.groupId, schema.groups.id))
-        .where(
-          and(
-            inArray(schema.groups.id, groupIds),
-            or(eq(schema.groups.ownerId, user.id), eq(schema.groupMembers.userId, user.id)),
-          ),
-        );
-      const ok = new Set(allowed.map((g) => g.id));
-      if (groupIds.some((g) => !ok.has(g))) throw new HTTPException(403, { message: "Grupo no permitido" });
-    }
-
-    await db.transaction(async (tx) => {
-      await tx.delete(schema.contactShares).where(eq(schema.contactShares.contactId, id));
-      if (clean.length) {
-        await tx.insert(schema.contactShares).values(
-          clean.map((s) => ({
-            contactId: id,
-            userId: s.userId ?? null,
-            groupId: s.groupId ?? null,
-            permission: s.permission,
-          })),
-        );
-      }
-    });
-    return ctx.json(await loadShares(id));
-  })
-
   // ---------- Fechas importantes ----------
   .post("/:id/dates", idParam, zValidator("json", importantDateInputSchema), async (ctx) => {
     const user = ctx.get("user");
@@ -601,7 +595,7 @@ export const contactRoutes = new Hono<AppEnv>()
     return ctx.json(row, 201);
   })
 
-  .patch("/:id/dates/:subId", subParam, zValidator("json", importantDateInputSchema.partial()), async (ctx) => {
+  .patch("/:id/dates/:subId", subParam, zValidator("json", patchOf(importantDateInputSchema)), async (ctx) => {
     const user = ctx.get("user");
     const { id, subId } = ctx.req.valid("param");
     await requireEdit(id, user.id);

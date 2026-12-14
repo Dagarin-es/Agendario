@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/ef_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:orientation="vertical" android:padding="5dp">
+    <LinearLayout android:id="@+id/ef_grid" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" />
+    <TextView android:id="@+id/ef_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Sin efemérides próximas" android:textColor="@color/widget_sub" android:textSize="14sp" android:visibility="gone" />
+</LinearLayout>

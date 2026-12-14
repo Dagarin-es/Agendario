@@ -4,6 +4,8 @@ import type { BulkResult, Tag, TagLite } from "@agendario/shared";
 import { api, downloadPost } from "../lib/api";
 import { useConfirm } from "./Dialogs";
 import { TagChip, tagTree, useTags } from "./Tags";
+import { Icon, Emo } from "./Icon";
+import { Select } from "./Select";
 
 type Panel = null | "export" | "add" | "remove";
 
@@ -99,13 +101,13 @@ export function useBulkActions({
           onClick={onCombine}
           title={notMine > 0 ? "Solo se pueden combinar contactos que son tuyos" : "Combinar estos dos contactos eligiendo qué se queda"}
         >
-          <span className="text-base leading-none">🔗</span>Combinar
+          <Icon name="link" />Combinar
         </button>
       )}
       <button className={btn(panel === "export")} disabled={busy} onClick={() => toggle("export")}><span className="text-base leading-none">⤒</span>Exportar</button>
-      <button className={btn(panel === "add")} disabled={busy} onClick={() => toggle("add")}><span className="text-base leading-none">🏷️</span>+ Etiqueta</button>
-      <button className={btn(panel === "remove")} disabled={busy} onClick={() => toggle("remove")}><span className="text-base leading-none">🏷️</span>− Etiqueta</button>
-      <button className={`${btn(false)} text-red-700 hover:bg-red-50`} disabled={busy} onClick={askDelete}><span className="text-base leading-none">🗑️</span>Borrar</button>
+      <button className={btn(panel === "add")} disabled={busy} onClick={() => toggle("add")}><span className="text-base leading-none"><Emo e="🏷️" /></span>+ Etiqueta</button>
+      <button className={btn(panel === "remove")} disabled={busy} onClick={() => toggle("remove")}><span className="text-base leading-none"><Emo e="🏷️" /></span>− Etiqueta</button>
+      <button className={`${btn(false)} text-red-700 hover:bg-red-50`} disabled={busy} onClick={askDelete}><Icon name="trash" />Borrar</button>
     </div>
   );
 
@@ -140,10 +142,10 @@ export function useBulkActions({
           {panel === "add" && (
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newTag.trim()) createAndAdd.mutate(); }}>
               <input className="input py-1.5" placeholder="O crea una nueva…" value={newTag} onChange={(e) => setNewTag(e.target.value)} />
-              <select className="input w-auto max-w-[45%] py-1.5 text-sm" value={newParent} onChange={(e) => setNewParent(e.target.value)} aria-label="Dentro de">
+              <Select className="input w-auto max-w-[45%] py-1.5 text-sm" value={newParent} onChange={(e) => setNewParent(e.target.value)} aria-label="Dentro de">
                 <option value="">Nivel principal</option>
                 {tagTree(tags).map((n) => <option key={n.tag.id} value={n.tag.id}>Dentro de {n.path}</option>)}
-              </select>
+              </Select>
               <button className="btn-primary shrink-0 py-1.5" disabled={!newTag.trim() || busy}>Crear y añadir</button>
             </form>
           )}

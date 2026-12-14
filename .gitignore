@@ -11,3 +11,5 @@ apps/mobile/android/build
 *.jks
 *.keystore
 apps/mobile/android/keystore.properties
+docs/manual/_montaje.html
+__pycache__/

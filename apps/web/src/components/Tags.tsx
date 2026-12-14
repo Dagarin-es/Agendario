@@ -1,6 +1,7 @@
+import { Dropdown } from "./Dropdown";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { tagColors, type Tag, type TagColor, type TagLite } from "@agendario/shared";
+import { tagColors, tagColorNames, type Tag, type TagColor, type TagLite } from "@agendario/shared";
 import { api } from "../lib/api";
 import { useAlert } from "./Dialogs";
 
@@ -16,13 +17,33 @@ export const tagColorClasses: Record<TagColor, { chip: string; dot: string }> = 
   blue: { chip: "bg-blue-50 text-blue-700 ring-blue-200", dot: "bg-blue-500" },
   violet: { chip: "bg-violet-50 text-violet-700 ring-violet-200", dot: "bg-violet-500" },
   pink: { chip: "bg-pink-50 text-pink-700 ring-pink-200", dot: "bg-pink-500" },
+  // 1.4: tonos exactos en styles.css / dark.css
+  navy: { chip: "tagc-navy", dot: "tagd-navy" },
+  lime: { chip: "tagc-lime", dot: "tagd-lime" },
+  forest: { chip: "tagc-forest", dot: "tagd-forest" },
+  turquoise: { chip: "tagc-turquoise", dot: "tagd-turquoise" },
+  cyan: { chip: "tagc-cyan", dot: "tagd-cyan" },
+  eggplant: { chip: "tagc-eggplant", dot: "tagd-eggplant" },
+  fuchsia: { chip: "tagc-fuchsia", dot: "tagd-fuchsia" },
+  maroon: { chip: "tagc-maroon", dot: "tagd-maroon" },
+  brown: { chip: "tagc-brown", dot: "tagd-brown" },
+  black: { chip: "tagc-black", dot: "tagd-black" },
 };
 
 export function TagChip({
-  tag, onRemove, active, onClick, small,
-}: { tag: TagLite; onRemove?: () => void; active?: boolean; onClick?: () => void; small?: boolean }) {
+  tag, onRemove, active, onClick, small, large, strip,
+}: { tag: TagLite; onRemove?: () => void; active?: boolean; onClick?: () => void; small?: boolean; large?: boolean; strip?: boolean }) {
   const c = tagColorClasses[tag.color];
-  const base = `inline-flex shrink-0 items-center gap-1 rounded-full ring-1 font-medium ${small ? "px-1.5 py-px text-[11px]" : "px-2.5 py-1 text-xs"}`;
+  // 2.1.1 · En la banda de Contactos: pestaña como las de Regalos (sin reborde propio; la activa, rellena)
+  if (strip) {
+    return (
+      <button type="button" role="tab" aria-selected={!!active} className={`m3-subtab tag-tab ${active ? `is-on tk-${tag.color}` : ""}`} onClick={onClick}>
+        {!active && <span className={`tag-tab-dot ${c.dot}`} aria-hidden="true" />}
+        {tag.name}
+      </button>
+    );
+  }
+  const base = `inline-flex shrink-0 items-center gap-1 rounded-full ring-1 font-medium ${small ? "px-1.5 py-px text-[11px]" : large ? "min-h-[38px] gap-1.5 px-3.5 py-1.5 text-[14px]" : "px-2.5 py-1 text-xs"}`;
   const cls = active ? `${base} bg-indigo-700 text-white ring-indigo-700` : `${base} ${c.chip}`;
   const content = (
     <>
@@ -90,16 +111,20 @@ export function descendantIds(tags: Tag[] | undefined, id: string): Set<string> 
   return out;
 }
 
-export function ColorPicker({ value, onChange }: { value: TagColor; onChange: (c: TagColor) => void }) {
+/** Selector de color: dos filas de 10 círculos (en pequeño, los que quepan por fila). */
+export function ColorPicker({ value, onChange, large }: { value: TagColor | null; onChange: (c: TagColor) => void; large?: boolean }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className={large ? "grid max-w-[30rem] grid-cols-10 gap-2" : "flex flex-wrap gap-1.5"} role="radiogroup" aria-label="Color">
       {tagColors.map((c) => (
         <button
           key={c}
           type="button"
+          role="radio"
+          aria-checked={value === c}
           onClick={() => onChange(c)}
-          className={`h-6 w-6 rounded-full ${tagColorClasses[c].dot} ${value === c ? "ring-2 ring-slate-900 ring-offset-2" : ""}`}
-          aria-label={c}
+          className={`${large ? "aspect-square w-full max-w-9" : "h-6 w-6"} rounded-full ${tagColorClasses[c].dot} ${value === c ? "ring-2 ring-slate-900 ring-offset-2 ring-offset-white" : ""}`}
+          aria-label={tagColorNames[c]}
+          title={tagColorNames[c]}
         />
       ))}
     </div>
@@ -126,12 +151,14 @@ export function TagEditor({ tags, onChange, align = "center" }: { tags: TagLite[
   const { data: all } = useTags();
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [parentId, setParentId] = useState("");
   const showAlert = useAlert();
 
   const create = useMutation({
-    mutationFn: (name: string) => api.post<Tag>("/tags", { name }),
+    mutationFn: (name: string) => api.post<Tag>("/tags", { name, parentId: parentId || null }),
     onSuccess: (t) => {
       setNewName("");
+      setParentId("");
       qc.invalidateQueries({ queryKey: ["tags"] });
       onChange([...tags, t]);
     },
@@ -172,6 +199,14 @@ export function TagEditor({ tags, onChange, align = "center" }: { tags: TagLite[
             <button type="button" className="btn-primary shrink-0" disabled={!newName.trim()} onClick={() => create.mutate(newName.trim())}>Crear</button>
             <button type="button" className="btn-ghost shrink-0" onClick={() => setAdding(false)}>Listo</button>
           </div>
+          {tree.length > 0 && (
+            <Dropdown
+              label="La nueva cuelga de"
+              value={parentId}
+              onChange={setParentId}
+              options={[{ value: "", label: "Ninguna" }, ...tree.map((n) => ({ value: n.tag.id, label: n.path }))]}
+            />
+          )}
           <p className="text-[11px] text-slate-400">Tus etiquetas son personales: nadie más las ve.</p>
         </div>
       )}

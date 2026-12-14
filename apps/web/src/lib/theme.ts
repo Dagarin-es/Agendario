@@ -18,8 +18,34 @@ export function getTheme(): ThemeMode {
 
 let currentScale: ThemeScale = themeDefs.indigo.palette;
 
+/**
+ * En la app de Android, si el sistema está en oscuro lo dice la parte nativa: la vista web no siempre
+ * se entera cuando se cambia con la app abierta. Se recuerda para pintar bien al arrancar.
+ */
+const SYSTEM_KEY = "agendario-system-dark";
+let nativeDark: boolean | null = null;
+export function setSystemDark(dark: boolean) {
+  nativeDark = dark;
+  try {
+    localStorage.setItem(SYSTEM_KEY, dark ? "1" : "0");
+  } catch {
+    /* nada */
+  }
+  if (getTheme() === "auto") apply("auto");
+}
+const systemDark = () => {
+  if (nativeDark !== null) return nativeDark;
+  try {
+    const v = localStorage.getItem(SYSTEM_KEY);
+    if (v) return v === "1";
+  } catch {
+    /* nada */
+  }
+  return media().matches;
+};
+
 function apply(mode: ThemeMode) {
-  const dark = mode === "dark" || (mode === "auto" && media().matches);
+  const dark = mode === "dark" || (mode === "auto" && systemDark());
   document.documentElement.classList.toggle("dark", dark);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? currentScale[950] : currentScale[700]);
 }
@@ -125,4 +151,5 @@ export function commitNativeIcon() {
 export function initTheme() {
   applyColorTheme(getColorTheme());
   media().addEventListener("change", () => getTheme() === "auto" && apply("auto"));
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && getTheme() === "auto" && apply("auto"));
 }

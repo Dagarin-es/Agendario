@@ -1,13 +1,16 @@
+import { showToast } from "../lib/toast";
+import { useLeaveTo } from "../lib/nav";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Address, ContactDetail, LabeledValue } from "@agendario/shared";
 import { Avatar } from "../components/Avatar";
-import { AddressSearch, useGeocoder } from "../components/AddressSearch";
-import { TagChip } from "../components/Tags";
+import { AddressDialog, blankAddress } from "../components/AddressSearch";
 import { LabelInput, useItemLabels } from "../components/LabelInput";
 import { api } from "../lib/api";
 import { formatPartialDate } from "../lib/format";
+import { Icon } from "../components/Icon";
+import { Select } from "../components/Select";
 
 type Side = "a" | "b";
 type SingleKey = "displayName" | "givenName" | "familyName" | "nickname" | "organization" | "jobTitle" | "birthday";
@@ -45,10 +48,10 @@ function AddField({ options, onAdd }: { options: { key: string; label: string }[
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-3">
       <span className="text-sm font-medium text-indigo-900">＋ Añadir un campo que no tiene ninguno:</span>
-      <select className="select w-auto py-1.5 pl-3 text-sm" value="" onChange={(e) => e.target.value && onAdd(e.target.value)} aria-label="Añadir campo">
+      <Select className="select w-auto py-1.5 pl-3 text-sm" value="" onChange={(e) => e.target.value && onAdd(e.target.value)} aria-label="Añadir campo">
         <option value="">Elige un campo…</option>
         {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-      </select>
+      </Select>
     </div>
   );
 }
@@ -56,43 +59,28 @@ function AddField({ options, onAdd }: { options: { key: string; label: string }[
 /** Mini formulario para añadir un dato nuevo (teléfono, email, web o dirección) al contacto combinado. */
 function NewItem({ kind, onAdd }: { kind: ListKey; onAdd: (it: LabeledValue | Address) => void }) {
   const [open, setOpen] = useState(false);
-  const blankAddr: Address = { label: "casa", street: "", city: "", region: "", postalCode: "", country: "España" };
   const [lv, setLv] = useState<LabeledValue>({ label: "", value: "" });
-  const [ad, setAd] = useState<Address>(blankAddr);
-  const geocoder = useGeocoder();
-  if (!open)
+  const done = () => { setOpen(false); setLv({ label: "", value: "" }); };
+  const button = (
+    <button type="button" className="mt-1.5 text-xs font-medium text-indigo-800 hover:underline" onClick={() => setOpen(true)}>
+      ＋ Añadir {kind === "phones" ? "teléfono" : kind === "emails" ? "email" : kind === "urls" ? "web" : "dirección"}
+    </button>
+  );
+  if (!open) return button;
+  if (kind === "addresses")
     return (
-      <button type="button" className="mt-1.5 text-xs font-medium text-indigo-800 hover:underline" onClick={() => setOpen(true)}>
-        ＋ Añadir {kind === "phones" ? "teléfono" : kind === "emails" ? "email" : kind === "urls" ? "web" : "dirección"}
-      </button>
+      <>
+        {button}
+        <AddressDialog address={blankAddress()} onClose={done} onSave={(a) => { onAdd(a); done(); }} />
+      </>
     );
-  const done = () => { setOpen(false); setLv({ label: "", value: "" }); setAd(blankAddr); };
   return (
     <div className="mt-2 space-y-1.5 rounded-lg border border-indigo-200 bg-white p-2">
-      {kind === "addresses" ? (
-        <>
-          {geocoder && <AddressSearch address={ad} onChange={(p) => setAd((a) => ({ ...a, ...p }))} />}
-          <input className="input py-1.5 text-sm" placeholder="Tipo (casa, trabajo…)" value={ad.label} onChange={(e) => setAd({ ...ad, label: e.target.value })} />
-          <input className="input py-1.5 text-sm" placeholder="Calle y número" value={ad.street} onChange={(e) => setAd({ ...ad, street: e.target.value })} />
-          <div className="grid grid-cols-2 gap-1.5">
-            <input className="input py-1.5 text-sm" placeholder="C. postal" value={ad.postalCode} onChange={(e) => setAd({ ...ad, postalCode: e.target.value })} />
-            <input className="input py-1.5 text-sm" placeholder="Ciudad" value={ad.city} onChange={(e) => setAd({ ...ad, city: e.target.value })} />
-          </div>
-        </>
-      ) : (
-        <>
-          <input className="input py-1.5 text-sm" placeholder={kind === "phones" ? "+34 600 000 000" : kind === "emails" ? "nombre@ejemplo.com" : "https://…"} value={lv.value} onChange={(e) => setLv({ ...lv, value: e.target.value })} />
-          <input className="input py-1.5 text-sm" placeholder="Etiqueta (móvil, trabajo…)" value={lv.label} onChange={(e) => setLv({ ...lv, label: e.target.value })} />
-        </>
-      )}
+      <input className="input py-1.5 text-sm" placeholder={kind === "phones" ? "+34 600 000 000" : kind === "emails" ? "nombre@ejemplo.com" : "https://…"} value={lv.value} onChange={(e) => setLv({ ...lv, value: e.target.value })} />
+      <input className="input py-1.5 text-sm" placeholder="Etiqueta (móvil, trabajo…)" value={lv.label} onChange={(e) => setLv({ ...lv, label: e.target.value })} />
       <div className="flex justify-end gap-1">
         <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={done}>Cancelar</button>
-        <button
-          type="button"
-          className="btn-primary px-2.5 py-1 text-xs"
-          disabled={kind === "addresses" ? !(ad.street.trim() || ad.city.trim()) : !lv.value.trim()}
-          onClick={() => { onAdd(kind === "addresses" ? ad : { ...lv, value: lv.value.trim() }); done(); }}
-        >
+        <button type="button" className="btn-primary px-2.5 py-1 text-xs" disabled={!lv.value.trim()} onClick={() => { onAdd({ ...lv, value: lv.value.trim() }); done(); }}>
           Añadir
         </button>
       </div>
@@ -168,6 +156,7 @@ function FieldBox({ label, hint, a, b, result, shade }: { label: string; hint?: 
 export function MergePage() {
   const [params] = useSearchParams();
   const nav = useNavigate();
+  const leaveTo = useLeaveTo();
   const qc = useQueryClient();
   const ids = { a: params.get("a") ?? "", b: params.get("b") ?? "" };
 
@@ -301,7 +290,10 @@ export function MergePage() {
       qc.invalidateQueries({ queryKey: ["contacts"] });
       qc.invalidateQueries({ queryKey: ["tags"] });
       if (params.get("from") === "list") nav(`/contacts/${C[principal]!.id}`, { replace: true });
-      else nav("/duplicates", { replace: true, state: { flash: `Combinados en «${C[principal]!.displayName}».` } });
+      else {
+        const flash = `Combinados en «${C[principal]!.displayName}».`;
+        if (leaveTo("/duplicates", { flash })) showToast(flash, { ms: 3000 });
+      }
     },
     onError: (e) => setError((e as Error).message),
   });
@@ -413,7 +405,7 @@ export function MergePage() {
       </div>
 
       {/* Cabeceras de columna: se quedan fijas al bajar */}
-      <div className="sticky top-[68px] z-[5] -mx-4 bg-slate-50/95 px-4 py-2 backdrop-blur">
+      <div className="banda-fija sticky top-[var(--header-h,68px)] z-[5] -mx-4 px-4 py-2">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-[1fr_1fr_1.1fr]">
           {(["a", "b"] as Side[]).map((sd) => {
             const c = C[sd]!;
@@ -427,7 +419,7 @@ export function MergePage() {
                   <div className="flex flex-wrap gap-x-2">
                     {!isP && <button className="text-xs font-medium text-indigo-800 hover:underline" onClick={() => makePrincipal(sd)}>Hacer principal</button>}
                     <Link className="text-xs text-slate-600 hover:underline" to={`/contacts/${c.id}/edit?back=${encodeURIComponent(`/duplicates/merge?a=${ids.a}&b=${ids.b}&p=${C[principal]!.id}`)}`}>
-                      ✏️ Editar
+                      <Icon name="edit" /> Editar
                     </Link>
                   </div>
                 </div>
@@ -467,15 +459,15 @@ export function MergePage() {
                 const mv = moves[`${tk}:${sd}`];
                 return (
                   <>
-                    <select
-                      className={`select w-full py-1.5 pl-2 text-xs ${mv ? "border-amber-400 bg-amber-50 font-medium text-amber-900" : "text-slate-600"}`}
+                    <Select
+                      className={`select w-full py-1.5 pl-2 text-xs ${mv ? "sel-warn font-medium" : "text-slate-600"}`}
                       value={mv?.to ?? ""}
                       onChange={(e) => (e.target.value ? moveTo(tk, sd, e.target.value as TextKey) : undoMove(tk, sd))}
                       aria-label={`Mover «${v}» a otro campo`}
                     >
                       <option value="">{mv ? "— No mover —" : "↪ Mover a otro campo…"}</option>
                       {textFields.filter((f) => f.key !== key).map((f) => <option key={f.key} value={f.key}>{mv ? `↪ Movido a ${f.label}` : f.label}</option>)}
-                    </select>
+                    </Select>
                     {mv && (
                       <button type="button" className="mt-1 text-xs font-medium text-amber-900 hover:underline" onClick={() => undoMove(tk, sd)}>
                         ↩ Deshacer: no mover
@@ -613,7 +605,7 @@ export function MergePage() {
       </p>
       {error && <p className="text-center text-sm text-red-600">{error}</p>}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
+      <div className="above-dock fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-end gap-2 px-4 py-3">
           <button className="btn-ghost" onClick={() => applyDefaults(principal, ca, cb)}>Restablecer</button>
           <button className="btn-ghost" onClick={() => (params.get("from") === "list" ? nav(-1) : nav("/duplicates"))}>Cancelar</button>

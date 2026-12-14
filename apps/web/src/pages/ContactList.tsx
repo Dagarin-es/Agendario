@@ -1,19 +1,30 @@
+import { ListWebLinks } from "../components/SiteIcon";
+import { PrivacyMark } from "../components/Vault";
 import { keepInView } from "../lib/keepInView";
+import { ReminderMark } from "../components/ReminderMark";
 import { LetterIndex } from "../components/LetterIndex";
 import { sortOptions, useSortPref, type SortId } from "../lib/sort";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAlert } from "../components/Dialogs";
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams, useLocation } from "react-router";
 import { geoStatusLabels, geoStatuses, type ContactSummary } from "@agendario/shared";
 import { GeoIcon } from "../components/MapLinks";
 import { HistoryIcon } from "../components/HistoryIcon";
 import { Avatar } from "../components/Avatar";
 import { useBulkActions } from "../components/BulkBar";
 import { useDuplicateCount } from "../components/Layout";
+import { useScrollMore } from "../lib/scrollMore";
 import { TagChip, tagTree, useTagPath, useTags } from "../components/Tags";
-import { VisibilityBadge } from "../components/VisibilityBadge";
 import { api } from "../lib/api";
 import { isApp } from "../lib/platform";
+import { haptic } from "../lib/native";
+import { useReminders } from "../components/Reminders";
+import { StarIcon } from "../components/StarIcon";
+import { SwipeRow } from "../components/SwipeRow";
+import { useContactSwipe } from "../components/SwipeActions";
+import { useListSwipe } from "../lib/swipePrefs";
+import { Select } from "../components/Select";
 
 const PAGE_SIZES = [25, 50, 75, 100, 0] as const; // 0 = todos
 const PAGE_SIZE_KEY = "contactos.pageSize";
@@ -86,10 +97,112 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
   );
 }
 
+const LONG_PRESS_MS = 1000;
+
+
+/**
+ * Foto del contacto en la app: mantenerla pulsada empieza la selección (la foto pasa a ser un cuadro marcado);
+ * con la selección en marcha, tocar el cuadro marca o desmarca. Tocar el resto de la fila abre la ficha.
+ */
+function SelectableAvatar({ selecting, checked, label, onToggle, children }: {
+  selecting: boolean; checked: boolean; label: string; onToggle: () => void; children: React.ReactNode;
+}) {
+  const timer = useRef<number>(undefined);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const fired = useRef(false);
+  const cancel = () => { window.clearTimeout(timer.current); start.current = null; };
+  useEffect(() => cancel, []);
+  return (
+    <span
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={`Seleccionar ${label}`}
+      className="relative block shrink-0 select-none [-webkit-touch-callout:none]"
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        fired.current = false;
+        if (selecting) return;
+        start.current = { x: e.clientX, y: e.clientY };
+        timer.current = window.setTimeout(() => {
+          fired.current = true;
+          start.current = null;
+          void haptic();
+          onToggle();
+        }, LONG_PRESS_MS);
+      }}
+      onPointerMove={(e) => {
+        // Si se desplaza la lista, no es una pulsación larga
+        if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) cancel();
+      }}
+      onPointerUp={() => { if (start.current) cancel(); }}
+      onPointerCancel={cancel}
+      onPointerLeave={cancel}
+      onClick={(e) => {
+        if (fired.current) { e.preventDefault(); e.stopPropagation(); fired.current = false; return; }
+        if (!selecting) return; // toque normal: abre la ficha
+        e.preventDefault();
+        e.stopPropagation();
+        void haptic();
+        onToggle();
+      }}
+    >
+      {selecting ? (
+        <span
+          className={`flex h-10 w-10 items-center justify-center rounded-xl border-2 transition-colors ${checked ? "border-indigo-700 bg-indigo-700 text-white" : "border-slate-400 bg-white"}`}
+        >
+          {checked && (
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
+        </span>
+      ) : children}
+    </span>
+  );
+}
+
+/** ☆/★ al final de cada fila: marca o desmarca el favorito al momento, sin abrir la ficha. */
+function ListFavoriteButton({ contact }: { contact: ContactSummary }) {
+  const qc = useQueryClient();
+  const showAlert = useAlert();
+  const on = !!contact.favorite;
+  // Cambia el favorito en todas las listas guardadas (actualización optimista)
+  function setLocal(v: boolean) {
+    qc.setQueriesData<unknown>({ queryKey: ["contacts"] }, (old: unknown) =>
+      Array.isArray(old) ? (old as ContactSummary[]).map((x) => (x.id === contact.id ? { ...x, favorite: v } : x)) : old,
+    );
+  }
+  const save = useMutation({
+    mutationFn: (v: boolean) => api.put<{ favorite: boolean }>(`/contacts/${contact.id}/favorite`, { favorite: v }),
+    onMutate: (v) => setLocal(v),
+    onError: (e, v) => { setLocal(!v); showAlert("No se ha podido guardar", (e as Error).message); },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["contacts"] });
+      qc.invalidateQueries({ queryKey: ["contact", contact.id] });
+    },
+  });
+  return (
+    <button
+      type="button"
+      className={`list-fav shrink-0 self-stretch px-3 transition ${on ? "text-amber-500" : "text-slate-300 hover:text-amber-500"}`}
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); void haptic(); save.mutate(!on); }}
+      aria-pressed={on}
+      aria-label={on ? `Quitar a ${contact.displayName} de favoritos` : `Añadir a ${contact.displayName} a favoritos`}
+      title={on ? "Favorito (toca para quitarlo)" : "Añadir a favoritos"}
+    >
+      <StarIcon filled={on} className="h-5 w-5" />
+    </button>
+  );
+}
+
 export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
+  // En dos paneles, pasar de una ficha a otra no añade «atrás»: uno solo vuelve a la lista
+  const swapDetail = useLocation().pathname.startsWith("/contacts/") && pane;
   const tag = params.get("tag") ?? "";
+  // ★ junto al buscador: solo favoritos (se combina con la búsqueda y la etiqueta)
+  const favOnly = params.get("fav") === "1";
   const page = Math.max(1, Number(params.get("page")) || 1);
   const [sort, setSortPrefState] = useSortPref();
   // El orden puede cambiarse desde la cabecera de la app: vuelve a la primera página
@@ -109,6 +222,8 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   const allCount = countData?.total ?? null;
   const dupCount = useDuplicateCount();
   const topRef = useRef<HTMLDivElement>(null);
+  const swipe = useContactSwipe();
+  const swipeProps = useListSwipe("contactos");
   const qc = useQueryClient();
   // Selección: id → ¿es mío? (se mantiene al cambiar de página o de filtro)
   const [selected, setSelected] = useState<Map<string, boolean>>(new Map());
@@ -131,13 +246,14 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   });
 
   /** Actualiza la URL (así al volver de una ficha sigues en la misma página). */
-  function update(changes: { tag?: string; page?: number; q?: string }) {
+  function update(changes: { tag?: string; page?: number; q?: string; fav?: boolean }) {
     const next = new URLSearchParams(params);
     const set = (k: string, v: string | number | undefined, empty: string | number) =>
       v === undefined ? null : v === empty || v === "" ? next.delete(k) : next.set(k, String(v));
     set("tag", changes.tag, "");
     set("page", changes.page, 1);
     set("q", changes.q, "");
+    if (changes.fav !== undefined) { if (changes.fav) next.set("fav", "1"); else next.delete("fav"); }
     setParams(next, { replace: true });
   }
 
@@ -169,16 +285,25 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   };
 
   const activeTag = tags?.find((t) => t.id === tag);
+  const showSearch = !isApp || pane || params.get("buscar") === "1" || !!q;
+  const closeSearch = () => {
+    setQ("");
+    const next = new URLSearchParams(params);
+    next.delete("buscar");
+    next.delete("q");
+    setParams(next, { replace: true });
+  };
   // Orden «sin geolocalizar primero»: con dirección sin localizar, a medias, sin dirección y localizados (dentro, por nombre).
   // El resto: por el campo elegido; los que no lo tienen, al final (ordenados por nombre a mostrar).
   const sorted = useMemo(() => {
     if (!data) return data;
-    if (sort === "geo") return [...data].sort((a, b) => geoStatuses.indexOf(a.geo) - geoStatuses.indexOf(b.geo) || collator.compare(a.displayName, b.displayName));
-    return [...data]
+    const base = favOnly ? data.filter((c) => c.favorite) : data;
+    if (sort === "geo") return [...base].sort((a, b) => geoStatuses.indexOf(a.geo) - geoStatuses.indexOf(b.geo) || collator.compare(a.displayName, b.displayName));
+    return [...base]
       .map((c) => ({ c, k: sortText(c, sort) }))
       .sort((a, b) => (a.k ? 0 : 1) - (b.k ? 0 : 1) || collator.compare(a.k || a.c.displayName, b.k || b.c.displayName))
       .map((x) => x.c);
-  }, [data, sort]);
+  }, [data, sort, favOnly]);
   // Letra de cada contacto según el orden (los que no tienen el campo van a «#»)
   const letters = useMemo(() => {
     const m = new Map<string, string>();
@@ -195,48 +320,15 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
     if (target) document.getElementById(`letra-${target}`)?.scrollIntoView({ block: "start" });
   };
   const showIndex = sortInHeader && !deferred && selected.size === 0 && sort !== "geo" && present.size > 1;
-  const total = data?.length ?? 0;
+  const total = sorted?.length ?? 0;
   const pages = pageSize ? Math.max(1, Math.ceil(total / pageSize)) : 1;
   const current = Math.min(page, pages);
   const visible = sorted ? (pageSize ? sorted.slice((current - 1) * pageSize, current * pageSize) : sorted) : [];
   const from = total ? (pageSize ? (current - 1) * pageSize + 1 : 1) : 0;
   const to = pageSize ? Math.min(current * pageSize, total) : total;
 
-  const filtered = !!(deferred || tag);
-  // En el móvil, el buscador se recoge al bajar por la lista y vuelve al subir
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    // Al recoger/sacar el buscador la página cambia de altura y el navegador mueve el scroll:
-    // sin margen ni pausa eso se interpretaba como «subir» y la cabecera parpadeaba sin parar.
-    let last = window.scrollY;
-    let travel = 0;
-    let lockUntil = 0;
-    let cur = false;
-    const onScroll = () => {
-      const y = window.scrollY;
-      const d = y - last;
-      last = y;
-      if (performance.now() < lockUntil) return;
-      if (Math.sign(d) !== Math.sign(travel)) travel = 0;
-      travel += d;
-      let next = cur;
-      // Mientras se escribe (buscador con foco o teclado abierto) nunca se recoge: al abrirse el
-      // teclado la página se desplaza y antes el buscador —y con él el teclado— desaparecía.
-      const typing = document.activeElement instanceof HTMLInputElement || document.documentElement.classList.contains("kb-open");
-      if (typing) { travel = 0; return; }
-      if (q || y < 160) next = false;
-      else if (travel > 56) next = true;
-      else if (travel < -56) next = false;
-      if (next !== cur) {
-        cur = next;
-        travel = 0;
-        lockUntil = performance.now() + 450;
-        setCompact(next);
-      }
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [q]);
+  const filtered = !!(deferred || tag || favOnly);
+  // El buscador queda siempre a la vista (fijo bajo la cabecera), también al desplazar
   const pageAllSelected = visible.length > 0 && visible.every((c) => selected.has(c.id));
   const addToSelection = (list: ContactSummary[]) =>
     setSelected((prev) => {
@@ -268,6 +360,18 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
     addToSelection(all);
     setSelMenu(false);
   }
+  // Contactos con recordatorios pendientes (⏰ en la fila; con fondo rojo si alguno está vencido)
+  const { data: reminders } = useReminders();
+  const reminderState = useMemo(() => {
+    const m = new Map<string, "pending" | "overdue">();
+    const now = Date.now();
+    for (const r of reminders ?? []) {
+      if (!r.contactId) continue;
+      if (new Date(r.dueAt).getTime() <= now) m.set(r.contactId, "overdue");
+      else if (!m.has(r.contactId)) m.set(r.contactId, "pending");
+    }
+    return m;
+  }, [reminders]);
   const notMine = [...selected.values()].filter((mine) => !mine).length;
   const bulk = useBulkActions({
     ids: [...selected.keys()], notMine, onClear: () => setSelected(new Map()), onMessage: showToast, filterTag: activeTag,
@@ -280,9 +384,20 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   return (
     <div className="space-y-4" ref={topRef}>
       {/* Buscador, etiquetas y barra de la lista: siempre visibles al desplazar */}
-      <div className="sticky z-[5] -mx-4 -mt-4 space-y-2 bg-slate-50 px-4 pt-4" style={{ top: "var(--header-h, 68px)" }}>
-      <div className={`gap-2 ${compact ? "hidden sm:flex" : "flex"}`}>
-        <input className="input" placeholder="Buscar por nombre, email, teléfono…" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
+      <div className={`list-sticky banda-fija sticky z-[5] -mx-4 space-y-2 bg-slate-50 px-4 ${isApp ? "-mt-3 pt-0.5" : "-mt-4 pt-4"}`} style={{ top: "var(--header-h, 68px)" }}>
+      <div className={`flex gap-2 ${showSearch ? "" : "hidden"}`}>
+        <input id="buscador" className="input" placeholder="Buscar por nombre, email, teléfono…" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
+        <button
+          type="button"
+          className={`fav-toggle ${favOnly ? "is-on" : ""}`}
+          onClick={() => { void haptic(); update({ fav: !favOnly, page: 1 }); }}
+          aria-pressed={favOnly}
+          aria-label={favOnly ? "Mostrar todos" : "Mostrar solo favoritos"}
+          title={favOnly ? "Mostrando solo favoritos: toca para ver todos" : "Mostrar solo favoritos"}
+        >
+          <StarIcon filled={favOnly} />
+        </button>
+        {isApp && !pane && <button type="button" className="glass glass-btn" onClick={closeSearch} aria-label="Cerrar el buscador">✕</button>}
         {!isApp && <Link to="/contacts/new" className="btn-primary shrink-0">+ Nuevo</Link>}
       </div>
 
@@ -301,21 +416,25 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
         return (
           <div className="space-y-1">
             {levels.map((lv, i) => (
-              <div key={lv.parent ?? "root"} className={`-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 py-1 ${i > 0 ? "border-l-2 border-indigo-200" : ""}`}>
+              <ScrollRow key={lv.parent ?? "root"} dep={tags.length} className="m3-subtabs tag-strip" role="tablist" label="Etiquetas">
                 {i === 0 ? (
-                  <TagChip tag={{ id: "", name: allCount != null ? `Todos · ${allCount}` : "Todos", color: "slate" }} active={!tag} onClick={() => setTag("")} />
+                  <>
+                  {!showSearch && <TagChip strip tag={{ id: "", name: "★ Favoritos", color: "amber" }} active={favOnly} onClick={() => { void haptic(); update({ fav: !favOnly, page: 1 }); }} />}
+                  <TagChip strip tag={{ id: "", name: allCount != null ? `Todos · ${allCount}` : "Todos", color: "slate" }} active={!tag} onClick={() => setTag("")} />
+                  </>
                 ) : (
-                  <span className="shrink-0 text-xs text-slate-400">↳ {byId.get(lv.parent!)?.name}:</span>
+                  <span className="tag-strip-label">↳ {byId.get(lv.parent!)?.name}</span>
                 )}
                 {lv.items.map((n) => (
                   <TagChip
+                    strip
                     key={n.tag.id}
                     tag={{ ...n.tag, name: `${n.tag.name} · ${n.tag.totalCount}${n.childCount ? " ▸" : ""}` }}
                     active={chain.includes(n.tag.id)}
                     onClick={() => setTag(n.tag.id === tag ? (n.tag.parentId ?? "") : n.tag.id)}
                   />
                 ))}
-              </div>
+              </ScrollRow>
             ))}
           </div>
         );
@@ -348,7 +467,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               </button>
               {selMenu && <div className="fixed inset-0 z-10" onClick={() => setSelMenu(false)} />}
               {selMenu && (
-                <div ref={keepInView} className="absolute left-0 top-full z-20 mt-1 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
+                <div ref={keepInView} className="absolute left-0 top-full z-20 mt-1 w-64 overflow-hidden rounded-xl menu-glass py-1 text-sm">
                   <button className="block w-full px-4 py-2.5 text-left hover:bg-slate-50" onClick={() => { addToSelection(visible); setSelMenu(false); }}>
                     Los de esta página ({visible.length})
                   </button>
@@ -381,15 +500,15 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
                 <span className="flex-1" />
                 <label className="flex shrink-0 items-center gap-1.5 text-xs text-slate-500">
                   <span>Ordenar por</span>
-                  <select className="input w-auto max-w-[10rem] py-1 text-xs" value={sort} onChange={(e) => changeSort(e.target.value as SortId)} aria-label="Ordenar por">
+                  <Select className="input w-auto max-w-[10rem] py-1 text-xs" value={sort} onChange={(e) => changeSort(e.target.value as SortId)} aria-label="Ordenar por">
                     {sortOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label className={`hidden shrink-0 items-center gap-1.5 text-xs text-slate-500 ${narrow ? "" : "sm:flex"}`}>
                   <span>Mostrar</span>
-                  <select className="input w-auto py-1 text-xs" value={pageSize} onChange={(e) => changePageSize(Number(e.target.value))}>
+                  <Select className="input w-auto py-1 text-xs" value={pageSize} onChange={(e) => changePageSize(Number(e.target.value))}>
                     {PAGE_SIZES.map((n) => <option key={n} value={n}>{n || "Todos"}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </>
             )}
@@ -407,8 +526,8 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
 
       </div>
 
-      {dupCount > 0 && (
-        <Link to="/duplicates" className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 hover:bg-amber-100">
+      {dupCount > 0 && !isApp && (
+        <Link to="/duplicates" className="max-sm:hidden flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 hover:bg-amber-100">
           <span>👥</span>
           <span className="flex-1">
             Hay <strong>{dupCount}</strong> {dupCount === 1 ? "grupo" : "grupos"} de posibles duplicados
@@ -419,9 +538,9 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
 
       {isLoading && <p className="text-slate-500">Cargando…</p>}
       {error && <p className="text-red-600">{(error as Error).message}</p>}
-      {data && data.length === 0 && (
+      {sorted && sorted.length === 0 && (
         <div className="card text-center text-slate-500">
-          {q || tag ? "Sin resultados." : (
+          {favOnly && !q && !tag ? "Aún no tienes favoritos. Márcalos con la ☆ de su ficha." : q || tag || favOnly ? "Sin resultados." : (
             <>Aún no tienes contactos. Crea el primero con «+ Nuevo» o <Link to="/import" className="text-indigo-700 underline">importa un .vcf</Link>.</>
           )}
         </div>
@@ -439,20 +558,47 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               {l === "#" && sort !== "display" ? `# · sin ${sortOptions.find((o) => o.id === sort)!.label.toLowerCase()} o con otros signos` : l}
             </li>
           )}
-          <li className={`flex items-center ${selected.has(c.id) ? "bg-indigo-50/70" : ""}`}>
-            <label className="flex cursor-pointer items-center self-stretch pl-4 pr-1" aria-label={`Seleccionar ${c.displayName}`}>
-              <input type="checkbox" className="h-4 w-4 cursor-pointer" checked={selected.has(c.id)} onChange={() => toggleOne(c)} />
-            </label>
-            <Link to={`/contacts/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-2 pr-4 hover:bg-slate-50/60">
-              <Avatar id={c.id} name={c.displayName} hasPhoto={c.hasPhoto} version={c.updatedAt} />
+          <li>
+            <SwipeRow
+              {...(() => {
+                const p = swipeProps(
+                  { label: "Escribir", icon: "chat", color: "#4338ca", run: () => swipe.write(c) },
+                  { label: "Llamar", icon: "phone", color: "#047857", run: () => swipe.call(c) },
+                );
+                return { ...p, enabled: p.enabled && selected.size === 0 };
+              })()}
+              onStart={() => swipe.prefetch(c.id)}
+            >
+            <div className={`crow flex items-center ${selected.has(c.id) ? "is-sel" : ""}`}>
+            {!isApp && (
+              <label className="flex cursor-pointer items-center self-stretch pl-4 pr-1" aria-label={`Seleccionar ${c.displayName}`}>
+                <input type="checkbox" className="h-4 w-4 cursor-pointer" checked={selected.has(c.id)} onChange={() => toggleOne(c)} />
+              </label>
+            )}
+            <Link to={`/contacts/${c.id}`} replace={swapDetail} className={`flex min-w-0 flex-1 items-center gap-3 py-3 pr-1 ${isApp ? "pl-4" : "pl-2"}`}>
+              {isApp ? (
+                <SelectableAvatar
+                  selecting={selected.size > 0}
+                  checked={selected.has(c.id)}
+                  label={c.displayName}
+                  onToggle={() => toggleOne(c)}
+                >
+                  <Avatar id={c.id} name={c.displayName} hasPhoto={c.hasPhoto} version={c.updatedAt} />
+                </SelectableAvatar>
+              ) : (
+                <Avatar id={c.id} name={c.displayName} hasPhoto={c.hasPhoto} version={c.updatedAt} />
+              )}
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{c.displayName}</div>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate font-medium">{c.displayName}</span>
+                  <PrivacyMark level={c.privateLevel} />
+                  <ReminderMark count={reminderState.has(c.id) ? 1 : 0} overdue={reminderState.get(c.id) === "overdue"} />
+                </div>
                 {(sort === "family" || sort === "given" || sort === "nickname") && sortText(c, sort) && sortText(c, sort) !== c.displayName && (
                   <div className="truncate text-xs text-indigo-700/80">{sort === "nickname" ? `«${c.nickname}»` : sort === "family" ? `${c.familyName}, ${c.givenName}`.replace(/, $/, "") : sortText(c, sort)}</div>
                 )}
                 <div className="truncate text-sm text-slate-500">
                   {(tag ? [c.phone, c.email] : [c.organization]).filter(Boolean).join(" · ")}
-                  {!c.isMine && <span>{(tag ? c.phone || c.email : c.organization) ? " · " : ""}de {c.ownerName}</span>}
                 </div>
                 {c.tags.length > 0 && (
                   <div className="mt-1 flex flex-wrap gap-1">
@@ -460,10 +606,15 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
                   </div>
                 )}
               </div>
-              {c.visibility !== "private" && <VisibilityBadge v={c.visibility} />}
+            </Link>
+            {!isApp && !pane && <ListWebLinks webs={c.webs} />}
+            <Link to={`/contacts/${c.id}`} replace={swapDetail} tabIndex={-1} aria-hidden="true" className="flex items-center gap-3 self-stretch pl-2 pr-1">
               {c.hasHistory && <span className="shrink-0 text-indigo-500"><HistoryIcon className="h-5 w-5" title="Tiene cambios en el historial" /></span>}
               <GeoIcon status={c.geo} />
             </Link>
+            <ListFavoriteButton contact={c} />
+            </div>
+            </SwipeRow>
           </li>
           </Fragment>
           );
@@ -475,11 +626,25 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
       {pageSize > 0 && total > pageSize && <p className="text-center text-xs text-slate-500">{from}–{to} de {total}{activeTag ? ` con «${activeTag.name}»` : ""}</p>}
       <Pager page={current} pages={pages} onPage={goPage} />
 
+      {swipe.node}
       {toast && (
-        <div className={`fixed inset-x-0 z-30 flex justify-center px-4 bottom-6`}>
+        <div className="above-dock fixed inset-x-0 bottom-6 z-30 flex justify-center px-4">
           <div className="rounded-full bg-slate-900/90 px-4 py-2 text-center text-sm text-white shadow-lg" role="status">{toast}</div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Fila de etiquetas que se desplaza de lado; con flechas de cristal si hay más a un lado. */
+function ScrollRow({ className, dep, children, role, label }: { className: string; dep?: unknown; children: React.ReactNode; role?: string; label?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { more, slide } = useScrollMore(ref, dep);
+  return (
+    <div className="relative">
+      <div ref={ref} className={`${className} no-bar`} role={role} aria-label={label}>{children}</div>
+      {more.left && <button type="button" className="subtabs-more is-left is-mid" onClick={() => slide(-1)} aria-label="Ver etiquetas anteriores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>}
+      {more.right && <button type="button" className="subtabs-more is-right is-mid" onClick={() => slide(1)} aria-label="Ver más etiquetas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>}
     </div>
   );
 }

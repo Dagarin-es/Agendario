@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Emo } from "./Icon";
 import { useState, type ReactNode } from "react";
 import type { AdminUser, RegistrationMode, User } from "@agendario/shared";
 import { api } from "../lib/api";
@@ -9,11 +10,24 @@ import { PhotoCropper } from "./PhotoCropper";
 import { Link } from "react-router";
 import { useQuery as useQ } from "@tanstack/react-query";
 import type { Contact } from "@agendario/shared";
+import { Select } from "./Select";
 
-type SectionT = (p: { title: string; icon: string; desc?: string; children: ReactNode }) => ReactNode;
+type SectionT = (p: { title: string; icon: ReactNode; desc?: string; children: ReactNode }) => ReactNode;
+
+/** Pantalla única mientras la contraseña sea provisional (el servidor no deja hacer nada más). */
+export function ForcedPasswordChange({ me }: { me: User }) {
+  const Plain: SectionT = ({ title, icon, desc, children }) => (
+    <section className="card mx-auto max-w-xl space-y-3">
+      <h2 className="text-lg font-semibold">{icon} {title}</h2>
+      {desc && <p className="text-sm text-slate-500">{desc}</p>}
+      {children}
+    </section>
+  );
+  return <AccountSettings Section={Plain} me={me} forced />;
+}
 
 /** Mi cuenta: cambiar la contraseña (para todos). */
-export function AccountSettings({ Section, me }: { Section: SectionT; me: User }) {
+export function AccountSettings({ Section, me, forced }: { Section: SectionT; me: User; forced?: boolean }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ current: "", password: "", repeat: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -24,7 +38,7 @@ export function AccountSettings({ Section, me }: { Section: SectionT; me: User }
   });
   return (
     <Section icon="👤" title="Mi cuenta" desc={`${me.name} · ${me.email}`}>
-      <Profile me={me} />
+      {!forced && <Profile me={me} />}
       {me.mustChangePassword && <p className="rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900 ring-1 ring-amber-200">Estás usando una contraseña provisional: cámbiala ahora.</p>}
       <form className="grid gap-2 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); setMsg(null); if (f.password !== f.repeat) return setMsg({ ok: false, text: "Las contraseñas nuevas no coinciden" }); save.mutate(); }}>
         <input className="input" type="password" autoComplete="current-password" placeholder="Contraseña actual" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} />
@@ -35,6 +49,7 @@ export function AccountSettings({ Section, me }: { Section: SectionT; me: User }
           {msg && <span className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</span>}
         </div>
       </form>
+      {!forced && <CloseOtherSessions />}
     </Section>
   );
 }
@@ -103,7 +118,7 @@ export function UsersSettings({ Section, me }: { Section: SectionT; me: User }) 
   const setMode = useMutation({ mutationFn: (mode: RegistrationMode) => api.put("/admin/registration", { mode }), onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-registration"] }) });
 
   return (
-    <Section icon="👥" title="Usuarios" desc="Quién puede entrar en este Agendario. Cada usuario tiene sus propios contactos; solo se ven entre ellos si se comparten.">
+    <Section icon="👥" title="Usuarios" desc="Quién puede entrar en este Agendario. Cada usuario tiene su propia agenda, separada del todo: nadie ve los contactos de los demás.">
       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
         {users?.map((u) => (
           <li key={u.id} className={`flex flex-wrap items-center gap-2 px-3 py-2.5 ${u.disabled ? "opacity-60" : ""}`}>
@@ -117,7 +132,7 @@ export function UsersSettings({ Section, me }: { Section: SectionT; me: User }) 
               </p>
               <p className="truncate text-xs text-slate-500">{u.email} · {u.contactCount} contactos · desde {new Date(u.createdAt).toLocaleDateString("es-ES")}</p>
             </div>
-            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setPwFor(u)}>🔑 Contraseña</button>
+            <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setPwFor(u)}><Emo e="🔑" /> Contraseña</button>
             {u.id !== me.id && (
               <>
                 <button className="btn-ghost px-2 py-1 text-xs" onClick={() => patch.mutate({ id: u.id, body: { isAdmin: !u.isAdmin } })}>{u.isAdmin ? "Quitar admin" : "Hacer admin"}</button>
@@ -126,7 +141,7 @@ export function UsersSettings({ Section, me }: { Section: SectionT; me: User }) 
                   onClick={async () =>
                     u.disabled
                       ? patch.mutate({ id: u.id, body: { disabled: false } })
-                      : (await confirm({ title: `¿Desactivar a ${u.name}?`, message: "No podrá entrar. Sus contactos no se borran y lo que haya compartido sigue visible.", confirmText: "Desactivar", danger: true })) &&
+                      : (await confirm({ title: `¿Desactivar a ${u.name}?`, message: "No podrá entrar. Sus contactos no se borran.", confirmText: "Desactivar", danger: true })) &&
                         patch.mutate({ id: u.id, body: { disabled: true } })
                   }
                 >
@@ -140,9 +155,9 @@ export function UsersSettings({ Section, me }: { Section: SectionT; me: User }) 
       <button className="btn-ghost" onClick={() => setCreating(true)}>+ Crear usuario</button>
       <label className="block">
         <span className="label">Registro desde la web</span>
-        <select className="input" value={reg?.mode ?? "first"} onChange={(e) => setMode.mutate(e.target.value as RegistrationMode)}>
+        <Select className="input" value={reg?.mode ?? "first"} onChange={(e) => setMode.mutate(e.target.value as RegistrationMode)}>
           {(Object.keys(modeLabels) as RegistrationMode[]).map((m) => <option key={m} value={m}>{modeLabels[m]}</option>)}
-        </select>
+        </Select>
       </label>
       {creating && <CreateUser onClose={() => setCreating(false)} onDone={() => { setCreating(false); refresh(); }} />}
       {pwFor && (
@@ -209,5 +224,23 @@ function PasswordDialog({ user, self, onClose, onSave }: { user: AdminUser; self
         <p className="text-xs text-slate-500">{self ? "Es tu propia contraseña." : "Será provisional: se le pedirá cambiarla y se cerrarán sus sesiones abiertas."}</p>
       </div>
     </Modal>
+  );
+}
+
+/** Cerrar la sesión en los demás navegadores y móviles (por si te dejaste una abierta). */
+function CloseOtherSessions() {
+  const confirm = useConfirm();
+  const [done, setDone] = useState(false);
+  const close = useMutation({ mutationFn: () => api.post("/auth/sessions/close-others"), onSuccess: () => setDone(true) });
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-sm">
+      <button
+        className="btn-ghost border border-slate-200"
+        onClick={async () => (await confirm({ title: "¿Cerrar las demás sesiones?", message: "Se cerrará la sesión en todos los demás navegadores y en la app de los móviles (tendrán que volver a entrar). Esta sesión sigue abierta.", confirmText: "Cerrar las demás" })) && close.mutate()}
+      >
+        🚪 Cerrar sesión en los demás dispositivos
+      </button>
+      {done && <span className="text-emerald-700">Hecho: solo queda abierta esta sesión.</span>}
+    </div>
   );
 }

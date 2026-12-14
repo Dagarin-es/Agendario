@@ -1,3 +1,6 @@
+import { FastmailLogo } from "./BrandIcons";
+import { Emo } from "./Icon";
+import { Chevron } from "./Chevron";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -7,6 +10,8 @@ import {
   syncProviders,
   type SyncAccount,
   type SyncAccountInput,
+  type ConflictSide,
+  type SyncConflictVersions,
   type SyncLogEntry,
   type SyncPreview,
   type SyncProvider,
@@ -15,6 +20,7 @@ import {
 import { api } from "../lib/api";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { TagChip, tagTree, useTags } from "./Tags";
+import { Select } from "./Select";
 
 const intervalLabel = (n: number) => (n === 0 ? "Solo a mano" : n < 60 ? `Cada ${n} minutos` : n === 60 ? "Cada hora" : `Cada ${n / 60} horas`);
 
@@ -43,7 +49,7 @@ export function summaryText(s: SyncSummary | null): string {
   return parts.length ? parts.join(" · ") : "Sin cambios";
 }
 
-export function SyncSettings({ Section }: { Section: (p: { title: string; icon: string; desc?: string; children: ReactNode }) => ReactNode }) {
+export function SyncSettings({ Section }: { Section: (p: { title: string; icon: ReactNode; desc?: string; children: ReactNode }) => ReactNode }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
   const showAlert = useAlert();
@@ -79,7 +85,7 @@ export function SyncSettings({ Section }: { Section: (p: { title: string; icon: 
           return (
             <div key={a.id} className="space-y-2 rounded-xl border border-slate-200 p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-lg" aria-hidden="true">{a.provider === "fastmail" ? "✉️" : "🗂️"}</span>
+                {a.provider === "fastmail" ? <FastmailLogo className="h-6 w-6 shrink-0" /> : <span className="text-lg" aria-hidden="true">🗂️</span>}
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-indigo-950">{a.name}</p>
                   <p className="truncate text-xs text-slate-500">{a.username} · {a.addressBookName || "libreta"} · {intervalLabel(a.intervalMin)}{!a.enabled && " · en pausa"}</p>
@@ -103,7 +109,7 @@ export function SyncSettings({ Section }: { Section: (p: { title: string; icon: 
                 <p className="text-sm text-indigo-800">⏳ Sincronizando…</p>
               ) : blocked ? (
                 <div className="space-y-2 rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900 ring-1 ring-amber-200">
-                  <p>⚠️ {a.lastError}</p>
+                  <p><Emo e="⚠️" /> {a.lastError}</p>
                   <p className="text-xs">Si es lo que querías, aplícalo. Si no, revisa la etiqueta o el servicio: la sincronización automática queda en pausa hasta que decidas.</p>
                   <button className="btn-primary px-3 py-1.5" onClick={() => run.mutate({ id: a.id, force: true })}>Aplicar igualmente</button>
                 </div>
@@ -118,7 +124,7 @@ export function SyncSettings({ Section }: { Section: (p: { title: string; icon: 
                     {a.lastStatus === "error" ? `❌ ${a.lastError}` : `✅ ${ago(a.lastSyncAt)} · ${summaryText(a.lastSummary)}`}
                     <span className="text-slate-400"> · {a.linkedCount} contactos</span>
                   </span>
-                  <button className="btn-ghost px-3 py-1.5" onClick={() => run.mutate({ id: a.id })}>🔄 Sincronizar ahora</button>
+                  <button className="btn-ghost px-3 py-1.5" onClick={() => run.mutate({ id: a.id })}><Emo e="🔄" /> Sincronizar ahora</button>
                 </div>
               )}
             </div>
@@ -226,9 +232,9 @@ function AccountEditor({ account, onClose, onSaved }: { account: SyncAccount | n
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="label">Servicio</span>
-              <select className="input" value={f.provider} onChange={(e) => { const p = e.target.value as SyncProvider; set({ provider: p, name: p === "fastmail" ? "Fastmail" : f.name === "Fastmail" ? "" : f.name }); setBooks(null); }}>
+              <Select className="input" value={f.provider} onChange={(e) => { const p = e.target.value as SyncProvider; set({ provider: p, name: p === "fastmail" ? "Fastmail" : f.name === "Fastmail" ? "" : f.name }); setBooks(null); }}>
                 {syncProviders.map((p) => <option key={p} value={p}>{syncProviderLabels[p]}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className="label">Nombre (para reconocerla)</span>
@@ -265,9 +271,9 @@ function AccountEditor({ account, onClose, onSaved }: { account: SyncAccount | n
           {connected && books && books.length > 1 && (
             <label className="block">
               <span className="label">Libreta de contactos</span>
-              <select className="input" value={f.addressBookUrl} onChange={(e) => set({ addressBookUrl: e.target.value, addressBookName: books.find((b) => b.url === e.target.value)?.name ?? "" })}>
+              <Select className="input" value={f.addressBookUrl} onChange={(e) => set({ addressBookUrl: e.target.value, addressBookName: books.find((b) => b.url === e.target.value)?.name ?? "" })}>
                 {books.map((b) => <option key={b.url} value={b.url}>{b.name}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           {connected && books && books.length === 1 && <p className="text-xs text-emerald-700">Libreta: {f.addressBookName || "Contactos"}</p>}
@@ -288,17 +294,17 @@ function AccountEditor({ account, onClose, onSaved }: { account: SyncAccount | n
           {f.tagIds.length > 1 && (
             <label className="block">
               <span className="label">Etiqueta para lo que crees en {f.name || "el servicio"}</span>
-              <select className="input" value={f.newTagId ?? ""} onChange={(e) => set({ newTagId: e.target.value })}>
+              <Select className="input" value={f.newTagId ?? ""} onChange={(e) => set({ newTagId: e.target.value })}>
                 {f.tagIds.map((id) => <option key={id} value={id}>{tags?.find((t) => t.id === id)?.name}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="label">Sincronizar automáticamente</span>
-              <select className="input" value={f.intervalMin} onChange={(e) => set({ intervalMin: Number(e.target.value) })}>
+              <Select className="input" value={f.intervalMin} onChange={(e) => set({ intervalMin: Number(e.target.value) })}>
                 {syncIntervals.map((n) => <option key={n} value={n}>{intervalLabel(n)}</option>)}
-              </select>
+              </Select>
             </label>
             {account && (
               <label className="mt-6 flex items-center gap-2 text-sm">
@@ -322,7 +328,7 @@ function NameList({ title, names, tone }: { title: string; names: string[]; tone
       <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" onClick={() => setOpen(!open)}>
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{names.length}</span>
         <span className="flex-1 font-medium">{title}</span>
-        <span className="text-slate-400">{open ? "▴" : "▾"}</span>
+        <span className="text-slate-500"><Chevron open={open} /></span>
       </button>
       {open && <ul className="max-h-48 overflow-auto border-t border-slate-100 px-3 py-1.5 text-sm text-slate-600">{names.map((n, i) => <li key={i} className="py-0.5">{n}</li>)}</ul>}
     </div>
@@ -386,6 +392,84 @@ const filters = [
   { id: "error", label: "Errores" },
 ] as const;
 
+const sideRows = (v: ConflictSide): [string, string][] => [
+  ["Nombre", v.displayName],
+  ["Nombre de pila", v.givenName],
+  ["Apellidos", v.familyName],
+  ["Apodo", v.nickname],
+  ["Empresa", v.organization],
+  ["Cargo", v.jobTitle],
+  ["Cumpleaños", v.birthday ?? ""],
+  ["Teléfonos", v.phones.map((x) => `${x.value}${x.label ? ` (${x.label})` : ""}`).join("\n")],
+  ["Emails", v.emails.map((x) => `${x.value}${x.label ? ` (${x.label})` : ""}`).join("\n")],
+  ["Direcciones", v.addresses.map((a) => [a.street, a.postalCode, a.city, a.region, a.country].filter(Boolean).join(", ")).join("\n")],
+  ["Webs", v.urls.map((x) => x.value).join("\n")],
+  ["Notas", v.notes],
+];
+
+/** Conflicto guardado: las dos versiones lado a lado (lo distinto resaltado) y quedarse con una. */
+function ConflictDialog({ accountId, logId, onClose }: { accountId: string; logId: string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const showAlert = useAlert();
+  const { data, isLoading, error } = useQuery({ queryKey: ["sync-conflict", logId], queryFn: () => api.get<SyncConflictVersions>(`/sync/${accountId}/log/${logId}/versions`) });
+  const keep = useMutation({
+    mutationFn: (side: "local" | "remote") => api.post(`/sync/${accountId}/log/${logId}/keep`, { side }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["sync-conflict", logId] });
+      if (data?.contactId) qc.invalidateQueries({ queryKey: ["contact", data.contactId] });
+      void showAlert("Hecho", "El contacto se ha quedado con esa versión. En la próxima sincronización se envía también al servicio.");
+      onClose();
+    },
+    onError: (e) => showAlert("No se ha podido cambiar", (e as Error).message),
+  });
+  const rows = data ? sideRows(data.local).map(([label, a], i) => ({ label, a, b: sideRows(data.remote)[i]![1] })).filter((r) => r.a || r.b) : [];
+  const col = (side: "local" | "remote") => (side === "local" ? "Agendario" : data?.service ?? "Servicio");
+  return (
+    <Modal title={`Conflicto · ${data?.contactName ?? ""}`} onClose={onClose} size="lg">
+      <div className="space-y-3 p-4">
+        {isLoading && <p className="text-sm text-slate-500">Cargando…</p>}
+        {error && <p className="text-sm text-red-700">{(error as Error).message}</p>}
+        {data && (
+          <>
+            <p className="text-sm text-slate-600">
+              El contacto cambió a la vez en los dos sitios ({new Date(data.at).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}). Se quedó sola la versión de <b>{col(data.winner)}</b>, la más reciente.
+              {data.kept && <> Después elegiste la de <b>{col(data.kept)}</b>.</>}
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-slate-500">
+                    <th className="w-28 py-1 pr-2 font-medium"></th>
+                    <th className="py-1 pr-2 font-semibold text-slate-700">{col("local")}{data.winner === "local" && " ✓"}</th>
+                    <th className="py-1 font-semibold text-slate-700">{col("remote")}{data.winner === "remote" && " ✓"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const diff = r.a !== r.b;
+                    return (
+                      <tr key={r.label} className={`border-t border-slate-100 align-top ${diff ? "bg-amber-50" : ""}`}>
+                        <td className="py-1.5 pr-2 text-xs font-medium text-slate-500">{r.label}</td>
+                        <td className="whitespace-pre-wrap py-1.5 pr-2">{r.a || <span className="text-slate-400">—</span>}</td>
+                        <td className="whitespace-pre-wrap py-1.5">{r.b || <span className="text-slate-400">—</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-slate-500">En amarillo, lo que es distinto. Elegir una versión deja el contacto así (queda en su historial, por si acaso).</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn-ghost border border-slate-200" disabled={keep.isPending} onClick={() => keep.mutate("local")}>Quedarme con {col("local")}</button>
+              <button type="button" className="btn-ghost border border-slate-200" disabled={keep.isPending} onClick={() => keep.mutate("remote")}>Quedarme con {col("remote")}</button>
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 function SyncLogDialog({ account, onClose }: { account: SyncAccount; onClose: () => void }) {
   const { data, isLoading } = useQuery({ queryKey: ["sync-log", account.id], queryFn: () => api.get<SyncLogEntry[]>(`/sync/${account.id}/log`) });
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
@@ -405,9 +489,11 @@ function SyncLogDialog({ account, onClose }: { account: SyncAccount; onClose: ()
       .sort((a, b) => b.at.localeCompare(a.at));
   }, [data, filter, q]);
   const fmt = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const [review, setReview] = useState<string | null>(null);
 
   return (
     <Modal title={`Historial de ${account.name}`} onClose={onClose} size="lg" full>
+      {review && <ConflictDialog accountId={account.id} logId={review} onClose={() => setReview(null)} />}
       <div className="sticky top-0 z-10 space-y-2 border-b border-slate-100 bg-white p-3">
         <div className="flex flex-wrap gap-1.5">
           {filters.map((f) => (
@@ -437,7 +523,7 @@ function SyncLogDialog({ account, onClose }: { account: SyncAccount; onClose: ()
                   const info = actionInfo[e.action] ?? { icon: "•", label: e.action, group: "change" };
                   return (
                     <li key={e.id} className="flex items-start gap-2 px-3 py-2 text-sm">
-                      <span aria-hidden="true">{info.icon}</span>
+                      <span aria-hidden="true"><Emo e={info.icon} /></span>
                       <div className="min-w-0 flex-1">
                         <div>
                           {e.contactId ? <Link className="font-medium text-indigo-800 hover:underline" to={`/contacts/${e.contactId}`}>{e.contactName || "Contacto"}</Link> : <span className="font-medium">{e.contactName || info.label}</span>}
@@ -445,6 +531,7 @@ function SyncLogDialog({ account, onClose }: { account: SyncAccount; onClose: ()
                         </div>
                         {e.detail && <div className="text-xs text-slate-500">{e.detail}</div>}
                       </div>
+                      {e.hasVersions && <button type="button" className="btn-ghost shrink-0 border border-slate-200 px-2 py-1 text-xs" onClick={() => setReview(e.id)}>Revisar</button>}
                     </li>
                   );
                 })}

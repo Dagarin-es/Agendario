@@ -2,9 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
@@ -12,16 +13,41 @@
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
-            android:label="@string/title_activity_main"
+            android:label="${appLabel}"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:exported="true">
+            <!-- Enlaces «agendario://contacts/<id>» (las tareas de Todoist llevan uno) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="agendario" />
+            </intent-filter>
         </activity>
+
+        <!-- Cámara o selector de archivos desde la burbuja de notas durante una llamada -->
+        <activity
+            android:name=".AttachActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=".adjuntar"
+            android:launchMode="singleTask"
+            android:exported="false" />
+
+        <!-- Recibe lo compartido y lo pasa a la ventana de Agendario (ver CompartirActivity) -->
+        <activity
+            android:name=".CompartirActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="false" />
 
         <!-- «Compartir» desde el navegador u otra app → Añadir idea de regalo -->
         <activity-alias
             android:name=".ShareGift"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".CompartirActivity"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/share_gift">
@@ -32,6 +58,20 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- «Compartir» una imagen desde la galería → foto o portada de un contacto -->
+        <activity-alias
+            android:name=".ShareImage"
+            android:targetActivity=".CompartirActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/share_image">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Registro de llamadas: al colgar y tras reiniciar -->
         <receiver android:name=".PhoneStateReceiver" android:exported="true">
             <intent-filter>
@@ -39,9 +79,57 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".NoteReplyReceiver" android:exported="false" />
+        <receiver android:name=".DismissReceiver" android:exported="false" />
+        <receiver android:name=".ReminderReceiver" android:exported="false" />
+        <receiver android:name=".ReminderActionReceiver" android:exported="false" />
+        <!-- «No avisar más» de la semana del cumpleaños -->
+        <receiver android:name=".GiftActionReceiver" android:exported="false" />
+        <!-- 9:00: regalos por comprar y cumpleaños de la semana sin regalo -->
+        <receiver android:name=".AppBadges$DailyReceiver" android:exported="false" />
+        <!-- Felicitar el día de la fecha: «Más tarde» y su nuevo aviso -->
+        <receiver android:name=".Felicitacion$LaterReceiver" android:exported="false" />
+        <receiver android:name=".Felicitacion$ShowReceiver" android:exported="false" />
+        <!-- Widgets de la pantalla de inicio -->
+        <receiver android:name=".Widgets$NextWidget" android:exported="true" android:label="Próximas fechas">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next_info" />
+        </receiver>
+        <receiver android:name=".Widgets$FavsWidget" android:exported="true" android:label="Favoritos">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_favs_info" />
+        </receiver>
+        <receiver android:name=".Widgets$IdeaWidget" android:exported="true" android:label="Nueva idea de regalo">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_idea_info" />
+        </receiver>
+        <receiver android:name=".Widgets$EfemWidget" android:exported="true" android:label="Efemérides">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_efem_info" />
+        </receiver>
+        <!-- Ajustes de cada widget (fondo sólido o cristal, foto de la efeméride) -->
+        <activity android:name=".WidgetConfigActivity" android:exported="true" android:theme="@style/AppTheme.NoActionBar" android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name=".OutgoingCallReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.NEW_OUTGOING_CALL" />
+            </intent-filter>
+        </receiver>
+        <!-- Burbuja y notificación «Anotar» mientras dura una llamada -->
+        <service
+            android:name=".CallOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Notas durante una llamada telefónica en curso (burbuja y notificación para anotar)" />
+        </service>
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- Tras actualizar la app (o al conceder el permiso en Android 12), se reprograman las alarmas -->
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 
@@ -126,6 +214,11 @@
         </activity-alias>
 
 
+        <!-- Android Auto: los avisos (nota al colgar, recordatorios) se ven y se contestan con la voz en el coche -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -140,11 +233,24 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Botón «Estoy aquí» del mapa (solo cuando se pulsa, en primer plano) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Tarjeta de notas al llamar y burbuja durante la llamada -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.PROCESS_OUTGOING_CALLS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Avisos y citas a su hora exacta. En Android 13 o posterior se concede solo al instalar
+         (USE_EXACT_ALARM, permitido a apps de calendario y avisos); en el 12, con el permiso antiguo. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
     <!-- Para ofrecer solo las apps de mensajería y correo instaladas -->
     <queries>

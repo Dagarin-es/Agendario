@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 // ---------- Modal genérico ----------
@@ -6,39 +7,55 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
  * Ventana emergente con el estilo de la app. En el móvil ocupa toda la pantalla si `full`;
  * en escritorio se centra. Se cierra con Esc o tocando el fondo.
  */
+// Bloqueo del desplazamiento del fondo con contador: con ventanas anidadas que se cierran en otro orden,
+// guardar y restaurar el valor anterior dejaba el fondo bloqueado para siempre.
+let locks = 0;
+let before = "";
+function lockScroll() {
+  if (locks++ === 0) { before = document.body.style.overflow; document.body.style.overflow = "hidden"; }
+}
+function unlockScroll() {
+  if (locks > 0 && --locks === 0) document.body.style.overflow = before;
+}
+
 export function Modal({
-  title, onClose, children, footer, size = "md", full,
+  title, onClose, children, footer, size = "md", full, animate = true, high,
 }: {
+  /** Por encima de pantallas completas como el mapa (z-60) */
+  high?: boolean;
   title?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   size?: "sm" | "md" | "lg" | "xl";
   full?: boolean;
+  /** Sin animación de entrada. Para ventanas que se abren justo al cerrarse un diálogo del sistema (elegir archivo):
+   *  ahí el navegador no avanza la animación hasta que se mueve el ratón y la ventana quedaba invisible. */
+  animate?: boolean;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockScroll();
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
+      unlockScroll();
     };
   }, [onClose]);
 
   const width = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" }[size];
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4" onMouseDown={onClose} role="presentation">
+  // Se pinta en <body>: un recuadro de cristal (backdrop-filter) o con overflow oculto lo recortaría
+  return createPortal(
+    <div className={`fixed inset-0 ${high ? "z-[70]" : "z-50"} flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4`} onMouseDown={onClose} role="presentation">
       <div
         role="dialog"
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
         // Un formulario dentro de la ventana no debe enviar el de la página (p. ej. la edición del contacto)
         onSubmit={(e) => e.stopPropagation()}
-        className={`flex w-full flex-col overflow-hidden bg-white shadow-2xl ${width} ${
+        className={`modal-glass flex w-full flex-col overflow-hidden ${width} ${
           full ? "h-full sm:h-[90vh] sm:rounded-2xl" : "max-h-[90dvh] rounded-t-2xl sm:rounded-2xl"
-        } animate-[dialogIn_.15s_ease-out]`}
+        } ${animate ? "animate-[dialogIn_.15s_ease-out]" : ""}`}
       >
         {title !== undefined && (
           <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
@@ -49,7 +66,8 @@ export function Modal({
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -100,11 +118,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           footer={
             <>
               {!state.alert && (
-                <button className="btn-ghost" onClick={() => close(false)}>{state.cancelText ?? "Cancelar"}</button>
+                <button className="glass glass-btn gb" onClick={() => close(false)}>{state.cancelText ?? "Cancelar"}</button>
               )}
               <button
                 ref={okRef}
-                className={state.danger ? "btn bg-red-600 text-white hover:bg-red-700" : "btn-primary"}
+                className={`glass glass-btn gb ${state.danger ? "gb-danger" : "gb-primary"}`}
                 onClick={() => close(true)}
               >
                 {state.confirmText ?? (state.alert ? "Entendido" : "Aceptar")}

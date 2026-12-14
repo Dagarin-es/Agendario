@@ -16,6 +16,7 @@ import { euros, formatDate, formatPartialDate } from "../lib/format";
 import { Avatar } from "./Avatar";
 import { Modal, useConfirm } from "./Dialogs";
 import { TagChip } from "./Tags";
+import { Icon } from "./Icon";
 
 function useBoth(aId: string, bId: string) {
   const [qa, qb] = useQueries({
@@ -24,7 +25,6 @@ function useBoth(aId: string, bId: string) {
   return { a: qa?.data, b: qb?.data, error: qa?.error || qb?.error };
 }
 
-const visLabel = { private: "Privado", shared: "Compartido", public: "Público" } as const;
 
 // ---------- Fichas completas, una junto a otra ----------
 
@@ -102,14 +102,14 @@ export function FullCardsModal({
                 <div className="font-semibold">{c.displayName}</div>
                 <div className="flex flex-wrap justify-center gap-1.5">
                   <Link to={`/contacts/${c.id}/edit?back=/duplicates`} className="btn rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50">
-                    ✏️ Editar
+                    <Icon name="edit" /> Editar
                   </Link>
                   <button
                     className="btn rounded-lg border border-red-200 px-2.5 py-1 text-xs text-red-700 hover:bg-red-50"
                     disabled={del.isPending}
                     onClick={() => askDelete(c, (c.id === a.id ? b : a).displayName)}
                   >
-                    🗑️ Borrar
+                    <Icon name="trash" /> Borrar
                   </button>
                 </div>
               </div>
@@ -139,7 +139,6 @@ export function FullCardsModal({
               : null,
           )}
           {row("Regalos recibidos", (c) => (c.giftsReceived.length ? c.giftsReceived.map((g) => <div key={g.id}>{g.description}{g.occasion ? ` · ${occasionLabels[g.occasion]}` : ""}</div>) : null))}
-          {row("Visibilidad", (c) => visLabel[c.visibility])}
           {row("Creado", (c) => formatDate(c.createdAt))}
           {row("Modificado", (c) => formatDate(c.updatedAt))}
         </div>

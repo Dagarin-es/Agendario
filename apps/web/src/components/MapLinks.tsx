@@ -1,5 +1,7 @@
+import { lazyRetry } from "../lib/lazyRetry";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { keepInView } from "../lib/keepInView";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { copyText } from "../lib/clipboard";
 import { geoStatusLabels, isGeolocated, type Address, type GeoStatus } from "@agendario/shared";
 
@@ -66,7 +68,7 @@ export function MapLinks({ address }: { address: Address }) {
       </button>
       {open && <span className="fixed inset-0 z-10" onClick={() => setOpen(false)} />}
       {open && (
-        <span ref={keepInView} className="absolute right-0 top-full z-20 mt-1 block w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
+        <span ref={keepInView} className="absolute right-0 top-full z-20 mt-1 block w-52 overflow-hidden rounded-xl menu-glass py-1 text-sm">
           <span className="block px-4 pb-1 pt-1.5 text-[11px] font-semibold uppercase text-slate-400">Abrir con…</span>
           {others.map((app) => (
             <a key={app} href={linkFor(app, address)} {...ext} className="block px-4 py-2 hover:bg-slate-50" onClick={() => setOpen(false)}>
@@ -90,14 +92,17 @@ export function MapLinks({ address }: { address: Address }) {
 }
 
 /** Mapa pequeño de OpenStreetMap con la chincheta de la dirección. */
-const MiniMapView = lazy(() => import("./MapPicker").then((m) => ({ default: m.MiniMapView })));
+const MiniMapView = lazyRetry(() => import("./MapPicker").then((m) => ({ default: m.MiniMapView })));
 
 export function MiniMap({ address, className }: { address: Address; className?: string }) {
   if (!isGeolocated(address)) return null;
   return (
-    <Suspense fallback={<div className={`rounded-lg border border-slate-200 bg-slate-100 ${className ?? "mt-2 h-44 w-full"}`} />}>
-      <MiniMapView lat={address.lat!} lon={address.lon!} title={`Mapa de ${addressLine(address)}`} className={className} />
-    </Suspense>
+    // Si el mapa falla, que no se lleve por delante la ficha
+    <ErrorBoundary resetKey={`${address.lat},${address.lon}`} fallback={<div className={`flex items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-xs text-slate-500 ${className ?? "mt-2 h-44 w-full"}`}>No se ha podido cargar el mapa</div>}>
+      <Suspense fallback={<div className={`rounded-lg border border-slate-200 bg-slate-100 ${className ?? "mt-2 h-44 w-full"}`} />}>
+        <MiniMapView lat={address.lat!} lon={address.lon!} title={`Mapa de ${addressLine(address)}`} className={className} />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
