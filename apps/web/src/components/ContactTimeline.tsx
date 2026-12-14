@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { interactionKindLabels, type Appointment, type ContactDetail, type Interaction, type InteractionKind } from "@agendario/shared";
 import { api } from "../lib/api";
@@ -13,7 +13,8 @@ import { Chevron } from "./Chevron";
 import { useConfirm } from "./Dialogs";
 import { Icon, type IconName } from "./Icon";
 import { emptyDraft, InteractionForm, localInput, type Draft, type InteractionPrefill } from "./Interactions";
-import { ProjectChip } from "./ProjectLinks";
+import { ProjectChip, useProjects } from "./ProjectLinks";
+import { Select } from "./Select";
 import { SwipeRow } from "./SwipeRow";
 import { PrivacyMark } from "./Vault";
 
@@ -66,12 +67,16 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
   const nextCitas = useAppointments("upcoming", c.id);
   const pastCitas = useAppointments("past", c.id);
   const [filter, setFilter] = useState<Filter>("todo");
+  const [proj, setProj] = useState("");
+  const { data: projects = [] } = useProjects();
   const [adding, setAdding] = useState<Draft | null>(null);
   const [editing, setEditing] = useState<string | null>(openId ?? null);
   const [citaDialog, setCitaDialog] = useState<Appointment | "new" | null>(null);
   const [menu, setMenu] = useState(false);
-  const [showAll, setShowAll] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const hoyRef = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ["contact", c.id] });
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/interactions/${id}`), onSuccess: refresh });
 
@@ -103,11 +108,23 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
   }, [nextCitas.data, pastCitas.data, c.interactions]);
 
   const counts = { todo: entries.length, citas: entries.filter((e) => e.group === "citas").length, llamadas: entries.filter((e) => e.group === "llamadas").length, apuntes: entries.filter((e) => e.group === "apuntes").length };
-  const shown = entries.filter((e) => filter === "todo" || e.group === filter);
+  const projOf = (e: Entry) => e.cita?.projectId ?? e.it?.projectId ?? null;
+  const usedProjects = projects.filter((pr) => entries.some((e) => projOf(e) === pr.id));
+  const shown = entries.filter((e) => (filter === "todo" || e.group === filter) && (!proj || projOf(e) === proj));
+  const goHoy = () => { const box = scrollRef.current, hoy = hoyRef.current; if (box && hoy) box.scrollTo({ top: Math.max(0, hoy.offsetTop - box.offsetTop - 8), behavior: "smooth" }); };
   const upcoming = shown.filter((e) => e.up).sort((a, b) => a.at.getTime() - b.at.getTime());
-  const past = shown.filter((e) => !e.up).sort((a, b) => b.at.getTime() - a.at.getTime());
-  const LIMIT = 8;
-  const pastShown = showAll ? past : past.slice(0, LIMIT);
+  // Las pasadas van delante (la más antigua arriba, la más reciente justo antes de «Hoy»)
+  const past = shown.filter((e) => !e.up).sort((a, b) => a.at.getTime() - b.at.getTime());
+
+  // Al abrir (o cambiar de filtro) el recuadro se coloca en la línea «Hoy»: lo pasado queda por encima
+  useEffect(() => { placed.current = false; }, [open, filter, proj]);
+  useLayoutEffect(() => {
+    if (!open || placed.current) return;
+    const box = scrollRef.current, hoy = hoyRef.current;
+    if (!box || !hoy) return;
+    box.scrollTop = Math.max(0, hoy.offsetTop - box.offsetTop - 8);
+    if (nextCitas.isSuccess && pastCitas.isSuccess) placed.current = true;
+  });
 
   const callSwipe = (it: Interaction) => {
     const number = it.channel.replace(/[^\d+*#]/g, "").length >= 3 ? it.channel : c.phones[0]?.value;
@@ -207,7 +224,13 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
       </div>
     ));
   };
-  const label = (t: string) => <div className="mb-3 flex items-center gap-3"><span className="text-xs font-extrabold tracking-widest text-slate-500">{t}</span><span className="h-px flex-1 bg-slate-200" /></div>;
+  const hoyLine = (
+    <div ref={hoyRef} className="my-1 flex items-center gap-3">
+      <span className="h-0.5 flex-1 rounded-full bg-indigo-500" />
+      <span className="rounded-full bg-indigo-600 px-3 py-1 text-xs font-extrabold tracking-widest text-white">HOY · {new Date().toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "")}</span>
+      <span className="h-0.5 flex-1 rounded-full bg-indigo-500" />
+    </div>
+  );
   const chips: [Filter, string][] = [["todo", "Todo"], ["citas", "Citas"], ["llamadas", "Llamadas"], ["apuntes", "Apuntes"]];
 
   return (
@@ -236,19 +259,32 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
       {open && (
         <div className="ficha-join-body">
           {counts.todo > 1 && (
-            <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filtrar la línea de tiempo">
-              {chips.map(([f, t]) => (
-                <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}
-                  className={`m3-subtab is-compact shrink-0 ${filter === f ? "is-on" : ""}`}>{t} <span className="opacity-70">{counts[f]}</span></button>
-              ))}
+            <div className="mb-3 flex items-center gap-2">
+              <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filtrar la línea de tiempo">
+                {chips.map(([f, t]) => (
+                  <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}
+                    className={`m3-subtab is-compact shrink-0 ${filter === f ? "is-on" : ""}`}>{t} <span className="opacity-70">{counts[f]}</span></button>
+                ))}
+                {usedProjects.length > 0 && (
+                  <Select className="input !h-9 !w-auto shrink-0 !py-0 text-sm" value={proj} onChange={(e) => setProj(e.target.value)} aria-label="Filtrar por proyecto">
+                    <option value="">Todos los proyectos</option>
+                    {usedProjects.map((pr) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}
+                  </Select>
+                )}
+              </div>
+              <button type="button" className="glass glass-btn gb shrink-0 !h-9" onClick={goHoy} title="Ir a hoy">Hoy</button>
             </div>
           )}
           {adding && <div className="mb-3"><InteractionForm c={c} initial={adding} onCancel={() => setAdding(null)} onDone={() => { setAdding(null); refresh(); }} /></div>}
           {counts.todo === 0 && !adding && <p className="text-sm text-slate-500">Aún no hay nada. Apunta las citas, las llamadas y de qué habláis: solo lo ves tú.</p>}
-          {counts.todo > 0 && shown.length === 0 && <p className="text-sm text-slate-500">Nada de este tipo.</p>}
-          {upcoming.length > 0 && <>{label("PRÓXIMAS")}{block(upcoming, true)}</>}
-          {pastShown.length > 0 && <>{label("ANTERIORES")}{block(pastShown, false)}</>}
-          {past.length > LIMIT && <button className="text-sm font-medium text-indigo-700 hover:underline" onClick={() => setShowAll(!showAll)}>{showAll ? "Ver menos" : `Ver las ${past.length} anteriores`}</button>}
+          {counts.todo > 0 && shown.length === 0 && <p className="text-sm text-slate-500">Nada con estos filtros.</p>}
+          {counts.todo > 0 && shown.length > 0 && (
+            <div ref={scrollRef} className="relative max-h-[60vh] overflow-y-auto overscroll-contain rounded-2xl">
+              {past.length > 0 && <div className="mb-2 rounded-2xl bg-slate-100 px-2 pt-3 ring-1 ring-slate-200">{block(past, false)}</div>}
+              {hoyLine}
+              <div className="pt-3">{upcoming.length > 0 ? block(upcoming, true) : <p className="pb-3 text-sm text-slate-500">Nada próximo.</p>}</div>
+            </div>
+          )}
         </div>
       )}
       {citaDialog === "new" && <AppointmentDialog contact={person} onClose={() => setCitaDialog(null)} />}

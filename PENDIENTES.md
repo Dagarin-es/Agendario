@@ -1,14 +1,14 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (14-12):** la beta privada vive en la rama `beta-privado`, última entregada **3.0.0-beta.15**. La beta entra por zip y se instala con `/opt/actualizar-agendario-beta.sh`, que sube el código y la etiqueta a GitHub.
+> **Dónde está el trabajo (14-12):** la beta privada vive en la rama `beta-privado`, última entregada **3.0.0-beta.16**. La beta entra por zip y se instala con `/opt/actualizar-agendario-beta.sh`, que sube el código y la etiqueta a GitHub.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
-*(La 3.0.0-beta.15 recoge el rediseño de «Todas las citas» (Lista · Semana · Mes, Hoy y Filtros), la «Línea de tiempo» de la ficha del contacto y el arreglo de `docker.yml`. La 2.10.2 recogió widgets con cristal, calendarios de Google y el 413; las anteriores, lo de la 2.10.x y la beta privada.)*
+*(La 3.0.0-beta.16 recoge además la línea de tiempo con lo pasado por delante, el filtro de proyecto y el botón «Hoy». La 3.0.0-beta.15 recogió el rediseño de «Todas las citas» (Lista · Semana · Mes, Hoy y Filtros), la «Línea de tiempo» de la ficha del contacto y el arreglo de `docker.yml`. La 2.10.2 recogió widgets con cristal, calendarios de Google y el 413; las anteriores, lo de la 2.10.x y la beta privada.)*
 
-- **Probar la beta.15 en uso real**: «Todas las citas» (las tres vistas, filtros, Hoy) y la línea de tiempo de la ficha (añadir cita/llamada/apunte, filtros, editar, borrar, deslizar llamadas). Sin confirmar en el móvil: la APK la compila GitHub Actions.
+- **Probar la beta.16 en uso real**: «Todas las citas» (las tres vistas, filtros, Hoy) y la línea de tiempo de la ficha (añadir cita/llamada/apunte, filtros, editar, borrar, deslizar llamadas). Sin confirmar en el móvil: la APK la compila GitHub Actions.
 - **Manual**: rehacer las capturas de citas y de la ficha del contacto (línea de tiempo) y de lo que haga falta; las de Ajustes siguen siendo las anteriores.
 - **Lite**: valorar si el rediseño de citas y la línea de tiempo entran en la Lite y anotarlo en `LITE.md` (rama `lite`) cuando se retome. Decidir también si pasan a `main` con la 3.0.0 (la beta ya los lleva).
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
@@ -45,11 +45,11 @@ Todo lo de la 2.9.x, la 2.10.0, la 2.10.1 y la 2.10.2 dado por comprobado y corr
 - **Migraciones**: la beta lleva 0045_calendarios_ocultos (de `main`), 0045_espacio_privado, 0046, 0047 y 0048 (repite `hidden_urls` con `IF NOT EXISTS`). No renumerar.
 - **Mientras tanto**: todo cambio nuevo se decide si va a `main` o a la beta y se apunta en el otro lado, para no volver a divergir.
 - **Revisar**: en la cita nueva, la beta enfoca «Escribe la cita» siempre (`autoFocus={!vaultLevel}`); en `main` solo con Cita rápida (`autoFocus={quick}`). Decidir cuál queda.
-- **Docker en GitHub Actions**: arreglado en la beta.15 (QEMU `qemu-v8.1.5`, `timeout-minutes: 30`, betas solo amd64). Comprobar que la acción de la beta.15 termina sin colgarse.
+- **Docker en GitHub Actions**: arreglado en la beta.15 y la beta.16 (QEMU `qemu-v8.1.5`, `timeout-minutes: 30`, betas solo amd64). Comprobar que la acción de la beta.16 termina sin colgarse.
 
 ## Estado de la beta privada
 
-- **Última beta generada: 3.0.0-beta.15** (citas y ficha rehechas, `docker.yml` arreglado). Pendiente de que Daniel la instale y compruebe. Antes, la beta.14 (comprobada por Daniel) traía espacio privado «marcar y ocultar», correo de avisos por usuario, asistente inicial y clave adicional protegida.
+- **Última beta generada: 3.0.0-beta.16** (citas rehechas, línea de tiempo con lo pasado por delante, filtro de proyecto y «Hoy», `docker.yml` arreglado). Pendiente de que Daniel la instale y compruebe. Antes, la beta.14 (comprobada por Daniel) traía espacio privado «marcar y ocultar», correo de avisos por usuario, asistente inicial y clave adicional protegida.
 - **Decidido (14-12)**: la barra de «modo prueba» la ven todos los usuarios y solo el administrador puede cambiarla.
 - **Probado con servicios reales (14-12)**: el correo de avisos funciona.
 - **Sin confirmar con servicios reales**: la sincronización con Gmail/Fastmail con contactos privados (que lo privado no salga) y la APK (la compila GitHub Actions).

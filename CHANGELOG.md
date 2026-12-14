@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 3.0.0-beta.16 — Beta privada: línea de tiempo con lo pasado por delante
+- **Línea de tiempo de la ficha, en un solo recuadro con desplazamiento.** Arriba están las **anteriores** (la más antigua arriba, sobre un fondo de otro tono para que se vea que ya pasaron), luego una línea **«HOY»** y debajo las **próximas**, la más cercana primero. Al abrir la ficha el recuadro queda colocado en «Hoy»; para ver lo pasado, basta con subir. Ya no hay botón «Ver las N anteriores»: sale todo.
+- **Filtro por proyecto** en la misma fila que Todo · Citas · Llamadas · Apuntes (solo aparece si hay algún proyecto en la ficha) y un botón **«Hoy»** que te devuelve a la línea de hoy si te has desplazado.
+- Incluye todo lo de la beta.15 (citas en Lista · Semana · Mes con «Hoy» y «Filtros», y el arreglo de `docker.yml`). Sin migraciones.
+
 ## 3.0.0-beta.15 — Beta privada: citas y ficha rehechas
 - **«Todas las citas» rediseñado.** Tres vistas con un selector arriba: **Lista**, **Semana** y **Mes**. Cada día lleva su banda con la fecha bien grande y el número de citas («Martes 22 diciembre · 2 citas»), la hora de inicio y fin en su propia columna, una barra con el color del proyecto y el lugar y las personas debajo del título, de modo que se ve claramente dónde empieza y acaba cada cita.
 - **Semana:** flechas para pasar de semana, tira con los siete días (con puntos donde hay citas) y la agenda del día con las horas. **Mes:** cuadrícula con el día de hoy marcado y los puntos de cada día; debajo salen las citas del día elegido.
