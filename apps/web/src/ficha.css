@@ -121,12 +121,9 @@
  * 3.0.0 · Web: al desplazar, la banda fija de arriba se hace pequeña. --w (0 → 1) lo pone useFichaScroll según el desplazamiento:
  * la portada se desvanece y los botones Llamar / WhatsApp / Compartir se quedan en iconos pequeños.
  */
-.web .ficha-cover, .web .ficha-glow { opacity: calc(1 - var(--w, 0) * 1.25); }
-.web .ficha .ficha-tile.glass { height: calc(62px - 28px * var(--w, 0)); gap: calc(4px * (1 - var(--w, 0))); border-radius: calc(20px - 6px * var(--w, 0)); }
-.web .ficha .ficha-tile.glass > span:not(.ficha-tile-icon):not(.ficha-tile-more) { display: block; max-height: calc(16px * (1 - var(--w, 0))); opacity: calc(1 - var(--w, 0) * 1.8); overflow: hidden; }
+.web .ficha-cover, .web .ficha-glow { opacity: calc(1 - var(--w, 0)); transition: opacity .2s ease; }
+.web .ficha .ficha-tile.glass { height: calc(62px - 28px * var(--w, 0)); gap: calc(4px * (1 - var(--w, 0))); border-radius: calc(20px - 6px * var(--w, 0)); transition: height .2s ease, gap .2s ease, border-radius .2s ease; }
+.web .ficha .ficha-tile.glass > span:not(.ficha-tile-icon):not(.ficha-tile-more) { display: block; max-height: calc(16px * (1 - var(--w, 0))); opacity: calc(1 - var(--w, 0)); overflow: hidden; transition: max-height .2s ease, opacity .15s ease; }
 .web .ficha .ficha-tile-icon svg { height: calc(22px - 4px * var(--w, 0)); width: calc(22px - 4px * var(--w, 0)); }
-.web .ficha .ficha-tile-more { transform: scale(calc(1 - .25 * var(--w, 0))); }
+.web .ficha .ficha-tile-more { transform: scale(calc(1 - .25 * var(--w, 0))); transition: transform .2s ease; }
 .web .ficha.is-compact .ficha-tiles { max-width: 360px; }
-/* Al desplazar también se recoge la fila Editar · Duplicar · Historial · Borrar (vuelve al subir) */
-.web .ficha .ficha-subactions { max-height: calc(130px * (1 - var(--w, 0))); opacity: calc(1 - var(--w, 0) * 1.6); overflow: hidden; margin-top: calc(-10px * var(--w, 0)); }
-.web .ficha.is-compact .ficha-subactions { visibility: hidden; margin-top: -14px; }

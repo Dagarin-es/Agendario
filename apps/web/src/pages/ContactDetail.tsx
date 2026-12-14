@@ -865,13 +865,19 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
       measure();
       const ro = new ResizeObserver(measure);
       ro.observe(el);
-      // 3.0.0 · --w: cuánto se ha desplazado la ficha (0 → 1 en 120 px); la banda fija reduce portada y botones al ritmo
+      // 3.0.0 · --w (0 ó 1): la banda fija reduce portada y botones al desplazar la ficha
       const pane = el.closest<HTMLElement>(".two-pane-detail");
       const scroller: HTMLElement | Window = pane ?? window;
+      // Dos estados con histéresis (entra al pasar de 110 px y sale por debajo de 30 px): así el cambio de altura de la
+      // banda no hace oscilar el desplazamiento («temblor») y la transición la hace el CSS.
+      let compact = false;
       const onScroll = () => {
-        const w = Math.min(1, Math.max(0, (pane ? pane.scrollTop : window.scrollY) / 120));
-        el.style.setProperty("--w", w.toFixed(3));
-        el.classList.toggle("is-compact", w > 0.95);
+        const y = pane ? pane.scrollTop : window.scrollY;
+        const next = compact ? y > 30 : y > 110;
+        if (next === compact) return;
+        compact = next;
+        el.style.setProperty("--w", compact ? "1" : "0");
+        el.classList.toggle("is-compact", compact);
       };
       onScroll();
       scroller.addEventListener("scroll", onScroll, { passive: true });

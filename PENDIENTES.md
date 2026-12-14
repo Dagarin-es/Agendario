@@ -8,7 +8,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 *(La 3.0.0 vació lo anterior: citas rehechas, línea de tiempo, ficha, Duplicar, espacio privado «marcar y ocultar», correo de avisos y asistente.)*
 
-- **Probar la 3.0.0 en uso real** tras instalarla: «Todas las citas», línea de tiempo, cabecera de la ficha (sin portada, etiquetas en una línea en el móvil, botones pequeños al desplazar en la web; en la web la fila Editar/Duplicar/Historial/Borrar se pliega al bajar: si no gusta, se quita en `ficha.css`) y la APK nueva.
+- **Probar la 3.0.0 en uso real** tras instalarla: «Todas las citas», línea de tiempo, cabecera de la ficha (sin portada, etiquetas en una línea en el móvil, botones pequeños al desplazar en la web) y la APK nueva.
 - **Introducción guiada de la app (3.1)**: tras el asistente de configuración, un recorrido corto por lo importante. Propuesta de pasos: 1) crear un contacto; 2) apuntar una idea de regalo; 3) apuntar una cita o una llamada en la línea de tiempo; 4) deslizar para llamar/escribir (gestos, solo app); 5) fechas y avisos; 6) etiquetas y búsqueda; 7) dónde está el manual. Debe poder saltarse y repetirse desde Ajustes › Cuenta. Valorar lo mismo para la Lite.
 - **Capturas de las landings**: las de `docs/web/capturas.py` siguen siendo las anteriores; rehacerlas cuando se quiera mostrar la línea de tiempo y las citas.
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
