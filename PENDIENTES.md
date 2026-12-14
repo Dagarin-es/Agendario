@@ -1,6 +1,6 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (14-12):** la **3.0.1** (corrección sobre la 3.0.0: ficha web sin «temblor», orden por fecha de creación y Duplicar con etiquetas, foto y portada) está generada como zip; al instalarla con `bash /opt/actualizar-agendario.sh` sube el código a `main` y crea la etiqueta `v3.0.1`. La rama `beta-privado` y el servidor de pruebas quedan como banco de pruebas para futuras versiones.
+> **Dónde está el trabajo (14-12):** la **3.0.1** (corrección sobre la 3.0.0: ficha web sin «temblor», orden por fecha de creación y Duplicar con etiquetas, foto y portada) ya está instalada y subida a `main`. La rama `beta-privado` y el servidor de pruebas quedan como banco de pruebas para futuras versiones.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
@@ -43,7 +43,7 @@ Todo lo de la 2.9.x, la 2.10.0, la 2.10.1 y la 2.10.2 dado por comprobado y corr
 
 ## Estado
 
-- **Última generada: 3.0.1** (14-12, pendiente de instalar y comprobar por Daniel). **Última instalada y comprobada: 3.0.0**. La 3.0.1 no toca la parte nativa: sirve la APK 3.0.0, pero el orden por fecha de creación en la app necesita la APK nueva (la compila GitHub Actions al subir la etiqueta).
+- **Última generada e instalada: 3.0.1** (14-12; pendiente de comprobar por Daniel con el PDF). **Última comprobada: 3.0.0**. La 3.0.1 no toca la parte nativa: sirve la APK 3.0.0, pero el orden por fecha de creación en la app necesita la APK nueva (la compila GitHub Actions con la etiqueta `v3.0.1`).
 - **Sin confirmar con servicios reales**: sincronización con Gmail/Fastmail con contactos privados (que lo privado no salga).
 - Manual (PDF 62 páginas) y landings es/en puestas al día para la 3.0.0; lo privado solo está en el manual. Las landings hay que pegarlas a mano en WordPress.
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera». Pruebas locales: Postgres propio + Playwright (ver `CLAUDE.md`).
