@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 3.0.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "3.0.0";
+export const APP_VERSION = "3.0.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -293,6 +293,8 @@ export interface ContactSummary {
   isMine: boolean;
   canEdit: boolean;
   updatedAt: string;
+  /** Fecha de alta (3.0.1: para ordenar la lista por «Fecha de creación»). */
+  createdAt?: string;
   /** Tus etiquetas en este contacto (personales). */
   tags: TagLite[];
   /** Teléfono y email a mostrar en la lista (si se filtra por etiqueta, los de esa etiqueta). */

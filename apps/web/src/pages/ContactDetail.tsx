@@ -711,14 +711,14 @@ export function ContactDetailPage() {
       </section>
 
       {/* Historial, portada y borrar: entre los botones de acción y los datos. «Borrar» va aparte, a la derecha; la fila mide lo mismo que la de Llamar…Compartir */}
-      <div className="ficha-subactions flex items-center gap-2">
+      <div className="ficha-subwrap"><div className="ficha-subclip"><div className="ficha-subactions flex items-center gap-2">
         {c.canEdit && (
           <Link to={`/contacts/${c.id}/edit`} className="chip-btn glass glass-btn !flex-none" title="Editar nombre, empresa, cumpleaños y notas">
             <Icon name="edit" size={16} /> Editar
           </Link>
         )}
         {c.canEdit && (
-          <button type="button" className="chip-btn glass glass-btn !flex-none" title="Crea una copia con sus datos y fechas importantes" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
+          <button type="button" className="chip-btn glass glass-btn !flex-none" title="Crea una copia con sus datos, fechas importantes, etiquetas, foto y portada" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
             <Icon name="plus" size={16} /> Duplicar
           </button>
         )}
@@ -745,7 +745,7 @@ export function ContactDetailPage() {
             <TrashIcon className="h-4 w-4" /> Borrar
           </button>
         )}
-      </div>
+      </div></div></div>
       </div>
 
       {/* Contacto: teléfonos, emails y otros datos en pestañas; debajo, llamadas y apuntes */}
@@ -870,6 +870,20 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
       const scroller: HTMLElement | Window = pane ?? window;
       // Dos estados con histéresis (entra al pasar de 110 px y sale por debajo de 30 px): así el cambio de altura de la
       // banda no hace oscilar el desplazamiento («temblor») y la transición la hace el CSS.
+      // 3.0.1 · Dos causas del «temblor» al plegar la banda: (1) el navegador recoloca el desplazamiento para mantener «anclado»
+      // lo que hay debajo (overflow-anchor) y (2) al encoger la banda, la página mide menos y el final de la ficha empuja el desplazamiento.
+      // Se desactiva lo primero y se compensa lo segundo con un relleno al final (--fold) que crece justo lo que encoge la banda.
+      const anchorHost: HTMLElement = pane ?? document.documentElement;
+      const prevAnchor = anchorHost.style.overflowAnchor;
+      anchorHost.style.overflowAnchor = "none";
+      const sub = el.querySelector<HTMLElement>(".ficha-subactions");
+      const measureFold = () => {
+        // 28 px de los botones grandes + lo que mide la fila de Editar·Duplicar·Historial·Borrar (con su separación)
+        el.style.setProperty("--fold", `${28 + (sub ? Math.round(sub.offsetHeight) : 0)}px`);
+      };
+      measureFold();
+      const ro2 = new ResizeObserver(measureFold);
+      if (sub) ro2.observe(sub);
       let compact = false;
       const onScroll = () => {
         const y = pane ? pane.scrollTop : window.scrollY;
@@ -881,7 +895,13 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
       };
       onScroll();
       scroller.addEventListener("scroll", onScroll, { passive: true });
-      return () => { ro.disconnect(); scroller.removeEventListener("scroll", onScroll); el.style.removeProperty("--fixed-off"); el.style.removeProperty("--w"); el.classList.remove("is-compact"); };
+      return () => {
+        ro.disconnect(); ro2.disconnect();
+        scroller.removeEventListener("scroll", onScroll);
+        anchorHost.style.overflowAnchor = prevAnchor;
+        el.style.removeProperty("--fixed-off"); el.style.removeProperty("--w"); el.style.removeProperty("--fold");
+        el.classList.remove("is-compact");
+      };
     }
     const pane = el.closest<HTMLElement>(".two-pane-detail");
     const target: HTMLElement | Window = pane ?? window;

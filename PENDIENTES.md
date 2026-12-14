@@ -1,17 +1,13 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (14-12):** la **3.0.0** (versión definitiva, sin «beta») está generada como zip; al instalarla con `bash /opt/actualizar-agendario.sh` sustituye el contenido de `main` y crea la etiqueta `v3.0.0`. La rama `beta-privado` y el servidor de pruebas quedan como banco de pruebas para futuras versiones.
+> **Dónde está el trabajo (14-12):** la **3.0.1** (corrección sobre la 3.0.0: ficha web sin «temblor», orden por fecha de creación y Duplicar con etiquetas, foto y portada) está generada como zip; al instalarla con `bash /opt/actualizar-agendario.sh` sube el código a `main` y crea la etiqueta `v3.0.1`. La rama `beta-privado` y el servidor de pruebas quedan como banco de pruebas para futuras versiones.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
-*(La 3.0.0 vació lo anterior: citas rehechas, línea de tiempo, ficha, Duplicar, espacio privado «marcar y ocultar», correo de avisos y asistente.)*
+*(La 3.0.0 vació lo anterior: citas rehechas, línea de tiempo, ficha, Duplicar, espacio privado «marcar y ocultar», correo de avisos y asistente. La 3.0.1 vació lo de la ficha web —fila de acciones sin temblor y botones más fluidos—, el orden «Fecha de creación» y Duplicar con etiquetas, foto y portada.)*
 
-- **Ficha web: que la fila Editar·Duplicar·Historial·Borrar también desaparezca al desplazar, sin el temblor** (pedido el 14-12; en la 3.0.0 se quitó porque, al plegarla con la altura, movía el scroll). Idea: ocultarla sin cambiar la altura del flujo (opacidad y `visibility` con la banda a altura fija, o compensando el `scrollTop` al cambiar), con histéresis como ahora (entra a 110 px, sale a 30 px) y probar con el script de pasos de rueda midiendo saltos.
-- **Ficha web: animación de los botones Llamar / WhatsApp / Compartir al desplazar más fluida** (pedido el 14-12): ahora el texto desaparece de golpe al pasar de 110 px (`ficha.css`, bloque `--w`). Mejorar la transición (texto que se desvanece y se encoge a la vez que el botón, con curva suave y sin salto de altura), cuidando de no reintroducir el temblor. Probar con el script de pasos de rueda y mirando fotogramas.
-- **Ordenar la lista por fecha de creación** (pedido el 14-12): añadir «Fecha de creación» (más recientes primero) al selector de orden que ya hay (Nombre, Apellidos, Empresa, Apodo…), sin botón ni filtro nuevo a la vista. Los contactos ya guardan `createdAt`. Valorar si el orden se invierte con un toque y si se enseña la fecha bajo el nombre en ese orden (como ya hace `sortText`). Aplicaría también a la Lite.
-- **Duplicar contacto: que copie también etiquetas, foto y portada** (pedido el 14-12). Hoy `POST /api/contacts/:id/duplicate` no copia etiquetas, foto ni portada (a propósito en la beta.9, sin consultarlo con Daniel). Copiar etiquetas (misma relación, no etiquetas nuevas) y los ficheros de foto y portada (duplicando el fichero en disco, no compartiéndolo, para que borrar uno no afecte al otro). Seguir sin copiar historial, apuntes, citas, avisos, regalos ni enlaces de sincronización. Actualizar manual y CHANGELOG.
 - **Introducción guiada de la app (3.1)**: tras el asistente de configuración, un recorrido corto por lo importante. Propuesta de pasos: 1) crear un contacto; 2) apuntar una idea de regalo; 3) apuntar una cita o una llamada en la línea de tiempo; 4) deslizar para llamar/escribir (gestos, solo app); 5) fechas y avisos; 6) etiquetas y búsqueda; 7) dónde está el manual. Debe poder saltarse y repetirse desde Ajustes › Cuenta. Valorar lo mismo para la Lite.
 - **Capturas de las landings**: las de `docs/web/capturas.py` siguen siendo las anteriores; rehacerlas cuando se quiera mostrar la línea de tiempo y las citas.
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
@@ -25,7 +21,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Pendiente de la Lite
 
-Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producción y Daniel lo diga (cumpleaños en Fechas importantes, widgets, felicitación, galería en efemérides, avisos con varias personas, sincronizar los contactos del móvil…). **Ko-fi: nunca en la landing de la Lite.**
+Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producción y Daniel lo diga (cumpleaños en Fechas importantes, widgets, felicitación, galería en efemérides, avisos con varias personas, sincronizar los contactos del móvil, y de la 3.0.1: orden «Fecha de creación» y Duplicar con etiquetas, foto y portada). **Ko-fi: nunca en la landing de la Lite.**
 
 ## Decisiones tomadas el 12-12
 
@@ -48,7 +44,7 @@ Todo lo de la 2.9.x, la 2.10.0, la 2.10.1 y la 2.10.2 dado por comprobado y corr
 
 ## Estado
 
-- **Última generada e instalada: 3.0.0** (definitiva, 14-12). Servidor y APK comprobados por Daniel en el móvil: todo correcto. El zip final de la 3.0.0 lleva además arreglos posteriores a la primera instalación (cabecera de la ficha sin «temblor», landings es/en, notas); si el servidor tiene el primer zip, reinstalar el último con `bash /opt/actualizar-agendario.sh` deja GitHub (`main`, etiqueta `v3.0.0`) igual que el código.
+- **Última generada: 3.0.1** (14-12, pendiente de instalar y comprobar por Daniel). **Última instalada y comprobada: 3.0.0**. La 3.0.1 no toca la parte nativa: sirve la APK 3.0.0, pero el orden por fecha de creación en la app necesita la APK nueva (la compila GitHub Actions al subir la etiqueta).
 - **Sin confirmar con servicios reales**: sincronización con Gmail/Fastmail con contactos privados (que lo privado no salga).
 - Manual (PDF 62 páginas) y landings es/en puestas al día para la 3.0.0; lo privado solo está en el manual. Las landings hay que pegarlas a mano en WordPress.
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera». Pruebas locales: Postgres propio + Playwright (ver `CLAUDE.md`).

@@ -81,6 +81,7 @@ function toSummary(r: Row, userId: string, tags: TagLite[] = [], shown?: { phone
     isMine: r.contact.ownerId === userId,
     canEdit: r.canEdit,
     updatedAt: r.contact.updatedAt.toISOString(),
+    createdAt: r.contact.createdAt.toISOString(),
     tags,
     phone: shown ? shown.phone : r.contact.phones[0]?.value,
     email: shown ? shown.email : r.contact.emails[0]?.value,
@@ -391,30 +392,44 @@ export const contactRoutes = new Hono<AppEnv>()
   })
 
   // ---------- Gustos (para los regalos) ----------
-  // Duplicar: copia los datos de la ficha y sus fechas importantes (no historial, apuntes, citas, avisos, regalos, etiquetas ni foto)
+  // Duplicar: copia los datos de la ficha, sus fechas importantes, sus etiquetas (las mismas, no nuevas) y la foto y la portada
+  // (3.0.1: ficheros propios, de modo que borrar uno no afecta al otro). No copia historial, apuntes, citas, avisos, regalos ni enlaces de sincronización.
   .post("/:id/duplicate", idParam, async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
     const [src] = await db.select().from(c).where(and(eq(c.id, id), isNull(c.deletedAt), visibleContacts(user.id)));
     if (!src) throw new HTTPException(404, { message: "Contacto no encontrado" });
     const fresh = <T extends { id?: string }>(list: T[]) => list.map((x) => ({ ...x, id: undefined }));
-    const [created] = await db
-      .insert(c)
-      .values({
-        ...ensureItemIds({ phones: fresh(src.phones), emails: fresh(src.emails), urls: fresh(src.urls), addresses: fresh(src.addresses) }),
-        ownerId: user.id,
-        givenName: src.givenName, familyName: src.familyName, nickname: src.nickname,
-        displayName: `${src.displayName} (copia)`.slice(0, 200),
-        organization: src.organization, organizationContactId: src.organizationContactId, jobTitle: src.jobTitle,
-        birthday: src.birthday, notes: src.notes, mobileName: src.mobileName,
-        privateLevel: src.privateLevel,
-      })
-      .returning();
+    // Los ficheros se copian antes de insertar; si algo falla después, se borran para no dejar huérfanos
+    const photoKey = src.photoKey ? await copyPhoto(src.photoKey).catch(() => null) : null;
+    const coverKey = src.coverKey ? await copyPhoto(src.coverKey).catch(() => null) : null;
+    let created: typeof src | undefined;
+    try {
+      [created] = await db
+        .insert(c)
+        .values({
+          ...ensureItemIds({ phones: fresh(src.phones), emails: fresh(src.emails), urls: fresh(src.urls), addresses: fresh(src.addresses) }),
+          ownerId: user.id,
+          givenName: src.givenName, familyName: src.familyName, nickname: src.nickname,
+          displayName: `${src.displayName} (copia)`.slice(0, 200),
+          organization: src.organization, organizationContactId: src.organizationContactId, jobTitle: src.jobTitle,
+          birthday: src.birthday, notes: src.notes, mobileName: src.mobileName,
+          privateLevel: src.privateLevel,
+          photoKey, coverKey,
+        })
+        .returning();
+    } catch (e) {
+      if (photoKey) await deletePhoto(photoKey).catch(() => {});
+      if (coverKey) await deletePhoto(coverKey).catch(() => {});
+      throw e;
+    }
     const dates = await db.select().from(schema.importantDates).where(and(eq(schema.importantDates.contactId, id), visibleLevel(schema.importantDates.privateLevel)));
     if (dates.length) {
       await db.insert(schema.importantDates).values(dates.map((d) => ({ contactId: created!.id, type: d.type, label: d.label, date: d.date, privateLevel: d.privateLevel })));
     }
-    await recordHistory(db, { contactId: created!.id, userId: user.id, action: "create", after: created!, meta: { source: `Duplicado de ${src.displayName}` } });
+    // Etiquetas: la misma relación con las etiquetas que ya existen (las etiquetas son personales de cada usuario)
+    const tagLinks = await db.select({ tagId: schema.contactTags.tagId }).from(schema.contactTags).innerJoin(schema.tags, eq(schema.tags.id, schema.contactTags.tagId)).where(and(eq(schema.contactTags.contactId, id), eq(schema.tags.userId, user.id)));
+    if (tagLinks.length) await db.insert(schema.contactTags).values(tagLinks.map((t) => ({ contactId: created!.id, tagId: t.tagId }))).onConflictDoNothing();
     return ctx.json(await buildDetail(created!.id, user.id), 201);
   })
 

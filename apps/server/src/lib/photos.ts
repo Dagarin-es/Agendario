@@ -48,9 +48,9 @@ export async function savePhoto(input: Buffer): Promise<string> {
   return key;
 }
 
-/** Copia independiente de una foto (otra clave): para reutilizarla en otro contacto. */
+/** Copia independiente de una foto o portada (otra clave, con su propio fichero): para reutilizarla en otro contacto. */
 export async function copyPhoto(key: string): Promise<string> {
-  const next = randomBytes(12).toString("hex") + (isPng(key) ? "-png" : "");
+  const next = (key.startsWith("cv") ? "cv" : "") + randomBytes(12).toString("hex") + (isPng(key) ? "-png" : "");
   await mkdir(dir(), { recursive: true });
   await copyFile(file(key, "full"), file(next, "full"));
   await copyFile(file(key, "thumb"), file(next, "thumb"));

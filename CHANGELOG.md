@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 3.0.1 — Ficha web más fluida, orden por fecha de creación y Duplicar más completo
+Es una versión de pulido sobre la 3.0.0. **Sin migraciones** y sin cambios nativos: la APK 3.0.0 sigue valiendo (el orden por fecha de creación en la app necesita la 3.0.1).
+
+- **Ficha en la web: adiós al «temblor».** Al desplazar la ficha, la fila **Editar · Duplicar · Historial · Borrar** se pliega igual que la portada y los botones grandes, y vuelve al subir. La causa del temblor eran dos cosas del navegador (recolocar el desplazamiento al cambiar la altura de la banda y acortarse la página al plegarla): se han atajado las dos, y se ha probado bajando y subiendo a pasos de rueda sin ningún salto.
+- **Botones Llamar / WhatsApp / Correo / Compartir más suaves.** Ya no se estrechan de golpe: la fila entera, la altura y el ancho de los botones se encogen a la vez con una curva suave, y el texto se desvanece mientras se pliega.
+- **Ordenar la lista por «Fecha de creación».** Nueva opción en «Ordenar por» (los más recientes primero). En ese orden cada contacto muestra bajo el nombre «Creado el…», y no hay abecedario lateral.
+- **Duplicar contacto copia ahora también las etiquetas, la foto y la portada.** Las etiquetas son las mismas que ya tenías (no se crean nuevas) y la foto y la portada se copian como ficheros propios: borrar o cambiar la foto de uno no afecta al otro. Sigue sin copiar historial, apuntes, citas, avisos, regalos ni enlaces de sincronización.
+- **Dependencias al día:** sin cambios necesarios (Hono 4.13.27 ya incluye el último parche, 4.13.26; `npm audit` sin avisos). Siguen pendientes solo versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7), que se prueban aparte.
+
 ## 3.0.0 — Contactos privados, citas y ficha renovadas, correo de avisos y asistente inicial
 La 3.0.0 es la versión definitiva de lo que se probó en la beta privada. Incluye todo lo de la 2.10.2.
 

@@ -35,6 +35,7 @@ function sortText(c: ContactSummary, sort: SortId): string {
     case "family": return c.familyName.trim() ? `${c.familyName} ${c.givenName}`.trim() : "";
     case "company": return c.organization.trim();
     case "nickname": return c.nickname.trim();
+    case "created": return c.createdAt ?? "";
     default: return c.displayName.trim();
   }
 }
@@ -298,6 +299,8 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   const sorted = useMemo(() => {
     if (!data) return data;
     const base = favOnly ? data.filter((c) => c.favorite) : data;
+    // 3.0.1 · «Fecha de creación»: los más recientes primero (los que no traen fecha, al final, por nombre)
+    if (sort === "created") return [...base].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || collator.compare(a.displayName, b.displayName));
     if (sort === "geo") return [...base].sort((a, b) => geoStatuses.indexOf(a.geo) - geoStatuses.indexOf(b.geo) || collator.compare(a.displayName, b.displayName));
     return [...base]
       .map((c) => ({ c, k: sortText(c, sort) }))
@@ -307,7 +310,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   // Letra de cada contacto según el orden (los que no tienen el campo van a «#»)
   const letters = useMemo(() => {
     const m = new Map<string, string>();
-    if (sorted && sort !== "geo") sorted.forEach((c) => m.set(c.id, sortText(c, sort) ? letterOf(sortText(c, sort)) : "#"));
+    if (sorted && sort !== "geo" && sort !== "created") sorted.forEach((c) => m.set(c.id, sortText(c, sort) ? letterOf(sortText(c, sort)) : "#"));
     return m;
   }, [sorted, sort]);
   // Índice de iniciales a la derecha (solo en la app del móvil)
@@ -319,7 +322,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
     const target = ALPHA.slice(i).find((x) => present.has(x)) ?? [...ALPHA.slice(0, i)].reverse().find((x) => present.has(x));
     if (target) document.getElementById(`letra-${target}`)?.scrollIntoView({ block: "start" });
   };
-  const showIndex = sortInHeader && !deferred && selected.size === 0 && sort !== "geo" && present.size > 1;
+  const showIndex = sortInHeader && !deferred && selected.size === 0 && sort !== "geo" && sort !== "created" && present.size > 1;
   const total = sorted?.length ?? 0;
   const pages = pageSize ? Math.max(1, Math.ceil(total / pageSize)) : 1;
   const current = Math.min(page, pages);
@@ -594,6 +597,9 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
                   <PrivacyMark level={c.privateLevel} />
                   <ReminderMark count={reminderState.has(c.id) ? 1 : 0} overdue={reminderState.get(c.id) === "overdue"} />
                 </div>
+                {sort === "created" && c.createdAt && (
+                  <div className="truncate text-xs text-indigo-700/80">Creado el {new Date(c.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</div>
+                )}
                 {(sort === "family" || sort === "given" || sort === "nickname") && sortText(c, sort) && sortText(c, sort) !== c.displayName && (
                   <div className="truncate text-xs text-indigo-700/80">{sort === "nickname" ? `«${c.nickname}»` : sort === "family" ? `${c.familyName}, ${c.givenName}`.replace(/, $/, "") : sortText(c, sort)}</div>
                 )}
