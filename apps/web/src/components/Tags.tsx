@@ -1,3 +1,4 @@
+import { ScrollRow } from "./ScrollRow";
 import { Dropdown } from "./Dropdown";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -132,7 +133,7 @@ export function ColorPicker({ value, onChange, large }: { value: TagColor | null
 }
 
 /** Editor de etiquetas de un contacto (las etiquetas son personales). Se guarda al momento. */
-export function ContactTags({ contactId, tags, align = "center" }: { contactId: string; tags: TagLite[]; align?: "center" | "start" }) {
+export function ContactTags({ contactId, tags, align = "center", oneLine = false }: { contactId: string; tags: TagLite[]; align?: "center" | "start"; oneLine?: boolean }) {
   const qc = useQueryClient();
   const save = useMutation({
     mutationFn: (tagIds: string[]) => api.put(`/contacts/${contactId}/tags`, { tagIds }),
@@ -142,11 +143,11 @@ export function ContactTags({ contactId, tags, align = "center" }: { contactId: 
       qc.invalidateQueries({ queryKey: ["tags"] });
     },
   });
-  return <TagEditor tags={tags} align={align} onChange={(next) => save.mutate(next.map((t) => t.id))} />;
+  return <TagEditor tags={tags} align={align} oneLine={oneLine} onChange={(next) => save.mutate(next.map((t) => t.id))} />;
 }
 
 /** Selector de etiquetas controlado: no guarda nada, avisa con onChange (lo usa también el formulario). */
-export function TagEditor({ tags, onChange, align = "center" }: { tags: TagLite[]; onChange: (tags: TagLite[]) => void; align?: "center" | "start" }) {
+export function TagEditor({ tags, onChange, align = "center", oneLine = false }: { tags: TagLite[]; onChange: (tags: TagLite[]) => void; align?: "center" | "start"; oneLine?: boolean }) {
   const qc = useQueryClient();
   const { data: all } = useTags();
   const [adding, setAdding] = useState(false);
@@ -170,15 +171,29 @@ export function TagEditor({ tags, onChange, align = "center" }: { tags: TagLite[
   const pathOf = new Map(tree.map((n) => [n.tag.id, n.path]));
   const available = tree.filter((n) => !current.has(n.tag.id)).map((n) => ({ ...n.tag, name: n.path }));
 
+  const chips = tags.map((t) => (
+    <TagChip key={t.id} tag={{ ...t, name: pathOf.get(t.id) ?? t.name }} onRemove={() => onChange(tags.filter((x) => x.id !== t.id))} />
+  ));
+  const addBtn = (
+    <button type="button" className="shrink-0 whitespace-nowrap rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-xs text-slate-500 hover:border-indigo-500 hover:text-indigo-700" onClick={() => setAdding(true)}>
+      + Etiqueta
+    </button>
+  );
+  const row = `flex items-center gap-1.5 ${align === "center" ? "justify-center" : "justify-start"}`;
+
   return (
-    <div className={`flex flex-wrap items-center gap-1.5 ${align === "center" ? "justify-center" : "justify-start"}`}>
-      {tags.map((t) => (
-        <TagChip key={t.id} tag={{ ...t, name: pathOf.get(t.id) ?? t.name }} onRemove={() => onChange(tags.filter((x) => x.id !== t.id))} />
-      ))}
+    <div className={oneLine ? "min-w-0" : `flex flex-wrap items-center gap-1.5 ${align === "center" ? "justify-center" : "justify-start"}`}>
+      {/* En el móvil (oneLine) todas las etiquetas van en una sola línea que se desplaza, con flechas; en pantallas anchas se parten en líneas */}
+      {oneLine && !adding && (
+        <ScrollRow className={`${row} max-sm:flex-nowrap max-sm:overflow-x-auto sm:flex-wrap tag-line`}>
+          {chips}
+          {addBtn}
+        </ScrollRow>
+      )}
+      {oneLine && adding && <div className={`${row} flex-wrap`}>{chips}</div>}
+      {!oneLine && chips}
       {!adding ? (
-        <button type="button" className="rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-xs text-slate-500 hover:border-indigo-500 hover:text-indigo-700" onClick={() => setAdding(true)}>
-          + Etiqueta
-        </button>
+        oneLine ? null : addBtn
       ) : (
         <div className="mt-2 w-full space-y-2 rounded-lg bg-slate-50 p-3 text-left">
           {available.length > 0 && (

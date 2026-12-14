@@ -11,6 +11,7 @@ import { HistoryPage } from "./pages/History";
 import { TrashPage } from "./pages/Trash";
 import { SettingsPage } from "./pages/Settings";
 import { Layout } from "./components/Layout";
+import { VaultHost } from "./components/Vault";
 import { useLogout, useMe } from "./lib/auth";
 import { ContactDetailPage } from "./pages/ContactDetail";
 import { ContactFormPage } from "./pages/ContactForm";
@@ -29,6 +30,8 @@ import { ShareProfilePage } from "./pages/ShareProfile";
 import { CallNotePage } from "./pages/CallNote";
 import { ShareImagePage } from "./pages/ShareImage";
 import { UnknownCallPage } from "./pages/UnknownCall";
+
+import { WizardHost } from "./components/Wizard";
 
 export function App() {
   const [server, setServerState] = useState(getServer());
@@ -56,6 +59,9 @@ export function App() {
   if (!me) return <LoginPage />;
 
   return (
+    <>
+    <VaultHost />
+    <WizardHost />
     <Routes>
       <Route element={isApp ? <AppShell /> : <Layout />}>
         <Route index element={<ContactListPage />} />
@@ -90,5 +96,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   );
 }

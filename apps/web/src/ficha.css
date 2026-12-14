@@ -48,7 +48,7 @@
     radial-gradient(55% 55% at 18% 38%, color-mix(in oklab, var(--color-indigo-500) 34%, transparent), transparent 72%),
     radial-gradient(50% 50% at 85% 18%, color-mix(in oklab, var(--color-indigo-300) 34%, transparent), transparent 72%);
 }
-.ficha:not(.has-cover) .ficha-head { padding-top: 46px; }
+.ficha:not(.has-cover) .ficha-head { padding-top: 6px; }
 .ficha-id { position: relative; display: flex; align-items: center; gap: 14px; opacity: calc(1 - (var(--p) - .8) * 5); }
 .ficha-photo { border-radius: 999px; box-shadow: 0 0 0 4px var(--ficha-bg), 0 10px 24px rgb(20 18 60 / .26); transform: translate(var(--px, 0px), var(--py, 0px)) scale(var(--ps, 1)); transform-origin: center; will-change: transform; }
 .ficha-name { text-shadow: 0 0 10px var(--ficha-bg), 0 0 4px var(--ficha-bg); transform: translate(var(--px, 0px), var(--py, 0px)) scale(var(--ps, 1)); transform-origin: left center; will-change: transform; }
@@ -81,12 +81,13 @@
 .app .ficha:not(.has-cover) .ficha-head { padding-top: 6px; }
 .app .two-pane-detail .ficha-cover { margin-top: -4px; }
 .app .two-pane-detail .ficha-glow { top: -4px; }
-.app .two-pane-detail .ficha:not(.has-cover) .ficha-head { padding-top: 46px; }
+.app .two-pane-detail .ficha:not(.has-cover) .ficha-head { padding-top: 6px; }
 /* Mientras se ve la portada, la cabecera no la tapa */
 .ficha-open:not(.ficha-done) .lg-header, .ficha-open:not(.ficha-done) .lg-webhead { background: transparent; }
 
 /* 2.1.1 · Historial, Portada y Borrar: misma anchura que la fila de botones de acción (Llamar…Compartir) */
 .ficha-subactions { max-width: 520px; }
+@media (min-width: 640px) { .ficha-subactions { max-width: 880px; } }
 
 /*
  * 2.1.2 · Web: la parte de arriba de la ficha (portada, foto, nombre, etiquetas, acciones, historial) queda fija bajo la cabecera.
@@ -102,7 +103,7 @@
   .web .ficha-fixed.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
   .web .ficha-head { gap: 8px; }
   .web .ficha-photo > :first-child { width: 68px !important; height: 68px !important; font-size: 24px !important; }
-  .web .ficha:not(.has-cover) .ficha-head { padding-top: 34px; }
+  .web .ficha:not(.has-cover) .ficha-head { padding-top: 4px; }
   .web .ficha-tile.glass { height: 50px; border-radius: 18px; gap: 2px; }
   .web .ficha-tile-icon svg { height: 20px; width: 20px; }
   .web .ficha-name h1 { font-size: 1.35rem; line-height: 1.2; }
@@ -111,3 +112,21 @@
 .ficha-subactions, .ficha-tiles { width: 100%; }
 /* 2.4.0 · con «Editar» la fila lleva cuatro botones: en pantallas estrechas pasan a la línea siguiente en vez de salirse */
 .ficha-subactions { flex-wrap: wrap; }
+
+/* 3.0.0 · Etiquetas de la ficha en una sola línea (móvil): no se parten y se desplazan de lado con flechas */
+.tag-line > * { flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 639px) { .tag-line { padding-right: 2px; } }
+
+/*
+ * 3.0.0 · Web: al desplazar, la banda fija de arriba se hace pequeña. --w (0 → 1) lo pone useFichaScroll según el desplazamiento:
+ * la portada se desvanece y los botones Llamar / WhatsApp / Compartir se quedan en iconos pequeños.
+ */
+.web .ficha-cover, .web .ficha-glow { opacity: calc(1 - var(--w, 0) * 1.25); }
+.web .ficha .ficha-tile.glass { height: calc(62px - 28px * var(--w, 0)); gap: calc(4px * (1 - var(--w, 0))); border-radius: calc(20px - 6px * var(--w, 0)); }
+.web .ficha .ficha-tile.glass > span:not(.ficha-tile-icon):not(.ficha-tile-more) { display: block; max-height: calc(16px * (1 - var(--w, 0))); opacity: calc(1 - var(--w, 0) * 1.8); overflow: hidden; }
+.web .ficha .ficha-tile-icon svg { height: calc(22px - 4px * var(--w, 0)); width: calc(22px - 4px * var(--w, 0)); }
+.web .ficha .ficha-tile-more { transform: scale(calc(1 - .25 * var(--w, 0))); }
+.web .ficha.is-compact .ficha-tiles { max-width: 360px; }
+/* Al desplazar también se recoge la fila Editar · Duplicar · Historial · Borrar (vuelve al subir) */
+.web .ficha .ficha-subactions { max-height: calc(130px * (1 - var(--w, 0))); opacity: calc(1 - var(--w, 0) * 1.6); overflow: hidden; margin-top: calc(-10px * var(--w, 0)); }
+.web .ficha.is-compact .ficha-subactions { visibility: hidden; margin-top: -14px; }

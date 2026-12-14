@@ -20,9 +20,11 @@
  * que se convierte sola en la cuenta «main»). Ni el secreto ni los tokens se devuelven nunca a la web.
  * Se autoriza con redirección (la People API no admite el flujo de «código de dispositivo» que usamos con Drive).
  */
+import { onlyNormal } from "./privacy.js";
+import { config } from "../config.js";
 import { createHash, randomBytes } from "node:crypto";
 import { favoritesOf } from "./favorites.js";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Address, GmailAccountStatus, GmailStatus, LabeledValue, TagLite } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { canEditSql, canReadSql, touchContact } from "./access.js";
@@ -577,7 +579,9 @@ async function doSync(r: AccountRef): Promise<{ created: number; updated: number
   const tagById = new Map(allTags.map((t) => [t.id, t]));
   const selected = a.tagIds.filter((id) => tagById.has(id));
   const tagIds = new Set(await expandTagIds(userId, selected));
-  const rows = tagIds.size ? await db.select().from(c).where(and(isNull(c.deletedAt), canReadSql(userId))) : [];
+  // Los contactos privados no se sincronizan (con el espacio abierto tampoco): ni se suben ni se tocan
+  const rows = tagIds.size ? await db.select().from(c).where(and(isNull(c.deletedAt), canReadSql(userId), onlyNormal(c.privateLevel))) : [];
+  const privateIds = new Set((await db.select({ id: c.id }).from(c).where(and(eq(c.ownerId, userId), gt(c.privateLevel, 0)))).map((x) => x.id));
   const tagMap = await tagsForContacts(
     rows.map((x) => x.id),
     userId,
@@ -663,7 +667,8 @@ async function doSync(r: AccountRef): Promise<{ created: number; updated: number
 
   // Fuera de la sincronización (sin la etiqueta, borrado o etiqueta quitada de la cuenta): se borra de Google
   for (const l of links.values()) {
-    if (keep.has(l.contactId)) continue;
+    // Si lo marcas como privado, su copia en Google se queda como está (y el enlace, para no duplicar si lo desmarcas)
+    if (keep.has(l.contactId) || privateIds.has(l.contactId)) continue;
     await call(r, "DELETE", `/${l.resourceName}:deleteContact`).catch(ignore404);
     await db.delete(gl).where(and(mine, eq(gl.contactId, l.contactId)));
     result.deleted++;
@@ -925,6 +930,7 @@ export async function kickAll() {
 
 export function startGmailScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     try {
       for (const r of await connectedAccounts()) await runSync(r, true).catch(() => undefined);
     } catch (e) {

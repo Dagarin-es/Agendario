@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { visibleLevel } from "../lib/privacy.js";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -141,7 +142,7 @@ export const reminderRoutes = new Hono<AppEnv>()
     const notes = await db
       .select({ at: i.occurredAt, kind: i.kind, text: i.notes })
       .from(i)
-      .where(and(eq(i.userId, user.id), eq(i.contactId, ct.id)))
+      .where(and(eq(i.userId, user.id), eq(i.contactId, ct.id), visibleLevel(i.privateLevel)))
       .orderBy(desc(i.occurredAt))
       .limit(30);
     const pending = await remindersOf(user.id, { contactId: ct.id, pendingOnly: true });

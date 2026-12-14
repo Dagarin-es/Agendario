@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { visibleLevel } from "../lib/privacy.js";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -32,7 +33,7 @@ export const tagRoutes = new Hono<AppEnv>()
       .select({ id: t.id, name: t.name, color: t.color, parentId: t.parentId, position: t.position, contactCount: count(c.id) })
       .from(t)
       .leftJoin(ct, eq(ct.tagId, t.id))
-      .leftJoin(c, and(eq(c.id, ct.contactId), sql`${c.deletedAt} IS NULL`))
+      .leftJoin(c, and(eq(c.id, ct.contactId), sql`${c.deletedAt} IS NULL`, visibleLevel(c.privateLevel)))
       .where(eq(t.userId, user.id))
       .groupBy(t.id)
       .orderBy(t.position, sql`lower(${t.name})`);
@@ -42,7 +43,7 @@ export const tagRoutes = new Hono<AppEnv>()
       .from(ct)
       .innerJoin(t, eq(t.id, ct.tagId))
       .innerJoin(c, eq(c.id, ct.contactId))
-      .where(and(eq(t.userId, user.id), sql`${c.deletedAt} IS NULL`));
+      .where(and(eq(t.userId, user.id), sql`${c.deletedAt} IS NULL`, visibleLevel(c.privateLevel)));
     const byTag = new Map<string, string[]>();
     for (const l of links) byTag.set(l.tagId, [...(byTag.get(l.tagId) ?? []), l.contactId]);
     const kids = new Map<string, string[]>();
@@ -131,7 +132,7 @@ export const tagRoutes = new Hono<AppEnv>()
         .select({ id: ct.contactId })
         .from(ct)
         .where(eq(ct.tagId, id));
-      const ids = (await db.select({ id: c.id }).from(c).where(and(eq(c.ownerId, user.id), sql`${c.deletedAt} IS NULL`, inArray(c.id, mine)))).map((r) => r.id);
+      const ids = (await db.select({ id: c.id }).from(c).where(and(eq(c.ownerId, user.id), sql`${c.deletedAt} IS NULL`, visibleLevel(c.privateLevel), inArray(c.id, mine)))).map((r) => r.id);
       const res = { length: (await deleteContacts(user.id, ids)).affected };
       deletedContacts = res.length;
     }

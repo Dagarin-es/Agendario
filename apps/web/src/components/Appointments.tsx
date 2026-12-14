@@ -1,4 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PrivacyChoice, PrivacyMark, PrivacySelect, markPrivate } from "./Vault";
+import { useVaultLevel } from "../lib/vault";
 import { CalendarImportDialog } from "./CalendarImport";
 import { OrigenTag } from "./OrigenTag";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,6 +21,7 @@ import { api } from "../lib/api";
 import { syncNativeReminders } from "../lib/native";
 import { AlarmNotice } from "./AlarmNotice";
 import { ProjectChip, ProjectSelect, useAskJoinProject, useProjects } from "./ProjectLinks";
+import { tagColorClasses } from "./Tags";
 import { ReminderField } from "./ReminderField";
 import { AddressDialog, blankAddress } from "./AddressSearch";
 import { Avatar } from "./Avatar";
@@ -90,6 +93,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   const qc = useQueryClient();
   const showAlert = useAlert();
   const confirm = useConfirm();
+  const vaultLevel = useVaultLevel();
   const { data: accounts = [] } = useCalendarAccounts();
   const cals = useCalendars(accounts);
 
@@ -159,6 +163,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   const peopleRef = useRef(people);
   peopleRef.current = people;
   const [live, setLive] = useState<CamposEntendidos | null>(null);
+  const [priv, setPriv] = useState<0 | 1 | 2>(((contact as { privateLevel?: number } | undefined)?.privateLevel ?? 0) as 0 | 1 | 2);
   const applyLive = (c: CitaEntendida) => {
     setLive(c.campos);
     if (c.title && !touched.current.has("title")) setTitle(c.title);
@@ -216,8 +221,11 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   };
   const save = useMutation({
     mutationFn: async () => {
-      const saved = await (initial ? api.patch<Appointment>(`/appointments/${initial.id}`, body()) : api.post<Appointment>("/appointments", body()));
-      if (pendingFiles.length) {
+      // Una cita privada nunca va a un calendario de fuera
+      const input = !initial && priv > 0 ? { ...body(), calendar: null } : body();
+      const saved = await (initial ? api.patch<Appointment>(`/appointments/${initial.id}`, body()) : api.post<Appointment>("/appointments", input));
+      if (!initial && priv > 0 && saved) await markPrivate("appointment", saved.id, priv);
+      if (saved && pendingFiles.length) {
         try { await uploadAttachments(`/appointments/${saved.id}/attachments`, pendingFiles); }
         catch (e) { showAlert("La cita se ha guardado, pero no los archivos", (e as Error).message); }
       }
@@ -274,9 +282,11 @@ export function AppointmentDialog({ initial, contact, projectId: preset, quick =
   return (
     <Modal title={initial ? "Editar cita" : "📅 Nueva cita"} onClose={onClose} size="lg" full>
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
-        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={quick} calendars={options} onGuardar={() => { if (valid && !save.isPending && !uploading) save.mutate(); }} />}
+        {!initial && <PrivacyChoice value={priv} onChange={setPriv} autoFocus note="No se enseña con el espacio cerrado ni va a ningún calendario de fuera." />}
+        {initial && <PrivacySelect kind="appointment" id={initial.id} current={initial.privateLevel} onChanged={onClose} />}
+        {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={!vaultLevel} calendars={options} onGuardar={() => { if (valid && !save.isPending && !uploading) save.mutate(); }} />}
         <div className="relative">
-          <input className="input pr-9 text-base font-medium" autoFocus={!initial && !quick} value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
+          <input className="input pr-9 text-base font-medium" value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
           {deTexto("title") && live?.title && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-semibold text-emerald-600" title="Entendido de lo que has escrito" aria-hidden="true">✓</span>}
         </div>
 
@@ -469,7 +479,7 @@ export function AppointmentRow({ x, showPeople = true, showProject = true, onOpe
     <li className="py-2.5">
       <div className="flex items-start gap-3">
         <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-          <span className="block text-sm font-medium">{x.title}</span>
+          <span className="block text-sm font-medium">{x.title} <PrivacyMark level={x.privateLevel} /></span>
           <span className="block text-xs text-slate-500"><Emo e="📅" /> {whenText(x)}{x.reminderMin !== null && <> · ⏰ {appointmentReminderLabel(x.reminderMin).toLowerCase()}</>}</span>
           {x.locationText && <span className="block truncate text-xs text-slate-600"><Emo e="📍" /> {x.locationText}</span>}
           {x.notes && <span className="line-clamp-2 whitespace-pre-line text-xs text-slate-500">{x.notes}</span>}
@@ -537,93 +547,325 @@ function TwoColumns({ next, old, loading, onOpen, showPeople = true, card }: {
   );
 }
 
-// ---------- «Ver más»: calendario y lista con todas las citas ----------
+// ---------- «Ver más»: Lista, Semana y Mes (3.0.0-beta.15) ----------
 
 const dayKey = (x: Appointment) => { const d = new Date(x.startsAt); return x.allDay ? utcDay(d) : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayKey = () => keyOf(new Date());
+const parseKey = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y!, m! - 1, d!); };
+const addDays = (k: string, n: number) => { const d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const mondayKey = (k: string) => addDays(k, -((parseKey(k).getDay() + 6) % 7));
+const nCitas = (n: number) => `${n} cita${n === 1 ? "" : "s"}`;
+const sortByStart = (l: Appointment[]) => [...l].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+const groupByDay = (list: Appointment[]) => { const m = new Map<string, Appointment[]>(); for (const x of list) m.set(dayKey(x), [...(m.get(dayKey(x)) ?? []), x]); return [...m.entries()]; };
+
+/** Color de la barra de una cita: el de su proyecto (índigo si no tiene). */
+function useBarColor(projectId: string | null | undefined) {
+  const { data = [] } = useProjects();
+  const p = projectId ? data.find((x) => x.id === projectId) : undefined;
+  return p?.color ? tagColorClasses[p.color].dot : "bg-indigo-400";
+}
+
+/** Franja de día: «Martes 22 diciembre · 2 citas». */
+function DayBand({ k, n }: { k: string; n: number }) {
+  const d = parseKey(k);
+  return (
+    <div className="ag-band">
+      <span className="text-lg font-extrabold capitalize">
+        {d.toLocaleDateString("es-ES", { weekday: "long" })} {d.getDate()} <span className="text-sm font-medium opacity-80">{d.toLocaleDateString("es-ES", { month: "long" })}{k === todayKey() ? " · hoy" : ""}</span>
+      </span>
+      <span className="shrink-0 text-xs font-semibold opacity-80">{nCitas(n)}</span>
+    </div>
+  );
+}
+
+/** Una cita en la agenda: hora a la izquierda, barra de color, título y datos. */
+function AgendaRow({ x, showPeople, onOpen }: { x: Appointment; showPeople: boolean; onOpen: () => void }) {
+  const bar = useBarColor(x.projectId);
+  const s = new Date(x.startsAt);
+  const e = new Date(x.endsAt);
+  const multi = x.allDay ? new Date(e.getTime() - 86_400_000).getTime() > s.getTime() : s.toDateString() !== e.toDateString();
+  return (
+    <li className="ag-row flex gap-3 py-3">
+      <div className="w-14 shrink-0 tabular-nums">
+        {x.allDay ? <span className="block text-sm font-bold leading-tight text-slate-800">Todo el día</span> : (
+          <>
+            <span className="block text-xl font-extrabold leading-tight text-slate-900">{fmtTime(s)}</span>
+            <span className="block text-sm text-slate-500">{fmtTime(e)}</span>
+          </>
+        )}
+      </div>
+      <span className={`w-1 shrink-0 self-stretch rounded-full ${bar}`} aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <button type="button" onClick={onOpen} className="block w-full text-left">
+          <span className="block text-[17px] font-bold leading-snug">{x.title} <PrivacyMark level={x.privateLevel} /></span>
+          {multi && <span className="block text-sm text-slate-500"><Emo e="📅" /> {whenText(x)}</span>}
+          {x.locationText && <span className="mt-0.5 block text-sm text-slate-600"><Emo e="📍" /> {x.locationText}</span>}
+          {x.reminderMin !== null && <span className="block text-xs text-slate-500">⏰ {appointmentReminderLabel(x.reminderMin).toLowerCase()}</span>}
+          {x.notes && <span className="line-clamp-2 whitespace-pre-line text-sm text-slate-500">{x.notes}</span>}
+          {x.result && <span className="line-clamp-2 whitespace-pre-line text-sm text-slate-700"><span className="font-medium">Resultado:</span> {x.result}</span>}
+        </button>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          {showPeople && x.contacts.map((c) => (
+            <Link key={c.id} to={`/contacts/${c.id}`} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-2 text-xs hover:bg-indigo-50">
+              <Avatar id={c.id} name={c.displayName} hasPhoto={c.hasPhoto} size={20} version={c.updatedAt} />{c.displayName}
+            </Link>
+          ))}
+          {x.locationText && <MapLinks address={placeAddress(x)} />}
+          {x.attachments.length > 0 && <span className="inline-flex items-center gap-1 rounded px-1.5 py-px text-xs text-slate-600 ring-1 ring-slate-200"><Emo e="📎" /> {x.attachments.length}</span>}
+          <ProjectChip id={x.projectId} />
+          <SyncBadge x={x} />
+        </div>
+      </div>
+      <button type="button" className="btn-ghost h-10 self-start px-2" onClick={onOpen} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
+    </li>
+  );
+}
+
+/** Día elegido: franja con la fecha y sus citas como agenda. */
+function DayAgenda({ k, items, showPeople, onOpen }: { k: string; items: Appointment[]; showPeople: boolean; onOpen: (x: Appointment) => void }) {
+  return (
+    <section>
+      <DayBand k={k} n={items.length} />
+      {items.length === 0 ? <p className="px-1 py-3 text-sm text-slate-500">No hay citas este día.</p> : (
+        <ul className="divide-y divide-slate-100">{items.map((x) => <AgendaRow key={x.id} x={x} showPeople={showPeople} onOpen={() => onOpen(x)} />)}</ul>
+      )}
+    </section>
+  );
+}
+
+// ----- Semana: tira de 7 días y el día elegido por horas -----
+
+const HOUR_PX = 64;
+
+function TimelineBlock({ x, top, height, lane, lanes, onOpen }: { x: Appointment; top: number; height: number; lane: number; lanes: number; onOpen: () => void }) {
+  const bar = useBarColor(x.projectId);
+  const place = x.locationText.split(",")[0] ?? "";
+  return (
+    <button type="button" onClick={onOpen} title={x.title}
+      className="ag-block absolute overflow-hidden rounded-xl bg-white px-2.5 py-1.5 text-left shadow-sm ring-1 ring-slate-200"
+      style={{ top, height, left: `calc(48px + (100% - 48px) * ${lane} / ${lanes})`, width: `calc((100% - 48px) / ${lanes} - 4px)` }}>
+      <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} aria-hidden="true" />
+      <span className="block truncate pl-1 text-xs font-bold text-indigo-800 tabular-nums">{fmtTime(new Date(x.startsAt))} – {fmtTime(new Date(x.endsAt))}</span>
+      <span className="block truncate pl-1 text-sm font-semibold leading-tight">{x.title}</span>
+      {place && height >= 62 && <span className="block truncate pl-1 text-xs text-slate-500">{place}</span>}
+    </button>
+  );
+}
+
+function DayTimeline({ items, onOpen }: { items: Appointment[]; onOpen: (x: Appointment) => void }) {
+  const timed = items.filter((x) => !x.allDay).map((x) => {
+    const s = new Date(x.startsAt);
+    const day0 = new Date(s.getFullYear(), s.getMonth(), s.getDate()).getTime();
+    const sm = (s.getTime() - day0) / 60000;
+    const em = Math.min(24 * 60, Math.max(sm + 30, (new Date(x.endsAt).getTime() - day0) / 60000));
+    return { x, sm, em };
+  }).sort((a, b) => a.sm - b.sm);
+  if (!timed.length) return null;
+  let h0 = Math.floor(Math.min(...timed.map((t) => t.sm)) / 60);
+  let h1 = Math.ceil(Math.max(...timed.map((t) => t.em)) / 60);
+  if (h1 - h0 < 3) { h1 = Math.min(24, h0 + 3); h0 = Math.max(0, h1 - 3); }
+  const ends: number[] = [];
+  const placed = timed.map((t) => {
+    let lane = ends.findIndex((end) => end <= t.sm);
+    if (lane < 0) { lane = ends.length; ends.push(t.em); } else ends[lane] = t.em;
+    return { ...t, lane };
+  });
+  const hours = Array.from({ length: h1 - h0 + 1 }, (_, i) => h0 + i);
+  return (
+    <div className="relative mt-3" style={{ height: (h1 - h0) * HOUR_PX + 8 }}>
+      {hours.map((h) => (
+        <div key={h} className="absolute inset-x-0 border-t border-slate-200" style={{ top: (h - h0) * HOUR_PX + 4 }}>
+          <span className="absolute -top-2.5 left-0 bg-[var(--app-surface,transparent)] pr-1 text-xs font-semibold text-slate-500 tabular-nums">{pad(h)}:00</span>
+        </div>
+      ))}
+      {placed.map((t) => (
+        <TimelineBlock key={t.x.id} x={t.x} lane={t.lane} lanes={ends.length} onOpen={() => onOpen(t.x)}
+          top={(t.sm / 60 - h0) * HOUR_PX + 6} height={Math.max(36, ((t.em - t.sm) / 60) * HOUR_PX - 4)} />
+      ))}
+    </div>
+  );
+}
+
+function WeekView({ cursor, setCursor, byKey, nextIds, showPeople, onOpen }: {
+  cursor: string; setCursor: (k: string) => void; byKey: Map<string, Appointment[]>; nextIds: Set<string>; showPeople: boolean; onOpen: (x: Appointment) => void;
+}) {
+  const monday = mondayKey(cursor);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const sunday = days[6]!;
+  const range = `${parseKey(monday).getDate()} ${parseKey(monday).getMonth() === parseKey(sunday).getMonth() ? "" : parseKey(monday).toLocaleDateString("es-ES", { month: "long" }) + " "}al ${parseKey(sunday).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`;
+  const items = sortByStart(byKey.get(cursor) ?? []);
+  const allDay = items.filter((x) => x.allDay);
+  const keys = [...byKey.keys()].sort();
+  const near = items.length ? null : (keys.find((k) => k > cursor) ?? [...keys].reverse().find((k) => k < cursor) ?? null);
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" className="glass glass-btn gb px-3" onClick={() => setCursor(addDays(cursor, -7))} aria-label="Semana anterior">‹</button>
+        <span className="text-center font-medium">Semana del {range}</span>
+        <button type="button" className="glass glass-btn gb px-3" onClick={() => setCursor(addDays(cursor, 7))} aria-label="Semana siguiente">›</button>
+      </div>
+      <div className="grid grid-cols-7 gap-1.5">
+        {days.map((k, i) => {
+          const xs = byKey.get(k) ?? [];
+          const on = k === cursor;
+          return (
+            <button key={k} type="button" aria-pressed={on} onClick={() => setCursor(k)} aria-label={`${parseKey(k).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}${xs.length ? `, ${nCitas(xs.length)}` : ""}`}
+              className={`ag-day flex h-[4.5rem] flex-col items-center justify-center rounded-2xl border ${on ? "ag-day-on" : "border-slate-200 bg-white"} ${k === todayKey() && !on ? "ring-2 ring-indigo-300" : ""}`}>
+              <span className="text-xs font-bold opacity-70">{["L", "M", "X", "J", "V", "S", "D"][i]}</span>
+              <span className="text-xl font-extrabold leading-tight">{parseKey(k).getDate()}</span>
+              <span className="flex h-2 items-center gap-0.5" aria-hidden="true">
+                {xs.slice(0, 3).map((x) => <span key={x.id} className={`h-1.5 w-1.5 rounded-full ${on ? "bg-white" : nextIds.has(x.id) ? "bg-indigo-600" : "bg-slate-400"}`} />)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <DayBand k={cursor} n={items.length} />
+      {items.length === 0 ? (
+        <div className="space-y-2 py-2 text-sm text-slate-500">
+          <p>No hay citas este día.</p>
+          {near && <button type="button" className="glass glass-btn gb" onClick={() => setCursor(near)}>Ir a {near > cursor ? "la próxima" : "la anterior"}: {parseKey(near).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })}</button>}
+        </div>
+      ) : (
+        <>
+          {allDay.length > 0 && <ul className="divide-y divide-slate-100">{allDay.map((x) => <AgendaRow key={x.id} x={x} showPeople={showPeople} onOpen={() => onOpen(x)} />)}</ul>}
+          <DayTimeline items={items} onOpen={onOpen} />
+        </>
+      )}
+    </div>
+  );
+}
+
+// ----- Mes -----
+
+function MonthView({ cursor, setCursor, byKey, nextIds, showPeople, onOpen }: {
+  cursor: string; setCursor: (k: string) => void; byKey: Map<string, Appointment[]>; nextIds: Set<string>; showPeople: boolean; onOpen: (x: Appointment) => void;
+}) {
+  const cur = parseKey(cursor);
+  const y = cur.getFullYear();
+  const m = cur.getMonth();
+  const first = new Date(y, m, 1);
+  const lead = (first.getDay() + 6) % 7;
+  const days = new Date(y, m + 1, 0).getDate();
+  const cells = Array.from({ length: Math.ceil((lead + days) / 7) * 7 }, (_, i) => i - lead + 1);
+  const move = (n: number) => { const t = new Date(y, m + n, 1); setCursor(keyOf(new Date(t.getFullYear(), t.getMonth(), Math.min(cur.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())))); };
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" className="glass glass-btn gb px-3" onClick={() => move(-1)} aria-label="Mes anterior">‹</button>
+        <span className="text-lg font-extrabold first-letter:uppercase">{first.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</span>
+        <button type="button" className="glass glass-btn gb px-3" onClick={() => move(1)} aria-label="Mes siguiente">›</button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-500">{["L", "M", "X", "J", "V", "S", "D"].map((d) => <span key={d}>{d}</span>)}</div>
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((n, i) => {
+          if (n < 1 || n > days) return <span key={i} />;
+          const key = `${y}-${pad(m + 1)}-${pad(n)}`;
+          const xs = byKey.get(key) ?? [];
+          const on = key === cursor;
+          const today = key === todayKey();
+          return (
+            <button key={i} type="button" aria-pressed={on} onClick={() => setCursor(key)} aria-label={`${n}${xs.length ? `, ${nCitas(xs.length)}` : ""}`}
+              className={`ag-day flex h-12 flex-col items-center justify-center rounded-xl border text-base font-bold ${today ? "ag-day-on" : on ? "border-2 border-indigo-600 bg-white" : "border-slate-200 bg-white"}`}>
+              <span className="leading-none">{n}</span>
+              <span className="mt-1 flex h-1.5 items-center gap-0.5" aria-hidden="true">
+                {xs.slice(0, 3).map((x) => <span key={x.id} className={`h-1.5 w-1.5 rounded-full ${today ? "bg-white" : nextIds.has(x.id) ? "bg-indigo-600" : "bg-slate-400"}`} />)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <DayAgenda k={cursor} items={sortByStart(byKey.get(cursor) ?? [])} showPeople={showPeople} onOpen={onOpen} />
+    </div>
+  );
+}
+
+// ----- Filtros -----
+
+function FiltersDialog({ view, from, setFrom, onlyFuture, setOnlyFuture, project, setProject, projects, count, onClear, onClose }: {
+  view: "list" | "week" | "month"; from: string; setFrom: (v: string) => void; onlyFuture: boolean; setOnlyFuture: (v: boolean) => void;
+  project: string; setProject: (v: string) => void; projects: { id: string; name: string }[]; count: number; onClear: () => void; onClose: () => void;
+}) {
+  return (
+    <Modal title="Filtros" size="sm" high onClose={onClose}>
+      <div className="space-y-4 p-4">
+        {view === "list" && (
+          <>
+            <label className="block"><span className="label">Desde</span><input type="date" className="input" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-medium">
+              <input type="checkbox" className="h-5 w-5" checked={onlyFuture} onChange={(e) => setOnlyFuture(e.target.checked)} /> Solo citas futuras
+            </label>
+          </>
+        )}
+        <label className="block">
+          <span className="label">Proyecto</span>
+          <Select className="input" value={project} onChange={(e) => setProject(e.target.value)}>
+            <option value="">Todos</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </Select>
+        </label>
+        {view !== "list" && <p className="text-xs text-slate-500">«Desde» y «Solo citas futuras» se usan en la vista Lista.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" className="glass glass-btn gb" onClick={onClear}>Quitar filtros</button>
+          <button type="button" className="glass glass-btn gb gb-primary" onClick={onClose}>Ver {nCitas(count)}</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
 
 function AppointmentsMore({ next, old, showPeople, onOpen, onClose }: { next: Appointment[]; old: Appointment[]; showPeople: boolean; onOpen: (x: Appointment) => void; onClose: () => void }) {
-  const [view, setView] = useState<"cal" | "list">("list");
+  const [view, setView] = useState<"list" | "week" | "month">("list");
   const all = useMemo(() => [...old, ...next], [old, next]);
   const nextIds = useMemo(() => new Set(next.map((x) => x.id)), [next]);
   const [from, setFrom] = useState(todayKey());
   const [onlyFuture, setOnlyFuture] = useState(false);
   const [project, setProject] = useState("");
+  const [filtering, setFiltering] = useState(false);
+  // Día elegido: lo comparten Semana y Mes (la semana y el mes se calculan a partir de él)
+  const [cursor, setCursor] = useState(todayKey());
   const { data: projects = [] } = useProjects();
   const usedProjects = projects.filter((p) => all.some((x) => x.projectId === p.id));
-  const [month, setMonth] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
-  const [sel, setSel] = useState<string | null>(null);
-  const byKey = useMemo(() => { const m = new Map<string, Appointment[]>(); for (const x of all) m.set(dayKey(x), [...(m.get(dayKey(x)) ?? []), x]); return m; }, [all]);
-  const first = new Date(month.y, month.m, 1);
-  const lead = (first.getDay() + 6) % 7;
-  const days = new Date(month.y, month.m + 1, 0).getDate();
-  const cells = Array.from({ length: Math.ceil((lead + days) / 7) * 7 }, (_, i) => i - lead + 1);
-  const move = (n: number) => { const d = new Date(month.y, month.m + n, 1); setMonth({ y: d.getFullYear(), m: d.getMonth() }); setSel(null); };
-  const selList = sel ? [...(byKey.get(sel) ?? [])].sort((a, b) => a.startsAt.localeCompare(b.startsAt)) : [];
-  const list = all
-    .filter((x) => dayKey(x) >= from && (!onlyFuture || nextIds.has(x.id)) && (!project || x.projectId === project))
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const tab = (v: "cal" | "list", t: string) => <button type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`glass glass-btn gb flex-1 ${view === v ? "gb-primary" : ""}`}>{t}</button>;
+  const base = useMemo(() => all.filter((x) => !project || x.projectId === project), [all, project]);
+  const byKey = useMemo(() => { const m = new Map<string, Appointment[]>(); for (const x of base) m.set(dayKey(x), [...(m.get(dayKey(x)) ?? []), x]); return m; }, [base]);
+  const list = useMemo(() => sortByStart(base.filter((x) => dayKey(x) >= from && (!onlyFuture || nextIds.has(x.id)))), [base, from, onlyFuture, nextIds]);
+  const filtered = !!project || onlyFuture || from !== todayKey();
+  const goToday = () => { const t = todayKey(); setCursor(t); setFrom(t); };
+  const clear = () => { setProject(""); setOnlyFuture(false); setFrom(todayKey()); };
+  const tabs = [["list", "Lista", "list"], ["week", "Semana", "calendar2"], ["month", "Mes", "calendar"]] as const;
+  const title = (
+    <div className="flex items-center gap-2">
+      <span className="min-w-0 flex-1 truncate">Todas las citas</span>
+      <button type="button" className="glass glass-btn gb !h-10 px-3.5" onClick={goToday}>Hoy</button>
+      <button type="button" className="glass glass-btn gb relative !h-10 !w-10 !min-w-0 !rounded-full !p-0" onClick={() => setFiltering(true)} aria-label={filtered ? "Filtros (hay filtros activos)" : "Filtros"}>
+        <Icon name="filter" size={18} />
+        {filtered && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-indigo-600 ring-2 ring-white" aria-hidden="true" />}
+      </button>
+    </div>
+  );
   return (
-    <Modal title="Todas las citas" size="lg" onClose={onClose}>
+    <Modal title={title} size="lg" onClose={() => { if (!filtering) onClose(); }}>
       <div className="space-y-3 p-4">
-        <div className="flex gap-2">{tab("list", "📋 Lista")}{tab("cal", "📆 Calendario")}</div>
-        {view === "cal" ? (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <button type="button" className="glass glass-btn gb px-3" onClick={() => move(-1)} aria-label="Mes anterior">‹</button>
-              <span className="font-medium capitalize">{first.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</span>
-              <button type="button" className="glass glass-btn gb px-3" onClick={() => move(1)} aria-label="Mes siguiente">›</button>
-            </div>
-            <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-500">{["L", "M", "X", "J", "V", "S", "D"].map((d) => <span key={d}>{d}</span>)}</div>
-            <div className="grid grid-cols-7 gap-1">
-              {cells.map((n, i) => {
-                if (n < 1 || n > days) return <span key={i} />;
-                const key = `${month.y}-${pad(month.m + 1)}-${pad(n)}`;
-                const xs = byKey.get(key) ?? [];
-                const fut = xs.some((x) => nextIds.has(x.id));
-                const past = xs.some((x) => !nextIds.has(x.id));
-                return (
-                  <button key={i} type="button" disabled={!xs.length} onClick={() => setSel(key)} aria-label={`${n}${xs.length ? `, ${xs.length} cita(s)` : ""}`}
-                    className={`flex h-12 flex-col items-center justify-center rounded-lg border text-sm ${sel === key ? "border-indigo-600 ring-2 ring-indigo-300" : "border-slate-200"} ${key === todayKey() ? "font-bold" : ""} ${xs.length ? "hover:bg-indigo-50" : "text-slate-400"}`}>
-                    <span>{n}</span>
-                    {xs.length > 0 && <span className="flex items-center gap-0.5 text-xs leading-none">
-                      {fut && <span className="text-indigo-600" title="Futura">●</span>}
-                      {past && <span className="text-slate-400" title="Pasada">●</span>}
-                      {xs.length > 1 && <span className="text-slate-600">({xs.length})</span>}
-                    </span>}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-xs text-slate-500"><span className="text-indigo-600">●</span> futuras · <span className="text-slate-400">●</span> pasadas</p>
-            {sel && <ul className="divide-y divide-slate-100">{selList.map((x) => <AppointmentRow key={x.id} x={x} showPeople={showPeople} onOpen={() => onOpen(x)} />)}</ul>}
-          </>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="block"><span className="label">Desde</span><input type="date" className="input" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
-              <button type="button" className="glass glass-btn gb" onClick={() => setFrom(todayKey())}>Hoy</button>
-              <button type="button" aria-pressed={onlyFuture} className={`glass glass-btn gb ${onlyFuture ? "gb-primary" : ""}`} onClick={() => setOnlyFuture(!onlyFuture)}>Solo futuras</button>
-              <label className="block min-w-40 flex-1"><span className="label">Proyecto</span>
-                <Select className="input" value={project} onChange={(e) => setProject(e.target.value)}>
-                  <option value="">Todos</option>
-                  {usedProjects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </Select>
-              </label>
-            </div>
-            {list.length === 0 ? <p className="py-2 text-sm text-slate-400">No hay citas con esos filtros.</p> : (
-              <div className="space-y-2">
-                {byDay(list).map(([day, items]) => (
-                  <section key={day}><h4 className="px-1 text-xs font-semibold uppercase text-slate-400">{day}</h4>
-                    <ul className="divide-y divide-slate-100">{items.map((x) => <AppointmentRow key={x.id} x={x} showPeople={showPeople} onOpen={() => onOpen(x)} />)}</ul>
-                  </section>
-                ))}
-              </div>
-            )}
-          </>
-        )}
+        <div className="lg-seg" role="tablist" aria-label="Vista de las citas">
+          {tabs.map(([v, label, icon]) => (
+            <button key={v} type="button" role="tab" aria-selected={view === v} className={`m3-subtab is-compact flex-1 justify-center ${view === v ? "is-on" : ""}`} onClick={() => setView(v)}>
+              <Icon name={icon} size={16} /> {label}
+            </button>
+          ))}
+        </div>
+        {view === "list" && (list.length === 0 ? <p className="py-2 text-sm text-slate-400">No hay citas con esos filtros.</p> : (
+          <div className="space-y-3">
+            {groupByDay(list).map(([k, items]) => <DayAgenda key={k} k={k} items={items} showPeople={showPeople} onOpen={onOpen} />)}
+          </div>
+        ))}
+        {view === "week" && <WeekView cursor={cursor} setCursor={setCursor} byKey={byKey} nextIds={nextIds} showPeople={showPeople} onOpen={onOpen} />}
+        {view === "month" && <MonthView cursor={cursor} setCursor={setCursor} byKey={byKey} nextIds={nextIds} showPeople={showPeople} onOpen={onOpen} />}
       </div>
+      {filtering && (
+        <FiltersDialog view={view} from={from} setFrom={setFrom} onlyFuture={onlyFuture} setOnlyFuture={setOnlyFuture} project={project} setProject={setProject}
+          projects={usedProjects} count={view === "list" ? list.length : base.length} onClear={clear} onClose={() => setFiltering(false)} />
+      )}
     </Modal>
   );
 }

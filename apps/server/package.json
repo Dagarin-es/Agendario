@@ -1,6 +1,6 @@
 {
   "name": "@agendario/server",
-  "version": "2.10.2",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,7 @@
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.1",
     "hono": "^4.13.26",
+    "nodemailer": "^10.6.7",
     "pdfkit": "^0.21.0",
     "postgres": "^3.4.11",
     "sharp": "^0.35.6",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@agendario/shared": "*",
     "@types/node": "^22.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
     "drizzle-kit": "^0.31.11",
     "tsup": "^8.5.0",

@@ -95,6 +95,8 @@ export const contacts = pgTable(
   "contacts",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. Con el espacio cerrado el servidor no lo entrega ni lo sincroniza. */
+    privateLevel: smallint("private_level").notNull().default(0),
     ownerId: uuid("owner_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -135,6 +137,8 @@ export const contacts = pgTable(
 
 export const importantDates = pgTable("important_dates", {
   id: uuid("id").primaryKey().defaultRandom(),
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. */
+  privateLevel: smallint("private_level").notNull().default(0),
   contactId: uuid("contact_id")
     .notNull()
     .references(() => contacts.id, { onDelete: "cascade" }),
@@ -191,6 +195,8 @@ export const giftIdeas = pgTable(
   "gift_ideas",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. Con el espacio cerrado el servidor no lo entrega ni lo sincroniza. */
+    privateLevel: smallint("private_level").notNull().default(0),
     /** Nulo = idea sin asignar a nadie (solo en estado «idea») */
     contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "cascade" }),
     userId: uuid("user_id")
@@ -361,6 +367,8 @@ export const interactions = pgTable(
   "interactions",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. Con el espacio cerrado el servidor no lo entrega ni lo sincroniza. */
+    privateLevel: smallint("private_level").notNull().default(0),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -858,6 +866,8 @@ export const appointments = pgTable(
   "appointments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado. Con el espacio cerrado el servidor no lo entrega ni lo sincroniza. */
+    privateLevel: smallint("private_level").notNull().default(0),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -961,3 +971,66 @@ export const projectNotes = pgTable(
   },
   (t) => [index("project_notes_project_idx").on(t.projectId, t.occurredAt)],
 );
+
+// ---------- Espacio privado cifrado (beta 3.0) ----------
+// El servidor solo guarda bytes cifrados en el navegador/app: nunca ve claves ni contenido.
+
+/** Baúl de claves de cada usuario (tamaño fijo; las casillas sin usar son datos aleatorios). */
+export const vaults = pgTable("vaults", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  blob: text("blob").notNull(),
+  /** Sube con cada cambio: evita pisar el baúl desde dos dispositivos a la vez */
+  version: integer("version").notNull().default(1),
+  ...timestamps,
+});
+
+/** Elementos privados: solo texto cifrado (el contacto, el tipo y el nivel van dentro). */
+export const vaultItems = pgTable(
+  "vault_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blob: text("blob").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("vault_items_user_idx").on(t.userId)],
+);
+
+/** Datos grandes del espacio privado (la ficha completa de un contacto: fotos, adjuntos…), cifrados en el cliente. Texto base64. */
+export const vaultBlobs = pgTable(
+  "vault_blobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    data: text("data").notNull(),
+    size: integer("size").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("vault_blobs_user_idx").on(t.userId)],
+);
+
+/** Fichas de Fastmail/CardDAV que Agendario debe ignorar: son de contactos que están en el espacio privado (beta 3.0). */
+export const syncIgnored = pgTable(
+  "sync_ignored",
+  {
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => syncAccounts.id, { onDelete: "cascade" }),
+    href: text("href").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.href] })],
+);
+
+/** Claves del espacio privado (3.0): solo huellas (argon2). La 2 existe siempre (aleatoria si no hay segunda clave) para no delatarla. */
+export const privateKeys = pgTable("private_keys", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  hash1: text("hash1").notNull(),
+  hash2: text("hash2").notNull(),
+  ...timestamps,
+});

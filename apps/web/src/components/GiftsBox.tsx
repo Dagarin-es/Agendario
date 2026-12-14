@@ -15,7 +15,7 @@ type Tab = "ideas" | "regalados" | "recibidos" | "gustos";
 export function GiftsBox({ contactId, contactName, ideas, received, tastes }: { contactId: string; contactName: string; ideas: GiftIdea[]; received: GiftReceived[]; tastes: Tastes }) {
   const [tab, setTab] = useState<Tab>("ideas");
   const open = ideas.filter((i) => i.status !== "given").length;
-  const given = ideas.length - open;
+  const given = ideas.length - ideas.filter((i) => i.status !== "given").length;
   return (
     <section className="card">
       <h2 className="section-title"><Emo e="🎁" /> Regalos</h2>

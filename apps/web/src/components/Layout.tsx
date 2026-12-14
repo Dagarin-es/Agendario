@@ -1,3 +1,4 @@
+import { VaultLockButton } from "./Vault";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Emo } from "./Icon";
 import { useTrackHistory } from "../lib/nav";
@@ -13,6 +14,7 @@ import { APP_NAME, APP_VERSION, type DuplicateGroup } from "@agendario/shared";
 import { api } from "../lib/api";
 import { useLogout, useMe } from "../lib/auth";
 import { DiskAlertBanner } from "./StorageSettings";
+import { TestModeBanner } from "./TestMode";
 import { BetaBadge } from "./BetaBadge";
 import { useGiftsToBuy, usePendingGifts } from "../lib/gifts";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
@@ -146,10 +148,10 @@ export function Layout() {
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col">
       {/* Barra flotante de cristal. El cristal va en una capa propia para que el menú también desenfoque la página */}
       <div ref={headerRef} className="lg-webhead sticky top-0 z-10 px-2.5 pb-1.5 pt-2">
-      <header className="relative isolate flex h-15 items-center gap-2 rounded-full px-2">
+      <header data-vault-tap="movil" className="relative isolate flex h-15 items-center gap-2 rounded-full px-2">
         <span className="glass absolute inset-0 -z-10 rounded-full" aria-hidden="true" />
         <MoreMenu />
-        <Link to="/" className="flex shrink-0 items-center gap-2" title={inGifts ? `Regalario · by ${APP_NAME}` : APP_NAME}>
+        <Link to="/" data-vault-tap="movil" className="flex shrink-0 items-center gap-2" title={inGifts ? `Regalario · by ${APP_NAME}` : APP_NAME}>
           {inGifts ? <RegalarioIcon className="h-9 w-9" /> : <img src={icon} alt="" className="h-9 w-9" />}
           {inGifts ? (
             <span className="hidden flex-col items-start leading-[1.05] lg:flex">
@@ -164,8 +166,9 @@ export function Layout() {
           )}
         </Link>
         <OfflineBanner />
-        <span className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900 sm:hidden">{title}</span>
+        <span data-vault-tap className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900 sm:hidden">{title}</span>
         <span className="w-11 shrink-0 sm:hidden" aria-hidden="true" />
+        <VaultLockButton />
         <nav className="lg-webnav ml-auto hidden min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 sm:flex">
           <NavLink to="/" end className={link("indigo")} onClick={(e) => { e.preventDefault(); openSearch(); }}>Contactos</NavLink>
           <NavLink to="/gifts" className={link("rose")}>Regalos</NavLink>
@@ -192,6 +195,7 @@ export function Layout() {
         </nav>
       </header>
       <DiskAlertBanner />
+      <TestModeBanner />
       </div>
       <main className={`flex-1 p-4 pt-2.5 sm:pb-10 ${showDupBand ? "pb-40" : "pb-28"}`}>
         {me?.mustChangePassword ? <ForcedPasswordChange me={me} /> : <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>}

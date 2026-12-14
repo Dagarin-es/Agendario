@@ -39,6 +39,10 @@ Plan de la edición **Lite** (decidida por Daniel el 27-11-2026). **No se genera
 
 - **Icono propio de la Lite**: el de Agendario (libreta índigo con lápiz) con algún cambio que la distinga (p. ej. una marca o etiqueta «Lite», otro tono). Proponer opciones a Daniel cuando nos pongamos con ella.
 
+## Duplicar contacto (pedido el 13-12-2026, encaja en la Lite)
+
+Botón «Duplicar» en la ficha: crea «Nombre (copia)» con nombre, empresa, cargo, cumpleaños, teléfonos, correos, webs, direcciones, notas y fechas importantes (no historial, apuntes, citas, avisos, regalos, etiquetas ni foto). Hecho en la 3.0.0-beta.9; llevarlo a la Lite cuando se retome.
+
 ## Se mantiene (todo local)
 
 Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendario, efemérides, regalos (ideas, regalados con valoración y anotación, recibidos con foto; lo de la versión con las tres pestañas), apuntes (sin llamadas), recordatorios con aviso en el móvil (alarmas locales), duplicados y combinar, historial, papelera, temas e iconos, exportar/importar .vcf, miniaturas de los enlaces de regalos (descargadas desde la propia app).
@@ -154,3 +158,11 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Falta: fotos, exportar y compartir, regalos, fechas/calendario, avisos, citas, notas, copia en Drive,
   Pasar a Agendario, firma definitiva (la APK de prueba habrá que desinstalarla).
 
+## Cambios de la completa 3.0.0 que habría que valorar en la Lite (apuntado el 14-12-2026; la Lite no se toca)
+
+- **Citas rehechas (Lista · Semana · Mes, botones «Hoy» y «Filtros»)**: encajan en la Lite (las citas entran, sin calendario externo ni proyectos: quitar el filtro de proyecto y la barra de color del proyecto). Código en `Appointments.tsx` (`AppointmentsMore`).
+- **Línea de tiempo en la ficha** (citas + llamadas + apuntes en un recuadro con lo pasado arriba, línea «HOY» y lo próximo debajo): encaja; sin filtro por proyecto. Código en `ContactTimeline.tsx`.
+- **Etiquetas de la ficha en una sola línea con flechas** (`ScrollRow`) y **cabecera que se recoge al desplazar** (portada fuera, botones pequeños): son solo CSS/web, se pueden copiar tal cual.
+- **Contactos privados («marcar y ocultar»)**: en la completa el servidor deja de entregar lo marcado hasta abrir el espacio con una clave. En la Lite, sin servidor, habría que decidir si hace falta algo parecido (bloqueo local con la clave, sin sincronización). Por decidir.
+- **Asistente de configuración inicial y correo de avisos**: no aplican (pasos de cuentas y servidor). **Duplicar contacto**: ya anotado arriba.
+- **Introducción guiada tras el asistente** (3.1 de la completa: crear contactos, ideas de regalo, deslizar para llamar/escribir…): en la Lite sería todavía más útil, porque es lo primero que ve un usuario nuevo. Diseñarla una vez y valer para las dos.

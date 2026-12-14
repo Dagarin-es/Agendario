@@ -2,6 +2,7 @@
 <table class="densa">
 <tr><th style="width:38%">Síntoma</th><th>Causa probable y solución</th></tr>
 <tr><td>«Demasiados intentos fallidos»</td><td>El bloqueo de seguridad: espera unos 15 minutos.</td></tr>
+<tr><td>He olvidado la clave del espacio privado</td><td>No hay recuperación por correo. Lo marcado como privado sigue en el servidor y no se ve desde la app; solo se podría desmarcar entrando directamente en la base de datos. Apunta la clave en tu gestor de contraseñas.</td></tr>
 <tr><td>Inicias sesión y vuelve a pedirla</td><td><code>SECURE_COOKIES=true</code> entrando por <code>http://</code>. Entra por https o ponlo en <code>false</code>.</td></tr>
 <tr><td>«El fichero es demasiado grande para el servidor» (413) o «tardado demasiado» al subir una foto, un adjunto, una copia o un fichero para importar</td><td>Límite de Nginx Proxy Manager: en el Proxy Host de Agendario, pestaña <b>Advanced</b>, pon <code>client_max_body_size 700m;</code>, <code>proxy_request_buffering off;</code>, <code>proxy_read_timeout 600s;</code> y <code>proxy_send_timeout 600s;</code>.</td></tr>
 <tr><td>La app conecta con datos pero no en casa</td><td>Aislamiento de clientes o VLAN en la wifi. Revisa también <code>http://</code> o <code>https://</code> y el puerto.</td></tr>

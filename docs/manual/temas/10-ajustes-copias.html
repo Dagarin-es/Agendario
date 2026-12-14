@@ -9,11 +9,28 @@
 <h3>Privacidad y bloqueo (opcional)</h3>
 <p>Apagado por defecto: quien no lo active nunca ve una pantalla de clave. Al activarlo eliges un <b>PIN</b> de 4 a 8 cifras (se pide dos veces). En la <b>app</b> puedes añadir <b>huella o cara</b> (el PIN sigue valiendo siempre), elegir <b>cuándo se vuelve a pedir</b> (al abrir la app o tras 0 s, 1, 5 o 15 minutos fuera de ella) y <b>ocultar el contenido en «apps recientes» y en capturas</b>. En la web solo hay PIN.</p>
 <ul>
-<li>Es un bloqueo <b>de la pantalla de la app en ese dispositivo</b>: el PIN no es tu contraseña, no viaja al servidor y <b>no cifra tus datos</b> (ni los del servidor ni el espacio privado cifrado de la beta 3.0, que son cosas distintas).</li>
+<li>Es un bloqueo <b>de la pantalla de la app en ese dispositivo</b>: el PIN no es tu contraseña, no viaja al servidor y <b>no cifra tus datos</b> (ni los del servidor ni el espacio privado, que son cosas distintas).</li>
 <li>Tras 5 fallos seguidos hay que esperar (30 s, 1, 5, 15 y 60 minutos).</li>
 <li><b>«¿Has olvidado el PIN?»</b> cierra la sesión y borra las copias guardadas en el dispositivo; vuelves a entrar con tu contraseña.</li>
 <li>Las llamadas entrantes, las notificaciones y los widgets <b>no piden el PIN</b>.</li>
 </ul>
+<h3>Correo de avisos</h3>
+<p>Cada usuario elige su servicio de correo —<b>Fastmail</b>, <b>Gmail</b> u <b>otro servidor SMTP</b>— y Agendario pide solo los datos de ese. Fastmail y Gmail usan una <b>contraseña de aplicación</b>. Hay un botón para enviarte un <b>correo de prueba</b>. Sirve, por ejemplo, para avisarte si alguien falla varias veces con la clave del espacio privado (el mensaje no lleva claves ni datos privados).</p>
+<h3>Asistente de configuración</h3>
+<p>En una cuenta nueva, sin contactos, sale solo la primera vez y guía por cuatro cosas: el <b>espacio privado</b>, el <b>correo de avisos</b>, <b>Fastmail o Gmail</b> y <b>Todoist</b>. Todos los pasos se pueden saltar. Se repite cuando quieras desde <b>Ajustes → Cuenta → Abrir el asistente</b>.</p>
+<h3>Espacio privado</h3>
+<p>Para guardar cosas que <b>no deben verse</b> aunque alguien tenga tu agenda abierta: un contacto entero, o solo una fecha importante, una idea de regalo, un apunte, una llamada o una cita. Es opcional: quien no lo use no lo ve.</p>
+<ul>
+<li><b>Cómo funciona</b>: lo marcado como <b>privado</b> sigue siendo tu dato de siempre, pero con el espacio <b>cerrado</b> el servidor <b>no lo entrega</b>: no sale en la lista, el buscador, las fechas, los regalos, las citas, los widgets, los avisos del móvil ni las exportaciones, y no deja hueco. Con el espacio <b>abierto</b> sale como todo lo demás, con un <b>candado azul</b>.</li>
+<li><b>Crear la clave</b>: Ajustes → Cuenta → Espacio privado → <b>Abrir o crear…</b> (mínimo 4 caracteres). Las claves se guardan solo como huella; <b>no hay recuperación por correo</b>: si las olvidas, lo marcado sigue en el servidor pero no podrás abrirlo desde la app (solo se podría desmarcar entrando en la base de datos). Tras 5 fallos hay esperas cada vez más largas.</li>
+<li><b>Abrirlo</b>: en el móvil, <b>5 toques seguidos</b> (en menos de 3 segundos) en la cabecera, la barra de arriba; en la web de ordenador, un <b>atajo de teclado</b> (Ctrl+Alt+P, o ⌘+Opción+P en Mac, cambiable en Ajustes). Con el espacio abierto, el candado de la cabecera lo bloquea.</li>
+<li><b>Se bloquea solo</b> al salir de la app, apagar la pantalla, cambiar de pestaña, cerrar sesión o tras un tiempo sin actividad (1, 2, 5 —por defecto—, 10, 15 o 30 minutos; vale solo para ese dispositivo). Con el espacio abierto, <b>no se guarda nada en el dispositivo</b> (ni copia sin conexión ni caché), y al bloquear se vacían las pantallas.</li>
+<li><b>Marcar</b>: en la ficha, <b>Hacer privado</b> convierte al contacto en privado con sus fechas, ideas, apuntes y las citas que son solo suyas (lo nuevo de ese contacto nace privado). En cada fecha, idea de regalo, apunte, llamada o cita hay un selector <b>Privacidad</b> (Normal · Privado · Más privado), al crearla y al editarla. Se puede volver a <b>Normal</b> cuando quieras.</li>
+<li><b>Lo privado no se sincroniza</b>: un contacto privado no va a Gmail, Fastmail ni CardDAV; sus citas privadas no van a ningún calendario ni sus avisos a Todoist. <b>Lo que ya estuviera copiado fuera se queda como está</b> (Agendario deja de tocarlo y no borra nada de fuera: si quieres quitarlo, bórralo tú allí). Exportar tus datos y descargar copias de seguridad exigen tener el espacio abierto, porque llevan todo.</li>
+<li><b>Clave adicional (opcional)</b>: abre además un nivel <b>«Más privado»</b>. Quien solo conoce la primera clave no ve nada que delate que existe otra, y cambiarla exige la propia clave adicional (si se intenta con la primera, la app da un error genérico y, si tienes el correo de avisos, te llega un aviso).</li>
+</ul>
+<div class="warn">⚠️ Aún no se pueden marcar un teléfono o un correo sueltos de un contacto: solo el contacto entero, fechas, ideas de regalo, apuntes, llamadas y citas.</div>
+<figure class="w alto"><img src="img/web-espacio-privado.jpg" alt=""><figcaption>Ajustes → Cuenta → Espacio privado.</figcaption></figure>
 <h2>Contactos</h2>
 <p>Todo lo que mueve tus contactos fuera de Agendario: <b>Sincronizar todo ahora</b>, Fastmail y otros CardDAV, cada cuenta de <b>Gmail</b> con sus etiquetas y fotos, el servidor CardDAV para el móvil y la app de mensajería, correo y prefijo por defecto (capítulo 9).</p>
 <h2>Fechas</h2>

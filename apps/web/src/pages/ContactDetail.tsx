@@ -1,6 +1,7 @@
+import { showToast } from "../lib/toast";
+import { ContactPrivacyButton, PrivacyChoice, PrivacyMark, PrivacySelect, markPrivate } from "../components/Vault";
 import { useLeaveTo } from "../lib/nav";
 import { capLabel } from "../lib/text";
-import { Chevron } from "../components/Chevron";
 import { ReminderMark } from "../components/ReminderMark";
 import { keepInView } from "../lib/keepInView";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,13 +46,13 @@ import { PhotoViewer, viewerBtn } from "../components/PhotoViewer";
 import { apiUrl, isApp } from "../lib/platform";
 import { EmojiPicker } from "../components/EmojiPicker";
 import { QuickActions, useEmailHref, useUserPrefs } from "../components/QuickActions";
-import { Interactions, type InteractionPrefill } from "../components/Interactions";
+import type { InteractionPrefill } from "../components/Interactions";
 import { HistoryIcon } from "../components/HistoryIcon";
 import { telLink } from "../lib/links";
 import { api, photoUrl } from "../lib/api";
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
 import { ContactReminders } from "../components/Reminders";
-import { ContactAppointments, useAppointments } from "../components/Appointments";
+import { ContactTimeline } from "../components/ContactTimeline";
 import { noteDial } from "../lib/native";
 import { formatPartialDate } from "../lib/format";
 import { StarIcon } from "../components/StarIcon";
@@ -437,8 +438,6 @@ export function ContactDetailPage() {
   // Antes de llamar desde aquí: tus últimas notas y recordatorios con este contacto
   const [preCall, setPreCall] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(!!openCall || false);
-  // Pestañas del recuadro de abajo del contacto: Llamadas y apuntes · Citas
-  const [logTab, setLogTab] = useState<"apuntes" | "citas">("apuntes");
   const [sharing, setSharing] = useState(false);
   const [ctab, setCtab] = useState<"tel" | "mail" | "otros">("tel");
   useEffect(() => {
@@ -451,7 +450,6 @@ export function ContactDetailPage() {
     queryKey: ["contact", id],
     queryFn: () => api.get<ContactDetail>(`/contacts/${id}`),
   });
-  const nextAppointments = useAppointments("upcoming", id);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["contact", id] });
     qc.invalidateQueries({ queryKey: ["contacts"] });
@@ -506,6 +504,12 @@ export function ContactDetailPage() {
   const remove = useMutation({
     mutationFn: () => api.del(`/contacts/${id}`),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["contacts"] }); qc.invalidateQueries({ queryKey: ["trash"] }); qc.invalidateQueries({ queryKey: ["duplicates"] }); leaveTo("/"); },
+  });
+
+  const duplicate = useMutation({
+    mutationFn: () => api.post<{ id: string }>(`/contacts/${id}/duplicate`),
+    onSuccess: (d) => { qc.invalidateQueries({ queryKey: ["contacts"] }); showToast("Contacto duplicado"); nav(`/contacts/${d.id}`); },
+    onError: (e) => showAlert("No se ha podido duplicar", (e as Error).message),
   });
 
   const rootRef = useFichaScroll(c?.id, !!c?.hasCover);
@@ -640,7 +644,7 @@ export function ContactDetailPage() {
         </div>
         </div>
         <div className="relative min-w-0 space-y-3">
-          <ContactTags contactId={c.id} tags={c.tags} align="start" />
+          <ContactTags contactId={c.id} tags={c.tags} align="start" oneLine />
           <QuickActions c={c} onCall={startCall} extra={
             <span className="ficha-tile-wrap">
               <button type="button" className="ficha-tile glass glass-btn" onClick={() => setSharing(true)}>
@@ -713,6 +717,12 @@ export function ContactDetailPage() {
             <Icon name="edit" size={16} /> Editar
           </Link>
         )}
+        {c.canEdit && (
+          <button type="button" className="chip-btn glass glass-btn !flex-none" title="Crea una copia con sus datos y fechas importantes" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
+            <Icon name="plus" size={16} /> Duplicar
+          </button>
+        )}
+        {c.canEdit && <ContactPrivacyButton contactId={c.id} name={c.displayName} current={c.privateLevel} />}
         <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios">
           <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
         </Link>
@@ -785,30 +795,7 @@ export function ContactDetailPage() {
             </Block>
           </section>
         )}
-        <div className="ficha-join glass">
-          <div className="lg-seg" role="tablist" aria-label="Llamadas, apuntes y citas">
-            {([["apuntes", <><Emo e="📒" /> Llamadas y apuntes</>, c.interactions.length], ["citas", <><Emo e="📅" /> Citas</>, nextAppointments.data?.length ?? 0]] as const).map(([k, label, n]) => (
-              <button key={k} type="button" role="tab" aria-selected={showLog && logTab === k}
-                className={`m3-subtab is-compact ${showLog && logTab === k ? "is-on" : ""}`}
-                onClick={() => { if (showLog && logTab === k) setShowLog(false); else { setLogTab(k); setShowLog(true); } }}>
-                <span className="truncate">{label}{n > 0 && <span className="opacity-70"> ({n})</span>}</span>
-              </button>
-            ))}
-            <button type="button" className="glass glass-btn !h-9 !w-9 !min-w-0 shrink-0 !rounded-full !p-0 self-center mr-1" onClick={() => setShowLog(!showLog)} aria-expanded={showLog} aria-label={showLog ? "Plegar" : "Desplegar"}>
-              <Chevron open={showLog} className="h-5 w-5" />
-            </button>
-          </div>
-          {showLog && logTab === "apuntes" && (
-            <div className="ficha-join-body">
-              <Interactions c={c} embedded prefill={prefill} onPrefillUsed={() => setPrefill(null)} openId={openCall} />
-            </div>
-          )}
-          {showLog && logTab === "citas" && (
-            <div className="ficha-join-body">
-              <ContactAppointments contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }} />
-            </div>
-          )}
-        </div>
+        <ContactTimeline c={c} open={showLog} setOpen={setShowLog} prefill={prefill} onPrefillUsed={() => setPrefill(null)} openId={openCall} />
       </div>
 
       {/* Resto de datos */}
@@ -878,7 +865,17 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
       measure();
       const ro = new ResizeObserver(measure);
       ro.observe(el);
-      return () => { ro.disconnect(); el.style.removeProperty("--fixed-off"); };
+      // 3.0.0 · --w: cuánto se ha desplazado la ficha (0 → 1 en 120 px); la banda fija reduce portada y botones al ritmo
+      const pane = el.closest<HTMLElement>(".two-pane-detail");
+      const scroller: HTMLElement | Window = pane ?? window;
+      const onScroll = () => {
+        const w = Math.min(1, Math.max(0, (pane ? pane.scrollTop : window.scrollY) / 120));
+        el.style.setProperty("--w", w.toFixed(3));
+        el.classList.toggle("is-compact", w > 0.95);
+      };
+      onScroll();
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+      return () => { ro.disconnect(); scroller.removeEventListener("scroll", onScroll); el.style.removeProperty("--fixed-off"); el.style.removeProperty("--w"); el.classList.remove("is-compact"); };
     }
     const pane = el.closest<HTMLElement>(".two-pane-detail");
     const target: HTMLElement | Window = pane ?? window;
@@ -1018,13 +1015,16 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
     onSuccess: () => { onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); },
   });
   const [adding, setAdding] = useState(false);
+  const [priv, setPriv] = useState<0 | 1 | 2>((c.privateLevel ?? 0) as 0 | 1 | 2);
   const [draft, setDraft] = useState<{ label: string; type: DateType | "birthday"; date: string }>({ label: "", type: c.birthday ? "anniversary" : "birthday", date: "" });
   const add = useMutation({
     // El cumpleaños sigue guardándose en el contacto; aquí solo se elige junto a las demás fechas
-    mutationFn: () => draft.type === "birthday"
-      ? api.patch(`/contacts/${c.id}`, { birthday: draft.date })
-      : api.post(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] }),
-    onSuccess: () => { setAdding(false); setDraft({ label: "", type: "anniversary", date: "" }); onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); qc.invalidateQueries({ queryKey: ["gifts-overview"] }); },
+    mutationFn: async () => {
+      if (draft.type === "birthday") return api.patch(`/contacts/${c.id}`, { birthday: draft.date });
+      const created = await api.post<{ id: string }>(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] });
+      if (priv > 0 && created?.id) await markPrivate("date", created.id, priv);
+    },
+    onSuccess: () => { setAdding(false); setPriv(0); setDraft({ label: "", type: "anniversary", date: "" }); onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); qc.invalidateQueries({ queryKey: ["gifts-overview"] }); },
     onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
   });
   const remove = useMutation({ mutationFn: (sub: string) => api.del(`/contacts/${c.id}/dates/${sub}`), onSuccess: onChange });
@@ -1055,6 +1055,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           </Select>
           {draft.type === "birthday" ? <span aria-hidden="true" /> : <input className="input" placeholder="Descripción (opcional)" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />}
           <input className="input" type="date" required value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+          {draft.type !== "birthday" && <div className="sm:col-span-3"><PrivacyChoice value={priv} onChange={setPriv} /></div>}
           <div className="flex justify-end gap-2 sm:col-span-3">
             <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancelar</button>
             <button className="btn-primary">Guardar</button>
@@ -1083,10 +1084,10 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => toggleAuto.mutate(!c.prefs.autoSaint)}>{c.prefs.autoSaint ? "Quitar" : "Volver a poner"}</button>
         </div>) }] : []),
           ...c.importantDates.map((d) => ({ key: d.id, date: d.date, node: (editing === d.id ? (
-          <div><DateEditForm label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></div>
+          <div><DateEditForm extra={<PrivacySelect kind="date" id={d.id} current={d.privateLevel} onChanged={() => { setEditing(null); onChange(); }} />} label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></div>
         ) : (
           <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
-            <span className="min-w-[9rem] flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
+            <span className="min-w-[9rem] flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <PrivacyMark level={d.privateLevel} /> <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
             <EventControls c={c} eventKey={`date:${d.id}`} defaultGift={["anniversary", "saint_day"].includes(d.type)} defaultFelicitar={d.type === "anniversary"} onChange={onChange} />
             {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(d.id)}><Icon name="edit" /></button>}
             {c.canEdit && <button aria-label="Borrar" className="btn-danger text-xs" onClick={() => remove.mutate(d.id)}><Icon name="trash" size={16} /></button>}
@@ -1104,7 +1105,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /** Editar una fecha: nombre, día, mes y año (opcional; sin año no se calcula la edad). */
-function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel }: { label: string; date: string; fixedLabel?: boolean; busy: boolean; onSave: (label: string, date: string) => void; onCancel: () => void }) {
+function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel, extra }: { extra?: ReactNode; label: string; date: string; fixedLabel?: boolean; busy: boolean; onSave: (label: string, date: string) => void; onCancel: () => void }) {
   const m0 = date.match(/^(\d{4}|-)-?(\d{2})-(\d{2})$/);
   const [name, setName] = useState(label);
   const [year, setYear] = useState(m0 && m0[1] !== "-" ? m0[1]! : "");
@@ -1123,6 +1124,7 @@ function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel }: { lab
         {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
       </Select>
       <input className="input w-24" inputMode="numeric" maxLength={4} placeholder="Año" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} aria-label="Año (opcional)" />
+      {extra && <div className="col-span-3">{extra}</div>}
       <div className="col-span-3 flex justify-end gap-2">
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
         <button className="btn-primary" disabled={!valid || busy}>{busy ? "Guardando…" : "Guardar"}</button>

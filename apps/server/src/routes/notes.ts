@@ -14,6 +14,7 @@ import { canReadSql } from "../lib/access.js";
 import { attachmentFile, attachmentsFor, deleteAttachmentRow, storeAttachment, thumbFile } from "../lib/attachments.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { toInteraction } from "../lib/personal.js";
+import { visibleLevel } from "../lib/privacy.js";
 import { expandTagIds } from "../lib/tags.js";
 
 const i = schema.interactions;
@@ -101,6 +102,7 @@ export const noteRoutes = new Hono<AppEnv>()
         eq(i.userId, user.id),
         isNull(c.deletedAt),
         canReadSql(user.id),
+        visibleLevel(i.privateLevel),
         or(ne(i.notes, ""), hasAttachment),
       ];
       if (kind === "calls") conds.push(inArray(i.kind, interactionKinds.filter((k) => k.startsWith("call_"))));

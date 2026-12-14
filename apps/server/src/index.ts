@@ -47,6 +47,10 @@ import { wishPublicRoutes, wishRoutes } from "./routes/wishes.js";
 import { hostName, publicHost, startWishScheduler } from "./lib/wishes.js";
 import { WISH_FAVICON, wishPageHeaders, wishPageHtml } from "./lib/wishPage.js";
 import { storageRoutes } from "./routes/storage.js";
+import { testModeRoutes } from "./routes/testMode.js";
+import { loadTestMode } from "./lib/testMode.js";
+import { privadoRoutes } from "./routes/privado.js";
+import { mailRoutes, wizardRoutes } from "./routes/mail.js";
 import { startStorageMonitor } from "./lib/storage.js";
 import { randomBytes } from "node:crypto";
 
@@ -111,7 +115,7 @@ app.use(
     // La API de las listas (/api/l, sin cookies: entra con el código del enlace) se puede llamar desde cualquier
     // origen, p. ej. desde el Agendario del invitado («Añadir a mi Agendario»)
     origin: (origin, c) => (c.req.path.startsWith("/api/l/") ? "*" : ["https://localhost", "http://localhost", "capacitor://localhost"].includes(origin) ? origin : null),
-    allowHeaders: ["Content-Type", "Authorization", "X-Agendario-Client", "X-Lista-Token"],
+    allowHeaders: ["Content-Type", "Authorization", "X-Agendario-Client", "X-Lista-Token", "X-Privado"],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     exposeHeaders: ["Content-Disposition"],
     maxAge: 86400,
@@ -126,7 +130,7 @@ const api = new Hono()
   // Cualquier cambio en contactos o etiquetas: Gmail se pone al día al poco (solo envía lo que haya cambiado)
   .use(async (c, next) => {
     await next();
-    if (c.req.method !== "GET" && c.res.status < 400 && /^\/api\/(contacts|tags|import|duplicates|trash)/.test(c.req.path)) void kickGmail();
+    if (c.req.method !== "GET" && c.res.status < 400 && /^\/api\/(contacts|tags|import|duplicates|trash)/.test(c.req.path) && !config.testMode) void kickGmail();
   })
   // Direcciones enlazadas a la empresa: al día después de cualquier cambio en los contactos
   .use(async (c, next) => {
@@ -136,7 +140,7 @@ const api = new Hono()
   })
   // Listas de deseos: la página del invitado (sin sesión)
   .route("/l", wishPublicRoutes)
-  .get("/health", (c) => c.json({ ok: true, version: process.env.APP_VERSION ?? APP_VERSION }))
+  .get("/health", (c) => c.json({ ok: true, version: process.env.APP_VERSION ?? APP_VERSION, testMode: config.testMode }))
   .route("/auth", authRoutes)
   .route("/users", userRoutes)
   .route("/admin", adminRoutes)
@@ -149,6 +153,10 @@ const api = new Hono()
   .route("/geo", geoRoutes)
   .route("/backup", backupRoutes)
   .route("/storage", storageRoutes)
+  .route("/test-mode", testModeRoutes)
+  .route("/privado", privadoRoutes)
+  .route("/mail", mailRoutes)
+  .route("/wizard", wizardRoutes)
   .route("/sync", syncRoutes)
   // Vuelta de Google al conectar Gmail (sin sesión; antes que las rutas con sesión)
   .route("/gmail", gmailPublicRoutes)
@@ -201,15 +209,18 @@ if (existsSync(config.webDir)) {
 console.log("Aplicando migraciones de base de datos…");
 await runMigrations();
 await runUpgrades();
+await loadTestMode();
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
   console.log(`Agendario escuchando en http://0.0.0.0:${info.port}`);
 });
 startPurgeJob();
 startAttachmentSweep();
+startSessionCleanup();
+// Los programadores arrancan siempre y miran `config.testMode` en cada vuelta (el administrador lo cambia en caliente)
+if (config.testMode) console.log("MODO_PRUEBA activo: sin sincronizaciones externas, copias programadas ni tareas con cuentas de fuera.");
 startTodoistScheduler();
 startGmailScheduler();
-startSessionCleanup();
 startBackupScheduler();
 startSyncScheduler();
 startCalendarScheduler();

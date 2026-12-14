@@ -100,6 +100,11 @@ const TABLES = [
   "wish_claims",
   "wish_claim_people",
   "wish_suggestions",
+  "private_keys", // espacio privado (3.0): claves (hash)
+  "vaults", // beta antigua cifrada: ya no se usa
+  "vault_items",
+  "vault_blobs",
+  "sync_ignored",
   "settings",
 ] as const;
 
@@ -203,6 +208,7 @@ export const isRunning = (job = "main") => running.has(job);
 
 export function startBackupScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     for (const { id } of await listJobs().catch(() => [])) {
       try {
         const cfg = await loadConfig(id);

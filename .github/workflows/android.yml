@@ -44,6 +44,11 @@ jobs:
       - name: Web de la app
         run: npm run build:app -w apps/web
 
+      - name: Iconos de la beta (cinta «BETA»)
+        if: contains(github.ref_name, '-beta')
+        run: |
+          node --experimental-strip-types apps/mobile/scripts/icons.mjs --beta
+
       - name: Capacitor
         working-directory: apps/mobile
         run: npx cap sync android

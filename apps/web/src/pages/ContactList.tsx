@@ -1,4 +1,5 @@
 import { ListWebLinks } from "../components/SiteIcon";
+import { PrivacyMark } from "../components/Vault";
 import { keepInView } from "../lib/keepInView";
 import { ReminderMark } from "../components/ReminderMark";
 import { LetterIndex } from "../components/LetterIndex";
@@ -13,7 +14,7 @@ import { HistoryIcon } from "../components/HistoryIcon";
 import { Avatar } from "../components/Avatar";
 import { useBulkActions } from "../components/BulkBar";
 import { useDuplicateCount } from "../components/Layout";
-import { useScrollMore } from "../lib/scrollMore";
+import { ScrollRow } from "../components/ScrollRow";
 import { TagChip, tagTree, useTagPath, useTags } from "../components/Tags";
 import { api } from "../lib/api";
 import { isApp } from "../lib/platform";
@@ -590,6 +591,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate font-medium">{c.displayName}</span>
+                  <PrivacyMark level={c.privateLevel} />
                   <ReminderMark count={reminderState.has(c.id) ? 1 : 0} overdue={reminderState.get(c.id) === "overdue"} />
                 </div>
                 {(sort === "family" || sort === "given" || sort === "nickname") && sortText(c, sort) && sortText(c, sort) !== c.displayName && (
@@ -634,15 +636,3 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   );
 }
 
-/** Fila de etiquetas que se desplaza de lado; con flechas de cristal si hay más a un lado. */
-function ScrollRow({ className, dep, children, role, label }: { className: string; dep?: unknown; children: React.ReactNode; role?: string; label?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { more, slide } = useScrollMore(ref, dep);
-  return (
-    <div className="relative">
-      <div ref={ref} className={`${className} no-bar`} role={role} aria-label={label}>{children}</div>
-      {more.left && <button type="button" className="subtabs-more is-left is-mid" onClick={() => slide(-1)} aria-label="Ver etiquetas anteriores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>}
-      {more.right && <button type="button" className="subtabs-more is-right is-mid" onClick={() => slide(1)} aria-label="Ver más etiquetas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>}
-    </div>
-  );
-}

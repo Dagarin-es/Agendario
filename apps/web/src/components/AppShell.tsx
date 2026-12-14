@@ -1,3 +1,4 @@
+import { VaultLockButton } from "./Vault";
 import { Emo } from "./Icon";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useTrackHistory } from "../lib/nav";
@@ -15,6 +16,7 @@ import { APP_NAME, APP_VERSION, classifyShare } from "@agendario/shared";
 import { useDuplicateCount } from "./Layout";
 import { useLogout, useMe } from "../lib/auth";
 import { DiskAlertBanner } from "./StorageSettings";
+import { TestModeBanner } from "./TestMode";
 import { Dock, DupAccessory } from "./Dock";
 import { useStuckBands } from "../lib/glass";
 import { getServer, isApp } from "../lib/platform";
@@ -212,7 +214,7 @@ export function AppShell() {
   return (
     <div className={`m3 flex min-h-dvh flex-col ${wide ? "pl-[calc(88px+var(--sal,0px))]" : ""}`}>
       {/* Cabecera sin barra: tu foto (menú) o «atrás» y, a la derecha, los botones de cristal de cada sección */}
-      <header ref={headerRef} className="lg-header sticky top-0 z-20 px-3.5 pt-[var(--sat)]">
+      <header ref={headerRef} data-vault-tap className="lg-header sticky top-0 z-20 px-3.5 pt-[var(--sat)]">
       <div className="flex h-16 items-center gap-2">
         {isTab || twoPane ? (
           <button type="button" className="glass glass-btn" onClick={openMenu} aria-label="Tu cuenta y más opciones" aria-haspopup="dialog">
@@ -234,12 +236,13 @@ export function AppShell() {
           /* Pestañas (móvil): el título va siempre aquí, centrado y en grande. Los huecos de la izquierda igualan los botones de la derecha para que quede centrado de verdad */
           <>
             {Array.from({ length: Math.max(0, rightCount - 1) }, (_, i) => <span key={i} className="w-11 shrink-0" aria-hidden="true" />)}
-            <span className="lg-header-title is-fixed min-w-0 flex-1 truncate text-center text-[34px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-900">{tabTitle}</span>
+            <span data-vault-tap className="lg-header-title is-fixed min-w-0 flex-1 truncate text-center text-[34px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-900">{tabTitle}</span>
             {rightCount === 0 && <span className="w-11 shrink-0" aria-hidden="true" />}
           </>
         ) : (
-          <span className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900">{twoPane ? APP_NAME : /^\/contacts\/(?!new$)[^/]+$/.test(location.pathname) ? "" : title}</span>
+          <span data-vault-tap className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900">{twoPane ? APP_NAME : /^\/contacts\/(?!new$)[^/]+$/.test(location.pathname) ? "" : title}</span>
         )}
+        <VaultLockButton />
         {showSort && <SortMenu />}
         {showGiftSort && <GiftSortMenu />}
         {showAdd && (
@@ -249,6 +252,7 @@ export function AppShell() {
         <h1 className="sr-only">{title}</h1>
       </div>
       <DiskAlertBanner />
+      <TestModeBanner />
       </header>
 
       {me?.mustChangePassword ? (

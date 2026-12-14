@@ -14,10 +14,10 @@ export function patchOf<T extends z.ZodRawShape>(schema: z.ZodObject<T>): z.ZodO
 export { saintDateFor } from "./santoral";
 
 // ---------- Versión ----------
-// IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
+// IS_BETA = true muestra la etiqueta «Beta» (desde la 3.0.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.10.2";
+export const APP_VERSION = "3.0.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -277,6 +277,8 @@ export const mobileNameLabels: Record<ContactInput["mobileName"], string> = {
 export const contactPatchSchema = patchOf(contactInputSchema);
 
 export interface ContactSummary {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
   displayName: string;
   givenName: string;
@@ -502,6 +504,8 @@ export type GiftIdeaInput = z.infer<typeof giftIdeaInputSchema>;
 export const giftIdeaPatchSchema = patchOf(giftIdeaInputSchema);
 
 export interface GiftIdea extends GiftIdeaInput {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
   /** Nulo = idea sin asignar */
   contactId: string | null;
@@ -671,6 +675,8 @@ export const appointmentInputSchema = z.object({
 export const appointmentPatchSchema = patchOf(appointmentInputSchema);
 export type AppointmentInput = z.infer<typeof appointmentInputSchema>;
 export interface Appointment extends Omit<AppointmentInput, "contactIds" | "calendar"> {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
   contacts: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string }[];
   calendar: { accountId: string; accountName: string; url: string; name: string } | null;
@@ -882,6 +888,8 @@ export const importantDateInputSchema = z.object({
 export type ImportantDateInput = z.infer<typeof importantDateInputSchema>;
 
 export interface ImportantDate extends ImportantDateInput {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
   contactId: string;
 }
@@ -1152,6 +1160,8 @@ export interface InteractionAttachment {
   createdAt: string;
 }
 export interface Interaction extends InteractionInput {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
   contactId: string;
   createdAt: string;

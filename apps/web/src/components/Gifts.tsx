@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PrivacyChoice, PrivacyMark, PrivacySelect, markPrivate } from "./Vault";
 import { Chevron } from "./Chevron";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -137,7 +138,7 @@ export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, contactLine, 
   const bought = idea.status === "bought";
   const details = (
     <>
-      <div className="gtitle break-words">{idea.title}</div>
+      <div className="gtitle break-words">{idea.title} <PrivacyMark level={idea.privateLevel} /></div>
       {bought && (
         <div className="gprice">
           Para <strong>{idea.eventLabel || (idea.occasion ? occasionLabels[idea.occasion] : "una fecha")}</strong> · {formatDate(idea.givenAt)}
@@ -182,11 +183,13 @@ export function IdeaCard({ idea, onEdit, onDelete, onChanged, top, contactLine, 
 /** Pestaña «Ideas» del recuadro Regalos: privadas de cada usuario. Idea → comprada (para un evento) → regalada. */
 export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: GiftIdea[] }) {
   const refresh = useGiftRefresh(contactId);
+  const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ title: "", url: "", price: "", notes: "" });
   const picture = useIdeaImage(adding ? draft.url : "", (cents) => setDraft((x) => (x.price ? x : { ...x, price: (cents / 100).toFixed(2).replace(".", ",") })));
   const [editing, setEditing] = useState<GiftIdea | null>(null);
   const [error, setError] = useState("");
+  const [priv, setPriv] = useState<0 | 1 | 2>(0);
 
   const add = useMutation({
     mutationFn: async () => {
@@ -197,11 +200,13 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
         priceCents: parsePrice(draft.price),
       });
       await picture.apply(row, "gift-ideas", api);
+      if (priv > 0) await markPrivate("idea", row.id, priv);
     },
     onSuccess: () => {
       setDraft({ title: "", url: "", price: "", notes: "" });
       picture.reset();
       setAdding(false);
+      setPriv(0);
       refresh();
     },
     onError: (e) => setError((e as Error).message),
@@ -232,6 +237,7 @@ export function GiftIdeas({ contactId, ideas }: { contactId: string; ideas: Gift
           <input className="input" inputMode="decimal" placeholder="Precio € (opcional)" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
           <input className="input sm:col-span-2" placeholder="Notas (talla, color…)" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
           <div className="sm:col-span-2">{picture.field}</div>
+          <div className="sm:col-span-2"><PrivacyChoice value={priv} onChange={setPriv} /></div>
           {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <button type="button" className="btn-ghost" onClick={() => { setAdding(false); picture.reset(); setDraft({ title: "", url: "", price: "", notes: "" }); }}>Cancelar</button>
@@ -268,19 +274,17 @@ export function GivenGifts({ contactId, ideas }: { contactId: string; ideas: Gif
   const refresh = useGiftRefresh(contactId);
   const [editing, setEditing] = useState<GiftIdea | null>(null);
   const [viewing, setViewing] = useState<GiftIdea | null>(null);
-  const given = ideas
-    .filter((i) => i.status === "given")
-    .sort((a, b) => (b.givenAt ?? "").localeCompare(a.givenAt ?? ""));
+  const given = ideas.filter((i) => i.status === "given").map((g) => ({ k: g.givenAt ?? "", g })).sort((a, b) => b.k.localeCompare(a.k));
   if (!given.length) return <p className="text-sm text-slate-500">Todavía no has regalado nada a esta persona. Cuando marques una idea como 🎁 Regalado, aparecerá aquí con su fecha, foto y valoración.</p>;
   return (
     <>
       <ul className="space-y-3">
-        {given.map((g) => (
-          <li key={g.id} className="gcard" data-st="given">
+        {given.map((e) => (
+          <li key={e.g!.id} className="gcard" data-st="given">
             <GivenGiftRow
-              g={g}
-              onPhoto={g.imageKey ? () => setViewing(g) : () => setEditing(g)}
-              actions={<button className="btn-ghost -mr-1 -mt-1 shrink-0 px-2 py-1" onClick={() => setEditing(g)} aria-label={`Editar ${g.title}`} title="Editar"><Icon name="edit" /></button>}
+              g={e.g!}
+              onPhoto={e.g!.imageKey ? () => setViewing(e.g!) : () => setEditing(e.g!)}
+              actions={<button className="btn-ghost -mr-1 -mt-1 shrink-0 px-2 py-1" onClick={() => setEditing(e.g!)} aria-label={`Editar ${e.g!.title}`} title="Editar"><Icon name="edit" /></button>}
             />
           </li>
         ))}
@@ -328,6 +332,7 @@ export function GivenEditDialog({ idea, onClose, onSaved }: { idea: GiftIdea; on
         <div><span className="label">Foto</span>
           <ImagePicker current={current} file={image} onChange={(f) => { setImage(f); if (f) setDropImage(false); }} onRemove={() => setDropImage(true)} label="Añadir foto" />
         </div>
+        <PrivacySelect kind="idea" id={idea.id} current={idea.privateLevel} onChanged={() => { onSaved(); onClose(); }} />
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <GiftStatusButton idea={idea} onChanged={() => { onSaved(); onClose(); }} />
@@ -391,6 +396,7 @@ export function GiftEditDialog({ idea, onClose, onSaved, extra }: { idea: GiftId
         <label><span className="label">Notas</span>
           <input className="input" placeholder="Talla, color…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />
         </label>
+        <div className="sm:col-span-2"><PrivacySelect kind="idea" id={idea.id} current={idea.privateLevel} onChanged={() => { onSaved(); onClose(); }} /></div>
         <div className="mt-1 sm:col-span-2"><span className="label">Foto</span>
           <ImagePicker
             current={currentImage}

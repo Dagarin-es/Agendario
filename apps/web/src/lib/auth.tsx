@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@agendario/shared";
 import { api, ApiError } from "./api";
 import { setMediaToken, setToken } from "./platform";
+import { lockVault } from "./vault";
 
 export function useMe(enabled = true) {
   return useQuery({
@@ -24,6 +25,7 @@ export function useMe(enabled = true) {
 export function useLogout() {
   const qc = useQueryClient();
   return async () => {
+    lockVault();
     await api.post("/auth/logout").catch(() => undefined);
     setToken(null);
     qc.clear();

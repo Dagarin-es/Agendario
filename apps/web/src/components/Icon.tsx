@@ -3,7 +3,7 @@ import {
   Lightbulb, LifeBuoy, LogOut, Map as MapIcon, PartyPopper, Palette, Pointer, RefreshCw, ScrollText, Search, Settings, ShoppingBag, ShoppingCart, Sparkles,
   Star, Tag, TreePine, TriangleAlert, Upload, Users, EyeOff, FileText, HardDrive, Eye, Mailbox, Package, Download, Ban, Repeat, Music, Dices, Utensils, Sprout,
   AlarmClock, AtSign, Camera, ExternalLink, Globe, Image as ImageIcon, Link2, Lock, Mail, Send, MapPin, MessageCircle, Paperclip, Pencil, Phone,
-  PhoneCall, Plus, Share2, Smartphone, Trash2, User, UserMinus, UserPlus, X, Check, Clock, ListPlus, RotateCcw, NotebookPen, type LucideIcon,
+  PhoneCall, Plus, Share2, Smartphone, Trash2, User, UserMinus, UserPlus, X, Check, Clock, ListPlus, RotateCcw, NotebookPen, SlidersHorizontal, type LucideIcon,
 } from "lucide-react";
 import { useIconStyle } from "../lib/iconStyle";
 
@@ -47,7 +47,7 @@ const ICONS = {
   tag: Tag, done: CircleCheck, bag: ShoppingBag, cart: ShoppingCart, settings: Settings, sparkles: Sparkles, scroll: ScrollText, book: BookUser, file: FileText,
   home: House, tree: TreePine, lifebuoy: LifeBuoy, exit: LogOut, hand: Hand, mapfull: MapIcon, key: KeyRound, search: Search, mailbox: Mailbox, list: ClipboardList,
   palette: Palette, cake: Cake, heart: Heart, secret: EyeOff, handshake: Handshake, folder: FolderTree, bell: Bell, upload: Upload, download: Download, briefcase: Briefcase,
-  pointer: Pointer, star: Star, disk: HardDrive, eye: Eye, box: Package, ban: Ban, repeat: Repeat, music: Music, dice: Dices, food: Utensils, sprout: Sprout,
+  filter: SlidersHorizontal, pointer: Pointer, star: Star, disk: HardDrive, eye: Eye, box: Package, ban: Ban, repeat: Repeat, music: Music, dice: Dices, food: Utensils, sprout: Sprout,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

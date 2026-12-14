@@ -7,6 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import type { User } from "@agendario/shared";
 import { config } from "../config.js";
 import { db, schema } from "../db/index.js";
+import { levelFromToken, runWithLevel } from "./privacy.js";
 import { getSetting, setSetting } from "./settings.js";
 
 export const SESSION_COOKIE = "agendario_session";
@@ -127,7 +128,10 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
     throw new HTTPException(403, { message: "Antes tienes que cambiar la contraseña provisional" });
   c.set("user", user);
   c.set("sessionId", sessionId);
-  await next();
+  // Espacio privado: solo las peticiones con el token firmado de esta sesión ven lo privado (el resto, nivel 0)
+  // (las imágenes y descargas, que no pueden llevar cabeceras, lo mandan en ?px= solo en peticiones GET)
+  const level = await levelFromToken(sessionId, c.req.header("x-privado") ?? (c.req.method === "GET" ? c.req.query("px") : undefined));
+  await runWithLevel(level, () => next());
 };
 
 /** Borra las sesiones caducadas (una vez al día). */
