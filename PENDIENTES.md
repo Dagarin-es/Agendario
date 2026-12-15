@@ -8,6 +8,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 *(La 3.0.0 vació lo anterior: citas rehechas, línea de tiempo, ficha, Duplicar, espacio privado «marcar y ocultar», correo de avisos y asistente. La 3.0.1 vació lo de la ficha web —fila de acciones sin temblor y botones más fluidos—, el orden «Fecha de creación» y Duplicar con etiquetas, foto y portada.)*
 
+- **Menú «Añadir» de la línea de tiempo (app)** (15-12): salía recortado por la tarjeta y tapado por la barra inferior. Ya arreglado en el código (`ContactTimeline.tsx`: menú en `<body>` con `position: fixed`, estilo `menu-glass`, se abre hacia arriba si no cabe); probado en web 412 y 1180 px, claro y oscuro. Falta comprobarlo en la APK. **Lite:** si la ficha de la Lite tiene el mismo menú, aplicar lo mismo (se apunta en `LITE.md` cuando toque).
 - **Capturas de las landings**: las de `docs/web/capturas.py` siguen siendo las anteriores; rehacerlas cuando se quiera mostrar la línea de tiempo y las citas.
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 - **Cita rápida en el menú desplegable de la app**: hoy está en Fechas → Citas; cuando haya menú desplegable, moverla allí (`AppointmentDialog quick`).
