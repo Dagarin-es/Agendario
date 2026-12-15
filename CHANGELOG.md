@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 3.2.0 — El calendario, una pestaña más de Fechas
+**Sin migraciones** y sin cambios nativos; se recomienda la APK nueva para ver la pestaña en el móvil. Retoca la 3.1.0 (que no llegó a usarse en el móvil).
+
+- **Calendario como pestaña de Fechas**, junto a Eventos, Citas y Efemérides: ya no hay que entrar en Citas y pulsar un botón. Se abre **integrado en la página** (nada de ventana encima), con las vistas Semana y Mes, Hoy y Filtros. La ventana «Ver más» de Citas vuelve a ser solo la lista de todas las citas, y el botón «Calendario» de Citas desaparece.
+- **Solo salen los calendarios que tienes marcados para mostrar.** Antes los ocultos aparecían igualmente como botones tachados; ahora la fila de calendarios enseña solo los visibles, y para volver a mostrar uno se usa el engranaje (Ajustes de los calendarios).
+- Dependencias sin cambios.
+
 ## 3.1.0 — Calendario con todos tus calendarios
 **Sin migraciones** y sin cambios nativos: la APK 3.0.0 sigue valiendo (la vista nueva es de la web, que la app ya incluye al actualizar el servidor y la APK; con la APK 3.1.0 también en el móvil).
 

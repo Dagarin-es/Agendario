@@ -100,7 +100,7 @@ export function CalendarLegend({ calendars, onSettings }: { calendars: CalendarV
   if (!calendars.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Calendarios">
-      {calendars.map((c) => (
+      {calendars.filter((c) => c.show).map((c) => (
         <button key={c.key} type="button" aria-pressed={c.show} onClick={() => prefs.mutate({ [c.key]: { show: !c.show } })} title={c.show ? `Ocultar «${c.name}»` : `Mostrar «${c.name}»`}
           className={`inline-flex max-w-[11rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${c.show ? "border-slate-300 bg-white" : "border-dashed border-slate-300 bg-transparent text-slate-400"}`}>
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.show ? c.color : "transparent", boxShadow: `inset 0 0 0 2px ${c.color}` }} aria-hidden="true" />

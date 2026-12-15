@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import type { PersonalEvent, UpcomingEvent } from "@agendario/shared";
 import { PersonalEventsView, personalPhoto, usePersonalEvents } from "../components/PersonalEvents";
-import { AppointmentsView } from "../components/Appointments";
+import { AppointmentsView, CalendarPage } from "../components/Appointments";
 import { usePendingGifts } from "../lib/gifts";
 import { Avatar } from "../components/Avatar";
 import { api } from "../lib/api";
@@ -121,7 +121,7 @@ function EventRow({ e }: { e: UpcomingEvent }) {
   );
 }
 
-type View = "eventos" | "efemerides" | "citas";
+type View = "eventos" | "efemerides" | "citas" | "calendario";
 
 /** Fechas: tres pestañas, «Eventos» (de tus contactos), «Citas» (tus próximas citas) y «Efemérides» (tus fechas personales). Los recordatorios tienen su propia pantalla. */
 export function UpcomingPage() {
@@ -129,7 +129,7 @@ export function UpcomingPage() {
   const v = sp.get("vista");
   // Enlaces antiguos (avisos de Android ya programados): Fechas → Recordatorios
   if (v === "recordatorios") return <Navigate to="/reminders" replace />;
-  const view: View = v === "efemerides" || v === "citas" ? v : "eventos";
+  const view: View = v === "efemerides" || v === "citas" || v === "calendario" ? v : "eventos";
   const go = (v: View, e?: string | null) => {
     const n = new URLSearchParams();
     if (v !== "eventos") n.set("vista", v);
@@ -142,14 +142,14 @@ export function UpcomingPage() {
       {/* Siempre arriba al desplazar */}
       <div className="m3-subtabs-wrap banda-fija">
       <div className="m3-subtabs" role="tablist" aria-label="Fechas">
-        {([["eventos", "🎉", "Eventos"], ["citas", "📅", "Citas"], ["efemerides", "📜", "Efemérides"]] as const).map(([k, icon, t]) => (
+        {([["eventos", "🎉", "Eventos"], ["calendario", "🗓️", "Calendario"], ["citas", "📅", "Citas"], ["efemerides", "📜", "Efemérides"]] as const).map(([k, icon, t]) => (
           <button key={k} role="tab" aria-selected={view === k} onClick={() => go(k)} className={`m3-subtab ${view === k ? "is-on" : ""}`}>
             <span aria-hidden="true"><Emo e={icon} /> </span>{t}
           </button>
         ))}
       </div>
       </div>
-      {view === "eventos" ? <EventsView /> : view === "citas" ? <AppointmentsView openId={sp.get("c")} onOpened={() => go("citas")} /> : <PersonalEventsView openId={sp.get("e")} onOpen={(id) => go("efemerides", id)} />}
+      {view === "eventos" ? <EventsView /> : view === "calendario" ? <CalendarPage /> : view === "citas" ? <AppointmentsView openId={sp.get("c")} onOpened={() => go("citas")} /> : <PersonalEventsView openId={sp.get("e")} onOpen={(id) => go("efemerides", id)} />}
     </div>
   );
 }

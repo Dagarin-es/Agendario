@@ -881,7 +881,14 @@ function FiltersDialog({ view, from, setFrom, onlyFuture, setOnlyFuture, project
   );
 }
 
-function AppointmentsMore({ next, old, showPeople, initialView = "list", onClose }: { next: Appointment[]; old: Appointment[]; showPeople: boolean; initialView?: "list" | "week" | "month"; onClose: () => void }) {
+/** Pestaña «Calendario» de Fechas: Semana y Mes con todos los calendarios, integrada en la página (sin ventana). */
+export function CalendarPage() {
+  const next = useAppointments("upcoming");
+  const old = useAppointments("past");
+  return <AppointmentsMore inline next={next.data ?? []} old={old.data ?? []} showPeople initialView="week" onClose={() => undefined} />;
+}
+
+function AppointmentsMore({ next, old, showPeople, initialView = "list", inline = false, onClose }: { next: Appointment[]; old: Appointment[]; showPeople: boolean; initialView?: "list" | "week" | "month"; inline?: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const [view, setView] = useState<"list" | "week" | "month">(initialView);
   const [mode, setMode] = useState<"agenda" | "horas">("agenda");
@@ -920,10 +927,10 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", onClose
   const goToday = () => { const t = todayKey(); setCursor(t); setFrom(t); };
   const clear = () => { setProject(""); setOnlyFuture(false); setFrom(todayKey()); };
   const newAt = (start: Date) => setDlg({ when: { start, end: new Date(start.getTime() + 3600_000) } });
-  const tabs = [["list", "Lista", "list"], ["week", "Semana", "calendar2"], ["month", "Mes", "calendar"]] as const;
+  const tabs = inline ? ([["week", "Semana", "calendar2"], ["month", "Mes", "calendar"]] as const) : ([] as const);
   const title = (
     <div className="flex items-center gap-2">
-      <span className="min-w-0 flex-1 truncate">{view === "list" ? "Todas las citas" : "Calendario"}</span>
+      <span className="min-w-0 flex-1 truncate">{inline ? "Calendario" : "Todas las citas"}</span>
       <button type="button" className="glass glass-btn gb !h-10 px-3.5" onClick={goToday}>Hoy</button>
       <button type="button" className="glass glass-btn gb relative !h-10 !w-10 !min-w-0 !rounded-full !p-0" onClick={() => setFiltering(true)} aria-label={filtered ? "Filtros (hay filtros activos)" : "Filtros"}>
         <Icon name="filter" size={18} />
@@ -932,16 +939,18 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", onClose
     </div>
   );
   const viewProps = { cursor, setCursor, byKey, extMap, calMap, nextIds, showPeople, mode, setMode, onOpen: (x: Appointment) => setDlg({ initial: x }), onNew: newAt };
-  return (
-    <Modal title={title} size="lg" onClose={() => { if (!filtering && !dlg && !calSettings) onClose(); }}>
-      <div className="space-y-3 p-4">
-        <div className="lg-seg" role="tablist" aria-label="Vista de las citas">
+  const shell = (children: React.ReactNode) => inline
+    ? <div className="space-y-3"><div className="card !p-3">{title}</div>{children}</div>
+    : <Modal title={title} size="lg" onClose={() => { if (!filtering && !dlg && !calSettings) onClose(); }}>{children}</Modal>;
+  return shell(<>
+      <div className={inline ? "space-y-3" : "space-y-3 p-4"}>
+        {inline && <div className="lg-seg" role="tablist" aria-label="Vista del calendario">
           {tabs.map(([v, label, icon]) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} className={`m3-subtab is-compact flex-1 justify-center ${view === v ? "is-on" : ""}`} onClick={() => setView(v)}>
               <Icon name={icon} size={16} /> {label}
             </button>
           ))}
-        </div>
+        </div>}
         {view !== "list" && (
           <div className="space-y-1.5">
             <CalendarLegend calendars={calendars} onSettings={() => setCalSettings(true)} />
@@ -964,8 +973,7 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", onClose
       )}
       {calSettings && <CalendarsDialog onClose={() => setCalSettings(false)} />}
       {dlg && <AppointmentDialog initial={dlg.initial} when={dlg.when} onClose={() => { setDlg(null); qc.invalidateQueries({ queryKey: ["calview-events"] }); }} />}
-    </Modal>
-  );
+  </>);
 }
 
 /** Pestaña «Citas» de la ficha del contacto. */
@@ -991,7 +999,6 @@ export function ContactAppointments({ contact }: { contact: Person }) {
 export function AppointmentsView({ openId, onOpened }: { openId?: string | null; onOpened?: () => void }) {
   const [adding, setAdding] = useState(false);
   const [quick, setQuick] = useState(false);
-  const [calendar, setCalendar] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
   const next = useAppointments("upcoming");
   const old = useAppointments("past");
@@ -1003,7 +1010,6 @@ export function AppointmentsView({ openId, onOpened }: { openId?: string | null;
       <div className="flex items-center justify-between gap-2">
         <h2 className="section-title mb-0"><Emo e="📅" /> Citas</h2>
         <div className="flex flex-wrap justify-end gap-2">
-          <button className="glass glass-btn gb" onClick={() => setCalendar(true)}><Icon name="calendar2" size={16} /> Calendario</button>
           <button className="glass glass-btn gb" onClick={() => setQuick(true)}><span aria-hidden="true">⚡</span> Cita rápida</button>
           <button className="glass glass-btn gb gb-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Nueva cita</button>
         </div>
@@ -1013,7 +1019,6 @@ export function AppointmentsView({ openId, onOpened }: { openId?: string | null;
       {adding && <AppointmentDialog onClose={() => setAdding(false)} />}
       {quick && <AppointmentDialog quick onClose={() => setQuick(false)} />}
       {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}
-      {calendar && <AppointmentsMore next={next.data ?? []} old={old.data ?? []} showPeople initialView="week" onClose={() => setCalendar(false)} />}
     </div>
   );
 }
