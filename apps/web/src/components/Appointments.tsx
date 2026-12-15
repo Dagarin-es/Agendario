@@ -714,15 +714,31 @@ function DayTimeline({ day, cits, ext, calMap, onOpen, onSlot }: { day: string; 
 }
 
 /** Puntos de un día: las citas de Agendario y los eventos de cada calendario con su color. */
-function DayDots({ cits, ext, calMap, on, nextIds }: { cits: Appointment[]; ext: CalendarViewEvent[]; calMap: Map<string, CalendarViewCalendar>; on: boolean; nextIds: Set<string> }) {
-  const dots = [
-    ...cits.map((x) => ({ k: x.id, cls: on ? "bg-white" : nextIds.has(x.id) ? "bg-indigo-600" : "bg-slate-400", bg: undefined as string | undefined })),
-    ...ext.map((e, i) => ({ k: `${e.calendarKey}${e.id}${i}`, cls: on ? "bg-white" : "", bg: calMap.get(e.calendarKey)?.color ?? "#94a3b8" })),
-  ].slice(0, 4);
+const CITA_COLOR = "#4f46e5";
+/** Lo que se pinta de un día (citas de Agendario y eventos de los calendarios), con el color de cada uno y por hora. */
+function dayItems(cits: Appointment[], ext: CalendarViewEvent[], calMap: Map<string, CalendarViewCalendar>) {
+  return [
+    ...cits.map((x) => ({ k: x.id, title: x.title, color: CITA_COLOR, at: x.allDay ? "" : x.startsAt })),
+    ...ext.map((e, i) => ({ k: `${e.calendarKey}${e.id}${i}`, title: e.title, color: calMap.get(e.calendarKey)?.color ?? "#64748b", at: e.allDay ? "" : e.startsAt })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Puntos de un día: siempre con el color de su calendario (con un aro blanco para que se vean sobre el día marcado). */
+function DayDots({ cits, ext, calMap, on }: { cits: Appointment[]; ext: CalendarViewEvent[]; calMap: Map<string, CalendarViewCalendar>; on: boolean; nextIds?: Set<string> }) {
+  const dots = dayItems(cits, ext, calMap).slice(0, 4);
   return (
-    <span className="flex h-2 items-center gap-0.5" aria-hidden="true">
-      {dots.map((d) => <span key={d.k} className={`h-1.5 w-1.5 rounded-full ${d.cls}`} style={!on && d.bg ? { background: d.bg } : undefined} />)}
+    <span className="flex h-3 items-center gap-[3px]" aria-hidden="true">
+      {dots.map((d) => <span key={d.k} className="h-2.5 w-2.5 rounded-full" style={{ background: d.color, boxShadow: on ? "0 0 0 1px #fff" : "0 0 0 1px rgba(255,255,255,.6)" }} />)}
     </span>
+  );
+}
+
+/** Flechas de mes y semana: un círculo proporcionado a la letra del título. */
+function NavArrow({ dir, label, onClick }: { dir: "prev" | "next"; label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="glass glass-btn !h-9 !w-9 !min-w-0 shrink-0 !rounded-full !p-0" onClick={onClick} aria-label={label}>
+      <svg viewBox="0 0 24 24" className="mx-auto h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={dir === "prev" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>
+    </button>
   );
 }
 
@@ -775,13 +791,17 @@ function WeekView({ cursor, setCursor, byKey, extMap, calMap, nextIds, showPeopl
   const monday = mondayKey(cursor);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const sunday = days[6]!;
+  // Semana del mes: la 1 es la que trae el día 1 (se cuenta por el jueves, como las semanas ISO)
+  const thuDate = parseKey(addDays(monday, 3));
+  const lead1 = (new Date(thuDate.getFullYear(), thuDate.getMonth(), 1).getDay() + 6) % 7;
+  const weekOfMonth = Math.ceil((thuDate.getDate() + lead1) / 7);
   const range = `${parseKey(monday).getDate()} ${parseKey(monday).getMonth() === parseKey(sunday).getMonth() ? "" : parseKey(monday).toLocaleDateString("es-ES", { month: "long" }) + " "}al ${parseKey(sunday).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`;
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <button type="button" className="glass glass-btn gb px-3" onClick={() => setCursor(addDays(cursor, -7))} aria-label="Semana anterior">‹</button>
-        <span className="text-center font-medium">Semana del {range}</span>
-        <button type="button" className="glass glass-btn gb px-3" onClick={() => setCursor(addDays(cursor, 7))} aria-label="Semana siguiente">›</button>
+        <NavArrow dir="prev" label="Semana anterior" onClick={() => setCursor(addDays(cursor, -7))} />
+        <span className="text-center leading-tight"><b className="block text-lg font-extrabold">Semana {weekOfMonth}<span className="font-semibold text-slate-500"> de {thuDate.toLocaleDateString("es-ES", { month: "long" })}</span></b><span className="text-sm text-slate-500">{range}</span></span>
+        <NavArrow dir="next" label="Semana siguiente" onClick={() => setCursor(addDays(cursor, 7))} />
       </div>
       <div className="grid grid-cols-7 gap-1.5">
         {days.map((k, i) => {
@@ -793,7 +813,7 @@ function WeekView({ cursor, setCursor, byKey, extMap, calMap, nextIds, showPeopl
               className={`ag-day flex h-[4.5rem] flex-col items-center justify-center rounded-2xl border ${on ? "ag-day-on" : "border-slate-200 bg-white"} ${k === todayKey() && !on ? "ring-2 ring-indigo-300" : ""}`}>
               <span className="text-xs font-bold opacity-70">{["L", "M", "X", "J", "V", "S", "D"][i]}</span>
               <span className="text-xl font-extrabold leading-tight">{parseKey(k).getDate()}</span>
-              <DayDots cits={xs} ext={es} calMap={calMap} on={on} nextIds={nextIds} />
+              <DayDots cits={xs} ext={es} calMap={calMap} on={on} />
             </button>
           );
         })}
@@ -820,9 +840,9 @@ function MonthView({ cursor, setCursor, byKey, extMap, calMap, nextIds, showPeop
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <button type="button" className="glass glass-btn gb px-3" onClick={() => move(-1)} aria-label="Mes anterior">‹</button>
+        <NavArrow dir="prev" label="Mes anterior" onClick={() => move(-1)} />
         <span className="text-lg font-extrabold first-letter:uppercase">{first.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</span>
-        <button type="button" className="glass glass-btn gb px-3" onClick={() => move(1)} aria-label="Mes siguiente">›</button>
+        <NavArrow dir="next" label="Mes siguiente" onClick={() => move(1)} />
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-500">{["L", "M", "X", "J", "V", "S", "D"].map((d) => <span key={d}>{d}</span>)}</div>
       <div className="grid grid-cols-7 gap-1">
@@ -835,9 +855,17 @@ function MonthView({ cursor, setCursor, byKey, extMap, calMap, nextIds, showPeop
           const today = key === todayKey();
           return (
             <button key={i} type="button" aria-pressed={on} onClick={() => pick(key)} aria-label={`${n}${xs.length + es.length ? `, ${xs.length + es.length} eventos` : ""}`}
-              className={`ag-day flex h-12 flex-col items-center justify-center rounded-xl border text-base font-bold ${today ? "ag-day-on" : on ? "border-2 border-indigo-600 bg-white" : "border-slate-200 bg-white"}`}>
-              <span className="leading-none">{n}</span>
-              <span className="mt-1"><DayDots cits={xs} ext={es} calMap={calMap} on={today} nextIds={nextIds} /></span>
+              className={`ag-day flex h-14 flex-col items-stretch gap-0.5 overflow-hidden rounded-xl border p-1 text-left sm:h-[6.5rem] ${today ? "ag-day-on" : on ? "border-2 border-indigo-600 bg-white" : "border-slate-200 bg-white"}`}>
+              <span className="text-[11px] font-bold leading-none opacity-80">{n}</span>
+              <span className="mx-auto mt-auto sm:hidden"><DayDots cits={xs} ext={es} calMap={calMap} on={today} /></span>
+              <span className="hidden min-w-0 flex-1 flex-col gap-[3px] sm:flex">
+                {(() => { const its = dayItems(xs, es, calMap); return <>
+                  {its.slice(0, 3).map((it) => (
+                    <span key={it.k} className="block truncate rounded-[5px] border-l-[3px] px-1 text-[10.5px] font-semibold leading-[15px]" style={{ borderColor: it.color, background: `color-mix(in srgb, ${it.color} 22%, transparent)` }}>{it.title}</span>
+                  ))}
+                  {its.length > 3 && <span className="px-1 text-[10px] font-bold opacity-70">+{its.length - 3} más</span>}
+                </>; })()}
+              </span>
             </button>
           );
         })}
@@ -899,6 +927,8 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", inline 
   const [project, setProject] = useState("");
   const [filtering, setFiltering] = useState(false);
   const [calSettings, setCalSettings] = useState(false);
+  // Calendario elegido en la barra: solo se ven sus eventos (nada de citas sueltas de Agendario)
+  const [only, setOnly] = useState<string | null>(null);
   // Cita abierta o nueva (desde un hueco del día): se edita encima del calendario, que se queda donde estaba
   const [dlg, setDlg] = useState<{ initial?: Appointment; when?: { start: Date; end: Date } } | null>(null);
   // Día elegido: lo comparten Semana y Mes (la semana y el mes se calculan a partir de él)
@@ -906,7 +936,7 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", inline 
   const { data: projects = [] } = useProjects();
   const usedProjects = projects.filter((p) => all.some((x) => x.projectId === p.id));
   const base = useMemo(() => all.filter((x) => !project || x.projectId === project), [all, project]);
-  const byKey = useMemo(() => { const m = new Map<string, Appointment[]>(); for (const x of base) m.set(dayKey(x), [...(m.get(dayKey(x)) ?? []), x]); return m; }, [base]);
+  const byKey = useMemo(() => { const m = new Map<string, Appointment[]>(); for (const x of base) if (!only || (x.calendar && `${x.calendar.accountId}|${x.calendar.url}` === only)) m.set(dayKey(x), [...(m.get(dayKey(x)) ?? []), x]); return m; }, [base]);
   const list = useMemo(() => sortByStart(base.filter((x) => dayKey(x) >= from && (!onlyFuture || nextIds.has(x.id)))), [base, from, onlyFuture, nextIds]);
   const filtered = !!project || onlyFuture || from !== todayKey();
 
@@ -922,15 +952,22 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", inline 
   const rangeFrom = useMemo(() => (range ? parseKey(range[0]) : null), [range]);
   const rangeTo = useMemo(() => (range ? parseKey(range[1]) : null), [range]);
   const ext = useViewEvents(rangeFrom, rangeTo);
-  const extMap = useMemo(() => extByDay(project ? [] : ext.data?.events ?? []), [ext.data, project]);
+  const extMap = useMemo(() => extByDay(project ? [] : (ext.data?.events ?? []).filter((e) => !only || e.calendarKey === only)), [ext.data, project, only]);
 
   const goToday = () => { const t = todayKey(); setCursor(t); setFrom(t); };
   const clear = () => { setProject(""); setOnlyFuture(false); setFrom(todayKey()); };
   const newAt = (start: Date) => setDlg({ when: { start, end: new Date(start.getTime() + 3600_000) } });
-  const tabs = inline ? ([["week", "Semana", "calendar2"], ["month", "Mes", "calendar"]] as const) : ([] as const);
   const title = (
     <div className="flex items-center gap-2">
-      <span className="min-w-0 flex-1 truncate">{inline ? "Calendario" : "Todas las citas"}</span>
+      {inline ? (
+        <div className="lg-seg min-w-0 flex-1 !w-auto" role="tablist" aria-label="Vista del calendario">
+          {([["week", "Semana", "calendar2"], ["month", "Mes", "calendar"]] as const).map(([v, label, icon]) => (
+            <button key={v} type="button" role="tab" aria-selected={view === v} className={`m3-subtab is-compact flex-1 justify-center ${view === v ? "is-on" : ""}`} onClick={() => setView(v)}>
+              <Icon name={icon} size={16} /> {label}
+            </button>
+          ))}
+        </div>
+      ) : <span className="min-w-0 flex-1 truncate">Todas las citas</span>}
       <button type="button" className="glass glass-btn gb !h-10 px-3.5" onClick={goToday}>Hoy</button>
       <button type="button" className="glass glass-btn gb relative !h-10 !w-10 !min-w-0 !rounded-full !p-0" onClick={() => setFiltering(true)} aria-label={filtered ? "Filtros (hay filtros activos)" : "Filtros"}>
         <Icon name="filter" size={18} />
@@ -944,16 +981,9 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", inline 
     : <Modal title={title} size="lg" onClose={() => { if (!filtering && !dlg && !calSettings) onClose(); }}>{children}</Modal>;
   return shell(<>
       <div className={inline ? "space-y-3" : "space-y-3 p-4"}>
-        {inline && <div className="lg-seg" role="tablist" aria-label="Vista del calendario">
-          {tabs.map(([v, label, icon]) => (
-            <button key={v} type="button" role="tab" aria-selected={view === v} className={`m3-subtab is-compact flex-1 justify-center ${view === v ? "is-on" : ""}`} onClick={() => setView(v)}>
-              <Icon name={icon} size={16} /> {label}
-            </button>
-          ))}
-        </div>}
         {view !== "list" && (
           <div className="space-y-1.5">
-            <CalendarLegend calendars={calendars} onSettings={() => setCalSettings(true)} />
+            <CalendarLegend calendars={calendars} only={only} setOnly={setOnly} onSettings={() => setCalSettings(true)} />
             {ext.isFetching && <p className="text-xs text-slate-400">Leyendo los calendarios…</p>}
             {(ext.data?.errors ?? []).map((e) => <p key={e.calendarKey} className="rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-900">No se ha podido leer «{e.name}»: {e.message}</p>)}
             {ext.isError && <p className="rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-900">No se han podido leer los demás calendarios. Se ven solo las citas de Agendario.</p>}

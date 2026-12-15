@@ -95,18 +95,22 @@ export function ExtRow({ e, cal }: { e: CalendarViewEvent; cal?: CalendarViewCal
 }
 
 /** Calendarios conectados con su color: tocar uno lo muestra o lo oculta; el engranaje abre los ajustes. */
-export function CalendarLegend({ calendars, onSettings }: { calendars: CalendarViewCalendar[]; onSettings: () => void }) {
-  const prefs = useViewPrefs();
+export function CalendarLegend({ calendars, only, setOnly, onSettings }: { calendars: CalendarViewCalendar[]; only: string | null; setOnly: (k: string | null) => void; onSettings: () => void }) {
   if (!calendars.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Calendarios">
-      {calendars.filter((c) => c.show).map((c) => (
-        <button key={c.key} type="button" aria-pressed={c.show} onClick={() => prefs.mutate({ [c.key]: { show: !c.show } })} title={c.show ? `Ocultar «${c.name}»` : `Mostrar «${c.name}»`}
-          className={`inline-flex max-w-[11rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${c.show ? "border-slate-300 bg-white" : "border-dashed border-slate-300 bg-transparent text-slate-400"}`}>
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.show ? c.color : "transparent", boxShadow: `inset 0 0 0 2px ${c.color}` }} aria-hidden="true" />
-          <span className="truncate">{c.name}</span>
-        </button>
-      ))}
+      {calendars.filter((c) => c.show).map((c) => {
+        const mine = only === c.key;
+        return (
+          <button key={c.key} type="button" aria-pressed={mine} onClick={() => setOnly(mine ? null : c.key)}
+            title={mine ? `Quitar el filtro de «${c.name}»` : `Ver solo «${c.name}»`}
+            className={`inline-flex max-w-[12rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${mine ? "border-indigo-500 bg-indigo-50" : only ? "border-slate-300 bg-white opacity-50" : "border-slate-300 bg-white"}`}>
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.color }} aria-hidden="true" />
+            <span className="truncate">{c.name}</span>
+            {mine && <Icon name="funnel" size={13} />}
+          </button>
+        );
+      })}
       <button type="button" className="glass glass-btn !h-8 !w-8 !min-w-0 !rounded-full !p-0" onClick={onSettings} aria-label="Ajustes de los calendarios" title="Colores y ajustes de los calendarios"><Icon name="settings" size={16} /></button>
     </div>
   );

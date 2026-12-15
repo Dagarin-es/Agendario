@@ -1,11 +1,18 @@
 # Historial de cambios
 
-## 3.2.0 — El calendario, una pestaña más de Fechas
-**Sin migraciones** y sin cambios nativos; se recomienda la APK nueva para ver la pestaña en el móvil. Retoca la 3.1.0 (que no llegó a usarse en el móvil).
+## 3.1.2 — El calendario, integrado en Fechas y más pulido
+**Sin migraciones** y sin cambios nativos; se recomienda la APK nueva para tener la pestaña en el móvil. Retoca la 3.1.0 (la vista de calendario).
 
-- **Calendario como pestaña de Fechas**, junto a Eventos, Citas y Efemérides: ya no hay que entrar en Citas y pulsar un botón. Se abre **integrado en la página** (nada de ventana encima), con las vistas Semana y Mes, Hoy y Filtros. La ventana «Ver más» de Citas vuelve a ser solo la lista de todas las citas, y el botón «Calendario» de Citas desaparece.
-- **Solo salen los calendarios que tienes marcados para mostrar.** Antes los ocultos aparecían igualmente como botones tachados; ahora la fila de calendarios enseña solo los visibles, y para volver a mostrar uno se usa el engranaje (Ajustes de los calendarios).
-- Dependencias sin cambios.
+- **Calendario como pestaña de Fechas**, junto a Eventos, Citas y Efemérides, integrada en la página (sin ventana encima). La ventana «Ver más» de Citas vuelve a ser solo la lista de todas las citas y el botón «Calendario» de Citas desaparece. La pestaña ya tiene su icono de líneas en el modo Minimalista.
+- **Barra superior única**: **Semana | Mes**, **Hoy** y **Filtros** van en la misma fila.
+- **Solo los calendarios marcados para mostrar** salen en la fila de calendarios. Para ocultar o mostrar uno se usa el engranaje.
+- **Filtrar por un calendario**: al pulsar uno en la barra se ven solo sus eventos y aparece un embudo en su botón; al pulsarlo de nuevo se quita el filtro.
+- **Mes con más sitio para los eventos**: el número del día es más pequeño y, en pantallas anchas, cada día enseña los títulos de sus eventos con el color de su calendario (hasta tres y «+N más»); en el móvil, puntos de color.
+- **Los puntos de color** ya no se ven grises ni vacíos: siempre llevan el color de su calendario (con un aro blanco sobre el día marcado).
+- **Flechas de mes y de semana** más proporcionadas a la letra del título.
+- **Vista Semana**: ahora indica el **número de semana del mes** («Semana 3 de diciembre»).
+- **Menú «Añadir»** de la línea de tiempo de la ficha: ya no se corta dentro de la tarjeta ni queda tras la barra inferior.
+- **Dependencias:** `@hono/node-server` 2.1.13; `npm audit` sin avisos.
 
 ## 3.1.0 — Calendario con todos tus calendarios
 **Sin migraciones** y sin cambios nativos: la APK 3.0.0 sigue valiendo (la vista nueva es de la web, que la app ya incluye al actualizar el servidor y la APK; con la APK 3.1.0 también en el móvil).

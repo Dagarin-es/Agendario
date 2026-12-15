@@ -1,6 +1,6 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (14-12):** la **3.0.1** está instalada y subida a `main`; la **3.2.0** (calendario como pestaña de Fechas, solo calendarios visibles, menú «Añadir» de la línea de tiempo; sustituye a la 3.1.0) se generó el 15-12. La rama `beta-privado` y el servidor de pruebas quedan como banco de pruebas para futuras versiones.
+> **Dónde está el trabajo (14-12):** la **3.0.1** está instalada y subida a `main`; la **3.1.2** (calendario como pestaña de Fechas con filtro por calendario, mes con eventos, menú «Añadir» de la línea de tiempo) se generó el 15-12. La rama `beta-privado` y el servidor de pruebas quedan como banco de pruebas para futuras versiones.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
@@ -8,7 +8,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 *(La 3.0.0 vació lo anterior: citas rehechas, línea de tiempo, ficha, Duplicar, espacio privado «marcar y ocultar», correo de avisos y asistente. La 3.0.1 vació lo de la ficha web —fila de acciones sin temblor y botones más fluidos—, el orden «Fecha de creación» y Duplicar con etiquetas, foto y portada.)*
 
-- **Vista de calendario (3.2.0): comprobar con Fastmail y Google reales** (¿`expand` en Fastmail?, colores, calendarios de solo lectura de Google con el permiso `calendar.calendarlist.readonly`) y en la APK. «Buscar hueco» descartado.
+- **Vista de calendario (3.1.2): comprobar con Fastmail y Google reales** (¿`expand` en Fastmail?, colores, calendarios de solo lectura de Google con el permiso `calendar.calendarlist.readonly`) y en la APK. «Buscar hueco» descartado.
 - **Capturas de las landings**: las de `docs/web/capturas.py` siguen siendo las anteriores; rehacerlas cuando se quiera mostrar la línea de tiempo y las citas.
 - **Citas en lenguaje natural**: pendiente de pulir con el uso: frases que el lector no entienda (tabla en `scripts/probar-citas.mts`; al añadir una frase nueva, añadirla allí).
 - **Cita rápida en el menú desplegable de la app**: hoy está en Fechas → Citas; cuando haya menú desplegable, moverla allí (`AppointmentDialog quick`).
@@ -44,7 +44,7 @@ Todo lo de la 2.9.x, la 2.10.0, la 2.10.1 y la 2.10.2 dado por comprobado y corr
 
 ## Estado
 
-- **Última generada: 3.2.0** (15-12; pendiente de instalar y comprobar; la 3.1.0 llegó a entregarse). **Última instalada: 3.0.1** (14-12). **Última comprobada: 3.0.0**. La 3.1.0 no toca lo nativo, pero conviene la APK nueva (la compila GitHub Actions con la etiqueta `v3.2.0`); el menú «Añadir» de la línea de tiempo en la APK queda por comprobar.
+- **Última generada: 3.1.2** (15-12; pendiente de instalar y comprobar; la 3.2.0 se descartó y sus cambios van dentro). **Última instalada: 3.1.0** (15-12). **Última comprobada: 3.0.0**. La 3.1.2 no toca lo nativo, pero conviene la APK nueva (la compila GitHub Actions con la etiqueta `v3.1.2`); el menú «Añadir» de la línea de tiempo en la APK queda por comprobar.
 - **Sin confirmar con servicios reales**: sincronización con Gmail/Fastmail con contactos privados (que lo privado no salga).
 - Manual (PDF 62 páginas) y landings es/en puestas al día para la 3.0.0; lo privado solo está en el manual. Las landings hay que pegarlas a mano en WordPress.
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera». Pruebas locales: Postgres propio + Playwright (ver `CLAUDE.md`).
