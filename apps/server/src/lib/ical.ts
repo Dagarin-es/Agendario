@@ -207,6 +207,129 @@ export function parseEvent(ics: string): ParsedEvent | null {
   return { uid, summary, description, location, lat, lon, startsAt: a.at, endsAt, allDay: a.allDay, alarmMin, lastModified, recurring, attendees };
 }
 
+// ---------- Repeticiones (vista de calendario) ----------
+
+const DAY_CODES = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+
+interface Rule { freq: string; interval: number; count: number | null; until: Date | null; byDay: { n: number; day: number }[]; byMonthDay: number[] }
+
+function parseRule(v: string): Rule | null {
+  const m: Record<string, string> = {};
+  for (const part of v.split(";")) { const i = part.indexOf("="); if (i > 0) m[part.slice(0, i).toUpperCase()] = part.slice(i + 1); }
+  if (!["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].includes(m.FREQ ?? "")) return null;
+  const until = m.UNTIL ? parseWhen({ name: "UNTIL", params: {}, value: m.UNTIL })?.at ?? null : null;
+  const byDay = (m.BYDAY ?? "").split(",").filter(Boolean).flatMap((x) => {
+    const mm = /^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/i.exec(x.trim());
+    return mm ? [{ n: Number(mm[1] ?? 0), day: DAY_CODES.indexOf(mm[2]!.toUpperCase()) }] : [];
+  });
+  return { freq: m.FREQ!, interval: Math.max(1, Number(m.INTERVAL ?? 1) || 1), count: m.COUNT ? Number(m.COUNT) || null : null, until, byDay, byMonthDay: (m.BYMONTHDAY ?? "").split(",").map(Number).filter((n) => n && Math.abs(n) <= 31) };
+}
+
+/** Fechas (año, mes 0-11, día) en que cae la repetición, por orden, a partir de la del evento. Hasta `stop` (inclusive). */
+function* ruleDates(r: Rule, start: { y: number; m: number; d: number }, stop: number): Generator<[number, number, number]> {
+  const startMs = Date.UTC(start.y, start.m, start.d);
+  const dow = new Date(startMs).getUTCDay();
+  const ymd = (ms: number): [number, number, number] => { const x = new Date(ms); return [x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()]; };
+  for (let k = 0; k < 6000; k++) {
+    if (r.freq === "DAILY") {
+      const ms = startMs + k * r.interval * 86_400_000;
+      if (ms > stop) return;
+      yield ymd(ms);
+    } else if (r.freq === "WEEKLY") {
+      const monday = startMs - ((dow + 6) % 7) * 86_400_000 + k * r.interval * 7 * 86_400_000;
+      if (monday > stop) return;
+      const days = (r.byDay.length ? r.byDay.map((x) => x.day) : [dow]).map((d) => (d + 6) % 7).sort((a, b) => a - b);
+      for (const off of days) { const ms = monday + off * 86_400_000; if (ms >= startMs && ms <= stop) yield ymd(ms); }
+    } else if (r.freq === "MONTHLY") {
+      const first = Date.UTC(start.y, start.m + k * r.interval, 1);
+      if (first > stop) return;
+      const y = new Date(first).getUTCFullYear();
+      const mo = new Date(first).getUTCMonth();
+      const len = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+      const days = new Set<number>();
+      if (r.byDay.length) {
+        for (const bd of r.byDay) {
+          const all = Array.from({ length: len }, (_, i) => i + 1).filter((d) => new Date(Date.UTC(y, mo, d)).getUTCDay() === bd.day);
+          if (!bd.n) all.forEach((d) => days.add(d));
+          else { const pick = bd.n > 0 ? all[bd.n - 1] : all[all.length + bd.n]; if (pick) days.add(pick); }
+        }
+      } else if (r.byMonthDay.length) for (const n of r.byMonthDay) { const d = n > 0 ? n : len + n + 1; if (d >= 1 && d <= len) days.add(d); }
+      else if (start.d <= len) days.add(start.d);
+      for (const d of [...days].sort((a, b) => a - b)) { const ms = Date.UTC(y, mo, d); if (ms >= startMs && ms <= stop) yield [y, mo, d]; }
+    } else {
+      const y = start.y + k * r.interval;
+      if (Date.UTC(y, 0, 1) > stop) return;
+      if (new Date(Date.UTC(y, start.m, start.d)).getUTCMonth() !== start.m) continue; // 29 de febrero
+      const ms = Date.UTC(y, start.m, start.d);
+      if (ms >= startMs && ms <= stop) yield [y, start.m, start.d];
+    }
+  }
+}
+
+/**
+ * Eventos de un fichero que caen entre dos fechas, uno por cada repetición.
+ * Vale tanto si el servidor ya expandió las repeticiones (cada una llega como un VEVENT con RECURRENCE-ID)
+ * como si no: entonces se expanden aquí las repeticiones sencillas (diaria, semanal, mensual y anual, con INTERVAL, COUNT,
+ * UNTIL, BYDAY y BYMONTHDAY; EXDATE y las repeticiones modificadas se respetan).
+ */
+export function expandRange(ics: string, from: Date, to: Date): ParsedEvent[] {
+  const lines = unfold(ics);
+  const blocks: string[][] = [];
+  let cur: string[] | null = null;
+  for (const l of lines) {
+    const u = l.toUpperCase();
+    if (u === "BEGIN:VEVENT") cur = [];
+    else if (u === "END:VEVENT" && cur) { blocks.push(cur); cur = null; } else if (cur) cur.push(l);
+  }
+  const mini = (body: string[]) => parseEvent(["BEGIN:VCALENDAR", "BEGIN:VEVENT", ...body, "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
+  const inside = (p: ParsedEvent) => (p.endsAt.getTime() > p.startsAt.getTime() ? p.endsAt.getTime() > from.getTime() && p.startsAt.getTime() < to.getTime() : p.startsAt.getTime() >= from.getTime() && p.startsAt.getTime() < to.getTime());
+  const out: ParsedEvent[] = [];
+  const overridden = new Map<string, Set<number>>();
+  const masters: { body: string[]; p: ParsedEvent }[] = [];
+  for (const body of blocks) {
+    if (body.some((x) => /^STATUS:CANCELLED/i.test(x))) { const rid = body.map(parseProp).find((q) => q?.name === "RECURRENCE-ID"); const u = body.map(parseProp).find((q) => q?.name === "UID"); const w = rid && parseWhen(rid); if (w && u) { const set = overridden.get(u.value.trim()) ?? new Set(); set.add(w.at.getTime()); overridden.set(u.value.trim(), set); } continue; }
+    const props = body.map(parseProp);
+    const rid = props.find((q) => q?.name === "RECURRENCE-ID");
+    const p = mini(body.filter((x) => !/^RECURRENCE-ID/i.test(x)));
+    if (!p) continue;
+    if (rid) {
+      const w = parseWhen(rid);
+      if (w) { const set = overridden.get(p.uid) ?? new Set(); set.add(w.at.getTime()); overridden.set(p.uid, set); }
+      if (inside(p)) out.push(p);
+    } else if (!p.recurring) { if (inside(p)) out.push(p); } else masters.push({ body, p });
+  }
+  for (const { body, p } of masters) {
+    const props = body.map(parseProp).filter((q): q is Prop => !!q);
+    const rule = parseRule(props.find((q) => q.name === "RRULE")?.value ?? "");
+    if (!rule) { if (inside(p)) out.push(p); continue; }
+    const dt = props.find((q) => q.name === "DTSTART")!;
+    const when = parseWhen(dt)!;
+    const ex = new Set<number>();
+    for (const q of props.filter((x) => x.name === "EXDATE")) for (const v of q.value.split(",")) { const w = parseWhen({ ...q, value: v }); if (w) ex.add(w.at.getTime()); }
+    const skip = overridden.get(p.uid);
+    const utc = when.allDay || /Z$/i.test(dt.value.trim());
+    let tz = dt.params.TZID || FLOATING_TZ;
+    try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { tz = FLOATING_TZ; }
+    const wall = utc ? when.at : new Date(when.at.getTime() + tzOffset(when.at.getTime(), tz));
+    const start = { y: wall.getUTCFullYear(), m: wall.getUTCMonth(), d: wall.getUTCDate() };
+    const hms = [wall.getUTCHours(), wall.getUTCMinutes(), wall.getUTCSeconds()] as const;
+    const dur = p.endsAt.getTime() - p.startsAt.getTime();
+    const stop = Math.min(to.getTime() + 86_400_000, rule.until ? rule.until.getTime() + 86_400_000 : Infinity);
+    let n = 0;
+    let emitted = 0;
+    for (const [y, mo, d] of ruleDates(rule, start, stop)) {
+      if (rule.count !== null && n >= rule.count) break;
+      n++;
+      const at = when.allDay ? new Date(Date.UTC(y, mo, d)) : utc ? new Date(Date.UTC(y, mo, d, ...hms)) : zonedToUtc(y, mo + 1, d, hms[0], hms[1], hms[2], tz);
+      if (rule.until && at.getTime() > rule.until.getTime()) break;
+      if (ex.has(at.getTime()) || skip?.has(at.getTime())) continue;
+      const occ = { ...p, startsAt: at, endsAt: new Date(at.getTime() + dur) };
+      if (inside(occ) && emitted++ < 400) out.push(occ);
+    }
+  }
+  return out;
+}
+
 // ---------- Escribir ----------
 
 export interface EventData {

@@ -17,7 +17,7 @@ export interface RemoteEvent {
 const xmlAttr = new XMLParser({ removeNSPrefix: true, ignoreAttributes: false, attributeNamePrefix: "@_", parseTagValue: false, isArray: (n) => n === "response" || n === "propstat" || n === "href" || n === "comp" });
 
 async function propfind(url: string, auth: DavAuth, depth: "0" | "1", props: string) {
-  const body = `<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/"><d:prop>${props}</d:prop></d:propfind>`;
+  const body = `<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/" xmlns:ic="http://apple.com/ns/ical/"><d:prop>${props}</d:prop></d:propfind>`;
   const { res, url: final } = await dav("PROPFIND", url, auth, { body, depth });
   if (res.status === 404) throw new DavError("No existe esa dirección en el servidor.", 404);
   if (res.status !== 207) throw new DavError(`El servidor no parece CalDAV (respuesta ${res.status}).`, res.status);
@@ -28,6 +28,15 @@ const isCalendar = (p: Prop) => {
   const rt = p.resourcetype;
   return !!rt && typeof rt === "object" && "calendar" in (rt as object);
 };
+
+/** «#RRGGBBAA», «#RGB» o «rgb(…)» → «#rrggbb» (o nada si no se entiende). */
+export function normColor(v: string | undefined | null): string | undefined {
+  const t = (v ?? "").trim();
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(t);
+  if (!m) return undefined;
+  const h = m[1]!.toLowerCase();
+  return "#" + (h.length === 3 ? h.split("").map((x) => x + x).join("") : h.slice(0, 6));
+}
 
 /** Calendarios de eventos de la cuenta a partir de la dirección del servidor. */
 export async function discoverCalendars(serverUrl: string, auth: DavAuth): Promise<CalendarInfo[]> {
@@ -51,7 +60,7 @@ export async function discoverCalendars(serverUrl: string, auth: DavAuth): Promi
   const homeHref = firstHref(p?.props["calendar-home-set"]);
   if (!homeHref) throw new DavError("La cuenta no tiene calendarios.");
   const home = new URL(homeHref, principal).toString();
-  const { raw, base: hb } = await propfind(home, auth, "1", "<d:resourcetype/><d:displayname/><c:supported-calendar-component-set/>");
+  const { raw, base: hb } = await propfind(home, auth, "1", "<d:resourcetype/><d:displayname/><c:supported-calendar-component-set/><ic:calendar-color/>");
   const doc = xmlAttr.parse(raw) as { multistatus?: { response?: { href?: string[]; propstat?: { status?: string; prop?: Prop }[] }[] } };
   const out: CalendarInfo[] = [];
   for (const r of doc.multistatus?.response ?? []) {
@@ -65,7 +74,7 @@ export async function discoverCalendars(serverUrl: string, auth: DavAuth): Promi
     const comps = set?.comp?.map((c) => String(c["@_name"] ?? "").toUpperCase()) ?? [];
     if (comps.length && !comps.includes("VEVENT")) continue;
     const url = new URL(String(href).trim(), hb).toString();
-    out.push({ url, name: text(props.displayname) || decodeURIComponent(url.replace(/\/$/, "").split("/").pop() ?? "Calendario") });
+    out.push({ url, name: text(props.displayname) || decodeURIComponent(url.replace(/\/$/, "").split("/").pop() ?? "Calendario"), color: normColor(text(props["calendar-color"])) });
   }
   if (!out.length) throw new DavError("La cuenta no tiene calendarios de eventos.");
   return out;
@@ -127,8 +136,10 @@ export async function getEvent(href: string, auth: DavAuth): Promise<RemoteEvent
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
 
 /** Eventos que caen entre dos fechas, con sus datos (calendar-query con filtro de fechas). */
-export async function listRange(calUrl: string, auth: DavAuth, from: Date, to: Date): Promise<RemoteEvent[]> {
-  const body = `<?xml version="1.0" encoding="utf-8"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${stamp(from)}" end="${stamp(to)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
+export async function listRange(calUrl: string, auth: DavAuth, from: Date, to: Date, expand = false): Promise<RemoteEvent[]> {
+  // Con «expand» el servidor devuelve cada repetición como un evento suelto dentro del rango (para la vista de calendario)
+  const data = expand ? `<c:calendar-data><c:expand start="${stamp(from)}" end="${stamp(to)}"/></c:calendar-data>` : "<c:calendar-data/>";
+  const body = `<?xml version="1.0" encoding="utf-8"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/>${data}</d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${stamp(from)}" end="${stamp(to)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
   const { res, url } = await dav("REPORT", calUrl, auth, { body, depth: "1" });
   if (res.status !== 207) throw new DavError(`No se han podido leer los eventos (respuesta ${res.status}).`, res.status);
   const out: RemoteEvent[] = [];

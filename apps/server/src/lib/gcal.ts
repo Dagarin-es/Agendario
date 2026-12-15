@@ -122,7 +122,7 @@ function toIcs(ev: GEvent): string | null {
 // ---------- Operaciones (las mismas que tiene caldav.ts) ----------
 
 /** Calendarios donde se puede escribir. */
-export async function discoverCalendars(r: AccountRef): Promise<CalendarInfo[]> {
+export async function discoverCalendars(r: AccountRef, role: "writer" | "reader" = "writer"): Promise<CalendarInfo[]> {
   const caps = (await calendarCapable(r.userId)).find((x) => x.id === r.accId);
   if (!caps) throw new DavError("Esa cuenta de Google ya no está en Agendario.", 404);
   if (!caps.calendar)
@@ -130,10 +130,10 @@ export async function discoverCalendars(r: AccountRef): Promise<CalendarInfo[]> 
   const out: CalendarInfo[] = [];
   let page = "";
   do {
-    const res = await googleRequest(r, "GET", `${API}/users/me/calendarList?minAccessRole=writer&maxResults=100${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`);
+    const res = await googleRequest(r, "GET", `${API}/users/me/calendarList?minAccessRole=${role}&maxResults=100${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`);
     check(res, "No se han podido leer los calendarios de Google");
-    for (const it of (res.json?.items ?? []) as { id: string; summary?: string; summaryOverride?: string; primary?: boolean }[]) {
-      out.push({ url: calUrlOf(it.id), name: (it.summaryOverride || it.summary || it.id) + (it.primary ? " (principal)" : "") });
+    for (const it of (res.json?.items ?? []) as { id: string; summary?: string; summaryOverride?: string; primary?: boolean; backgroundColor?: string }[]) {
+      out.push({ url: calUrlOf(it.id), name: (it.summaryOverride || it.summary || it.id) + (it.primary ? " (principal)" : ""), color: /^#[0-9a-f]{6}$/i.test(it.backgroundColor ?? "") ? it.backgroundColor!.toLowerCase() : undefined });
     }
     page = res.json?.nextPageToken ?? "";
   } while (page);
@@ -241,6 +241,29 @@ export async function listRange(calUrl: string, r: AccountRef, from: Date, to: D
       if (!data) continue;
       const attendees = (ev.attendees ?? []).filter((x) => x.email && !x.self && !x.resource).map((x) => ({ email: x.email!.toLowerCase(), name: x.displayName ?? "" }));
       out.push({ href: hrefOf(calUrl, `gid:${ev.id}`), etag: ev.etag ?? "", data, attendees });
+    }
+    page = res.json?.nextPageToken ?? "";
+  } while (page);
+  return out;
+}
+
+/** Eventos de un calendario entre dos fechas para la vista de calendario: las repeticiones ya vienen una a una. */
+export async function viewRange(calUrl: string, r: AccountRef, from: Date, to: Date): Promise<{ id: string; uid: string; title: string; startsAt: Date; endsAt: Date; allDay: boolean; location: string; free: boolean }[]> {
+  const id = encodeURIComponent(calendarIdOf(calUrl));
+  const out: { id: string; uid: string; title: string; startsAt: Date; endsAt: Date; allDay: boolean; location: string; free: boolean }[] = [];
+  let page = "";
+  do {
+    const res = await googleRequest(r, "GET", `${API}/calendars/${id}/events?timeMin=${encodeURIComponent(from.toISOString())}&timeMax=${encodeURIComponent(to.toISOString())}&singleEvents=true&orderBy=startTime&showDeleted=false&maxResults=250${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`);
+    check(res, "No se han podido leer los eventos de Google");
+    for (const ev of (res.json?.items ?? []) as GEvent[]) {
+      if (ev.status === "cancelled") continue;
+      const s = ev.start?.dateTime ? new Date(ev.start.dateTime) : ev.start?.date ? new Date(`${ev.start.date}T00:00:00Z`) : null;
+      const e = ev.end?.dateTime ? new Date(ev.end.dateTime) : ev.end?.date ? new Date(`${ev.end.date}T00:00:00Z`) : s;
+      if (!s || !e || Number.isNaN(s.getTime())) continue;
+      out.push({
+        id: ev.id ?? `${s.getTime()}`, uid: ev.extendedProperties?.private?.uid || ev.iCalUID || "", title: ev.summary ?? "", startsAt: s, endsAt: e,
+        allDay: !ev.start?.dateTime, location: ev.location ?? "", free: (ev as { transparency?: string }).transparency === "transparent",
+      });
     }
     page = res.json?.nextPageToken ?? "";
   } while (page);

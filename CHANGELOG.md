@@ -1,5 +1,17 @@
 # Historial de cambios
 
+## 3.1.0 — Calendario con todos tus calendarios
+**Sin migraciones** y sin cambios nativos: la APK 3.0.0 sigue valiendo (la vista nueva es de la web, que la app ya incluye al actualizar el servidor y la APK; con la APK 3.1.0 también en el móvil).
+
+- **Vista de calendario con todos los calendarios.** En **Fechas › Citas** hay un botón nuevo, **Calendario**, que abre las vistas **Semana** y **Mes** con los eventos de **todos** los calendarios conectados (Fastmail, CalDAV y Google) superpuestos a tus citas, **con los mismos colores que tienes en cada calendario**. Los de otros calendarios son de solo lectura, se leen en el momento y **no se guardan** en Agendario; los que Agendario ya había escrito en un calendario no salen dos veces. Las repeticiones (semanales, mensuales…) salen en cada día que toca.
+- **Al pulsar un día, su agenda completa.** Franja con la fecha y un conmutador **Agenda | Horas**. En **Agenda**, una lista con tus citas y los eventos de todos los calendarios por hora, cada uno con la barra y la etiqueta del color de su calendario. En **Horas**, bloques por horas con el color de cada calendario y **un toque en un hueco libre crea una cita a esa hora** (se anota en la ficha del contacto y se guarda en el calendario que elijas).
+- **Nueva cita desde el propio día**, con el botón **Nueva cita** de cada día (a las 9:00, o a la próxima hora si es hoy).
+- **Tú decides qué se ve.** Tocando el nombre de un calendario lo muestras u ocultas; en el engranaje eliges su **color propio** (o vuelves al del calendario) y la opción **«Solo Ocupado»**, que enseña esos eventos sin título ni lugar (pensada para los calendarios de empresa).
+- **Puntos de color** en cada día de la semana y del mes, uno por calendario.
+- **Citas: el menú «Añadir» de la línea de tiempo** (en la ficha de un contacto) ya no se corta dentro de la tarjeta ni queda detrás de la barra inferior: sale por encima de todo, con el estilo de cristal, y se abre hacia arriba si abajo no cabe.
+- **Dependencias al día:** `@hono/node-server` 2.1.13 (corrección menor); `npm audit` sin avisos; siguen pendientes solo las versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7).
+- Importante: las repeticiones se piden ya expandidas al servidor de calendario; si no las admite, Agendario expande las sencillas (diaria, semanal, mensual y anual). Las muy raras pueden verse solo en su primer día.
+
 ## 3.0.1 — Ficha web más fluida, orden por fecha de creación y Duplicar más completo
 Es una versión de pulido sobre la 3.0.0. **Sin migraciones** y sin cambios nativos: la APK 3.0.0 sigue valiendo (el orden por fecha de creación en la app necesita la 3.0.1).
 

@@ -13,6 +13,8 @@ import { calendarCapable, checkAccount, GmailError } from "../lib/gmail.js";
 import { DavError } from "../lib/carddav.js";
 import { previewImport, runImport } from "../lib/calendarImport.js";
 import { storeAttachment } from "../lib/attachments.js";
+import { bustViewCache } from "../lib/viewCache.js";
+import { saveViewPrefs, viewCalendars, viewEvents } from "../lib/calendarView.js";
 
 const ca = schema.calendarAccounts;
 /** Cuentas de Sincronización que son de Fastmail: las creadas como «Fastmail» y las de CardDAV genérico que apuntan a sus servidores. */
@@ -149,6 +151,20 @@ export const appointmentRoutes = new Hono<AppEnv>()
       .where(and(eq(schema.appointments.userId, user.id), eq(schema.appointments.calendarAccountId, cur.id)));
     await db.delete(ca).where(eq(ca.id, cur.id));
     return ctx.body(null, 204);
+  })
+  /** Vista de calendario (3.1): los calendarios conectados con su color y lo que el usuario ha elegido para cada uno. */
+  .get("/calendar-view/calendars", async (ctx) => ctx.json(await viewCalendars(ctx.get("user").id)))
+  .put("/calendar-view/prefs", zValidator("json", z.record(z.string(), z.object({ show: z.boolean().optional(), busyOnly: z.boolean().optional(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional() }).nullable())), async (ctx) => {
+    await saveViewPrefs(ctx.get("user").id, ctx.req.valid("json"));
+    bustViewCache(ctx.get("user").id);
+    return ctx.json(await viewCalendars(ctx.get("user").id));
+  })
+  /** Eventos de todos los calendarios que se ven, entre dos fechas (máximo dos meses). */
+  .get("/calendar-view/events", zValidator("query", z.object({ from: z.string().datetime(), to: z.string().datetime(), fresh: z.string().optional() })), async (ctx) => {
+    const q = ctx.req.valid("query");
+    const user = ctx.get("user");
+    if (q.fresh) bustViewCache(user.id);
+    return ctx.json(await viewEvents(user.id, new Date(q.from), new Date(q.to)));
   })
   /** Calendarios de la cuenta, para elegir dónde guardar cada cita. */
   .get("/calendar-accounts/:id/calendars", idParam, async (ctx) => {

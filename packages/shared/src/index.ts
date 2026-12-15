@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 3.0.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "3.0.1";
+export const APP_VERSION = "3.1.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -753,6 +753,41 @@ export interface CalendarInfo {
   name: string;
   /** Solo en la lista completa (`?all=1`): el usuario lo ha dejado fuera */
   hidden?: boolean;
+  /** Color del calendario en el servidor (#rrggbb), si lo da */
+  color?: string;
+}
+/** Vista de calendario (3.1): un calendario de los conectados, con lo que el usuario ha elegido para él. */
+export interface CalendarViewCalendar {
+  /** `<cuenta>|<url>` */
+  key: string;
+  accountId: string;
+  accountName: string;
+  provider: CalendarAccount["provider"];
+  url: string;
+  name: string;
+  /** Color que se pinta (el del servidor o el elegido a mano) */
+  color: string;
+  /** Color que viene del servidor, para poder volver a él */
+  serverColor: string | null;
+  show: boolean;
+  /** Solo «Ocupado», sin título ni lugar */
+  busyOnly: boolean;
+}
+export interface CalendarViewPref { show?: boolean; busyOnly?: boolean; color?: string }
+export interface CalendarViewEvent {
+  id: string;
+  calendarKey: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  location: string;
+  /** El calendario lo marca como «disponible» (no ocupa) */
+  free: boolean;
+}
+export interface CalendarViewEvents {
+  events: CalendarViewEvent[];
+  errors: { calendarKey: string; name: string; message: string }[];
 }
 export interface AppointmentAlarm {
   id: string;

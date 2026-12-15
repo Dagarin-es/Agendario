@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router";
 import { interactionKindLabels, type Appointment, type ContactDetail, type Interaction, type InteractionKind } from "@agendario/shared";
 import { api } from "../lib/api";
@@ -74,7 +75,8 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
   const [editing, setEditing] = useState<string | null>(openId ?? null);
   const [citaDialog, setCitaDialog] = useState<Appointment | "new" | null>(null);
   const [menu, setMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const [menuPos, setMenuPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const hoyRef = useRef<HTMLDivElement>(null);
   const placed = useRef(false);
@@ -86,11 +88,21 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
     if (prefill) { setOpen(true); setAdding(emptyDraft(prefill)); onPrefillUsed?.(); }
   }, [prefill, onPrefillUsed, setOpen]);
   useEffect(() => { if (openId) { setOpen(true); setEditing(openId); } }, [openId, setOpen]);
+  // El menú «Añadir» sale en <body> (position: fixed) para que la tarjeta de la ficha no lo recorte;
+  // se alinea con el borde derecho del botón y se abre hacia arriba si abajo no cabe (barra inferior ≈ 96 px).
   useEffect(() => {
-    if (!menu) return;
-    const outside = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
-    document.addEventListener("pointerdown", outside, true);
-    return () => document.removeEventListener("pointerdown", outside, true);
+    if (!menu || !menuBtn.current) { setMenuPos(null); return; }
+    const place = () => {
+      const r = menuBtn.current!.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth;
+      const left = Math.max(8, Math.min(r.right - 224, vw - 232));
+      if (window.innerHeight - r.bottom - 96 >= 160) setMenuPos({ left, top: r.bottom + 6 });
+      else setMenuPos({ left, bottom: window.innerHeight - r.top + 6 });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
   }, [menu]);
 
   const entries = useMemo(() => {
@@ -241,16 +253,20 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
           <h2 className="truncate text-lg font-extrabold">Línea de tiempo</h2>
           {counts.todo > 0 && <span className="text-sm text-slate-500">({counts.todo})</span>}
         </button>
-        <div className="relative" ref={menuRef}>
-          <button type="button" className="glass glass-btn gb gb-primary !h-10" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="plus" size={16} /> Añadir</button>
-          {menu && (
-            <div role="menu" className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200">
-              {([["cita", "calendar", "Nueva cita"], ["llamada", "phone", "Anotar llamada"], ["apunte", "note", "Nuevo apunte"]] as const).map(([w, ic, t]) => (
-                <button key={w} type="button" role="menuitem" className="flex min-h-12 w-full items-center gap-3 border-b border-slate-100 px-4 text-left text-[15px] font-semibold last:border-0 hover:bg-indigo-50" onClick={() => add(w)}>
-                  <Icon name={ic} size={18} className="text-indigo-700" /> {t}
-                </button>
-              ))}
-            </div>
+        <div className="relative">
+          <button ref={menuBtn} type="button" className="glass glass-btn gb gb-primary !h-10" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="plus" size={16} /> Añadir</button>
+          {menu && menuPos && createPortal(
+            <>
+              <div className="fixed inset-0 z-[79]" onClick={() => setMenu(false)} />
+              <div role="menu" className="menu-glass fixed z-[80] w-56 overflow-hidden rounded-2xl py-1" style={{ left: menuPos.left, top: menuPos.top, bottom: menuPos.bottom }}>
+                {([["cita", "calendar", "Nueva cita"], ["llamada", "phone", "Anotar llamada"], ["apunte", "note", "Nuevo apunte"]] as const).map(([w, ic, t]) => (
+                  <button key={w} type="button" role="menuitem" className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold hover:bg-indigo-50" onClick={() => add(w)}>
+                    <Icon name={ic} size={18} className="text-indigo-700" /> {t}
+                  </button>
+                ))}
+              </div>
+            </>,
+            document.body,
           )}
         </div>
         <button type="button" className="glass glass-btn !h-9 !w-9 !min-w-0 shrink-0 !rounded-full !p-0" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Plegar" : "Desplegar"}>

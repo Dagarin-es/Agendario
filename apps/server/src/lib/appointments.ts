@@ -6,6 +6,7 @@
  * - Si cambias la cita de calendario, el evento se mueve (se borra del antiguo y se crea en el nuevo).
  * - Si borras la cita aquí, se borra el evento. Si lo borras en el calendario, la cita se queda aquí sin calendario.
  */
+import { bustViewCache } from "./viewCache.js";
 import { onlyNormal, visibleLevel } from "./privacy.js";
 import { config } from "../config.js";
 import { createHash, randomUUID } from "node:crypto";
@@ -286,7 +287,7 @@ export function syncLater(id: string) {
   clearTimeout(pending.get(id));
   pending.set(id, setTimeout(() => {
     pending.delete(id);
-    void syncAppointment(id).catch((e) => console.warn("Cita:", (e as Error).message));
+    void syncAppointment(id).catch((e) => console.warn("Cita:", (e as Error).message)).finally(() => bustViewCache());
   }, 800));
 }
 
