@@ -36,6 +36,8 @@ public class WidgetConfigActivity extends Activity {
 
         AppWidgetProviderInfo info = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId);
         final boolean isEfem = info != null && info.provider != null && info.provider.getClassName().endsWith("EfemWidget");
+        final boolean isCal = info != null && info.provider != null && info.provider.getClassName().endsWith("CalWidget");
+        final boolean isAgenda = info != null && info.provider != null && info.provider.getClassName().endsWith("AgendaWidget");
         boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         int bg = dark ? 0xFF0F172A : 0xFFF8FAFC, fg = dark ? 0xFFF1F5F9 : 0xFF0F172A, sub = dark ? 0xFFCBD5E1 : 0xFF475569, accent = dark ? 0xFF818CF8 : 0xFF4338CA;
         float d = getResources().getDisplayMetrics().density;
@@ -66,6 +68,45 @@ public class WidgetConfigActivity extends Activity {
             mode.addView(fichas);
             mode.addView(lista);
             col.addView(mode);
+        }
+
+        // 3.2.0 · Calendario: semana o mes; Calendario y Agenda: qué calendarios se ven
+        final RadioButton vSemana = radio("Semana", fg, accent);
+        final RadioButton vMes = radio("Mes", fg, accent);
+        final java.util.ArrayList<CheckBox> calBoxes = new java.util.ArrayList<>();
+        final java.util.ArrayList<String> calKeys = new java.util.ArrayList<>();
+        if (isCal) {
+            col.addView(label("Vista", sub, d));
+            final RadioGroup vg = new RadioGroup(this);
+            vSemana.setId(View.generateViewId());
+            vMes.setId(View.generateViewId());
+            vg.addView(vSemana);
+            vg.addView(vMes);
+            col.addView(vg);
+            (WidgetStore.calView(this, widgetId) == 1 ? vMes : vSemana).setChecked(true);
+        }
+        if (isCal || isAgenda) {
+            col.addView(label("Calendarios que se ven", sub, d));
+            java.util.List<CalWidgets.Cal> cals = CalWidgets.calendars(this);
+            java.util.Set<String> chosen = WidgetStore.calKeys(this, widgetId);
+            if (cals.isEmpty()) {
+                TextView none = new TextView(this);
+                none.setText("Aún no hay calendarios: abre Agendario con conexión y vuelve a este ajuste.");
+                none.setTextColor(sub);
+                none.setTextSize(14);
+                col.addView(none);
+            }
+            for (CalWidgets.Cal c : cals) {
+                CheckBox cb = new CheckBox(this);
+                cb.setText(c.name);
+                cb.setTextColor(fg);
+                cb.setTextSize(16);
+                cb.setButtonTintList(android.content.res.ColorStateList.valueOf(c.color));
+                cb.setChecked(chosen == null || chosen.contains(c.key));
+                calBoxes.add(cb);
+                calKeys.add(c.key);
+                col.addView(cb);
+            }
         }
 
         col.addView(label("Fondo", sub, d));
@@ -118,6 +159,13 @@ public class WidgetConfigActivity extends Activity {
         save.setText("Guardar");
         save.setOnClickListener(v -> {
             WidgetStore.saveConfig(this, widgetId, glass.isChecked() ? 1 : 0, l0.isChecked() ? 0 : l2.isChecked() ? 2 : 1, photo.isChecked(), hasMode && lista.isChecked() ? 1 : 0);
+            if (isCal || isAgenda) {
+                java.util.ArrayList<String> picked = new java.util.ArrayList<>();
+                for (int i = 0; i < calBoxes.size(); i++) if (calBoxes.get(i).isChecked()) picked.add(calKeys.get(i));
+                // Todos marcados (o ninguno por error) = todos, también los que se añadan después
+                boolean all = picked.isEmpty() || picked.size() == calBoxes.size();
+                WidgetStore.saveCalConfig(this, widgetId, isCal && vMes.isChecked() ? 1 : isCal ? 0 : WidgetStore.calView(this, widgetId), all ? null : picked);
+            }
             Widgets.refreshAll(this);
             Intent res = new Intent();
             res.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);

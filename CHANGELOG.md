@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## 3.2.0 — Widgets de calendario, llamar directo y escribir mensajes
+**Sin migraciones.** Para los widgets, la llamada directa y el aviso de «¿Lo enviaste?» hace falta la **APK nueva** (la compila GitHub Actions con la etiqueta `v3.2.0`); el resto funciona también en la web.
+
+- **Calendario: deslizar con el dedo.** En la vista de mes y en la de semana, deslizar a izquierda o derecha pasa al mes o a la semana siguiente o anterior (solo táctil; no estorba al desplazamiento vertical).
+- **Dos widgets nuevos (Android), con el toque de cristal:** **Calendario** (semana o mes) y **Agenda** (próximos eventos agrupados por día). Al colocarlos se elige **qué calendarios se ven**; los eventos llevan el color de su calendario. Pulsar un día abre la app en ese día; el botón «+» abre «Nueva cita». Las flechas del widget cambian de mes o semana y pulsar el título vuelve a hoy.
+- **Enlace al día en el calendario:** `Fechas › Calendario` acepta `?d=AAAA-MM-DD`, `?v=month|week` y `?nueva=1`.
+- **Llamar directamente (solo app).** «Llamar» marca sin pasar por el marcador. La primera vez pide el permiso de llamadas; si se rechaza, se abre el marcador como antes. Se puede desactivar en **Ajustes › Contactos › Llamadas**.
+- **Escribir mensaje desde la ficha.** En la línea de tiempo, **Añadir › Escribir mensaje**: eliges WhatsApp/Telegram/SMS o correo, escribes el texto y se abre la app con él puesto. Después pregunta **«¿Lo has enviado?»** y, si sí, lo guarda en la línea de tiempo con el texto. Los mensajes de chat llevan un enlace **«Abrir el chat»**.
+- **Servidor:** `/api/upcoming/widgets` incluye ahora los eventos del calendario (respeta «Solo Ocupado» y el espacio privado: nunca manda lo privado).
+- Dependencias: lucide-react 1.92 y tar 8.1.9. `npm audit` limpio.
+
 ## 3.1.2 — El calendario, integrado en Fechas y más pulido
 **Sin migraciones** y sin cambios nativos; se recomienda la APK nueva para tener la pestaña en el móvil. Retoca la 3.1.0 (la vista de calendario).
 

@@ -44,6 +44,7 @@ import { AccountSettings, UsersSettings } from "../components/UsersSettings";
 import { ColorThemePicker, ModeSelector } from "../components/Personalize";
 import { reducedTransparency, setReducedTransparency } from "../lib/glass";
 import { GiftAlertSettings } from "../components/GiftAlertSettings";
+import { DirectCallSetting } from "../components/DirectCallSetting";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
 import { TestModeSettings } from "../components/TestMode";
@@ -758,6 +759,7 @@ export function SettingsPage() {
           <GoTo tab="fechas">El calendario de Google y los demás calendarios de citas están en Fechas.</GoTo>
           {me && <CardDavSettings Section={Section} me={me} />}
           <Communication />
+          <DirectCallSetting />
         </>
       )}
       {tab === "fechas" && (

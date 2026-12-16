@@ -2,12 +2,14 @@
  * Datos para los widgets de Android y para la felicitación del día (2.9.0).
  * Todo en un solo JSON pequeño, para que el móvil lo guarde y los widgets solo tengan que pintarlo.
  */
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import { messagingApps, type MessagingApp } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { visibleContacts } from "./access.js";
 import { eventsBetween } from "./events.js";
 import { favoritesOf } from "./favorites.js";
+import { viewCalendars, viewEvents } from "./calendarView.js";
+import { visibleLevel } from "./privacy.js";
 
 const c = schema.contacts;
 const gi = schema.giftIdeas;
@@ -38,8 +40,28 @@ export interface WidgetEfemeride {
   hasPhoto: boolean;
 }
 
+/** 3.2.0 · calendarios y eventos para los widgets de Calendario y Agenda. Cada widget elige en el móvil cuáles enseña. */
+export interface WidgetCalendar { key: string; name: string; color: string }
+export interface WidgetCalEvent {
+  /** Clave del calendario (la de WidgetCalendar) */
+  cal: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  place: string;
+  /** Cita creada en Agendario */
+  own: boolean;
+  /** Id de la cita (solo las de Agendario) */
+  id?: string;
+}
+/** `ok` = false si algún calendario no respondió: el móvil conserva entonces lo que ya tenía guardado. */
+export interface WidgetCalendarData { ok: boolean; calendars: WidgetCalendar[]; events: WidgetCalEvent[]; from: string; to: string }
+
 export interface WidgetData {
   generatedAt: string;
+  /** 3.2.0 · lo que enseñan los widgets de Calendario y Agenda (sin conexión se queda lo guardado) */
+  calendar: WidgetCalendarData;
   next: WidgetEvent[];
   /** 2.10.0 · las próximas efemérides, de la más cercana a la más lejana */
   efemerides: WidgetEfemeride[];
@@ -66,6 +88,40 @@ function nextOccurrence(date: string, yearly: boolean, today: Date): { date: Dat
 }
 
 const digits = (s: string) => s.replace(/[^\d+]/g, "");
+
+export const AGENDARIO_CAL = "agendario";
+
+/** Eventos de los calendarios que el usuario enseña (y las citas de Agendario), del día 1 del mes en curso a unos 62 días. */
+async function calendarData(userId: string): Promise<WidgetCalendarData> {
+  const now = new Date();
+  const from = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1) - 3 * 3_600_000);
+  const to = new Date(from.getTime() + 62 * 86_400_000);
+  const empty: WidgetCalendarData = { ok: false, calendars: [], events: [], from: from.toISOString(), to: to.toISOString() };
+  try {
+    const { calendars } = await viewCalendars(userId);
+    const shown = calendars.filter((x) => x.show);
+    const byKey = new Map(shown.map((x) => [x.key, x]));
+    const ext = await viewEvents(userId, from, to);
+    const a = schema.appointments;
+    const cits = await db.select().from(a).where(and(eq(a.userId, userId), isNull(a.deletedAt), visibleLevel(a.privateLevel), lt(a.startsAt, to), gt(a.endsAt, from)));
+    const events: WidgetCalEvent[] = ext.events.map((e) => ({ cal: e.calendarKey, title: e.title, start: e.startsAt, end: e.endsAt, allDay: e.allDay, place: e.location, own: false }));
+    let hasOwnless = false;
+    for (const c of cits) {
+      const key = c.calendarAccountId && c.calendarUrl ? `${c.calendarAccountId}|${c.calendarUrl}` : AGENDARIO_CAL;
+      const cal = byKey.get(key);
+      if (key !== AGENDARIO_CAL && !cal) continue; // su calendario no se enseña
+      if (key === AGENDARIO_CAL) hasOwnless = true;
+      const busy = cal?.busyOnly;
+      events.push({ cal: key, title: busy ? "Ocupado" : c.title, start: c.startsAt.toISOString(), end: c.endsAt.toISOString(), allDay: c.allDay, place: busy ? "" : c.locationText, own: true, id: c.id });
+    }
+    const outCals: WidgetCalendar[] = shown.map((x) => ({ key: x.key, name: x.name, color: x.color }));
+    if (hasOwnless || !outCals.length) outCals.push({ key: AGENDARIO_CAL, name: "Agendario (citas sin calendario)", color: "#4f46e5" });
+    events.sort((x, y) => x.start.localeCompare(y.start));
+    return { ok: ext.errors.length === 0, calendars: outCals, events, from: from.toISOString(), to: to.toISOString() };
+  } catch {
+    return empty;
+  }
+}
 
 export async function widgetData(userId: string): Promise<WidgetData> {
   const now = new Date();
@@ -122,5 +178,5 @@ export async function widgetData(userId: string): Promise<WidgetData> {
     };
   });
 
-  return { generatedAt: new Date().toISOString(), next, efemerides, favorites: favs.slice(0, 12).map((f) => ({ contactId: f.id, name: f.name })), today };
+  return { generatedAt: new Date().toISOString(), calendar: await calendarData(userId), next, efemerides, favorites: favs.slice(0, 12).map((f) => ({ contactId: f.id, name: f.name })), today };
 }

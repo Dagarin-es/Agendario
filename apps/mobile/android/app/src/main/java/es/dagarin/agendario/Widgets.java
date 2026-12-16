@@ -32,7 +32,7 @@ import org.json.JSONObject;
 public final class Widgets {
     private Widgets() {}
 
-    private static final Class<?>[] ALL = { NextWidget.class, EfemWidget.class, FavsWidget.class, IdeaWidget.class };
+    private static final Class<?>[] ALL = { NextWidget.class, EfemWidget.class, FavsWidget.class, IdeaWidget.class, CalWidget.class, AgendaWidget.class };
 
     /** Redibuja todos los widgets colocados. */
     static void refreshAll(Context ctx) {
@@ -57,8 +57,11 @@ public final class Widgets {
         if (c == NextWidget.class) v = next(ctx, id, w, h);
         else if (c == EfemWidget.class) v = efem(ctx, id, w, h);
         else if (c == FavsWidget.class) v = favs(ctx, w, h);
+        else if (c == CalWidget.class) v = CalWidgets.calendar(ctx, id, w, h, CalWidget.class);
+        else if (c == AgendaWidget.class) v = CalWidgets.agenda(ctx, id, w, h);
         else v = idea(ctx);
-        int rootId = c == NextWidget.class ? R.id.nx_root : c == EfemWidget.class ? R.id.ef_root : c == FavsWidget.class ? R.id.fv_root : R.id.id_root;
+        int rootId = c == NextWidget.class ? R.id.nx_root : c == EfemWidget.class ? R.id.ef_root : c == FavsWidget.class ? R.id.fv_root
+            : c == CalWidget.class ? R.id.cal_root : c == AgendaWidget.class ? R.id.ag_root : R.id.id_root;
         v.setInt(rootId, "setBackgroundResource", background(ctx, id));
         mgr.updateAppWidget(id, v);
     }
@@ -441,6 +444,24 @@ public final class Widgets {
     public static class FavsWidget extends AppWidgetProvider {
         @Override public void onUpdate(Context ctx, AppWidgetManager m, int[] ids) { for (int id : ids) update(ctx, m, id, FavsWidget.class); }
         @Override public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager m, int id, Bundle o) { update(ctx, m, id, FavsWidget.class); }
+        @Override public void onDeleted(Context ctx, int[] ids) { WidgetStore.forget(ctx, ids); }
+    }
+
+    /** 3.2.0 · Calendario (semana o mes). Las flechas llegan como difusión de este mismo proveedor. */
+    public static class CalWidget extends AppWidgetProvider {
+        @Override public void onUpdate(Context ctx, AppWidgetManager m, int[] ids) { for (int id : ids) update(ctx, m, id, CalWidget.class); }
+        @Override public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager m, int id, Bundle o) { update(ctx, m, id, CalWidget.class); }
+        @Override public void onDeleted(Context ctx, int[] ids) { WidgetStore.forget(ctx, ids); }
+        @Override public void onReceive(Context ctx, Intent in) {
+            if (in != null && CalWidgets.ACTION_NAV.equals(in.getAction())) CalWidgets.onNav(ctx, in);
+            else super.onReceive(ctx, in);
+        }
+    }
+
+    /** 3.2.0 · Agenda: los próximos eventos de los calendarios elegidos. */
+    public static class AgendaWidget extends AppWidgetProvider {
+        @Override public void onUpdate(Context ctx, AppWidgetManager m, int[] ids) { for (int id : ids) update(ctx, m, id, AgendaWidget.class); }
+        @Override public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager m, int id, Bundle o) { update(ctx, m, id, AgendaWidget.class); }
         @Override public void onDeleted(Context ctx, int[] ids) { WidgetStore.forget(ctx, ids); }
     }
 

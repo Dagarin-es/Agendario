@@ -1,6 +1,6 @@
 {
   "name": "@agendario/server",
-  "version": "3.1.2",
+  "version": "3.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -23,7 +23,7 @@
     "pdfkit": "^0.21.0",
     "postgres": "^3.4.11",
     "sharp": "^0.35.6",
-    "tar": "^8.1.8",
+    "tar": "^8.1.9",
     "zod": "^4.6.7"
   },
   "devDependencies": {

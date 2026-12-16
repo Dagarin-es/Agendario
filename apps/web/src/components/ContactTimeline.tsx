@@ -4,8 +4,12 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router";
 import { interactionKindLabels, type Appointment, type ContactDetail, type Interaction, type InteractionKind } from "@agendario/shared";
 import { api } from "../lib/api";
+import { isApp } from "../lib/platform";
 import { fmtDuration } from "../lib/duration";
-import { telLink } from "../lib/links";
+import { messageLink, telLink } from "../lib/links";
+import { messagingApps, messagingAppLabels } from "@agendario/shared";
+import { ComposeMessageDialog } from "./ComposeMessage";
+import { resolveDefaults, useUserPrefs } from "./QuickActions";
 import { useListSwipe } from "../lib/swipePrefs";
 import { AppointmentDialog, useAppointments, whenText } from "./Appointments";
 import { Avatar } from "./Avatar";
@@ -74,6 +78,8 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
   const [adding, setAdding] = useState<Draft | null>(null);
   const [editing, setEditing] = useState<string | null>(openId ?? null);
   const [citaDialog, setCitaDialog] = useState<Appointment | "new" | null>(null);
+  const [composing, setComposing] = useState(false);
+  const { data: userPrefs } = useUserPrefs();
   const [menu, setMenu] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
   const [menuPos, setMenuPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
@@ -148,10 +154,19 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
     return { ...p, enabled: p.enabled && it.kind.startsWith("call") };
   };
 
+  // Un mensaje enviado por una app de chat: enlace para abrir esa conversación con el teléfono que se usa por defecto
+  const openChat = (it: Interaction): string | null => {
+    if (it.kind !== "message") return null;
+    const app = messagingApps.find((a) => messagingAppLabels[a] === it.channel);
+    const phone = resolveDefaults(c, c.prefs, userPrefs).messagePhone;
+    return app && phone ? messageLink(app, phone.value, userPrefs?.countryCode ?? "34") : null;
+  };
+
   const person = { id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt };
-  const add = (what: "cita" | "llamada" | "apunte") => {
+  const add = (what: "cita" | "mensaje" | "llamada" | "apunte") => {
     setMenu(false); setOpen(true);
     if (what === "cita") setCitaDialog("new");
+    else if (what === "mensaje") setComposing(true);
     else setAdding(emptyDraft({ kind: what === "llamada" ? "call_out" : "note", channel: what === "llamada" ? c.phones[0]?.value : undefined }));
   };
 
@@ -211,6 +226,7 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
             {c.reminders?.some((r) => r.interactionId === it.id) && <span className="text-indigo-700" title="Tiene un aviso"><Icon name="alarm" size={13} /></span>}
             {it.attachments?.length > 0 && <span className="text-sm text-slate-500" title={`${it.attachments.length} adjunto(s)`}><Icon name="attach" size={13} />{it.attachments.length > 1 ? it.attachments.length : ""}</span>}
           </div>
+          {openChat(it) && <div className="mt-1"><a className="text-sm font-medium text-indigo-700 hover:underline" href={openChat(it)!} {...(isApp ? {} : { target: "_blank", rel: "noreferrer" })}><Icon name="chat" size={14} /> Abrir el chat</a></div>}
           {it.notes ? <p className="mt-1 whitespace-pre-wrap text-[15px] text-slate-800">{it.notes}</p> : it.kind === "call_missed" ? <p className="mt-1 text-sm text-slate-500">Sin respuesta.</p> : null}
           {it.projectId && <div className="mt-1"><ProjectChip id={it.projectId} /></div>}
           <AttachmentList items={it.attachments ?? []} onChanged={refresh} canDelete={false} compact />
@@ -259,7 +275,7 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
             <>
               <div className="fixed inset-0 z-[79]" onClick={() => setMenu(false)} />
               <div role="menu" className="menu-glass fixed z-[80] w-56 overflow-hidden rounded-2xl py-1" style={{ left: menuPos.left, top: menuPos.top, bottom: menuPos.bottom }}>
-                {([["cita", "calendar", "Nueva cita"], ["llamada", "phone", "Anotar llamada"], ["apunte", "note", "Nuevo apunte"]] as const).map(([w, ic, t]) => (
+                {([["cita", "calendar", "Nueva cita"], ["mensaje", "chat", "Escribir mensaje"], ["llamada", "phone", "Anotar llamada"], ["apunte", "note", "Nuevo apunte"]] as const).map(([w, ic, t]) => (
                   <button key={w} type="button" role="menuitem" className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold hover:bg-indigo-50" onClick={() => add(w)}>
                     <Icon name={ic} size={18} className="text-indigo-700" /> {t}
                   </button>
@@ -305,6 +321,7 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
         </div>
       )}
       {citaDialog === "new" && <AppointmentDialog contact={person} onClose={() => setCitaDialog(null)} />}
+      {composing && <ComposeMessageDialog c={c} onClose={() => setComposing(false)} />}
       {citaDialog && citaDialog !== "new" && <AppointmentDialog initial={citaDialog} onClose={() => setCitaDialog(null)} />}
     </div>
   );

@@ -121,6 +121,8 @@ public class MaterialYouPlugin extends Plugin {
      */
     @Override
     public Boolean shouldOverrideLoad(Uri url) {
+        // 3.2.0 · un enlace de teléfono marca directamente (si hay permiso y no se ha apagado en Ajustes)
+        if (url != null && "tel".equals(url.getScheme())) { dial(url); return true; }
         if (url == null || !"intent".equals(url.getScheme())) return null;
         try {
             Intent parsed = Intent.parseUri(url.toString(), Intent.URI_INTENT_SCHEME);
@@ -136,6 +138,66 @@ public class MaterialYouPlugin extends Plugin {
             Toast.makeText(getContext(), "No se ha podido abrir la app", Toast.LENGTH_SHORT).show();
         }
         return true;
+    }
+
+    // ---------- Llamada directa (3.2.0) ----------
+
+    private android.content.SharedPreferences callPrefs() { return CallSync.prefs(getContext()); }
+
+    private boolean callAllowed() {
+        return ContextCompat.checkSelfPermission(getContext(), android.Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Llama al número: directo con el permiso concedido; si no, abre el marcador con el número puesto (como antes). */
+    private void dial(Uri tel) {
+        boolean wanted = callPrefs().getBoolean("directCall", true);
+        try {
+            if (wanted && callAllowed()) {
+                Intent i = new Intent(Intent.ACTION_CALL, tel);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                return;
+            }
+            // La primera vez se pide el permiso; esta llamada pasa por el marcador para no dejar a nadie colgado
+            if (wanted && !callPrefs().getBoolean("callPermAsked", false) && getActivity() != null) {
+                callPrefs().edit().putBoolean("callPermAsked", true).apply();
+                androidx.core.app.ActivityCompat.requestPermissions(getActivity(), new String[] { android.Manifest.permission.CALL_PHONE }, 7311);
+            }
+            Intent i = new Intent(Intent.ACTION_DIAL, tel);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (SecurityException e) {
+            try {
+                Intent i = new Intent(Intent.ACTION_DIAL, tel);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+            } catch (Exception ignored) {
+                Toast.makeText(getContext(), "No se ha podido llamar", Toast.LENGTH_SHORT).show();
+            }
+        } catch (Exception e) {
+            Toast.makeText(getContext(), "No se ha podido llamar", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** ¿Llamar directo? `enabled` es el interruptor de Ajustes; `granted`, el permiso del sistema. */
+    @PluginMethod
+    public void directCallStatus(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("enabled", callPrefs().getBoolean("directCall", true));
+        o.put("granted", callAllowed());
+        call.resolve(o);
+    }
+
+    /** Enciende o apaga la llamada directa; al encenderla sin permiso, lo pide. */
+    @PluginMethod
+    public void setDirectCall(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", true));
+        callPrefs().edit().putBoolean("directCall", enabled).apply();
+        if (enabled && !callAllowed() && getActivity() != null) {
+            callPrefs().edit().putBoolean("callPermAsked", true).apply();
+            getActivity().runOnUiThread(() -> androidx.core.app.ActivityCompat.requestPermissions(getActivity(), new String[] { android.Manifest.permission.CALL_PHONE }, 7311));
+        }
+        directCallStatus(call);
     }
 
     /** Vuelve a la app desde la que se compartió (Agendario queda detrás), con un aviso breve opcional. */
@@ -277,6 +339,7 @@ public class MaterialYouPlugin extends Plugin {
     @PluginMethod
     public void openExternal(PluginCall call) {
         Uri u = Uri.parse(call.getString("url", ""));
+        if ("tel".equals(u.getScheme())) { dial(u); call.resolve(); return; }
         if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) { call.reject("Enlace no válido"); return; }
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, u);

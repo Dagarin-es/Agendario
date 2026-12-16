@@ -36,7 +36,7 @@ final class WidgetStore {
     static void saveAsync(Context ctx, String json) {
         final Context app = ctx.getApplicationContext();
         try { new JSONObject(json); } catch (Exception e) { return; }
-        prefs(app).edit().putString("widgetData", json).apply();
+        prefs(app).edit().putString("widgetData", keepCalendar(app, json)).apply();
         Widgets.refreshAll(app); // ya con lo que haya guardado
         new Thread(() -> { prefetch(app); Widgets.refreshAll(app); }).start();
     }
@@ -48,12 +48,27 @@ final class WidgetStore {
             Net.Res r = Net.request(ctx, "GET", "/api/upcoming/widgets", null, 15000);
             if (!r.ok()) return null;
             new JSONObject(r.body);
-            prefs(ctx).edit().putString("widgetData", r.body).apply();
+            prefs(ctx).edit().putString("widgetData", keepCalendar(ctx, r.body)).apply();
             prefetch(ctx);
             Widgets.refreshAll(ctx);
             return r.body;
         } catch (Exception e) {
             return null; // sin conexión: se queda lo guardado
+        }
+    }
+
+    /** 3.2.0 · si un calendario no respondió (`calendar.ok` falso) o falta el bloque, se conservan los eventos que ya estaban guardados. */
+    private static String keepCalendar(Context ctx, String json) {
+        try {
+            JSONObject neu = new JSONObject(json);
+            JSONObject c = neu.optJSONObject("calendar");
+            if (c != null && c.optBoolean("ok", false)) return json;
+            JSONObject old = data(ctx).optJSONObject("calendar");
+            if (old == null) return json;
+            neu.put("calendar", old); // con un calendario caído se prefiere lo anterior a un hueco
+            return neu.toString();
+        } catch (Exception e) {
+            return json;
         }
     }
 
@@ -94,9 +109,40 @@ final class WidgetStore {
         prefs(ctx).edit().putInt("wstyle_" + id, style).putInt("wlevel_" + id, level).putBoolean("wphoto_" + id, photo).putInt("wmode_" + id, mode).apply();
     }
 
+    // ---------- Calendario y Agenda (3.2.0) ----------
+
+    /** Calendarios que enseña este widget (claves), o null = todos. */
+    static java.util.Set<String> calKeys(Context ctx, int id) {
+        String s = prefs(ctx).getString("wcals_" + id, "");
+        if (s.isEmpty()) return null;
+        try {
+            JSONArray a = new JSONArray(s);
+            java.util.HashSet<String> out = new java.util.HashSet<>();
+            for (int i = 0; i < a.length(); i++) out.add(a.optString(i));
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Calendario: 0 semana (por defecto) · 1 mes. */
+    static int calView(Context ctx, int id) { return prefs(ctx).getInt("wcalview_" + id, 0); }
+
+    /** Mes o semana que se enseña respecto a hoy (0 = el actual). */
+    static int offset(Context ctx, int id) { return prefs(ctx).getInt("woff_" + id, 0); }
+
+    static void setOffset(Context ctx, int id, int off) { prefs(ctx).edit().putInt("woff_" + id, off).apply(); }
+
+    /** `keys` null = todos los calendarios. */
+    static void saveCalConfig(Context ctx, int id, int view, java.util.Collection<String> keys) {
+        SharedPreferences.Editor e = prefs(ctx).edit().putInt("wcalview_" + id, view).putInt("woff_" + id, 0);
+        if (keys == null) e.remove("wcals_" + id); else e.putString("wcals_" + id, new JSONArray(keys).toString());
+        e.apply();
+    }
+
     static void forget(Context ctx, int[] ids) {
         SharedPreferences.Editor e = prefs(ctx).edit();
-        for (int id : ids) e.remove("wstyle_" + id).remove("wlevel_" + id).remove("wphoto_" + id).remove("wmode_" + id);
+        for (int id : ids) e.remove("wstyle_" + id).remove("wlevel_" + id).remove("wphoto_" + id).remove("wmode_" + id).remove("wcals_" + id).remove("wcalview_" + id).remove("woff_" + id);
         e.apply();
     }
 

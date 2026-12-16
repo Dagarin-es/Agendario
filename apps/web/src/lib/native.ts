@@ -62,6 +62,8 @@ export async function initNative() {
     installedApps(o: { packages: string[] }): Promise<Record<string, boolean>>;
     mailApps(): Promise<{ apps: MailApp[] }>;
     openMail(o: { to: string; package?: string; subject?: string; body?: string }): Promise<void>;
+    directCallStatus(): Promise<{ enabled: boolean; granted: boolean }>;
+    setDirectCall(o: { enabled: boolean }): Promise<{ enabled: boolean; granted: boolean }>;
     leaveApp(o: { message?: string }): Promise<void>;
     biometricStatus(): Promise<{ available: boolean }>;
     biometricAuth(o: { title?: string; negative?: string }): Promise<void>;
@@ -80,6 +82,8 @@ export async function initNative() {
   nativeApi.installedApps = (packages) => MaterialYou.installedApps({ packages });
   nativeApi.mailApps = () => MaterialYou.mailApps().then((r) => r.apps ?? []);
   nativeApi.openMail = (to, pkg, extra) => MaterialYou.openMail({ to, ...(pkg ? { package: pkg } : {}), ...extra });
+  nativeApi.directCallStatus = () => MaterialYou.directCallStatus();
+  nativeApi.setDirectCall = (enabled) => MaterialYou.setDirectCall({ enabled });
   nativeApi.leaveApp = (message) => MaterialYou.leaveApp(message ? { message } : {});
   nativeApi.biometricStatus = () => MaterialYou.biometricStatus();
   nativeApi.biometricAuth = (title, negative) => MaterialYou.biometricAuth({ ...(title ? { title } : {}), ...(negative ? { negative } : {}) });
@@ -147,6 +151,9 @@ export const nativeApi: {
   installedApps?: (packages: string[]) => Promise<Record<string, boolean>>;
   mailApps?: () => Promise<MailApp[]>;
   openMail?: (to: string, pkg?: string, extra?: { subject?: string; body?: string }) => Promise<void>;
+  /** Desde la 3.2.0 (con una APK anterior no existen) */
+  directCallStatus?: () => Promise<{ enabled: boolean; granted: boolean }>;
+  setDirectCall?: (enabled: boolean) => Promise<{ enabled: boolean; granted: boolean }>;
   leaveApp?: (message?: string) => Promise<void>;
   biometricStatus?: () => Promise<{ available: boolean }>;
   biometricAuth?: (title?: string, negative?: string) => Promise<void>;

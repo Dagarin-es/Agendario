@@ -4,7 +4,7 @@ import { useVaultLevel } from "../lib/vault";
 import { CalendarImportDialog } from "./CalendarImport";
 import { OrigenTag } from "./OrigenTag";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   appointmentReminderLabel,
   calendarProviderLabels,
@@ -734,6 +734,30 @@ function DayDots({ cits, ext, calMap, on }: { cits: Appointment[]; ext: Calendar
 }
 
 /** Flechas de mes y semana: un círculo proporcionado a la letra del título. */
+// Deslizar con el dedo a izquierda/derecha para pasar al periodo siguiente/anterior (solo táctil)
+function useSwipeNav(onPrev: () => void, onNext: () => void) {
+  const start = useRef<{ x: number; y: number; t: number } | null>(null);
+  return {
+    style: { touchAction: "pan-y" } as const,
+    onTouchStart: (e: React.TouchEvent) => {
+      const t = e.touches[0];
+      start.current = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const s0 = start.current;
+      start.current = null;
+      const t = e.changedTouches[0];
+      if (!s0 || !t) return;
+      const dx = t.clientX - s0.x;
+      const dy = t.clientY - s0.y;
+      // Gesto claramente horizontal, suficientemente largo y no demasiado lento
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - s0.t > 700) return;
+      if (dx < 0) onNext(); else onPrev();
+    },
+    onTouchCancel: () => { start.current = null; },
+  };
+}
+
 function NavArrow({ dir, label, onClick }: { dir: "prev" | "next"; label: string; onClick: () => void }) {
   return (
     <button type="button" className="glass glass-btn !h-9 !w-9 !min-w-0 shrink-0 !rounded-full !p-0" onClick={onClick} aria-label={label}>
@@ -796,8 +820,9 @@ function WeekView({ cursor, setCursor, byKey, extMap, calMap, nextIds, showPeopl
   const lead1 = (new Date(thuDate.getFullYear(), thuDate.getMonth(), 1).getDay() + 6) % 7;
   const weekOfMonth = Math.ceil((thuDate.getDate() + lead1) / 7);
   const range = `${parseKey(monday).getDate()} ${parseKey(monday).getMonth() === parseKey(sunday).getMonth() ? "" : parseKey(monday).toLocaleDateString("es-ES", { month: "long" }) + " "}al ${parseKey(sunday).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`;
+  const swipe = useSwipeNav(() => setCursor(addDays(cursor, -7)), () => setCursor(addDays(cursor, 7)));
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" {...swipe}>
       <div className="flex items-center justify-between gap-2">
         <NavArrow dir="prev" label="Semana anterior" onClick={() => setCursor(addDays(cursor, -7))} />
         <span className="text-center leading-tight"><b className="block text-lg font-extrabold">Semana {weekOfMonth}<span className="font-semibold text-slate-500"> de {thuDate.toLocaleDateString("es-ES", { month: "long" })}</span></b><span className="text-sm text-slate-500">{range}</span></span>
@@ -837,8 +862,9 @@ function MonthView({ cursor, setCursor, byKey, extMap, calMap, nextIds, showPeop
   // Al elegir un día, la agenda queda debajo del mes: se baja lo justo para verla
   const panel = useRef<HTMLDivElement>(null);
   const pick = (k: string) => { setCursor(k); setTimeout(() => panel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60); };
+  const swipe = useSwipeNav(() => move(-1), () => move(1));
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" {...swipe}>
       <div className="flex items-center justify-between gap-2">
         <NavArrow dir="prev" label="Mes anterior" onClick={() => move(-1)} />
         <span className="text-lg font-extrabold first-letter:uppercase">{first.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</span>
@@ -913,10 +939,28 @@ function FiltersDialog({ view, from, setFrom, onlyFuture, setOnlyFuture, project
 export function CalendarPage() {
   const next = useAppointments("upcoming");
   const old = useAppointments("past");
-  return <AppointmentsMore inline next={next.data ?? []} old={old.data ?? []} showPeople initialView="week" onClose={() => undefined} />;
+  // Los widgets de Android abren un día (?d=AAAA-MM-DD, con &v=month|week) y, con &nueva=1, la cita nueva de ese día
+  const [sp, setSp] = useSearchParams();
+  const parse = (q: URLSearchParams) => {
+    const d = q.get("d") ?? "";
+    return { day: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined, view: q.get("v") === "month" ? ("month" as const) : ("week" as const), nueva: q.get("nueva") === "1" };
+  };
+  const [open, setOpen] = useState(() => ({ ...parse(sp), n: 0 }));
+  const first = useRef(true);
+  useEffect(() => {
+    const has = sp.has("d") || sp.has("v") || sp.has("nueva");
+    if (!has) { first.current = false; return; }
+    // Con la pantalla ya abierta, otro toque en un widget cambia de día: se vuelve a montar con lo nuevo
+    if (!first.current) setOpen((o) => ({ ...parse(sp), n: o.n + 1 }));
+    first.current = false;
+    const n = new URLSearchParams(sp);
+    n.delete("d"); n.delete("v"); n.delete("nueva");
+    setSp(n, { replace: true });
+  }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <AppointmentsMore key={open.n} inline next={next.data ?? []} old={old.data ?? []} showPeople initialView={open.view} initialDay={open.day} initialNew={open.nueva} onClose={() => undefined} />;
 }
 
-function AppointmentsMore({ next, old, showPeople, initialView = "list", inline = false, onClose }: { next: Appointment[]; old: Appointment[]; showPeople: boolean; initialView?: "list" | "week" | "month"; inline?: boolean; onClose: () => void }) {
+function AppointmentsMore({ next, old, showPeople, initialView = "list", initialDay, initialNew = false, inline = false, onClose }: { next: Appointment[]; old: Appointment[]; showPeople: boolean; initialView?: "list" | "week" | "month"; initialDay?: string; initialNew?: boolean; inline?: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const [view, setView] = useState<"list" | "week" | "month">(initialView);
   const [mode, setMode] = useState<"agenda" | "horas">("agenda");
@@ -930,9 +974,16 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", inline 
   // Calendario elegido en la barra: solo se ven sus eventos (nada de citas sueltas de Agendario)
   const [only, setOnly] = useState<string | null>(null);
   // Cita abierta o nueva (desde un hueco del día): se edita encima del calendario, que se queda donde estaba
-  const [dlg, setDlg] = useState<{ initial?: Appointment; when?: { start: Date; end: Date } } | null>(null);
+  const [dlg, setDlg] = useState<{ initial?: Appointment; when?: { start: Date; end: Date } } | null>(() => {
+    if (!initialNew) return null;
+    // Desde el «+» de un widget: cita nueva en el día pedido (a las 9:00; si es hoy, en la próxima hora en punto)
+    const day = parseKey(initialDay ?? todayKey());
+    const now = new Date();
+    const start = keyOf(day) === todayKey() ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1) : new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9);
+    return { when: { start, end: new Date(start.getTime() + 3600_000) } };
+  });
   // Día elegido: lo comparten Semana y Mes (la semana y el mes se calculan a partir de él)
-  const [cursor, setCursor] = useState(todayKey());
+  const [cursor, setCursor] = useState(initialDay ?? todayKey());
   const { data: projects = [] } = useProjects();
   const usedProjects = projects.filter((p) => all.some((x) => x.projectId === p.id));
   const base = useMemo(() => all.filter((x) => !project || x.projectId === project), [all, project]);
