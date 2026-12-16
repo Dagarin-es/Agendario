@@ -215,6 +215,15 @@ final class CalWidgets {
 
     private static String cap(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
 
+    /** Tamaño del título (sp) para que quepa en el hueco que dejan el logo y los botones: de 14 a 22. */
+    private static float titleSp(int w, String text, boolean logo, int buttons) {
+        float avail = w - 12 - (logo ? 38 : 0) - buttons * 48 - 8;
+        return Math.max(14f, Math.min(22f, avail / (Math.max(6, text.length()) * 0.56f)));
+    }
+
+    /** Con el widget muy estrecho el logo se quita para dejar sitio al título. */
+    private static boolean showLogo(int w) { return w >= 270; }
+
     // ---------- Calendario (semana o mes) ----------
 
     static RemoteViews calendar(Context ctx, int id, int w, int h, Class<?> provider) {
@@ -230,6 +239,9 @@ final class CalWidgets {
         v.setOnClickPendingIntent(R.id.cal_next, nav(ctx, provider, id, 1, false));
         v.setOnClickPendingIntent(R.id.cal_title, nav(ctx, provider, id, 0, true));
         v.setOnClickPendingIntent(R.id.cal_add, open(ctx, "/upcoming?vista=calendario&nueva=1&d=" + today));
+        // 3.2.1 · el icono de Agendario lleva a la página principal
+        v.setOnClickPendingIntent(R.id.cal_logo, open(ctx, "/"));
+        v.setViewVisibility(R.id.cal_logo, showLogo(w) ? View.VISIBLE : View.GONE);
         if (month) {
             Calendar m = Calendar.getInstance();
             m.set(Calendar.DAY_OF_MONTH, 1);
@@ -238,13 +250,15 @@ final class CalWidgets {
             int lead = (m.get(Calendar.DAY_OF_WEEK) + 5) % 7;
             int count = m.getActualMaximum(Calendar.DAY_OF_MONTH);
             int rows = (lead + count + 6) / 7;
-            v.setTextViewText(R.id.cal_title, cap(MONTHS[mo]) + " " + y);
+            String mt = cap(MONTHS[mo]) + " " + y;
+            v.setTextViewText(R.id.cal_title, mt);
+            v.setTextViewTextSize(R.id.cal_title, android.util.TypedValue.COMPLEX_UNIT_SP, titleSp(w, mt, showLogo(w), 3));
             for (String d : DOW) {
                 RemoteViews t = new RemoteViews(ctx.getPackageName(), R.layout.widget_cal_dow);
                 t.setTextViewText(R.id.dw_t, d);
                 v.addView(R.id.cal_dow, t);
             }
-            float cellH = (h - 12 - 30 - 16) / (float) rows;
+            float cellH = (h - 12 - 44 - 16) / (float) rows;
             float dotDp = cellH >= 44 ? 6f : 5f;
             boolean roomy = cellH >= 30;
             int n = 1 - lead;
@@ -284,9 +298,11 @@ final class CalWidgets {
             first.set(Calendar.DAY_OF_MONTH, 1);
             int leadW = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7;
             int weekOfMonth = (thu.get(Calendar.DAY_OF_MONTH) + leadW + 6) / 7;
-            v.setTextViewText(R.id.cal_title, "Semana " + weekOfMonth + " de " + MONTHS[thu.get(Calendar.MONTH)]);
+            String wt = "Semana " + weekOfMonth + " · " + MONTHS[thu.get(Calendar.MONTH)].substring(0, 3);
+            v.setTextViewText(R.id.cal_title, wt);
+            v.setTextViewTextSize(R.id.cal_title, android.util.TypedValue.COMPLEX_UNIT_SP, titleSp(w, wt, showLogo(w), 3));
             RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_cal_row);
-            int maxEv = (int) Math.max(1, Math.min(6, (h - 12 - 30 - 40) / 15f));
+            int maxEv = (int) Math.max(1, Math.min(6, (h - 12 - 44 - 40) / 15f));
             int[] ids = { R.id.wk_e1, R.id.wk_e2, R.id.wk_e3, R.id.wk_e4, R.id.wk_e5, R.id.wk_e6 };
             SimpleDateFormat loc = fmt("yyyy-MM-dd", false);
             for (int i = 0; i < 7; i++) {
@@ -350,7 +366,7 @@ final class CalWidgets {
         Map<String, List<Ev>> days = byDay(upcoming);
         SimpleDateFormat hm = fmt("HH:mm", false);
         // Alto disponible (dp): cabecera 36, día 22, evento 40
-        float avail = h - 12 - 36;
+        float avail = h - 12 - 44;
         int used = 0;
         boolean any = false;
         outer:
@@ -382,6 +398,8 @@ final class CalWidgets {
         v.setViewVisibility(R.id.ag_empty, any ? View.GONE : View.VISIBLE);
         v.setOnClickPendingIntent(R.id.ag_add, open(ctx, "/upcoming?vista=calendario&nueva=1&d=" + today));
         v.setOnClickPendingIntent(R.id.ag_title, open(ctx, dayPath(today, false)));
+        v.setOnClickPendingIntent(R.id.ag_logo, open(ctx, "/"));
+        v.setViewVisibility(R.id.ag_logo, showLogo(w) ? View.VISIBLE : View.GONE);
         return v;
     }
 }

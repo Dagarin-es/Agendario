@@ -10,6 +10,8 @@ import { SyncSettings } from "./SyncSettings";
 import { GmailSettings } from "./GmailSettings";
 import { TodoistSettings } from "./TodoistSettings";
 import { useThemeIcon } from "./Personalize";
+import { isApp } from "../lib/platform";
+import { AskAllButton, PermissionRows, PERMS, usePermStatus } from "./Permissions";
 
 export const WIZARD_EVENT = "agendario-wizard";
 export const openWizard = () => window.dispatchEvent(new Event(WIZARD_EVENT));
@@ -32,7 +34,8 @@ export function WizardHost() {
   return <WizardDialog data={data} onClose={() => { void api.post("/wizard/done").catch(() => {}); qc.setQueryData(["wizard"], (o: Wz | undefined) => o && { ...o, pending: false }); setOpen(false); }} />;
 }
 
-const STEPS = ["Inicio", "Privado", "Correo", "Cuentas", "Todoist", "Listo"] as const;
+// 3.2.1 · en la app hay un paso más, «Permisos», justo después del inicio
+const STEPS = (isApp ? ["Inicio", "Permisos", "Privado", "Correo", "Cuentas", "Todoist", "Listo"] : ["Inicio", "Privado", "Correo", "Cuentas", "Todoist", "Listo"]) as readonly string[];
 type Sec = (p: { icon: ReactNode; title: string; desc?: string; children: ReactNode }) => ReactElement;
 
 /** Recuadro de cada ajuste dentro del asistente: sin la explicación larga de Ajustes (el asistente pone la suya). */
@@ -72,7 +75,13 @@ function WizardDialog({ data, onClose }: { data?: Wz; onClose: () => void }) {
   const [i, setI] = useState(0);
   const icon = useThemeIcon();
   const last = i === STEPS.length - 1;
-  const state = [true, data?.privateSpace, data?.mail, data?.gmail || data?.sync, data?.todoist, true] as const;
+  const { st: perms, refresh: refreshPerms } = usePermStatus();
+  // Al cambiar de paso se vuelve a leer lo concedido (los pasos de permisos lo cambian)
+  useEffect(() => { void refreshPerms(); }, [i, refreshPerms]);
+  const allPerms = !!perms && PERMS.every((d) => perms[d.id]);
+  const done: Record<string, boolean | undefined> = { Inicio: true, Permisos: allPerms, Privado: data?.privateSpace, Correo: data?.mail, Cuentas: data?.gmail || data?.sync, Todoist: data?.todoist, Listo: true };
+  const state = STEPS.map((n) => !!done[n]);
+  const cur = STEPS[i];
   const next = (
     <button className="btn-primary px-6" onClick={last ? onClose : () => setI(i + 1)}>{last ? "Terminar" : i === 0 ? "Empezar" : state[i] ? "Siguiente" : "Saltar este paso"}</button>
   );
@@ -111,14 +120,24 @@ function WizardDialog({ data, onClose }: { data?: Wz; onClose: () => void }) {
             );
           })}
         </ol>
-        {i === 0 && (
+        {cur === "Inicio" && (
           <div className="flex flex-col items-center gap-3 px-2 pb-2 pt-4 text-center">
             <img src={icon} alt="" className="h-24 w-24 rounded-[26px] shadow-lg" />
             <p className="text-xl font-bold tracking-tight text-indigo-950">Te ayudo a dejar Agendario listo</p>
             <p className="max-w-md text-sm leading-relaxed text-slate-600">Son unos pocos pasos y todos se pueden saltar. Lo que configures aquí es solo de tu usuario y lo puedes cambiar después en Ajustes. Puedes repetir este asistente desde Ajustes → Cuenta.</p>
           </div>
         )}
-        {i === 1 && (
+        {cur === "Permisos" && (
+          <>
+            <Head icon="🛡️" title="Ahora vamos a pedirte algunos permisos">
+              <p>Agendario usa funciones de tu móvil: avisarte, llamar, anotar tus llamadas… Para cada una te explicamos antes <b>para qué sirve</b> y <b>qué pasa si no la das</b>, y después sale la ventana de Android.</p>
+              <p>No es obligatorio: puedes saltarlo y darlos más tarde en Ajustes › Cuenta › Permisos de la app.</p>
+            </Head>
+            <AskAllButton>Ir pidiéndolos uno a uno</AskAllButton>
+            <PermissionRows />
+          </>
+        )}
+        {cur === "Privado" && (
           <>
             <Head icon="🔒" title="Tu espacio aún más personal">
               <p>Ten tu espacio solo para ti, lejos de miradas indiscretas. Tus contactos son tuyos. Ese es el lema de Agendario.</p>
@@ -127,7 +146,7 @@ function WizardDialog({ data, onClose }: { data?: Wz; onClose: () => void }) {
             <PrivateStep done={!!data?.privateSpace} />
           </>
         )}
-        {i === 2 && (
+        {cur === "Correo" && (
           <>
             <Head icon="✉️" title="No solo de notificaciones se vive.">
               <p>Agendario tendrá que avisarte a veces de algunas cosas. Si quieres, puedes configurar un correo electrónico y te enviaremos un mail además de la notificación.</p>
@@ -135,7 +154,7 @@ function WizardDialog({ data, onClose }: { data?: Wz; onClose: () => void }) {
             <MailSettings Section={WSection} />
           </>
         )}
-        {i === 3 && (
+        {cur === "Cuentas" && (
           <>
             <Head icon="🔄" title="Tus contactos, donde tú los quieras">
               <p>Si quieres llevarlos a Fastmail o a Gmail, conecta aquí la cuenta. Si no, sigue adelante.</p>
@@ -144,7 +163,7 @@ function WizardDialog({ data, onClose }: { data?: Wz; onClose: () => void }) {
             <GmailSettings Section={WSection} />
           </>
         )}
-        {i === 4 && (
+        {cur === "Todoist" && (
           <>
             <Head icon="✅" title="Que no se te pase nada, apúntalo en tu lista de tareas.">
               <p>Cada aviso puede crear una tarea en Todoist, y lo que completes allí se refleja en Agendario. Pronto, más servicios.</p>
@@ -152,11 +171,11 @@ function WizardDialog({ data, onClose }: { data?: Wz; onClose: () => void }) {
             <TodoistSettings Section={WSection} />
           </>
         )}
-        {i === 5 && (
+        {cur === "Listo" && (
           <div className="space-y-4">
             <Head icon="✓" title="Todo listo" />
             <ul className="mx-auto grid max-w-sm gap-2 text-sm">
-              {([["Espacio privado", data?.privateSpace], ["Correo de avisos", data?.mail], ["Fastmail y Gmail", data?.gmail || data?.sync], ["Todoist", data?.todoist]] as const).map(([n, v]) => (
+              {([...(isApp ? [["Permisos del móvil", allPerms]] : []), ["Espacio privado", data?.privateSpace], ["Correo de avisos", data?.mail], ["Fastmail y Gmail", data?.gmail || data?.sync], ["Todoist", data?.todoist]] as [string, boolean | undefined][]).map(([n, v]) => (
                 <li key={n} className="flex items-center justify-between rounded-xl bg-white/70 px-4 py-2.5 ring-1 ring-slate-200/80">
                   <span className="font-medium text-slate-800">{n}</span>
                   <span className={v ? "font-semibold text-emerald-700" : "text-slate-400"}>{v ? "Configurado" : "Saltado"}</span>

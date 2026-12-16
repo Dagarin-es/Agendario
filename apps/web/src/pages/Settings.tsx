@@ -45,6 +45,7 @@ import { ColorThemePicker, ModeSelector } from "../components/Personalize";
 import { reducedTransparency, setReducedTransparency } from "../lib/glass";
 import { GiftAlertSettings } from "../components/GiftAlertSettings";
 import { DirectCallSetting } from "../components/DirectCallSetting";
+import { PermissionSettings } from "../components/Permissions";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
 import { TestModeSettings } from "../components/TestMode";
@@ -746,6 +747,7 @@ export function SettingsPage() {
           <PrivacySettings />
           <VaultSettings Section={Section} />
           <MailSettings Section={Section} />
+          <PermissionSettings />
           <Section icon="🧭" title="Asistente de configuración" desc="Un paso a paso para dejar tu usuario listo: espacio privado, correo de avisos, Fastmail/Gmail y Todoist.">
             <button className="btn-ghost border border-slate-200" onClick={openWizard}>Abrir el asistente</button>
           </Section>

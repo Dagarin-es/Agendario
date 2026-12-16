@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 3.2.1 — Widgets más cómodos, elegir SIM al llamar y asistente de permisos
+**Sin migraciones.** Todo lo nuevo de esta versión es de la **APK** (la compila GitHub Actions con la etiqueta `v3.2.1`): instálala para tener los widgets arreglados, la elección de SIM y el asistente de permisos.
+
+- **Widget de Agenda arreglado:** Android decía «No se ha podido añadir el widget». La barra de color de cada evento usaba una pieza de pantalla que los widgets no admiten.
+- **Cabecera de los widgets Calendario y Agenda rehecha:** el **icono de Agendario** arriba a la izquierda abre la página principal; el **título es más grande** (y en el Calendario sigue llevando a hoy, ahora con un área mucho mayor para pulsar); las flechas ‹ › y el «+» son botones redondos más grandes, con **efecto cristal**. En widgets muy estrechos se quita el icono para dejar sitio al título. Un widget de Android no puede reconocer el deslizar de lado a lado (solo toques), por eso se refuerzan las flechas.
+- **Elegir SIM al llamar (solo app):** si el móvil tiene **más de una SIM o eSIM activa**, antes de marcar sale una ventana con la lista para pulsar con cuál se llama. La **última SIM usada con ese número sale marcada**, pero nunca se usa sola. Si esa SIM ya no existe (otro móvil, SIM dada de baja), no sale nada marcado. Con una sola SIM, o si Android no deja elegir, se marca como siempre. Lo que se recuerda vive **solo en el móvil**, no en el servidor ni en las copias.
+- **Asistente de permisos (solo app):** el asistente de la primera instalación tiene un paso nuevo, **«Permisos»** (*«Ahora vamos a pedirte algunos permisos»*). Por cada permiso sale **una ventana propia que explica para qué sirve y qué pasa si no se da**, con «Dar permiso» o «Ahora no», y después la de Android. Cubre notificaciones, alarmas exactas, registro de llamadas y estado del teléfono, mostrar sobre otras apps, llamar directamente, ubicación y batería. Si Android ya no vuelve a preguntar un permiso, el botón lleva a los ajustes del móvil.
+- **Ajustes › Cuenta › Permisos de la app (solo app):** el estado de cada permiso y cómo darlo en cualquier momento. «Llamar directamente» ya no lanza la ventana de Android por sorpresa: primero se explica.
+- Dependencias: lucide-react 1.93 y react-router 7.18.8. `npm audit` limpio.
+
 ## 3.2.0 — Widgets de calendario, llamar directo y escribir mensajes
 **Sin migraciones.** Para los widgets, la llamada directa y el aviso de «¿Lo enviaste?» hace falta la **APK nueva** (la compila GitHub Actions con la etiqueta `v3.2.0`); el resto funciona también en la web.
 

@@ -32,6 +32,8 @@ import { ShareImagePage } from "./pages/ShareImage";
 import { UnknownCallPage } from "./pages/UnknownCall";
 
 import { WizardHost } from "./components/Wizard";
+import { PermissionHost } from "./components/Permissions";
+import { SimChoiceHost } from "./components/SimChoice";
 
 export function App() {
   const [server, setServerState] = useState(getServer());
@@ -62,6 +64,8 @@ export function App() {
     <>
     <VaultHost />
     <WizardHost />
+    {isApp && <PermissionHost />}
+    {isApp && <SimChoiceHost />}
     <Routes>
       <Route element={isApp ? <AppShell /> : <Layout />}>
         <Route index element={<ContactListPage />} />

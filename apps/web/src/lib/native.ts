@@ -73,10 +73,13 @@ export async function initNative() {
     openExternal(o: { url: string }): Promise<void>;
     openFile(o: { url: string; name: string; mime?: string }): Promise<void>;
     shareContent(o: ShareContentOptions): Promise<void>;
+    callWith(o: { number: string; subId: number }): Promise<void>;
     consumeShare(): Promise<{ text?: string; title?: string; image?: string }>;
     consumeOpen(): Promise<{ path?: string }>;
     addListener(e: "open", fn: (d: { path?: string }) => void): Promise<unknown>;
     addListener(e: "night", fn: (d: { dark: boolean }) => void): Promise<unknown>;
+    addListener(e: "simChoice", fn: (d: SimChoice) => void): Promise<unknown>;
+    addListener(e: "permNeeded", fn: (d: { id: PermId }) => void): Promise<unknown>;
     addListener(e: "share", fn: (d: { text?: string; title?: string; image?: string }) => void): Promise<unknown>;
   }>("MaterialYou");
   nativeApi.installedApps = (packages) => MaterialYou.installedApps({ packages });
@@ -93,6 +96,10 @@ export async function initNative() {
   nativeApi.openExternal = (url) => MaterialYou.openExternal({ url });
   nativeApi.openFile = (url, name, mime) => MaterialYou.openFile({ url, name, ...(mime ? { mime } : {}) });
   nativeApi.shareContent = (o) => MaterialYou.shareContent(o);
+  nativeApi.callWithSim = (number, subId) => MaterialYou.callWith({ number, subId });
+  // 3.2.1 · Llamar con más de una SIM activa: la web pregunta con cuál; y el permiso de llamar directo se explica antes de pedirlo
+  void MaterialYou.addListener("simChoice", (d) => window.dispatchEvent(new CustomEvent(SIM_EVENT, { detail: d }))).catch(() => undefined);
+  void MaterialYou.addListener("permNeeded", (d) => window.dispatchEvent(new CustomEvent(PERM_EVENT, { detail: d }))).catch(() => undefined);
   // «Compartir» desde otra app → Añadir idea de regalo
   // «Compartir» una imagen desde la galería → foto o portada de un contacto
   const share = (d: { text?: string; title?: string; image?: string }) => {
@@ -163,7 +170,30 @@ export const nativeApi: {
   openExternal?: (url: string) => Promise<void>;
   openFile?: (url: string, name: string, mime?: string) => Promise<void>;
   shareContent?: (o: ShareContentOptions) => Promise<void>;
+  /** 3.2.1: llama al número con la SIM elegida (subId de Android) y la recuerda para ese número */
+  callWithSim?: (number: string, subId: number) => Promise<void>;
 } = {};
+
+// ---------- SIM y permisos (3.2.1) ----------
+export const SIM_EVENT = "agendario-sim";
+export const PERM_EVENT = "agendario-perm";
+export interface SimInfo { subId: number; slot: number; name: string; carrier: string; esim: boolean }
+export interface SimChoice { number: string; sims: SimInfo[]; last: number }
+/** Permisos que explica y pide el asistente (ver components/Permissions.tsx) */
+export type PermId = "notifications" | "exactAlarms" | "callLog" | "overlay" | "callPhone" | "location" | "battery";
+export type PermStatus = Record<PermId, boolean>;
+interface PermisosPlugin {
+  getStatus(): Promise<PermStatus>;
+  request(o: { id: PermId }): Promise<PermStatus>;
+  openAppSettings(): Promise<void>;
+}
+let permisos: PermisosPlugin | null = null;
+/** Síncrono a propósito (ver getCallLog). Con una APK anterior a la 3.2.1 el plugin no existe: las llamadas fallan y la web lo ignora. */
+export function getPermisos(): PermisosPlugin | null {
+  if (!isApp) return null;
+  permisos ??= registerPlugin<PermisosPlugin>("Permisos");
+  return permisos;
+}
 
 // ---------- Registro de llamadas ----------
 export interface CallLogStatus {

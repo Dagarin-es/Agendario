@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MaterialYouPlugin.class);
         registerPlugin(CallLogPlugin.class);
+        registerPlugin(PermisosPlugin.class);
         super.onCreate(savedInstanceState);
         // Sin capturas ni miniatura en «recientes»: siempre en la app beta (es.dagarin.agendario.beta, protege el espacio privado)
         // y, en la normal, si se pidió con el bloqueo con PIN (vale desde el arranque)

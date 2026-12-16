@@ -11,4 +11,9 @@
     <color name="widget_glass_card">#33FFFFFF</color>
     <color name="widget_stroke">#99FFFFFF</color>
     <color name="widget_shadow">#66FFFFFF</color>
+    <!-- Botones de cristal de la cabecera (3.2.1) -->
+    <color name="widget_gb_top">#664F46E5</color>
+    <color name="widget_gb_bot">#264F46E5</color>
+    <color name="widget_gb_edge">#994F46E5</color>
+    <color name="widget_gb_shine">#99FFFFFF</color>
 </resources>
