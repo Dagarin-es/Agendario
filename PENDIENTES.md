@@ -6,6 +6,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+*Decidido el 24-12: será la **3.3.1**.*
+
 - **Citas: botones arriba y fuera el letrero** (24-12): en la web, siempre que quepan, **Hoy y Nueva cita** van a la altura de las pestañas Eventos · Calendario · Citas · Efemérides (si no caben, debajo como ahora). Quitar el título «Citas» en la web y en la app (ya se ve en el menú superior en qué sitio se está). **Quitar el botón «Cita rápida»** (hace lo mismo que «Nueva cita»; revisar manual y landings, y la entrada «Cita rápida en el menú desplegable», que ya no procede).
 - **Pulgar en las citas pasadas sin resultado** (24-12): en la línea de tiempo (Fechas → Citas y bitácora del proyecto), donde pone «Falta anotar el resultado», tres botones: **pulgar arriba, neutro y pulgar abajo**, que se marcan con un toque sin abrir la cita y quitan ese mensaje; queda el icono elegido y tocándolo se cambia o se quita. Iconos según el modo (👍 😐 👎 en colorido; pulgar, cara neutra y pulgar de línea en minimalista). Se guarda aparte del texto del resultado (columna nueva: migración).
 - **Juntar el manual 3.2.1 con el de la 3.3.0** (24-12): Daniel pasó sus últimas landings y manual. Las landings ya están en `docs/web/` con lo de la 3.3. El manual bueno (66 páginas, con escribir mensaje, permisos, SIM y calendario) está en `docs/manual/referencia/Agendario-Manual-3.2.1.pdf`: al generar, pasar sus apartados y capturas a `temas/` e `img/` sin perder lo de la línea de tiempo, y borrar la copia de referencia. Las capturas `-v321` ya están en `docs/web/img/`; faltan los guiones con que se hicieron.
