@@ -295,6 +295,8 @@
 #agendario .feat.bento .big .ico{width:64px;height:64px;font-size:34px;background:#fff}
 #agendario .feat.bento .new{position:absolute;top:22px;right:22px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#92400e;background:#fde68a;border-radius:999px;padding:5px 10px}
 #agendario .feat.bento .big{position:relative}
+#agendario .feat.bento .card{position:relative}
+#agendario .feat.bento .card:not(.big) .new{top:14px;right:14px;font-size:10px;padding:3px 8px}
 #agendario .feat.bento .more{margin-top:auto;padding-top:18px;font-weight:700}
 @media(max-width:560px){#agendario .feat.bento .big{grid-column:auto;grid-row:auto}#agendario .feat.bento .big ul{grid-template-columns:1fr}}
 #agendario .genio{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.15em}#agendario .genio-img{width:1.15em;height:1.15em;display:inline-block}
@@ -367,7 +369,7 @@
           Ver en GitHub
         </a>
       </div>
-      <div class="ver"><span class="dot"></span> Última versión: <b data-gh-version>3.0.0</b> <span data-gh-date></span></div>
+      <div class="ver"><span class="dot"></span> Última versión: <b data-gh-version>3.2.1</b> <span data-gh-date></span></div>
     </div>
     <div class="devices rv">
       <div class="laptop"><div class="screen"><span data-shot="hero_web"></span></div></div>
@@ -497,20 +499,24 @@
       <p class="lead">Todo lo que siempre has echado de menos en tu gestor de contactos, en la web, en el móvil y en el ordenador.</p>
     </div>
     <div class="feat bento">
-      <div class="card rv big"><span class="new">Nuevo en la 3.0</span><div class="ico y">🧭</div><h3>Una ficha de contacto renovada</h3><p>La cabecera se queda compacta al desplazarte y, sin portada, la foto sube y no deja hueco. Las etiquetas caben en una línea con flechas, y puedes duplicar un contacto con un toque. Y debajo, la <b>línea de tiempo</b>: citas, llamadas y apuntes en un solo recuadro, con lo pasado arriba, una línea «Hoy» y lo próximo debajo, con filtros por tipo y por proyecto.</p></div>
+      <div class="card rv"><span class="new">Nuevo en la 3.3</span><div class="ico p">🗓️</div><h3>Citas en línea de tiempo</h3><p>Se abre por hoy: abajo lo que viene, arriba lo pasado. «Para llevar» en las próximas, el resultado en las hechas. Y por semana o mes en Calendario.</p></div>
       <div class="card rv big"><span class="new">Nuevo en la 2.0</span><div class="ico y">💧</div><h3>Cristal líquido</h3><p>Agendario estrena cara, en la web y en Android: una barra flotante de cristal con las secciones y la búsqueda siempre a mano, y una ficha en la que la portada se funde con el fondo y se recoge al desplazar.</p><ul><li>💊 Barra en píldora siempre a mano</li><li>🖼️ Portada difuminada en cada ficha</li><li>🌗 En claro, en oscuro y con tus colores</li><li>🔍 Opción de reducir la transparencia</li></ul><a class="more" href="#capturas">Ver capturas ↓</a></div>
       <div class="card rv"><div class="ico y"><span class="genio">🧞</span></div><h3>Mis deseos</h3><p>Tu lista de lo que te gustaría que te regalaran, con un enlace para cada invitado: marcan lo que regalan y tú no te enteras hasta después. <a class="more" href="#deseos">Cómo funciona ↓</a></p></div>
-      <div class="card rv"><span class="new">Nuevo en la 3.3</span><div class="ico p">🗓️</div><h3>Citas en línea de tiempo</h3><p>Se abre por hoy: abajo lo que viene, arriba lo pasado. «Para llevar» en las próximas, el resultado en las hechas. Y por semana o mes en Calendario.</p></div>
+      <div class="card rv"><span class="new">Nuevo en la 3.0</span><div class="ico p">🗓️</div><h3>Todas las citas, en tres vistas</h3><p>Lista, Semana o Mes: una banda por día con la hora, el lugar, las personas y el color del proyecto. Con botón «Hoy» y filtros a mano.</p></div>
+      <div class="card rv"><span class="new">Nuevo en la 3.1</span><div class="ico g">📆</div><h3>Todos tus calendarios, juntos</h3><p>En Fechas, Semana y Mes con tus citas y los eventos de Fastmail, Google y CalDAV, cada uno con el color de su calendario. Al pulsar un día, su agenda por horas. Los eventos de fuera solo se leen: no se copian a Agendario.</p></div>
+      <div class="card rv"><span class="new">Nuevo en la 2.7</span><div class="ico y">✍️</div><h3>Escribe la cita</h3><p>«El martes a las 10:30 cita con Josep en el proyecto…». Agendario va entendiendo el día, la hora, las personas, el proyecto y el lugar mientras escribes, y rellena el formulario por ti.</p></div>
       <div class="card rv"><span class="new">Nuevo en la 3.0</span><div class="ico">🪄</div><h3>Asistente inicial y correo de avisos</h3><p>En una cuenta nueva, un paso a paso para dejarlo todo listo (correo de avisos, Fastmail o Gmail, Todoist). Y puedes duplicar un contacto con un toque.</p></div>
       <div class="card rv"><div class="ico g">🔐</div><h3>PIN y huella</h3><p>Un PIN para abrir Agendario en cada dispositivo y, en la app, huella o cara. Tú eliges cuándo se vuelve a pedir.</p></div>
-      <div class="card rv"><div class="ico y">📱</div><h3>Widgets de Android</h3><p>Tus próximas fechas y efemérides en la pantalla de inicio, con la foto de fondo y aspecto de cristal.</p></div>
+      <div class="card rv"><div class="ico y">📱</div><h3>Widgets de Android</h3><p>Tus próximas fechas, efemérides y favoritos en la pantalla de inicio, con la foto de fondo y aspecto de cristal. Y, desde la 3.2, un widget de <b>Calendario</b> (semana o mes) y otro de <b>Agenda</b> con tus próximos eventos.</p></div>
+      <div class="card rv"><span class="new">Nuevo en la 3.2</span><div class="ico p">☎️</div><h3>Llamar directo y elegir SIM</h3><p>En la app, «Llamar» marca sin pasar por el marcador. Si tu móvil tiene dos SIM o eSIM, pregunta con cuál; la última usada sale marcada, pero nunca llama sola.</p></div>
+      <div class="card rv"><span class="new">Nuevo en la 3.2</span><div class="ico g">💬</div><h3>Escribir desde la ficha</h3><p>Añadir › Escribir mensaje: eliges WhatsApp, Telegram, SMS o correo, escribes el texto y se abre la app con él puesto. Después pregunta «¿Lo has enviado?» y lo guarda en la línea de tiempo.</p></div>
       <div class="card rv"><div class="ico">👤</div><h3>Fichas completas</h3><p>Foto y portada, teléfonos, emails, webs y direcciones en el mapa. Compártelas como texto, PDF, correo o tarjeta, eligiendo qué datos van.</p></div>
       <div class="card rv"><div class="ico p">🎂</div><h3>Fechas y avisos</h3><p>Cumpleaños, aniversarios y un calendario que te avisa de los regalos pendientes.</p></div>
       <div class="card rv"><div class="ico g">📔</div><h3>Efemérides</h3><p>Tus propias fechas para recordar: el coche nuevo, un ascenso, un viaje… con foto y comentario.</p></div>
       <div class="card rv"><div class="ico">🔗</div><h3>Relaciones</h3><p>Padres, hijos, primos, cuñados… se crean en las dos fichas a la vez. Y la lista de trabajadores de cada empresa.</p></div>
       <div class="card rv"><div class="ico y">📞</div><h3>Llamadas y apuntes</h3><p>Lo que hablasteis, en la línea de tiempo de la ficha, con fotos, PDF, documentos o audios adjuntos. En Android, las llamadas se registran solas y puedes anotar y adjuntar en plena llamada.</p></div>
       <div class="card rv"><div class="ico g">🗂️</div><h3>Proyectos</h3><p>Una bitácora por asunto: reúne citas, llamadas y notas con las personas que participan, apunta lo pendiente y sácalo en PDF.</p></div>
-      <div class="card rv"><div class="ico">⏰</div><h3>Avisos</h3><p>«Llamar a Ana el jueves»… Te avisa a su hora en el móvil (también en el coche, con Android Auto), de los regalos sin comprar y se sincroniza con Todoist.</p></div>
+      <div class="card rv"><div class="ico">⏰</div><h3>Avisos</h3><p>«Llamar a Ana el jueves»… Te avisa a su hora en el móvil, de los regalos sin comprar y se sincroniza con Todoist.</p></div>
       <div class="card rv"><div class="ico p">📝</div><h3>Últimas notas</h3><p>Todo lo que has anotado de todos tus contactos en una pantalla, del más reciente al más antiguo, con buscador y filtros.</p></div>
       <div class="card rv"><div class="ico p">🔄</div><h3>Sincronización</h3><p>Con Fastmail u otro CardDAV, y como servidor CardDAV para la agenda del móvil y del Mac. Calendario .ics para suscribirte.</p></div>
       <div class="card rv"><div class="ico y">📧</div><h3>Gmail y Outlook</h3><p>Envía los contactos de las etiquetas que elijas a una o varias cuentas de Google y míralos en el nuevo Outlook. Y a los que no tienen foto les pone la suya de Google.</p></div>
@@ -718,12 +724,12 @@ proxy_send_timeout 600s;</div>
     <div class="rv">
       <span class="eyebrow">App para Android</span>
       <h2 class="h2">Tu agenda en el bolsillo</h2>
-      <p class="lead">App nativa con diseño de cristal y los colores de tu móvil, modo sin conexión, registro de llamadas, aviso para tomar nota tras cada llamada y «Compartir → Añadir idea de regalo» desde cualquier tienda.</p>
+      <p class="lead">App nativa con diseño de cristal y los colores de tu móvil, modo sin conexión, registro de llamadas, llamada directa con elección de SIM, aviso para tomar nota tras cada llamada y «Compartir → Añadir idea de regalo» desde cualquier tienda.</p>
       <div class="lock" style="margin:0 0 22px">
         <div><span>📝</span><span><b>Notas durante la llamada.</b> Una burbuja para escribir mientras hablas, hacer una foto o adjuntar un archivo; todo se guarda en esa llamada al colgar.</span></div>
         <div><span>⏰</span><span><b>Avisos.</b> Suenan a su hora, también sin conexión, con «Hecho» y «+1 hora».</span></div>
         <div><span>☑️</span><span><b>Selección rápida.</b> Mantén pulsada la foto de un contacto para marcar varios a la vez, y toca su estrella para tenerlo en favoritos.</span></div>
-        <div><span>🚗</span><span><b>En el coche.</b> Con Android Auto, los avisos se leen en voz alta y se contestan dictando.</span></div>
+        <div><span>🛡️</span><span><b>Permisos explicados.</b> Al instalar, un paso a paso te cuenta para qué sirve cada permiso y qué pasa si no lo das; luego los revisas en Ajustes.</span></div>
       </div>
       <p>Por ahora la APK se reparte a quien la pide. Déjanos tus datos y te enviaremos el enlace de descarga.</p>
       <form class="form" data-apk-form>
@@ -755,10 +761,12 @@ proxy_send_timeout 600s;</div>
     </div>
     <div class="road rv">
       <!-- Hoja de ruta: «Hecho» = lo de las últimas versiones; «En marcha» e «Ideas» son propuestas, edítalas a tu gusto -->
-      <div class="col done"><h3>✅ Hecho · 2.7 a 3.0</h3>
+      <div class="col done"><h3>✅ Hecho · 2.7 a 3.3</h3>
         <div class="item"><b>Citas en línea de tiempo</b> (también en cada proyecto y en cada ficha) y <b>calendario</b> por semana y mes</div>
+        <div class="item"><b>Calendario</b> con todos tus calendarios (Fastmail, Google, CalDAV) dentro de Fechas</div>
         <div class="item"><b>Asistente de configuración</b> inicial y correo de avisos</div>
-        <div class="item"><b>Widgets de Android</b>, <b>PIN y huella</b> y <b>Exportar mis datos</b></div>
+        <div class="item"><b>Widgets de Android</b> (también Calendario y Agenda), <b>PIN y huella</b> y <b>Exportar mis datos</b></div>
+        <div class="item"><b>Llamar directo</b> con elección de SIM, <b>escribir mensajes</b> desde la ficha y permisos explicados</div>
         <div class="item"><b>Duplicar contacto</b> y ficha más cuidada</div>
         <div class="item"><b>Regalos sin comprar</b>, <b>proyectos</b> y citas con Fastmail, Google Calendar y CalDAV</div>
         <button type="button" class="btn btn-g road-all" data-changelog-open>📜 Ver todos los cambios</button>
@@ -767,6 +775,7 @@ proxy_send_timeout 600s;</div>
         <div class="item"><b><a href="https://dagarin.es/agendario-lite/">Agendario Lite 1.0</a></b>: sin servidor, solo app Android, con copia cifrada en tu Google Drive</div>
       </div>
       <div class="col"><h3>💡 Ideas</h3>
+        <div class="item">Compartir contactos y etiquetas entre los usuarios de un mismo servidor (versión 4)</div>
         <div class="item">Sincronización directa con Outlook y Microsoft 365</div>
         <div class="item">Avisos con apps de tareas autoalojadas (Vikunja, Nextcloud Tasks)</div>
       </div>
@@ -787,6 +796,7 @@ proxy_send_timeout 600s;</div>
       <details><summary>¿Tengo que saber de servidores?</summary><p>Lo justo para copiar unos comandos en la terminal. Si ya tienes Docker funcionando (Proxmox, un NAS, una Raspberry Pi 4/5…), en cinco minutos lo tienes en marcha.</p></details>
       <details><summary>¿Mis datos salen de mi casa?</summary><p>No, salvo que tú lo configures: si activas la sincronización con Fastmail o con Gmail, o las copias en Google Drive, viajará lo que tú elijas. El registro de llamadas va directo del móvil a tu servidor.</p></details>
       <details><summary>¿Puedo ver mis contactos en Outlook?</summary><p>Sí. El nuevo Outlook no admite CardDAV, así que Agendario envía a una cuenta de Gmail los contactos de las etiquetas que elijas y, añadiendo esa cuenta a Outlook, los ves allí. Puedes usar varias cuentas de Google, cada una con sus etiquetas. Va en un solo sentido: los cambios se hacen en Agendario.</p></details>
+      <details><summary>¿Puedo ver mis calendarios en Agendario?</summary><p>Sí. Conecta tus calendarios de Fastmail, Google o CalDAV en Ajustes y, en <b>Fechas › Calendario</b>, verás todos juntos en Semana y Mes, cada uno con su color, junto a tus citas. Los eventos de esos calendarios solo se <b>leen</b> en el momento: Agendario no los guarda. Y puedes marcar un calendario como «Solo Ocupado» para que se vea sin título ni lugar.</p></details>
       <details><summary>¿Puedo usarlo en el iPhone o en el Mac?</summary><p>Sí, desde el navegador (en iPhone e iPad puedes dejar un acceso directo en la pantalla de inicio; app propia solo hay para Android). Además, Agendario es servidor CardDAV: añade la cuenta y tus contactos aparecen en la agenda del sistema.</p></details>
       <details><summary>¿Cómo traigo mis contactos de Google o del iPhone?</summary><p>Exporta un fichero .vcf desde Google Contacts o iCloud e impórtalo en Ajustes → Sincronización. Puedes etiquetarlo todo para deshacer la importación de golpe si no te convence.</p></details>
       <details><summary>¿Y si se rompe mi servidor?</summary><p>Configura una o varias copias automáticas cifradas (NAS por NFS o SMB, Google Drive…). Restaurar es elegir la copia, escribir su contraseña y confirmar.</p></details>
@@ -852,7 +862,13 @@ window.AGENDARIO_CONFIG = {
   suffix: "-v242",
   noSuffix: [],
   // Capturas nuevas de cada versión con su propio sufijo (las demás siguen con «suffix»)
-  suffixFor: {},
+  suffixFor: {
+    hero_web: "-v321",
+    web_ficha: "-v321", web_ficha_oscuro: "-v321", web_linea: "-v321", web_linea_oscuro: "-v321",
+    web_calendario: "-v321", web_calendario_oscuro: "-v321", web_cita: "-v321", web_cita_oscuro: "-v321",
+    app_ficha: "-v321", app_ficha_oscuro: "-v321", app_llamadas: "-v321", app_llamadas_oscuro: "-v321",
+    app_calendario: "-v321", app_calendario_oscuro: "-v321", app_cita: "-v321", app_cita_oscuro: "-v321"
+  },
   // Carpeta de esas capturas nuevas; vacío = shotsBase
   suffixBase: "",
   favicon: "",                // vacío = icono de Agendario incrustado; o URL de un PNG subido (p. ej. …/agendario-icono.png)
@@ -869,6 +885,9 @@ window.AGENDARIO_CONFIG = {
     web_lista: "", web_lista_oscuro: "",
     web_ficha: "", web_ficha_oscuro: "",
     web_fechas: "", web_fechas_oscuro: "",
+    web_linea: "", web_linea_oscuro: "",
+    web_calendario: "", web_calendario_oscuro: "",
+    web_cita: "", web_cita_oscuro: "",
     web_efemerides: "", web_efemerides_oscuro: "",
     web_regalos: "", web_regalos_oscuro: "",
     web_regalos_recibidos: "", web_regalos_recibidos_oscuro: "",
@@ -881,6 +900,8 @@ window.AGENDARIO_CONFIG = {
     app_lista: "", app_lista_oscuro: "",
     app_ficha: "", app_ficha_oscuro: "",
     app_fechas: "", app_fechas_oscuro: "",
+    app_calendario: "", app_calendario_oscuro: "",
+    app_cita: "", app_cita_oscuro: "",
     app_efemerides: "", app_efemerides_oscuro: "",
     app_regalos: "", app_regalos_oscuro: "",
     app_regalos_recibidos: "", app_regalos_recibidos_oscuro: "",
@@ -970,7 +991,10 @@ window.AGENDARIO_CONFIG = {
     web: [
       ["lista", "Contactos", "Buscador, favoritos y etiquetas"],
       ["ficha", "Ficha", "Portada, datos, mapa y celebraciones"],
+      ["linea", "Línea de tiempo", "Citas, llamadas y apuntes, juntos"],
       ["fechas", "Fechas", "Calendario con avisos de regalo"],
+      ["calendario", "Calendario", "Todos tus calendarios, con sus colores"],
+      ["cita", "Escribe la cita", "Con tus palabras; el formulario se rellena"],
       ["efemerides", "Efemérides", "Tus fechas para recordar"],
       ["regalos", "Regalos", "Fechas e ideas: pendiente y comprado"],
       ["regalados", "Regalados", "Lo regalado, con estrellas y foto"],
@@ -984,12 +1008,14 @@ window.AGENDARIO_CONFIG = {
       ["lista", "Contactos", "Buscador, favoritos y aviso de duplicados"],
       ["ficha", "Ficha", "Llamar, escribir, abrir en mapa"],
       ["fechas", "Fechas", "Calendario y próximos eventos"],
+      ["calendario", "Calendario", "Todos tus calendarios, con sus colores"],
+      ["cita", "Escribe la cita", "Con tus palabras; el formulario se rellena"],
       ["efemerides", "Efemérides", "Foto y comentario personal"],
       ["regalos", "Regalos", "Fechas e ideas: pendiente y comprado"],
       ["regalados", "Regalados", "Lo regalado, con estrellas y foto"],
       ["regalos_recibidos", "Recibidos", "Lo que te han regalado, de uno o de varios"],
       ["etiquetas", "Etiquetas", "Mantén pulsado y arrastra"],
-      ["llamadas", "Llamadas", "Registro solo para ti"],
+      ["llamadas", "Línea de tiempo", "Citas, llamadas y apuntes de cada persona"],
       ["deseos", "Mis deseos", "Tu lista, un enlace para cada invitado"],
       ["copias", "Backups", "Tus contactos siempre a salvo"]
     ]

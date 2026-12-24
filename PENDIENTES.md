@@ -1,13 +1,13 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (24-12):** generada la **3.3.0** (Citas y bitácora de proyectos en línea de tiempo), pendiente de instalar y comprobar. La rama `beta-privado` y el servidor de pruebas quedan como banco de pruebas.
+> **Dónde está el trabajo (24-12):** instalada la **3.3.0**; landings al día en `docs/web/`; manual por juntar (ver abajo).
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
 - **Pulgar en las citas pasadas sin resultado** (24-12): en la línea de tiempo (Fechas → Citas y bitácora del proyecto), donde pone «Falta anotar el resultado», tres botones: **pulgar arriba, neutro y pulgar abajo**, que se marcan con un toque sin abrir la cita y quitan ese mensaje; queda el icono elegido y tocándolo se cambia o se quita. Iconos según el modo (👍 😐 👎 en colorido; pulgar, cara neutra y pulgar de línea en minimalista). Se guarda aparte del texto del resultado (columna nueva: migración).
-- **Documentación del 19-12 sin subir** (landings es/en con capturas `-v321`, manual de 66 páginas y guiones de capturas): no llegó a `main` y la 3.3.0 se hizo sin ella. Recuperarla (ficheros de Daniel o de WordPress) y unirla.
+- **Juntar el manual 3.2.1 con el de la 3.3.0** (24-12): Daniel pasó sus últimas landings y manual. Las landings ya están en `docs/web/` con lo de la 3.3. El manual bueno (66 páginas, con escribir mensaje, permisos, SIM y calendario) está en `docs/manual/referencia/Agendario-Manual-3.2.1.pdf`: al generar, pasar sus apartados y capturas a `temas/` e `img/` sin perder lo de la línea de tiempo, y borrar la copia de referencia. Faltan las capturas `-v321` de las landings (están en WordPress) y los guiones con que se hicieron.
 - **Vista de calendario (3.1.2): comprobar con Fastmail y Google reales** (¿`expand` en Fastmail?, colores, calendarios de solo lectura de Google con el permiso `calendar.calendarlist.readonly`) y en la APK. «Buscar hueco» descartado.
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.

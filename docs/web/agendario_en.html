@@ -287,6 +287,8 @@
 #agendario .feat.bento .big .ico{width:64px;height:64px;font-size:34px;background:#fff}
 #agendario .feat.bento .new{position:absolute;top:22px;right:22px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#92400e;background:#fde68a;border-radius:999px;padding:5px 10px}
 #agendario .feat.bento .big{position:relative}
+#agendario .feat.bento .card{position:relative}
+#agendario .feat.bento .card:not(.big) .new{top:14px;right:14px;font-size:10px;padding:3px 8px}
 #agendario .feat.bento .more{margin-top:auto;padding-top:18px;font-weight:700}
 @media(max-width:560px){#agendario .feat.bento .big{grid-column:auto;grid-row:auto}#agendario .feat.bento .big ul{grid-template-columns:1fr}}
 #agendario .genio{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.15em}#agendario .genio-img{width:1.15em;height:1.15em;display:inline-block}
@@ -361,7 +363,7 @@
           View on GitHub
         </a>
       </div>
-      <div class="ver"><span class="dot"></span> Latest version: <b data-gh-version>3.0.0</b> <span data-gh-date></span></div>
+      <div class="ver"><span class="dot"></span> Latest version: <b data-gh-version>3.2.1</b> <span data-gh-date></span></div>
     </div>
     <div class="devices rv">
       <div class="laptop"><div class="screen"><span data-shot="hero_web"></span></div></div>
@@ -491,20 +493,24 @@
       <p class="lead">Everything you always missed in your contact manager, on the web, your phone and your computer.</p>
     </div>
     <div class="feat bento">
-      <div class="card rv big"><span class="new">New in 3.0</span><div class="ico y">🧭</div><h3>A renewed contact page</h3><p>The header stays compact as you scroll and, with no cover, the photo moves up and leaves no gap. Tags fit on one line with arrows, and you can duplicate a contact with one tap. And below, the <b>timeline</b>: appointments, calls and notes in a single box, with the past on top, a “Today” line, and what’s coming below, filterable by type and by project.</p></div>
+      <div class="card rv"><span class="new">New in 3.3</span><div class="ico p">🗓️</div><h3>Appointments on a timeline</h3><p>It opens on today: what is coming below, the past above. “To take along” on upcoming ones, the outcome on past ones. Week and month views in Calendar.</p></div>
       <div class="card rv big"><span class="new">New in 2.0</span><div class="ico y">💧</div><h3>Liquid glass</h3><p>A new look on the web and Android: a floating glass bar with sections and search always at hand, and contact pages where the cover blends into the background and folds away as you scroll.</p><ul><li>💊 Pill-shaped bar always at hand</li><li>🖼️ Blurred cover on every contact</li><li>🌗 Light, dark and your own colours</li><li>🔍 Option to reduce transparency</li></ul><a class="more" href="#capturas">See screenshots ↓</a></div>
       <div class="card rv"><div class="ico y"><span class="genio">🧞</span></div><h3>My wishes</h3><p>A list of what you would like to receive, with a link for each guest: they mark what they are giving and you do not find out until later. <a class="more" href="#deseos">How it works ↓</a></p></div>
-      <div class="card rv"><span class="new">New in 3.3</span><div class="ico p">🗓️</div><h3>Appointments on a timeline</h3><p>It opens on today: what is coming below, the past above. “To take along” on upcoming ones, the outcome on past ones. Week and month views in Calendar.</p></div>
+      <div class="card rv"><span class="new">New in 3.0</span><div class="ico p">🗓️</div><h3>All appointments, three views</h3><p>List, Week or Month: one band per day with the time, place, people and project colour. With a “Today” button and filters at hand.</p></div>
+      <div class="card rv"><span class="new">New in 3.1</span><div class="ico g">📆</div><h3>All your calendars, together</h3><p>In Dates, Week and Month views with your appointments and the events from Fastmail, Google and CalDAV, each in its calendar’s colour. Tap a day for its agenda by hour. Events from other calendars are only read: they are not copied into Agendario.</p></div>
+      <div class="card rv"><span class="new">New in 2.7</span><div class="ico y">✍️</div><h3>Type the appointment</h3><p>“Tuesday at 10:30, appointment with Josep for the project…”. Agendario picks out the day, time, people, project and place as you type, and fills in the form for you.</p></div>
       <div class="card rv"><span class="new">New in 3.0</span><div class="ico">🪄</div><h3>Setup guide and notification email</h3><p>On a new account, a step-by-step guide to get everything ready (notification email, Fastmail or Gmail, Todoist). And you can duplicate a contact with one tap.</p></div>
       <div class="card rv"><div class="ico g">🔐</div><h3>PIN and fingerprint</h3><p>A PIN to open Agendario on each device and, in the app, fingerprint or face. You choose when it is asked again.</p></div>
-      <div class="card rv"><div class="ico y">📱</div><h3>Android widgets</h3><p>Your upcoming dates and anniversaries on the home screen, with the photo as background and a glass look.</p></div>
+      <div class="card rv"><div class="ico y">📱</div><h3>Android widgets</h3><p>Your upcoming dates, anniversaries and favourites on the home screen, with the photo as background and a glass look. And, since 3.2, a <b>Calendar</b> widget (week or month) and an <b>Agenda</b> widget with your next events.</p></div>
+      <div class="card rv"><span class="new">New in 3.2</span><div class="ico p">☎️</div><h3>Direct calls and SIM choice</h3><p>In the app, “Call” dials without going through the dialler. If your phone has two SIMs or an eSIM, it asks which one; the last one used is highlighted, but it never calls on its own.</p></div>
+      <div class="card rv"><span class="new">New in 3.2</span><div class="ico g">💬</div><h3>Write from the contact page</h3><p>Add › Write message: pick WhatsApp, Telegram, SMS or email, type the text and the app opens with it ready. Afterwards it asks “Did you send it?” and saves it to the timeline.</p></div>
       <div class="card rv"><div class="ico">👤</div><h3>Rich contacts</h3><p>Photo and cover, phones, emails, websites and addresses on a map. Share them as text, PDF, email or contact card, choosing what goes.</p></div>
       <div class="card rv"><div class="ico p">🎂</div><h3>Dates and reminders</h3><p>Birthdays, anniversaries and a calendar that warns you about gifts still to buy.</p></div>
       <div class="card rv"><div class="ico g">📔</div><h3>Memorable dates</h3><p>Your own dates to remember: the new car, a promotion, a trip… with photo and comment.</p></div>
       <div class="card rv"><div class="ico">🔗</div><h3>Relationships</h3><p>Parents, children, cousins, in-laws… created on both contacts at once. Plus the list of people at each company.</p></div>
       <div class="card rv"><div class="ico y">📞</div><h3>Calls and notes</h3><p>What you talked about, in the contact’s timeline, with photos, PDFs, documents or audio attached. On Android, calls are logged automatically and you can take notes and attach files mid-call.</p></div>
       <div class="card rv"><div class="ico g">🗂️</div><h3>Projects</h3><p>A logbook for each matter: gathers appointments, calls and notes with the people involved, tracks what is pending and exports to PDF.</p></div>
-      <div class="card rv"><div class="ico">⏰</div><h3>Reminders</h3><p>“Call Ana on Thursday”… Your phone notifies you on time (in the car too, with Android Auto), flags gifts not yet bought and syncs with Todoist.</p></div>
+      <div class="card rv"><div class="ico">⏰</div><h3>Reminders</h3><p>“Call Ana on Thursday”… Your phone notifies you on time, flags gifts not yet bought and syncs with Todoist.</p></div>
       <div class="card rv"><div class="ico p">📝</div><h3>Latest notes</h3><p>Everything you have noted about all your contacts on one screen, newest first, with search and filters.</p></div>
       <div class="card rv"><div class="ico p">🔄</div><h3>Sync</h3><p>With Fastmail or any CardDAV, and as a CardDAV server for your phone and Mac contacts. Subscribable .ics calendar.</p></div>
       <div class="card rv"><div class="ico y">📧</div><h3>Gmail and Outlook</h3><p>Send contacts with the tags you choose to one or more Google accounts and see them in the new Outlook. Contacts without a photo get their Google one.</p></div>
@@ -712,12 +718,12 @@ proxy_send_timeout 600s;</div>
     <div class="rv">
       <span class="eyebrow">Android app</span>
       <h2 class="h2">Your address book in your pocket</h2>
-      <p class="lead">A native app with the glass design and your phone’s colours, offline mode, call log, a prompt to take notes after each call and “Share → Add gift idea” from any shop.</p>
+      <p class="lead">A native app with the glass design and your phone’s colours, offline mode, call log, direct calls with SIM choice, a prompt to take notes after each call and “Share → Add gift idea” from any shop.</p>
       <div class="lock" style="margin:0 0 22px">
         <div><span>📝</span><span><b>Notes during calls.</b> A bubble to type while you talk, take a photo or attach a file; it is all saved to that call when you hang up.</span></div>
         <div><span>⏰</span><span><b>Reminders.</b> They ring on time, even offline, with “Done” and “+1 hour”.</span></div>
         <div><span>☑️</span><span><b>Quick selection.</b> Long-press a contact photo to select several, and tap the star to add a favourite.</span></div>
-        <div><span>🚗</span><span><b>In the car.</b> With Android Auto, notifications are read aloud and answered by voice.</span></div>
+        <div><span>🛡️</span><span><b>Permissions explained.</b> On first install, a step-by-step guide tells you what each permission is for and what happens if you do not grant it; you can review them later in Settings.</span></div>
       </div>
       <p>For now the APK is sent on request. Leave your details and we will email you the download link.</p>
       <form class="form" data-apk-form>
@@ -749,10 +755,12 @@ proxy_send_timeout 600s;</div>
     </div>
     <div class="road rv">
       <!-- Hoja de ruta: «Hecho» = lo de las últimas versiones; «En marcha» e «Ideas» son propuestas, edítalas a tu gusto -->
-      <div class="col done"><h3>✅ Done · 2.7 to 3.0</h3>
+      <div class="col done"><h3>✅ Done · 2.7 to 3.3</h3>
         <div class="item"><b>Appointments on a timeline</b> (also in every project and contact) and a week and month <b>calendar</b></div>
+        <div class="item"><b>Calendar</b> with all your calendars (Fastmail, Google, CalDAV) inside Dates</div>
         <div class="item"><b>Setup guide</b> for new accounts and a notification email</div>
-        <div class="item"><b>Android widgets</b>, <b>PIN and fingerprint</b> and <b>Export my data</b></div>
+        <div class="item"><b>Android widgets</b> (Calendar and Agenda too), <b>PIN and fingerprint</b> and <b>Export my data</b></div>
+        <div class="item"><b>Direct calls</b> with SIM choice, <b>writing messages</b> from the contact page and explained permissions</div>
         <div class="item"><b>Duplicate a contact</b> and a more polished contact page</div>
         <div class="item"><b>Gifts not yet bought</b>, <b>projects</b>, and appointments with Fastmail, Google Calendar and CalDAV</div>
         <button type="button" class="btn btn-g road-all" data-changelog-open>📜 Full changelog (in Spanish)</button>
@@ -762,6 +770,7 @@ proxy_send_timeout 600s;</div>
       </div>
       <div class="col"><h3>💡 Ideas</h3>
         <div class="item">English interface, if there is demand</div>
+        <div class="item">Sharing contacts and tags between the users of one server (version 4)</div>
         <div class="item">Direct sync with Outlook and Microsoft 365</div>
         <div class="item">Reminders with self-hosted task apps (Vikunja, Nextcloud Tasks)</div>
       </div>
@@ -783,6 +792,7 @@ proxy_send_timeout 600s;</div>
       <details><summary>Do I need to know about servers?</summary><p>Just enough to paste a few commands into a terminal. If Docker already runs on your Proxmox, NAS or Raspberry Pi 4/5, you can be up in five minutes.</p></details>
       <details><summary>Does my data leave my home?</summary><p>Not unless you set it up: if you enable sync with Fastmail or Gmail, or Google Drive backups, what you choose will travel. The call log goes straight from your phone to your server.</p></details>
       <details><summary>Can I see my contacts in Outlook?</summary><p>Yes. The new Outlook does not support CardDAV, so Agendario sends the contacts with the tags you choose to a Gmail account; add that account to Outlook and there they are. It is one-way: changes are made in Agendario.</p></details>
+      <details><summary>Can I see my calendars in Agendario?</summary><p>Yes. Connect your Fastmail, Google or CalDAV calendars in Settings and, in <b>Dates › Calendar</b>, you will see them all together in Week and Month views, each in its own colour, alongside your appointments. Events from those calendars are only <b>read</b> at that moment: Agendario does not store them. You can also mark a calendar “Busy only” so it shows without title or place.</p></details>
       <details><summary>Can I use it on iPhone or Mac?</summary><p>Yes, in the browser (the native app is Android only). Agendario is also a CardDAV server: add the account and your contacts appear in the system address book.</p></details>
       <details><summary>How do I bring in my Google or iPhone contacts?</summary><p>Export a .vcf file from Google Contacts or iCloud and import it in Settings → Sync. You can tag the whole import so you can undo it in one go.</p></details>
       <details><summary>What if my server breaks?</summary><p>Set up one or more automatic encrypted backups (NAS over NFS or SMB, Google Drive…). To restore, pick the backup, type its password and confirm.</p></details>
@@ -848,7 +858,13 @@ window.AGENDARIO_CONFIG = {
   suffix: "-v242",
   noSuffix: [],
   // Capturas nuevas de cada versión con su propio sufijo (las demás siguen con «suffix»)
-  suffixFor: {},
+  suffixFor: {
+    hero_web: "-v321",
+    web_ficha: "-v321", web_ficha_oscuro: "-v321", web_linea: "-v321", web_linea_oscuro: "-v321",
+    web_calendario: "-v321", web_calendario_oscuro: "-v321", web_cita: "-v321", web_cita_oscuro: "-v321",
+    app_ficha: "-v321", app_ficha_oscuro: "-v321", app_llamadas: "-v321", app_llamadas_oscuro: "-v321",
+    app_calendario: "-v321", app_calendario_oscuro: "-v321", app_cita: "-v321", app_cita_oscuro: "-v321"
+  },
   // Carpeta de esas capturas nuevas; vacío = shotsBase
   suffixBase: "",
   favicon: "",                // vacío = icono de Agendario incrustado; o URL de un PNG subido (p. ej. …/agendario-icono.png)
@@ -865,6 +881,9 @@ window.AGENDARIO_CONFIG = {
     web_lista: "", web_lista_oscuro: "",
     web_ficha: "", web_ficha_oscuro: "",
     web_fechas: "", web_fechas_oscuro: "",
+    web_linea: "", web_linea_oscuro: "",
+    web_calendario: "", web_calendario_oscuro: "",
+    web_cita: "", web_cita_oscuro: "",
     web_efemerides: "", web_efemerides_oscuro: "",
     web_regalos: "", web_regalos_oscuro: "",
     web_regalos_recibidos: "", web_regalos_recibidos_oscuro: "",
@@ -877,6 +896,8 @@ window.AGENDARIO_CONFIG = {
     app_lista: "", app_lista_oscuro: "",
     app_ficha: "", app_ficha_oscuro: "",
     app_fechas: "", app_fechas_oscuro: "",
+    app_calendario: "", app_calendario_oscuro: "",
+    app_cita: "", app_cita_oscuro: "",
     app_efemerides: "", app_efemerides_oscuro: "",
     app_regalos: "", app_regalos_oscuro: "",
     app_regalos_recibidos: "", app_regalos_recibidos_oscuro: "",
@@ -966,7 +987,10 @@ window.AGENDARIO_CONFIG = {
     web: [
       ["lista", "Contacts", "Search, favourites and tags"],
       ["ficha", "Contact", "Cover, details, map and celebrations"],
+      ["linea", "Timeline", "Appointments, calls and notes together"],
       ["fechas", "Dates", "Calendar with gift warnings"],
+      ["calendario", "Calendar", "All your calendars, in their colours"],
+      ["cita", "Type the appointment", "In your own words; the form fills itself"],
       ["efemerides", "Memorable dates", "Your dates to remember"],
       ["regalos", "Gifts", "Dates and ideas: to buy and bought"],
       ["regalados", "Given", "What you gave, with stars and photo"],
@@ -980,12 +1004,14 @@ window.AGENDARIO_CONFIG = {
       ["lista", "Contacts", "Search, favourites and duplicate alert"],
       ["ficha", "Contact", "Call, message, open in maps"],
       ["fechas", "Dates", "Calendar and upcoming events"],
+      ["calendario", "Calendar", "All your calendars, in their colours"],
+      ["cita", "Type the appointment", "In your own words; the form fills itself"],
       ["efemerides", "Memorable dates", "Photo and personal comment"],
       ["regalos", "Gifts", "Dates and ideas: to buy and bought"],
       ["regalados", "Given", "What you gave, with stars and photo"],
       ["regalos_recibidos", "Received", "Gifts from one person or several"],
       ["etiquetas", "Tags", "Long-press and drag"],
-      ["llamadas", "Calls", "A log just for you"],
+      ["llamadas", "Timeline", "Each person’s appointments, calls and notes"],
       ["deseos", "My wishes", "Your list, one link per guest"],
       ["copias", "Backups", "Your contacts always safe"]
     ]
