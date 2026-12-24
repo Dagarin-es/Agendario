@@ -1,6 +1,6 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (24-12):** **3.3.2** generada y subida a `main` con su etiqueta; pendiente de instalar y comprobar.
+> **Dónde está el trabajo (24-12):** **3.3.2** generada y subida a `main`; falta que Daniel cree la etiqueta `v3.3.2` (Release en GitHub), instalar y comprobar.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
