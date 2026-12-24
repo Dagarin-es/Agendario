@@ -6,6 +6,10 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Citas: Hoy y Nueva cita en la cabecera** (24-12): los dos botones suben a la barra de cabecera. En la web, «Nueva cita» **sin el +**. En la app, **solo iconos**: un **+** y uno de **Hoy**.
+- **Pulgares más pequeños** (24-12): los botones de pulgar arriba, neutro y abajo son demasiado grandes.
+- **Pulgar desalineado en la ficha** (24-12): el pulgar de la cita no queda alineado con el título (parece que solo en iconos coloridos; comprobar los dos).
+
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.
   - **Espacio privado:** lo privado es privado; no se comparte (ni un contacto marcado privado ni sus datos).
