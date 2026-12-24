@@ -7,6 +7,7 @@ import { MapLinks } from "./MapLinks";
 import { blankAddress } from "./AddressSearch";
 import { ProjectChip } from "./ProjectLinks";
 import { PrivacyMark } from "./Vault";
+import { ThumbPicker } from "./Thumb";
 
 /**
  * Línea de tiempo «carril de horas» (3.3.0): la usan Fechas › Citas y la bitácora de un proyecto.
@@ -151,7 +152,7 @@ export function TimelineAppointment({ x, upcoming, showProject = true, onOpen, c
           <div className="line-clamp-6 whitespace-pre-line text-sm">{x.result}</div>
         </div>
       )}
-      {!upcoming && !x.result && <div className="text-[13px] font-bold text-orange-800">Falta anotar el resultado</div>}
+      {!upcoming && <ThumbPicker x={x} />}
       {!upcoming && x.notes && <div className="line-clamp-3 whitespace-pre-line text-[13px] leading-[18px] text-slate-500"><b>Notas previas:</b> {x.notes}</div>}
       {x.attachments.length > 0 && (
         <div className="break-words text-[13px] font-bold text-indigo-700">

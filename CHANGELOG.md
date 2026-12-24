@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 3.3.1 — Valorar citas con un pulgar y Citas más limpia
+**Con una migración** (automática al arrancar). Instala también la APK de la versión para tener los cambios en el móvil.
+
+- **Pulgar arriba, neutro o abajo** en las citas pasadas sin resultado, desde la línea de tiempo (Fechas → Citas y la bitácora de un proyecto), sin abrir la cita. Tocando el icono se cambia o se quita. No se envía al calendario.
+- **Fechas → Citas**: fuera el título «Citas»; en la web, **Hoy** y **Nueva cita** van a la altura de las pestañas cuando caben.
+- Se quita el botón **Cita rápida**: hacía lo mismo que **Nueva cita**.
+- **Manual**: recuperadas las capturas de calendario, «Escribe la cita», elegir SIM y permisos.
+- Dependencias: @hono/node-server 2.2.0; sin avisos de seguridad.
+
 ## 3.3.0 — Citas y bitácora de proyectos en línea de tiempo
 **Sin migraciones.** Los cambios son de pantalla (web y app): instala también la APK de la versión para tenerlos en el móvil.
 

@@ -358,6 +358,13 @@
       "when": 1798000004000,
       "tag": "0049_marcas_privadas",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798000005000,
+      "tag": "0050_pulgar_citas",
+      "breakpoints": true
     }
   ]
 }

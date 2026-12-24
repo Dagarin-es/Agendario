@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrivacyChoice, PrivacyMark, PrivacySelect, markPrivate } from "./Vault";
 import { useVaultLevel } from "../lib/vault";
@@ -92,7 +93,7 @@ type Person = { id: string; displayName: string; hasPhoto: boolean; updatedAt: s
 const LAST_CAL = "agendario-calendario-citas";
 const readLast = () => { try { return localStorage.getItem(LAST_CAL) ?? ""; } catch { return ""; } };
 
-export function AppointmentDialog({ initial, contact, projectId: preset, quick = false, when, onClose }: { initial?: Appointment; contact?: Person; projectId?: string; quick?: boolean; when?: { start: Date; end: Date }; onClose: () => void }) {
+export function AppointmentDialog({ initial, contact, projectId: preset, when, onClose }: { initial?: Appointment; contact?: Person; projectId?: string; when?: { start: Date; end: Date }; onClose: () => void }) {
   const qc = useQueryClient();
   const showAlert = useAlert();
   const confirm = useConfirm();
@@ -986,9 +987,8 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", initial
 }
 
 /** Pestaña «Citas» de Fechas: todas las citas en una línea de tiempo que se abre por hoy (3.3.0). */
-export function AppointmentsView({ openId, onOpened }: { openId?: string | null; onOpened?: () => void }) {
+export function AppointmentsView({ openId, onOpened, actionsSlot }: { openId?: string | null; onOpened?: () => void; actionsSlot?: HTMLElement | null }) {
   const [adding, setAdding] = useState(false);
-  const [quick, setQuick] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
   const next = useAppointments("upcoming");
   const old = useAppointments("past");
@@ -1006,22 +1006,20 @@ export function AppointmentsView({ openId, onOpened }: { openId?: string | null;
     ),
   }));
   const all = [...items(false, old.data ?? []), ...items(true, next.data ?? [])];
+  const actions = (
+    <>
+      {all.length > 0 && <button className="glass glass-btn gb" onClick={scroll.goHoy} title="Ir a hoy">Hoy</button>}
+      <button className="glass glass-btn gb gb-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Nueva cita</button>
+    </>
+  );
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="section-title mb-0"><Emo e="📅" /> Citas</h2>
-        <div className="flex flex-wrap justify-end gap-2">
-          {all.length > 0 && <button className="glass glass-btn gb" onClick={scroll.goHoy} title="Ir a hoy">Hoy</button>}
-          <button className="glass glass-btn gb" onClick={() => setQuick(true)}><span aria-hidden="true">⚡</span> Cita rápida</button>
-          <button className="glass glass-btn gb gb-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Nueva cita</button>
-        </div>
-      </div>
+      {actionsSlot ? createPortal(actions, actionsSlot) : <div className="flex flex-wrap justify-end gap-2">{actions}</div>}
       <AlarmNotice />
       {loading ? <p className="text-sm text-slate-400">Cargando…</p> : all.length === 0 ? <p className="card text-sm text-slate-500">Todavía no hay ninguna cita.</p> : (
         <div className="card !pr-3"><Timeline items={all} scroll={scroll} /></div>
       )}
       {adding && <AppointmentDialog onClose={() => setAdding(false)} />}
-      {quick && <AppointmentDialog quick onClose={() => setQuick(false)} />}
       {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}
     </div>
   );

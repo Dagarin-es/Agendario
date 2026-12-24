@@ -3,11 +3,11 @@ import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { appointmentInputSchema, appointmentPatchSchema, calendarAccountInputSchema, calendarAccountPatchSchema, type CalendarInfo } from "@agendario/shared";
+import { appointmentInputSchema, appointmentThumbs, appointmentPatchSchema, calendarAccountInputSchema, calendarAccountPatchSchema, type CalendarInfo } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import {
-  alarmsOf, createAppointment, deleteAppointment, driverOf, getAppointment, listAppointments, syncAllCalendars, syncAppointment, syncCalendarAccount, toAccount, updateAppointment,
+  alarmsOf, createAppointment, setThumb, deleteAppointment, driverOf, getAppointment, listAppointments, syncAllCalendars, syncAppointment, syncCalendarAccount, toAccount, updateAppointment,
 } from "../lib/appointments.js";
 import { calendarCapable, checkAccount, GmailError } from "../lib/gmail.js";
 import { DavError } from "../lib/carddav.js";
@@ -64,6 +64,7 @@ export const appointmentRoutes = new Hono<AppEnv>()
   .post("/appointments", zValidator("json", appointmentInputSchema), async (ctx) => ctx.json(await createAppointment(ctx.get("user").id, ctx.req.valid("json")), 201))
   .get("/appointments/:id", idParam, async (ctx) => ctx.json(await getAppointment(ctx.get("user").id, ctx.req.valid("param").id)))
   .patch("/appointments/:id", idParam, zValidator("json", appointmentPatchSchema), async (ctx) => ctx.json(await updateAppointment(ctx.get("user").id, ctx.req.valid("param").id, ctx.req.valid("json"))))
+  .put("/appointments/:id/thumb", idParam, zValidator("json", z.object({ thumb: z.enum(appointmentThumbs).nullable() })), async (ctx) => ctx.json(await setThumb(ctx.get("user").id, ctx.req.valid("param").id, ctx.req.valid("json").thumb)))
   .post("/appointments/:id/attachments", idParam, async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");

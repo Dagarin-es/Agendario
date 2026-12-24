@@ -22,6 +22,7 @@ import { ProjectChip, useProjects } from "./ProjectLinks";
 import { Select } from "./Select";
 import { ScrollRow } from "./ScrollRow";
 import { SwipeRow } from "./SwipeRow";
+import { thumbs } from "./Thumb";
 import { PrivacyMark } from "./Vault";
 
 /**
@@ -184,7 +185,7 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
             <button type="button" className="btn-ghost h-9 px-2" onClick={() => setCitaDialog(x)} aria-label="Editar la cita" title="Editar"><Icon name="edit" /></button>
           </div>
           <button type="button" className="mt-1 block w-full text-left" onClick={() => setCitaDialog(x)}>
-            <span className="block text-[17px] font-bold leading-snug">{x.title} <PrivacyMark level={x.privateLevel} /></span>
+            <span className="block text-[17px] font-bold leading-snug">{x.title} <PrivacyMark level={x.privateLevel} />{x.thumb && <> <Icon name={thumbs[x.thumb].icon} size={16} label={thumbs[x.thumb].label} /></>}</span>
             {x.locationText && <span className="mt-0.5 block text-sm text-slate-600"><Icon name="map" size={14} /> {x.locationText}</span>}
             {x.notes && <span className="line-clamp-2 whitespace-pre-line text-sm text-slate-500">{x.notes}</span>}
             {x.result && <span className="line-clamp-2 whitespace-pre-line text-sm text-slate-700"><span className="font-medium">Resultado:</span> {x.result}</span>}

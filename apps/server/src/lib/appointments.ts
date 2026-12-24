@@ -149,7 +149,7 @@ export async function toAppointments(rows: Row[]): Promise<Appointment[]> {
   const files = await attachmentsForAppointments(ids);
   return rows.map((x) => ({
     id: x.id, title: x.title, startsAt: x.startsAt.toISOString(), endsAt: x.endsAt.toISOString(), allDay: x.allDay,
-    locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, result: x.result, projectId: x.projectId ?? null, reminderMin: x.reminderMin,
+    locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, result: x.result, thumb: x.thumb as Appointment["thumb"], projectId: x.projectId ?? null, reminderMin: x.reminderMin,
     contacts: links.filter((l) => l.appointmentId === x.id).map((l) => ({ id: l.id, displayName: l.displayName, hasPhoto: !!l.photoKey, updatedAt: l.updatedAt.toISOString() })),
     calendar: x.calendarAccountId && x.calendarUrl ? { accountId: x.calendarAccountId, accountName: accName.get(x.calendarAccountId) ?? "", url: x.calendarUrl, name: x.calendarName } : null,
     privateLevel: x.privateLevel, sync: x.syncStatus as Appointment["sync"], syncError: x.syncError, attachments: files.get(x.id) ?? [], createdAt: x.createdAt.toISOString(), updatedAt: x.updatedAt.toISOString(),
@@ -170,6 +170,13 @@ export async function getAppointment(userId: string, id: string): Promise<Appoin
   const [row] = await db.select().from(a).where(and(eq(a.id, id), eq(a.userId, userId), isNull(a.deletedAt), visibleLevel(a.privateLevel)));
   if (!row) throw new HTTPException(404, { message: "Cita no encontrada" });
   return (await toAppointments([row]))[0]!;
+}
+
+/** Solo la valoración: no toca updatedAt ni la sincronización con el calendario. */
+export async function setThumb(userId: string, id: string, thumb: Appointment["thumb"]): Promise<Appointment> {
+  await getAppointment(userId, id); // 404 si no es suya (o es privada y el espacio está cerrado)
+  await db.update(a).set({ thumb: thumb ?? null }).where(eq(a.id, id));
+  return getAppointment(userId, id);
 }
 
 async function checkContacts(userId: string, ids: string[]) {

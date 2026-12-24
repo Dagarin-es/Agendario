@@ -881,6 +881,8 @@ export const appointments = pgTable(
     notes: text("notes").notNull().default(""),
     /** Cómo fue la cita (texto libre; solo en Agendario, no va al calendario) */
     result: text("result").notNull().default(""),
+    /** Valoración de un toque: up · neutral · down (3.3.1). Como el resultado, no va al calendario */
+    thumb: text("thumb"),
     /** Proyecto al que va enlazado (2.5.0) */
     projectId: uuid("project_id").references((): AnyPgColumn => projects.id, { onDelete: "set null" }),
     reminderMin: integer("reminder_min"),

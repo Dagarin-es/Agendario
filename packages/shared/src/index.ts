@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 3.0.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "3.3.0";
+export const APP_VERSION = "3.3.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -676,10 +676,14 @@ export const appointmentInputSchema = z.object({
 });
 export const appointmentPatchSchema = patchOf(appointmentInputSchema);
 export type AppointmentInput = z.infer<typeof appointmentInputSchema>;
+/** Cómo fue una cita, de un toque (3.3.1) */
+export const appointmentThumbs = ["up", "neutral", "down"] as const;
+export type AppointmentThumb = (typeof appointmentThumbs)[number];
 export interface Appointment extends Omit<AppointmentInput, "contactIds" | "calendar"> {
   /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
   privateLevel?: number;
   id: string;
+  thumb?: AppointmentThumb | null;
   contacts: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string }[];
   calendar: { accountId: string; accountName: string; url: string; name: string } | null;
   /** none: solo en Agendario · ok · pending: por enviar · error */

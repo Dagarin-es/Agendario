@@ -3,7 +3,7 @@ import {
   Lightbulb, LifeBuoy, LogOut, Map as MapIcon, PartyPopper, Palette, Pointer, RefreshCw, ScrollText, Search, Settings, ShoppingBag, ShoppingCart, Sparkles,
   Star, Tag, TreePine, TriangleAlert, Upload, Users, EyeOff, FileText, HardDrive, Eye, Mailbox, Package, Download, Ban, Repeat, Music, Dices, Utensils, Sprout,
   AlarmClock, AtSign, Camera, ExternalLink, Globe, Image as ImageIcon, Link2, Lock, Mail, Send, MapPin, MessageCircle, Paperclip, Pencil, Phone,
-  PhoneCall, Plus, Share2, Smartphone, Trash2, User, UserMinus, UserPlus, X, Check, Clock, ListPlus, RotateCcw, NotebookPen, SlidersHorizontal, type LucideIcon,
+  PhoneCall, Plus, Share2, Smartphone, Trash2, User, UserMinus, UserPlus, X, Check, Clock, ListPlus, RotateCcw, NotebookPen, SlidersHorizontal, type LucideIcon, Meh, ThumbsDown, ThumbsUp,
 } from "lucide-react";
 import { useIconStyle } from "../lib/iconStyle";
 
@@ -43,7 +43,7 @@ const ICONS = {
   listAdd: ListPlus,
   restore: RotateCcw,
   note: NotebookPen,
-  gift: Gift, warn: TriangleAlert, calendar: CalendarDays, calendar2: Calendar, calendar3: CalendarRange, funnel: Funnel, refresh: RefreshCw, bulb: Lightbulb, users: Users, party: PartyPopper,
+  gift: Gift, thumbUp: ThumbsUp, meh: Meh, thumbDown: ThumbsDown, warn: TriangleAlert, calendar: CalendarDays, calendar2: Calendar, calendar3: CalendarRange, funnel: Funnel, refresh: RefreshCw, bulb: Lightbulb, users: Users, party: PartyPopper,
   tag: Tag, done: CircleCheck, bag: ShoppingBag, cart: ShoppingCart, settings: Settings, sparkles: Sparkles, scroll: ScrollText, book: BookUser, file: FileText,
   home: House, tree: TreePine, lifebuoy: LifeBuoy, exit: LogOut, hand: Hand, mapfull: MapIcon, key: KeyRound, search: Search, mailbox: Mailbox, list: ClipboardList,
   palette: Palette, cake: Cake, heart: Heart, secret: EyeOff, handshake: Handshake, folder: FolderTree, bell: Bell, upload: Upload, download: Download, briefcase: Briefcase,
@@ -57,7 +57,7 @@ const COLORS: Partial<Record<IconName, string>> = {
   phone: "#16a34a", call: "#16a34a", mobile: "#0ea5e9", camera: "#7c3aed", trash: "#dc2626", edit: "#d97706", attach: "#64748b", mail: "#2563eb",
   send: "#2563eb", at: "#2563eb", chat: "#16a34a", link: "#0891b2", external: "#0891b2", web: "#0891b2", alarm: "#ea580c", lock: "#ca8a04", user: "#4f46e5",
   map: "#e11d48", share: "#0ea5e9", plus: "#16a34a", close: "#dc2626", image: "#7c3aed", assign: "#16a34a", unassign: "#ea580c", check: "#16a34a", clock: "#ea580c",
-  listAdd: "#16a34a", restore: "#0ea5e9", note: "#ca8a04", gift: "#e11d48", warn: "#d97706", calendar: "#2563eb", calendar2: "#2563eb", calendar3: "#2563eb", funnel: "#2563eb", refresh: "#0ea5e9",
+  listAdd: "#16a34a", restore: "#0ea5e9", note: "#ca8a04", gift: "#e11d48", thumbUp: "#16a34a", meh: "#d97706", thumbDown: "#dc2626", warn: "#d97706", calendar: "#2563eb", calendar2: "#2563eb", calendar3: "#2563eb", funnel: "#2563eb", refresh: "#0ea5e9",
   bulb: "#eab308", users: "#4f46e5", party: "#db2777", tag: "#7c3aed", done: "#16a34a", bag: "#db2777", cart: "#ea580c", settings: "#64748b", sparkles: "#a855f7",
   scroll: "#b45309", book: "#4f46e5", file: "#64748b", home: "#0d9488", tree: "#15803d", lifebuoy: "#dc2626", exit: "#dc2626", hand: "#ca8a04", mapfull: "#0d9488",
   key: "#ca8a04", search: "#2563eb", mailbox: "#2563eb", list: "#4f46e5", palette: "#db2777", cake: "#db2777", heart: "#e11d48", secret: "#64748b", handshake: "#0d9488",
@@ -72,7 +72,7 @@ const COLORS: Partial<Record<IconName, string>> = {
  */
 export const ICON_EMOJI: Partial<Record<IconName, string>> = {
   phone: "📞", call: "📲", mobile: "📱", camera: "📷", trash: "🗑️", edit: "✏️", attach: "📎", mail: "✉️", send: "📨", chat: "💬", link: "🔗", web: "🌐",
-  alarm: "⏰", lock: "🔒", user: "👤", map: "📍", image: "🖼️", clock: "🕘", note: "📝", gift: "🎁", warn: "⚠️", calendar: "📅", calendar2: "📆", calendar3: "🗓️", funnel: "🔽",
+  alarm: "⏰", lock: "🔒", user: "👤", map: "📍", image: "🖼️", clock: "🕘", note: "📝", gift: "🎁", thumbUp: "👍", meh: "😐", thumbDown: "👎", warn: "⚠️", calendar: "📅", calendar2: "📆", calendar3: "🗓️", funnel: "🔽",
   refresh: "🔄", bulb: "💡", users: "👥", party: "🎉", tag: "🏷️", done: "✅", bag: "🛍️", cart: "🛒", settings: "⚙️", sparkles: "✨", scroll: "📜", book: "📒",
   file: "📄", home: "🏠", tree: "🎄", lifebuoy: "🛟", exit: "🚪", hand: "🙋", mapfull: "🗺️", key: "🔑", search: "🔍", mailbox: "📬", list: "📋",
   palette: "🎨", cake: "🎂", heart: "❤️", secret: "🤫", handshake: "🤝", folder: "🗂️", bell: "🔔", upload: "📤", download: "📥", briefcase: "💼",

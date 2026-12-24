@@ -1,6 +1,6 @@
 {
   "name": "@agendario/server",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.2.0",
     "@hono/zod-validator": "^0.9.1",
     "@node-rs/argon2": "^2.0.2",
     "age-encryption": "^0.3.1",

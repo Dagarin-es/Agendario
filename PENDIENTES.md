@@ -1,16 +1,11 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (24-12):** instalada la **3.3.0**; landings al día en `docs/web/`; manual por juntar (ver abajo).
+> **Dónde está el trabajo (24-12):** generada la **3.3.1** (pulgar en las citas, Citas sin título ni «Cita rápida», manual juntado con el 3.2.1); pendiente de instalar y comprobar.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
-*Decidido el 24-12: será la **3.3.1**.*
-
-- **Citas: botones arriba y fuera el letrero** (24-12): en la web, siempre que quepan, **Hoy y Nueva cita** van a la altura de las pestañas Eventos · Calendario · Citas · Efemérides (si no caben, debajo como ahora). Quitar el título «Citas» en la web y en la app (ya se ve en el menú superior en qué sitio se está). **Quitar el botón «Cita rápida»** (hace lo mismo que «Nueva cita»; revisar manual y landings, y la entrada «Cita rápida en el menú desplegable», que ya no procede).
-- **Pulgar en las citas pasadas sin resultado** (24-12): en la línea de tiempo (Fechas → Citas y bitácora del proyecto), donde pone «Falta anotar el resultado», tres botones: **pulgar arriba, neutro y pulgar abajo**, que se marcan con un toque sin abrir la cita y quitan ese mensaje; queda el icono elegido y tocándolo se cambia o se quita. Iconos según el modo (👍 😐 👎 en colorido; pulgar, cara neutra y pulgar de línea en minimalista). Se guarda aparte del texto del resultado (columna nueva: migración).
-- **Juntar el manual 3.2.1 con el de la 3.3.0** (24-12): Daniel pasó sus últimas landings y manual. Las landings ya están en `docs/web/` con lo de la 3.3. El manual bueno (66 páginas, con escribir mensaje, permisos, SIM y calendario) está en `docs/manual/referencia/Agendario-Manual-3.2.1.pdf`: al generar, pasar sus apartados y capturas a `temas/` e `img/` sin perder lo de la línea de tiempo, y borrar la copia de referencia. Las capturas `-v321` ya están en `docs/web/img/`; faltan los guiones con que se hicieron.
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.
   - **Espacio privado:** lo privado es privado; no se comparte (ni un contacto marcado privado ni sus datos).
@@ -42,5 +37,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada: 3.3.0** (24-12). **Última instalada y comprobada: 3.3.0** (checklist del 24-12, todo bien, incluido calendario real y lo privado; en la bitácora de proyecto no hay gestos de deslizar, ni los había).
+- **Última generada: 3.3.1** (24-12), pendiente de instalar. **Última comprobada: 3.3.0** (24-12, incluido el calendario real y que lo privado no salga). En la bitácora de proyecto no hay gestos de deslizar (ni los había).
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».
