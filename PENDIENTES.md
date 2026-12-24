@@ -8,6 +8,10 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 *(La 3.0.0 vació lo anterior: citas rehechas, línea de tiempo, ficha, Duplicar, espacio privado «marcar y ocultar», correo de avisos y asistente. La 3.0.1 vació lo de la ficha web —fila de acciones sin temblor y botones más fluidos—, el orden «Fecha de creación» y Duplicar con etiquetas, foto y portada.)*
 
+- **Ventana de envío al mandar WhatsApp o correo, sobre todo al felicitar** (24-12): al pedir enviar un WhatsApp o un correo a un contacto, que salga la ventana diseñada en Regalario («Enviar el enlace»: texto en burbuja de chat, a qué teléfono o correo, con qué app y botón grande de enviar) para **escribir ahí el texto**; se abre WhatsApp o el correo con el texto puesto y **queda apuntado en la línea temporal** del contacto.
+  - Base: `SendLinkDialog` (`Wishes.tsx`, el diseño) + `ComposeMessageDialog` (3.2.0, ya abre la app y apunta el mensaje; hoy solo en «Añadir › Escribir mensaje»).
+  - Entradas a cubrir: botones WhatsApp/Correo de la ficha, deslizar, fechas de hoy, notificación de felicitación de las 9:00 y widgets (las dos últimas son nativas: APK nueva).
+  - Por decidir: si sale siempre o solo al felicitar, y si se apunta solo o preguntando «¿Lo has enviado?».
 - **Vista de calendario (3.1.2): comprobar con Fastmail y Google reales** (¿`expand` en Fastmail?, colores, calendarios de solo lectura de Google con el permiso `calendar.calendarlist.readonly`) y en la APK. «Buscar hueco» descartado.
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.
