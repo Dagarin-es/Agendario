@@ -266,6 +266,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Pendiente para la próxima versión de la Lite
 
+- **Buscador de contactos** (pedido el 24-12 para Agendario; **encaja**, mismo código en `ContactList.tsx`): la ✕ junto al cuadro borra lo escrito y deja el cursor en el buscador (con el cuadro vacío lo cerraría, por confirmar), y el primer contacto de los resultados no debe quedar tapado por el cuadro. Sin hacer hasta que Google Play apruebe la Lite y Daniel lo diga.
 - **Efemérides con galería de fotos y PDF** (Daniel, 12-12): varias imágenes por efeméride, con visor, y algún PDF. Encaja en la Lite (todo local): guardar los ficheros en el almacenamiento de la app, con miniatura, y reutilizar el sistema de adjuntos que ya usan las llamadas. Misma idea que en la completa (`PENDIENTES.md`, rama `main`).
 - **Botón «Editar» directo en cada recuadro de efeméride** (Daniel, 12-12): para no abrirla y luego pulsar Editar. Encaja en la Lite tal cual.
 - **Citas: distinguir si la dirección viene del buscador o de un contacto** (Daniel, 12-12): rótulo o icono distinto en cada fila de las listas de direcciones de la cita. Encaja en la Lite (el buscador y los contactos son los mismos).
