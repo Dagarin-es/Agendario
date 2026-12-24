@@ -8,7 +8,7 @@
 
 Agenda de contactos autoalojada que además es un diario: recuerda qué ha pasado con cada persona. **Historial de cambios**, **llamadas y apuntes**, **citas** sincronizadas con tu calendario, **avisos**, **proyectos**, **ideas para regalos**, **efemérides**, **listas de deseos**, **copias de seguridad cifradas**, servidor **CardDAV** para el móvil y calendario **.ics**. Servidor y web en Docker, y **app Android**.
 
-![Agendario en la web](docs/web/img/hero_web-v242.webp)
+![Agendario en la web](docs/web/img/hero_web-v321.webp)
 
 Es un proyecto joven, hecho para uso propio y desarrollado con ayuda de IA (Claude). De momento la interfaz está **solo en castellano**; **si hay interés, se traducirá al inglés**.
 
