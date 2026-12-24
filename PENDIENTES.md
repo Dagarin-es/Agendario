@@ -1,6 +1,6 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (24-12):** **3.3.2** generada y subida a `main`; falta que Daniel cree la etiqueta `v3.3.2` (Release en GitHub), instalar y comprobar.
+> **Dónde está el trabajo (24-12):** **3.3.2** publicada, instalada y comprobada por Daniel. Nada a medias.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
@@ -39,5 +39,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada: 3.3.2** (24-12). Última instalada: 3.3.1.
+- **Última generada e instalada: 3.3.2** (24-12), comprobada.
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».
