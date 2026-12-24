@@ -6,6 +6,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Borrar listas de deseos de otras personas** (24-12): en Regalos › Mis deseos › «Listas de otras personas», poder quitar cada lista **desde la propia fila**, con confirmación. Hoy solo hay «Quitar de mi Agendario» al final de la lista abierta, y **no sale si la lista no carga** (enlace anulado, lista borrada o servidor caído), así que esas no se pueden quitar (`RemoteLists` y `RemoteListPage` en `components/Wishes.tsx`; el servidor ya tiene `DELETE /wishes/remote`). Criterio propuesto: quitarla solo la borra de mi Agendario; lo que tenga elegido en esa lista sigue elegido, y la confirmación lo avisa. *Lite: no aplica (las listas de deseos son de la edición con servidor).*
 - **Buscador de contactos (app)** (24-12):
   1. La ✕ junto al cuadro debe **borrar lo escrito y dejar el cursor en el buscador**, sin cerrarlo (`closeSearch` en `pages/ContactList.tsx` hoy borra y cierra). Criterio propuesto, por confirmar: con el cuadro ya vacío, la ✕ lo cierra como hasta ahora.
   2. Mientras se va filtrando, **el primer contacto queda tapado por el cuadro**. Causa probable, sin comprobar: al acortarse la lista se conserva el desplazamiento; habría que volver arriba al cambiar el texto. Reproducir antes de arreglar y revisar también las etiquetas.
