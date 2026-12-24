@@ -6,6 +6,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Pulgar en las citas pasadas sin resultado** (24-12): en la línea de tiempo (Fechas → Citas y bitácora del proyecto), donde pone «Falta anotar el resultado», tres botones: **pulgar arriba, neutro y pulgar abajo**, que se marcan con un toque sin abrir la cita y quitan ese mensaje; queda el icono elegido y tocándolo se cambia o se quita. Iconos según el modo (👍 😐 👎 en colorido; pulgar, cara neutra y pulgar de línea en minimalista). Se guarda aparte del texto del resultado (columna nueva: migración).
 - **Documentación del 19-12 sin subir** (landings es/en con capturas `-v321`, manual de 66 páginas y guiones de capturas): no llegó a `main` y la 3.3.0 se hizo sin ella. Recuperarla (ficheros de Daniel o de WordPress) y unirla.
 - **Vista de calendario (3.1.2): comprobar con Fastmail y Google reales** (¿`expand` en Fastmail?, colores, calendarios de solo lectura de Google con el permiso `calendar.calendarlist.readonly`) y en la APK. «Buscar hueco» descartado.
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
