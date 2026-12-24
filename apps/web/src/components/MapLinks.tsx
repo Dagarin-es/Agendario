@@ -2,6 +2,7 @@ import { lazyRetry } from "../lib/lazyRetry";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { keepInView } from "../lib/keepInView";
 import { Suspense, useState } from "react";
+import { Emo } from "./Icon";
 import { copyText } from "../lib/clipboard";
 import { geoStatusLabels, isGeolocated, type Address, type GeoStatus } from "@agendario/shared";
 
@@ -55,7 +56,7 @@ export function MapLinks({ address }: { address: Address }) {
         className="inline-flex items-center gap-1 rounded-l-lg border border-indigo-200 bg-white px-2 py-1 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
         title={p === "android" ? "Abrir con tu app de mapas" : `Abrir en ${p === "ios" ? "Apple Maps" : "Google Maps"}`}
       >
-        🗺️ Abrir en mapa
+        <Emo e="🗺️" /> Abrir en mapa
       </a>
       <button
         type="button"

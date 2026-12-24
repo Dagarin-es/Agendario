@@ -33,6 +33,7 @@ import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
 import { isApp } from "../lib/platform";
 import { MapLinks } from "./MapLinks";
+import { appointmentSlot, Timeline, TimelineAppointment, useTimelineScroll, type TimelineItem } from "./Timeline";
 import { Select } from "./Select";
 import { CalendarLegend, CalendarsDialog, ExtRow, extByDay, useViewCalendars, useViewEvents } from "./CalendarView";
 import type { CalendarViewCalendar, CalendarViewEvent } from "@agendario/shared";
@@ -464,7 +465,7 @@ function SyncBadge({ x }: { x: Appointment }) {
     <>
       <span title={err ? x.syncError : x.sync === "pending" ? "Por enviar al calendario" : "Sincronizada con el calendario"}
         className={`inline-flex max-w-full items-center gap-1 truncate rounded px-1.5 py-px text-xs ring-1 ${err ? "bg-red-50 text-red-700 ring-red-200" : x.sync === "pending" ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-slate-50 text-slate-600 ring-slate-200"}`}>
-        {err ? "⚠️" : x.sync === "pending" ? "⏳" : "📆"} {x.calendar.accountName ? `${x.calendar.accountName} · ` : ""}{x.calendar.name || "Calendario"}
+        <Emo e={err ? "⚠️" : x.sync === "pending" ? "⏳" : "📆"} /> {x.calendar.accountName ? `${x.calendar.accountName} · ` : ""}{x.calendar.name || "Calendario"}
       </span>
       {err && (
         <span className="flex w-full flex-wrap items-center gap-2 text-xs text-red-700">
@@ -472,79 +473,6 @@ function SyncBadge({ x }: { x: Appointment }) {
           <button type="button" className="glass glass-btn gb shrink-0 px-2 py-0.5 text-xs" disabled={retry.isPending} onClick={(e) => { e.stopPropagation(); retry.mutate(); }}>{retry.isPending ? "Enviando…" : "Reintentar"}</button>
         </span>
       )}
-    </>
-  );
-}
-
-export function AppointmentRow({ x, showPeople = true, showProject = true, onOpen }: { x: Appointment; showPeople?: boolean; showProject?: boolean; onOpen: () => void }) {
-  return (
-    <li className="py-2.5">
-      <div className="flex items-start gap-3">
-        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-          <span className="block text-sm font-medium">{x.title} <PrivacyMark level={x.privateLevel} /></span>
-          <span className="block text-xs text-slate-500"><Emo e="📅" /> {whenText(x)}{x.reminderMin !== null && <> · ⏰ {appointmentReminderLabel(x.reminderMin).toLowerCase()}</>}</span>
-          {x.locationText && <span className="block truncate text-xs text-slate-600"><Emo e="📍" /> {x.locationText}</span>}
-          {x.notes && <span className="line-clamp-2 whitespace-pre-line text-xs text-slate-500">{x.notes}</span>}
-          {x.result && <span className="line-clamp-2 whitespace-pre-line text-xs text-slate-700"><span className="font-medium">Resultado:</span> {x.result}</span>}
-        </button>
-        <button type="button" className="btn-ghost px-2" onClick={onOpen} aria-label="Editar" title="Editar"><Icon name="edit" /></button>
-      </div>
-      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        {showPeople && x.contacts.map((c) => (
-          <Link key={c.id} to={`/contacts/${c.id}`} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-2 text-xs hover:bg-indigo-50">
-            <Avatar id={c.id} name={c.displayName} hasPhoto={c.hasPhoto} size={20} version={c.updatedAt} />{c.displayName}
-          </Link>
-        ))}
-        {x.locationText && <MapLinks address={placeAddress(x)} />}
-        {x.attachments.length > 0 && <span className="inline-flex items-center gap-1 rounded px-1.5 py-px text-xs text-slate-600 ring-1 ring-slate-200"><Emo e="📎" /> {x.attachments.length}</span>}
-        {showProject && <ProjectChip id={x.projectId} />}
-        <SyncBadge x={x} />
-      </div>
-    </li>
-  );
-}
-
-/** Citas agrupadas por día, en el orden en que llegan. */
-function byDay(list: Appointment[]) {
-  const m = new Map<string, Appointment[]>();
-  for (const x of list) {
-    const d = new Date(x.startsAt);
-    const key = x.allDay ? fmtDay(d, true) : fmtDay(d, false);
-    m.set(key, [...(m.get(key) ?? []), x]);
-  }
-  return [...m.entries()];
-}
-
-/** Dos columnas: próximas (la primera en llegar arriba) y pasadas (la más reciente arriba). */
-const SHOWN = 4;
-
-function TwoColumns({ next, old, loading, onOpen, showPeople = true, card }: {
-  next: Appointment[]; old: Appointment[]; loading: boolean; onOpen: (x: Appointment) => void; showPeople?: boolean; card: boolean;
-}) {
-  const [more, setMore] = useState(false);
-  const col = (title: string, all: Appointment[], empty: string) => { const list = all.slice(0, SHOWN); return (
-    <div className="min-w-0">
-      <h3 className="mb-1 text-sm font-semibold text-slate-600">{title} <span className="font-normal text-slate-400">({list.length})</span></h3>
-      {loading ? <p className="text-sm text-slate-400">Cargando…</p> : list.length === 0 ? <p className="py-1.5 text-sm text-slate-400">{empty}</p> : (
-        <div className={card ? "space-y-3" : "space-y-2"}>
-          {byDay(list).map(([day, items]) => (
-            <section key={day} className={card ? "card !py-2" : ""}>
-              <h4 className="px-1 pt-1 text-xs font-semibold uppercase text-slate-400">{day}</h4>
-              <ul className="divide-y divide-slate-100">{items.map((x) => <AppointmentRow key={x.id} x={x} showPeople={showPeople} onOpen={() => onOpen(x)} />)}</ul>
-            </section>
-          ))}
-        </div>
-      )}
-      {all.length > SHOWN && <button type="button" className="glass glass-btn gb mt-2 w-full" onClick={() => setMore(true)}>Ver más ({all.length - SHOWN} más)</button>}
-    </div>
-  ); };
-  return (
-    <>
-      <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-        {col("📅 Próximas", next, "Ninguna cita pendiente.")}
-        {col("🕘 Pasadas", old, "Todavía no hay citas pasadas.")}
-      </div>
-      {more && <AppointmentsMore next={next} old={old} showPeople={showPeople} onClose={() => setMore(false)} />}
     </>
   );
 }
@@ -1057,26 +985,7 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", initial
   </>);
 }
 
-/** Pestaña «Citas» de la ficha del contacto. */
-export function ContactAppointments({ contact }: { contact: Person }) {
-  const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState<Appointment | null>(null);
-  const next = useAppointments("upcoming", contact.id);
-  const old = useAppointments("past", contact.id);
-  return (
-    <div>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-sm text-slate-500">Citas con {contact.displayName}</span>
-        <button className="glass glass-btn add-btn" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Añadir cita</button>
-      </div>
-      <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card={false} />
-      {adding && <AppointmentDialog contact={contact} onClose={() => setAdding(false)} />}
-      {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}
-    </div>
-  );
-}
-
-/** Pestaña «Citas» de Fechas: todas las citas de todos los contactos, en dos columnas. */
+/** Pestaña «Citas» de Fechas: todas las citas en una línea de tiempo que se abre por hoy (3.3.0). */
 export function AppointmentsView({ openId, onOpened }: { openId?: string | null; onOpened?: () => void }) {
   const [adding, setAdding] = useState(false);
   const [quick, setQuick] = useState(false);
@@ -1086,17 +995,31 @@ export function AppointmentsView({ openId, onOpened }: { openId?: string | null;
   const { data: target } = useQuery({ queryKey: ["appointment", openId], queryFn: () => api.get<Appointment>(`/appointments/${openId}`), enabled: !!openId });
   // Abierta desde una notificación del móvil
   useEffect(() => { if (target) { setEditing(target); onOpened?.(); } }, [target, onOpened]);
+  const loading = next.isLoading || old.isLoading;
+  const scroll = useTimelineScroll(next.isSuccess && old.isSuccess);
+  const items = (upcoming: boolean, list: Appointment[]): TimelineItem[] => list.map((x) => ({
+    key: x.id, ...appointmentSlot(x), upcoming,
+    node: (
+      <TimelineAppointment x={x} upcoming={upcoming} onOpen={() => setEditing(x)}>
+        {x.calendar && x.sync !== "ok" ? <SyncBadge x={x} /> : null}
+      </TimelineAppointment>
+    ),
+  }));
+  const all = [...items(false, old.data ?? []), ...items(true, next.data ?? [])];
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title mb-0"><Emo e="📅" /> Citas</h2>
         <div className="flex flex-wrap justify-end gap-2">
+          {all.length > 0 && <button className="glass glass-btn gb" onClick={scroll.goHoy} title="Ir a hoy">Hoy</button>}
           <button className="glass glass-btn gb" onClick={() => setQuick(true)}><span aria-hidden="true">⚡</span> Cita rápida</button>
           <button className="glass glass-btn gb gb-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Nueva cita</button>
         </div>
       </div>
       <AlarmNotice />
-      <TwoColumns next={next.data ?? []} old={old.data ?? []} loading={next.isLoading || old.isLoading} onOpen={setEditing} card />
+      {loading ? <p className="text-sm text-slate-400">Cargando…</p> : all.length === 0 ? <p className="card text-sm text-slate-500">Todavía no hay ninguna cita.</p> : (
+        <div className="card !pr-3"><Timeline items={all} scroll={scroll} /></div>
+      )}
       {adding && <AppointmentDialog onClose={() => setAdding(false)} />}
       {quick && <AppointmentDialog quick onClose={() => setQuick(false)} />}
       {editing && <AppointmentDialog initial={editing} onClose={() => setEditing(null)} />}

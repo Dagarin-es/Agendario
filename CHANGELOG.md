@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 3.3.0 — Citas y bitácora de proyectos en línea de tiempo
+**Sin migraciones.** Los cambios son de pantalla (web y app): instala también la APK de la versión para tenerlos en el móvil.
+
+- **Fechas → Citas** es ahora una sola **línea de tiempo** que se abre en **hoy**: hacia abajo las citas que vienen y, subiendo, las pasadas. Botón **Hoy** para volver. Sustituye a las dos columnas y a «Ver más».
+- **Cada cita se lee mejor**: en las próximas las notas se destacan como **«Para llevar»**; en las pasadas se destaca el **resultado** (o «Falta anotar el resultado») y las notas previas quedan en pequeño; los adjuntos, en una línea.
+- **Proyectos**: la bitácora usa la misma línea de tiempo, con un **icono** a la izquierda según sea cita, llamada, mensaje, reunión o nota.
+- Los iconos siguen el estilo elegido (**minimalista** o **colorido**), también en «Abrir en mapa» y en el estado del calendario.
+- Dependencias al día (parches y versiones menores: Hono 4.13.28, tar 8.2.0, Capacitor 8.7.2, nodemailer 10.6.11, TanStack Query 5.108.9, lucide-react 1.96); sin avisos de seguridad.
+
 ## 3.2.1 — Widgets más cómodos, elegir SIM al llamar y asistente de permisos
 **Sin migraciones.** Todo lo nuevo de esta versión es de la **APK** (la compila GitHub Actions con la etiqueta `v3.2.1`): instálala para tener los widgets arreglados, la elección de SIM y el asistente de permisos.
 

@@ -1,24 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import type { Appointment, Project, ProjectDetail, ProjectNote, ProjectPerson, RecentNote } from "@agendario/shared";
+import { interactionKindLabels, type Appointment, type InteractionKind, type Project, type ProjectDetail, type ProjectNote, type ProjectPerson, type RecentNote } from "@agendario/shared";
 import { api, postFile, saveBlob } from "../lib/api";
 import { useLeaveTo } from "../lib/nav";
 import { nativeApi, syncNativeReminders } from "../lib/native";
 import { isApp } from "../lib/platform";
 import { showToast } from "../lib/toast";
-import { AppointmentDialog, AppointmentRow } from "../components/Appointments";
+import { AppointmentDialog } from "../components/Appointments";
+import { appointmentSlot, hourOf, localDay, Timeline, TimelineAppointment, useTimelineScroll, type TimelineItem } from "../components/Timeline";
 import { Avatar } from "../components/Avatar";
 import { ContactMultiPicker } from "../components/ContactMultiPicker";
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
-import { Icon, Emo } from "../components/Icon";
+import { Icon, Emo, type IconName } from "../components/Icon";
 import { localInput } from "../components/Interactions";
 import { ProjectMark, useProjects } from "../components/ProjectLinks";
 import { ReminderDialog, ReminderRow } from "../components/Reminders";
 import { EmojiPicker } from "../components/EmojiPicker";
 import { ColorPicker } from "../components/Tags";
 import { toBase64 } from "../components/ShareContact";
-import { NoteCard } from "./Notes";
+import { ProjectCall } from "./ProjectCall";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
 const dateTime = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -201,6 +202,9 @@ function NoteDialog({ projectId, initial, onClose, onSaved }: { projectId: strin
 
 // ---------- Ficha del proyecto ----------
 
+/** Icono de cada tipo en la bitácora (sigue el estilo elegido: minimalista o colorido). */
+const kindIcon: Record<InteractionKind, IconName> = { call_out: "phone", call_in: "phone", call_missed: "phone", meeting: "handshake", message: "chat", note: "note" };
+
 type Entry =
   | { type: "cita"; at: string; x: Appointment }
   | { type: "apunte"; at: string; x: RecentNote }
@@ -219,6 +223,7 @@ export function ProjectDetailPage() {
   const [note, setNote] = useState<ProjectNote | "new" | null>(null);
   const [appt, setAppt] = useState<Appointment | "new" | null>(null);
   const [q, setQ] = useState("");
+  const scroll = useTimelineScroll(!!p);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["project", id] });
@@ -253,16 +258,50 @@ export function ProjectDetailPage() {
   if (error || !p) return <p className="p-4 text-red-700">No se ha encontrado el proyecto.</p>;
 
   const open = p.reminders.filter((r) => !r.doneAt);
+  const now = Date.now();
   const entries: Entry[] = [
     ...p.appointments.map((x): Entry => ({ type: "cita", at: x.startsAt, x })),
     ...p.interactions.map((x): Entry => ({ type: "apunte", at: x.occurredAt, x })),
     ...p.notes.map((x): Entry => ({ type: "nota", at: x.occurredAt, x })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
+  ];
   const shown = entries.filter((e) => {
     if (!q.trim()) return true;
     if (e.type === "cita") return matches(q, e.x.title, e.x.notes, e.x.result, e.x.locationText, ...e.x.contacts.map((c) => c.displayName));
     if (e.type === "apunte") return matches(q, e.x.notes, e.x.contactName);
     return matches(q, e.x.text);
+  });
+  const items: TimelineItem[] = shown.map((e): TimelineItem => {
+    const d = new Date(e.at);
+    if (e.type === "cita") {
+      // Una cita sigue siendo «la que viene» hasta que termina
+      const upcoming = new Date(e.x.endsAt).getTime() > now;
+      return {
+        key: `cita-${e.x.id}`, ...appointmentSlot(e.x), upcoming, icon: { name: "calendar", label: "Cita" },
+        node: <TimelineAppointment x={e.x} upcoming={upcoming} showProject={false} onOpen={() => setAppt(e.x)} />,
+      };
+    }
+    const base = { at: d.getTime(), day: localDay(d), time: hourOf(d), upcoming: d.getTime() > now };
+    if (e.type === "apunte") {
+      return {
+        ...base, key: `apunte-${e.x.id}`, icon: { name: kindIcon[e.x.kind], label: interactionKindLabels[e.x.kind] },
+        node: <ProjectCall n={e.x} onChanged={() => { refresh(); qc.invalidateQueries({ queryKey: ["contact", e.x.contactId] }); qc.invalidateQueries({ queryKey: ["recent-notes"] }); }} />,
+      };
+    }
+    return {
+      ...base, key: `nota-${e.x.id}`, icon: { name: "note", label: "Nota" },
+      node: (
+        <div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Nota</div>
+          <p className="mt-0.5 whitespace-pre-wrap text-sm text-slate-800">{e.x.text}</p>
+          <div className="mt-1 flex gap-4 text-xs">
+            <button type="button" className="py-1 text-slate-500 hover:underline" onClick={() => setNote(e.x)}>Editar</button>
+            <button type="button" className="py-1 text-red-600 hover:underline" onClick={async () => {
+              if (await confirm({ title: "¿Borrar esta nota?", confirmText: "Borrar", danger: true })) removeNote.mutate(e.x.id);
+            }}>Borrar</button>
+          </div>
+        </div>
+      ),
+    };
   });
 
   return (
@@ -320,6 +359,7 @@ export function ProjectDetailPage() {
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <h2 className="section-title mb-0 mr-auto">Bitácora</h2>
+        {entries.length > 0 && <button type="button" className="glass glass-btn add-btn" onClick={scroll.goHoy} title="Ir a hoy">Hoy</button>}
         <button type="button" className="glass glass-btn add-btn" onClick={() => setNote("new")}><Icon name="plus" size={16} /> Nota</button>
         <button type="button" className="glass glass-btn add-btn" onClick={() => setAppt("new")}><Icon name="plus" size={16} /> Cita</button>
       </div>
@@ -330,30 +370,7 @@ export function ProjectDetailPage() {
         </div>
       )}
       {entries.length > 0 && shown.length === 0 && <p className="text-sm text-slate-500">Nada coincide.</p>}
-      <ol className="space-y-2">
-        {shown.map((e) => (
-          <li key={`${e.type}-${e.x.id}`}>
-            <p className="mb-1 px-1 text-xs font-bold uppercase tracking-wide text-indigo-800">
-              {e.type === "cita" ? (new Date(e.at).getTime() > Date.now() ? "Cita · Próxima" : "Cita") : e.type === "apunte" ? date(e.at) : `Nota · ${dateTime(e.at)}`}
-            </p>
-            {e.type === "cita" ? (
-              <ul className="card !py-0"><AppointmentRow x={e.x} showProject={false} onOpen={() => setAppt(e.x)} /></ul>
-            ) : e.type === "apunte" ? (
-              <NoteCard n={e.x} showProject={false} onChanged={() => { refresh(); qc.invalidateQueries({ queryKey: ["contact", e.x.contactId] }); qc.invalidateQueries({ queryKey: ["recent-notes"] }); }} />
-            ) : (
-              <div className="card p-3">
-                <p className="whitespace-pre-wrap text-sm text-slate-700">{e.x.text}</p>
-                <div className="mt-1 flex justify-between gap-4 text-xs">
-                  <button type="button" className="py-1 text-slate-500 hover:underline" onClick={() => setNote(e.x)}>Editar</button>
-                  <button type="button" className="py-1 text-red-600 hover:underline" onClick={async () => {
-                    if (await confirm({ title: "¿Borrar esta nota?", confirmText: "Borrar", danger: true })) removeNote.mutate(e.x.id);
-                  }}>Borrar</button>
-                </div>
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
+      {shown.length > 0 && <div className="card !pr-3"><Timeline items={items} scroll={scroll} /></div>}
 
       {editing && <ProjectDialog initial={p} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} />}
       {picking && <ContactMultiPicker title="¿Quién participa?" already={p.participants.map((x) => x.id)} confirmText="Añadir participantes seleccionados" onClose={() => setPicking(false)} onConfirm={(chosen) => { setPicking(false); addPeople.mutate(chosen.map((x) => x.id)); }} />}

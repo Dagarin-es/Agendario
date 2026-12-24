@@ -167,15 +167,13 @@ def resto(br):
             pg.get_by_text("Línea de tiempo").first.evaluate("e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)")
             pg.wait_for_timeout(400)
     foto(p, A, "app-ficha-llamadas", ficha, llamadas)
-    def citas_vista(vista):
+    def calendario(vista):
         def f(pg):
-            pg.get_by_text("Ver más", exact=False).first.click(); pg.wait_for_timeout(700)
-            if vista != "Lista":
-                pg.get_by_role("tab", name=vista).click(); pg.wait_for_timeout(700)
+            pg.get_by_role("tab", name=vista).click(); pg.wait_for_timeout(700)
         return f
-    foto(p, A, "app-citas-lista", "/upcoming?vista=citas", citas_vista("Lista"))
-    foto(p, A, "app-citas-semana", "/upcoming?vista=citas", citas_vista("Semana"))
-    foto(p, A, "app-citas-mes", "/upcoming?vista=citas", citas_vista("Mes"))
+    foto(p, A, "app-citas-linea", "/upcoming?vista=citas")
+    foto(p, A, "app-citas-semana", "/upcoming?vista=calendario", calendario("Semana"))
+    foto(p, A, "app-citas-mes", "/upcoming?vista=calendario", calendario("Mes"))
     foto(p, A, "app-antes-llamar", ficha, lambda pg: pg.locator("main").get_by_text("Llamar", exact=True).first.click())
     foto(p, A, "app-compartir-contacto", ficha, lambda pg: pg.locator("main").get_by_role("button", name="Compartir").first.click())
     def direccion(pg):
@@ -214,7 +212,7 @@ def resto(br):
     foto(p, A, "app-cita-nueva", "/upcoming?vista=citas", pulsar("Nueva cita"))
     # 2.5.0: proyectos
     foto(p, A, "app-proyectos", "/projects")
-    foto(p, A, "app-proyecto", f"/projects/{ids['proyecto']}")
+    foto(p, A, "app-proyecto", f"/projects/{ids['proyecto']}", bajar("Bitácora", 90))
     def nuevo(pg):
         pg.get_by_role("button", name="Nuevo proyecto").first.click(); pg.wait_for_timeout(600)
         d = pg.locator("[role=dialog]")
@@ -255,7 +253,7 @@ def resto(br):
     web("web-ficha-bajada", ficha, lambda pg: pg.evaluate("window.scrollTo(0,700)"))
     web("web-formulario", ficha + "/edit")
     web("web-importar", "/import")
-    web("web-proyecto", f"/projects/{ids['proyecto']}", lambda pg: pg.evaluate("window.scrollTo(0,120)"))
+    web("web-proyecto", f"/projects/{ids['proyecto']}", lambda pg: bajar("Bitácora", 110)(pg))
     web("web-etiquetas", "/tags", lambda pg: pg.locator("main").get_by_text("Trabajo", exact=True).first.click())
     web("web-duplicados", "/duplicates")
     web("web-historial", ficha + "/history")
