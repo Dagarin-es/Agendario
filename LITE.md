@@ -379,3 +379,4 @@ Al pedir el acceso a producción, Google pregunta por la prueba cerrada (cómo s
 
 - **Pulgar en las citas pasadas sin resultado** (pedido el 24-12 para Agendario; **encaja en la Lite**, que tiene citas con resultado y es todo local): pulgar arriba, neutro o pulgar abajo con un toque, en el sitio de «Falta anotar el resultado». No se hace hasta que Google Play apruebe y Daniel lo diga.
 - **Fechas › Citas sin el letrero «Citas»** (pedido el 24-12 para Agendario; **encaja en la Lite**): el menú superior ya dice dónde se está. Lo de subir los botones junto a las pestañas es solo de la web y no aplica. No se hace hasta que Google Play apruebe y Daniel lo diga.
+- **Quitar el botón «Cita rápida»** (pedido el 24-12 para Agendario): si la Lite lo tiene al ponerla al día, quitarlo también; «Nueva cita» hace lo mismo. No se hace hasta que Google Play apruebe y Daniel lo diga.
