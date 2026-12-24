@@ -6,6 +6,10 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **Buscador de contactos (app)** (24-12):
+  1. La ✕ junto al cuadro debe **borrar lo escrito y dejar el cursor en el buscador**, sin cerrarlo (`closeSearch` en `pages/ContactList.tsx` hoy borra y cierra). Criterio propuesto, por confirmar: con el cuadro ya vacío, la ✕ lo cierra como hasta ahora.
+  2. Mientras se va filtrando, **el primer contacto queda tapado por el cuadro**. Causa probable, sin comprobar: al acortarse la lista se conserva el desplazamiento; habría que volver arriba al cambiar el texto. Reproducir antes de arreglar y revisar también las etiquetas.
+  *Lite: encaja (mismo código), apuntado en `LITE.md`.*
 - **Nombres de las compilaciones** (24-12): en `.github/workflows/android.yml` y `docker.yml`, añadir `run-name` para que en Actions salgan como «APK X.Y.Z» e «Imagen Docker X.Y.Z» (sacado de la etiqueta), diga lo que diga el último commit. *Lite: no aplica por ahora (sus compilaciones no salen de estas etiquetas).*
 
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
