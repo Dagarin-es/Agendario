@@ -9,7 +9,6 @@ import { AppointmentsView, CalendarPage } from "../components/Appointments";
 import { usePendingGifts } from "../lib/gifts";
 import { Avatar } from "../components/Avatar";
 import { api } from "../lib/api";
-import { isApp } from "../lib/platform";
 import { daysLabel, formatDate } from "../lib/format";
 
 const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
@@ -130,8 +129,6 @@ export function UpcomingPage() {
   const v = sp.get("vista");
   // Enlaces antiguos (avisos de Android ya programados): Fechas → Recordatorios
   if (v === "recordatorios") return <Navigate to="/reminders" replace />;
-  // En la web, «Hoy» y «Nueva cita» van a la altura de las pestañas (si no caben, bajan solas)
-  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const view: View = v === "efemerides" || v === "citas" || v === "calendario" ? v : "eventos";
   const go = (v: View, e?: string | null) => {
     const n = new URLSearchParams();
@@ -143,7 +140,7 @@ export function UpcomingPage() {
     <div className="space-y-4">
       <h1 className="sr-only">Fechas</h1>
       {/* Siempre arriba al desplazar */}
-      <div className="m3-subtabs-wrap banda-fija fechas-bar">
+      <div className="m3-subtabs-wrap banda-fija">
       <div className="m3-subtabs" role="tablist" aria-label="Fechas">
         {([["eventos", "🎉", "Eventos"], ["calendario", "🗓️", "Calendario"], ["citas", "📅", "Citas"], ["efemerides", "📜", "Efemérides"]] as const).map(([k, icon, t]) => (
           <button key={k} role="tab" aria-selected={view === k} onClick={() => go(k)} className={`m3-subtab ${view === k ? "is-on" : ""}`}>
@@ -151,9 +148,8 @@ export function UpcomingPage() {
           </button>
         ))}
       </div>
-      {!isApp && view === "citas" && <div ref={setSlot} className="fechas-acciones" />}
       </div>
-      {view === "eventos" ? <EventsView /> : view === "calendario" ? <CalendarPage /> : view === "citas" ? <AppointmentsView actionsSlot={slot} openId={sp.get("c")} onOpened={() => go("citas")} /> : <PersonalEventsView openId={sp.get("e")} onOpen={(id) => go("efemerides", id)} />}
+      {view === "eventos" ? <EventsView /> : view === "calendario" ? <CalendarPage /> : view === "citas" ? <AppointmentsView openId={sp.get("c")} onOpened={() => go("citas")} /> : <PersonalEventsView openId={sp.get("e")} onOpen={(id) => go("efemerides", id)} />}
     </div>
   );
 }

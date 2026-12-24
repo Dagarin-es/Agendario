@@ -77,7 +77,7 @@ unzip -j -o agendario-*.zip agendario/scripts/actualizar-agendario.sh -d /opt
 bash /opt/actualizar-agendario.sh</pre></li>
 <li>Las siguientes veces basta con subir el zip nuevo y ejecutar <code>bash /opt/actualizar-agendario.sh</code>.</li>
 </ol>
-<div class="info">El script exige que haya un único <code>agendario-*.zip</code> en <code>/opt</code>. No toca tu <code>.env</code> ni la carpeta <code>data</code>; si el <code>docker-compose.yml</code> cambia, guarda una copia del anterior. Si algo falla, conserva el zip para repetir. Subir el código a GitHub es opcional y solo se ofrece si existe <code>actualizar.conf</code>.</div>
+<div class="info">El script exige que haya un único <code>agendario-*.zip</code> en <code>/opt</code>. No toca tu <code>.env</code> ni la carpeta <code>data</code>; si el <code>docker-compose.yml</code> cambia, guarda una copia del anterior. Si algo falla, conserva el zip para repetir. No hace ninguna pregunta.</div>
 
 <h2>Qué queda instalado</h2>
 <table>

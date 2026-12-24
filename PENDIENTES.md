@@ -1,14 +1,11 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (24-12):** generada la **3.3.1** (pulgar en las citas, Citas sin título ni «Cita rápida», manual juntado con el 3.2.1); pendiente de instalar y comprobar.
+> **Dónde está el trabajo (24-12):** **3.3.2** generada y subida a `main` con su etiqueta; pendiente de instalar y comprobar.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
-- **Citas: Hoy y Nueva cita en la cabecera** (24-12): los dos botones suben a la barra de cabecera. En la web, «Nueva cita» **sin el +**. En la app, **solo iconos**: un **+** y uno de **Hoy**.
-- **Pulgares más pequeños** (24-12): los botones de pulgar arriba, neutro y abajo son demasiado grandes.
-- **Pulgar desalineado en la ficha** (24-12): el pulgar de la cita no queda alineado con el título (parece que solo en iconos coloridos; comprobar los dos).
 
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.
@@ -41,5 +38,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada: 3.3.1** (24-12), pendiente de instalar. **Última comprobada: 3.3.0** (24-12, incluido el calendario real y que lo privado no salga). En la bitácora de proyecto no hay gestos de deslizar (ni los había).
+- **Última generada: 3.3.2** (24-12). Última instalada: 3.3.1.
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».

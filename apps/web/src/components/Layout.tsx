@@ -169,6 +169,7 @@ export function Layout() {
         <span data-vault-tap className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-slate-900 sm:hidden">{title}</span>
         <span className="w-11 shrink-0 sm:hidden" aria-hidden="true" />
         <VaultLockButton />
+        <div id="header-actions" className="ml-auto flex shrink-0 gap-1.5 empty:hidden" />
         <nav className="lg-webnav ml-auto hidden min-w-0 gap-0.5 overflow-x-auto rounded-full p-1 sm:flex">
           <NavLink to="/" end className={link("indigo")} onClick={(e) => { e.preventDefault(); openSearch(); }}>Contactos</NavLink>
           <NavLink to="/gifts" className={link("rose")}>Regalos</NavLink>

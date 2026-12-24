@@ -2,7 +2,7 @@
 
 <img src="design/icons/agendario-libreta.svg" alt="" width="72">
 
-> **Tus contactos, tu servidor.** Versión estable 3.3.1 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
+> **Tus contactos, tu servidor.** Versión estable 3.3.2 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
 >
 > **[English summary below](#english)** · [Capturas y presentación](https://dagarin.es/agendario) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
 
@@ -156,7 +156,7 @@ bash /opt/actualizar-agendario.sh
 Qué hace:
 
 1. Busca el **único** `agendario-*.zip` de `/opt`; los zips de otras apps, como los de PVEMon, los ignora. Si hay cero o varios de Contactos, se para y te lo dice.
-2. Si tienes configurado GitHub, te pregunta al empezar si quieres subir también el código.
+2. No pregunta nada: instala y ya está.
 3. Lo descomprime en `/var/tmp/agendario-build`, fuera de `/opt` para que Arcane no lo vea como proyecto.
 4. Construye la imagen `agendario-local` y recrea los contenedores en `/opt/agendario`, sin tocar el `.env` ni la carpeta `data`. La primera vez crea `/opt/agendario` con su `docker-compose.yml` y un `.env` con una contraseña aleatoria. El `docker-compose.yml` se sincroniza **siempre** con el de la versión: si el tuyo es distinto, guarda una copia fechada y te enseña los cambios. Tus ajustes van en el `.env`, que nunca se toca.
 5. Comprueba que la app responde y que Docker publica el puerto de tu `.env` (3002 por defecto) hacia el 3002 del contenedor.
@@ -216,48 +216,9 @@ Abre `http://IP_DEL_SERVIDOR:3002`. La primera pantalla te pedirá **crear la cu
 
 ---
 
-## Pasar de Contactos a Agendario
+## Venir de «Contactos» (anterior a la 0.8.0)
 
-*Agendario se llamaba «Contactos» antes de la 0.8.0. Si no tienes aquella instalación, sáltate este apartado.*
-
-Desde la 0.8.0 todo se llama Agendario: carpeta `/opt/agendario`, script `actualizar-agendario.sh`, zip `agendario-*.zip`, imagen `agendario-local` y base de datos `agendario`. El script nuevo copia los datos de la instalación antigua por ti.
-
-1. Sube el zip y saca el script nuevo:
-   ```bash
-   scp agendario-X.Y.Z.zip root@IP_DEL_SERVIDOR:/opt/
-   # en el servidor:
-   unzip -j -o /opt/agendario-*.zip agendario/scripts/actualizar-agendario.sh -d /opt
-   bash /opt/actualizar-agendario.sh
-   ```
-2. Al ver que no existe `/opt/agendario` pero sí `/opt/contactos`, pregunta: **«¿Copio sus datos a Agendario?»** → **s**. Entonces:
-   - copia tu `.env` (puerto, registro, cookies…) con una contraseña nueva para la base de datos, y tu `actualizar.conf`;
-   - exporta la base de datos de Contactos (`pg_dump`), **para** la instalación antigua (libera el puerto 3002) y copia las fotos y las copias locales (`data/app`);
-   - carga los datos en la base nueva y arranca Agendario: usuarios, contactos, historial, papelera, ajustes de copias… todo igual.
-3. Entra en la web (la misma dirección y puerto; en Nginx Proxy Manager no hay que tocar nada). Como cambia el nombre de la cookie, tendrás que **volver a iniciar sesión**.
-4. Cuando compruebes que está todo, borra lo antiguo:
-   ```bash
-   rm -rf /opt/contactos /opt/actualizar-contactos.sh && docker image rm contactos-local
-   ```
-
-Si algo fallara a mitad, la instalación antigua queda intacta: vuelve a arrancarla con `cd /opt/contactos && docker compose up -d`.
-
-<details><summary>Hacerlo a mano (sin el script)</summary>
-
-```bash
-# 1. Exportar la base de datos antigua y pararla
-cd /opt/contactos
-docker compose exec -T db pg_dump -U contactos --no-owner --no-privileges contactos > /root/contactos.sql
-docker compose down
-# 2. Instalar Agendario sin arrancar la app y copiar fotos y copias
-#    (instala con el script contestando «n» a copiar datos, y luego:)
-cd /opt/agendario && docker compose stop app
-cp -a /opt/contactos/data/app/. /opt/agendario/data/app/
-# 3. Vaciar la base nueva y cargar la antigua
-docker compose exec -T db psql -U agendario agendario -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS drizzle CASCADE;'
-docker compose exec -T db psql -q -U agendario agendario < /root/contactos.sql
-docker compose up -d
-```
-</details>
+Desde la 3.3.2 el script ya no copia los datos de una instalación antigua de Contactos. Si aún la tienes, instala antes la 3.3.2 con su script y actualiza después.
 
 ---
 
@@ -569,28 +530,11 @@ Sube el zip nuevo a `/opt` y ejecuta `bash /opt/actualizar-agendario.sh` (ver *O
 
 ---
 
-## Subir el código a GitHub y publicar en Docker Hub
+## Publicar en GitHub y Docker Hub
 
-La configuración de GitHub va aparte, en **`/opt/agendario/actualizar.conf`**. A su lado tienes siempre un ejemplo, `actualizar.conf.example`, que el script mantiene al día. Mientras no exista `actualizar.conf`, el script te lo indica al arrancar y actualiza solo en local.
+El script no sube código: se sube al repositorio al generar cada versión, con su etiqueta `vX.Y.Z`.
 
-1. **Crea el repositorio vacío** en GitHub (por ejemplo `Dagarin-es/Agendario`), sin README ni licencia.
-2. **Crea un token** (Settings → Developer settings → Fine-grained tokens) con acceso solo a ese repositorio y permiso **Contents: Read and write**.
-3. **Crea la configuración:**
-   ```bash
-   cp /opt/agendario/actualizar.conf.example /opt/agendario/actualizar.conf
-   chmod 600 /opt/agendario/actualizar.conf
-   nano /opt/agendario/actualizar.conf
-   ```
-   Rellena `GITHUB_URL` (`https://github.com/Dagarin-es/Agendario.git`), `GITHUB_TOKEN` (el token: el script lo usa sin mostrarlo ni guardarlo en otro sitio), `GIT_NAME` y `GIT_EMAIL`. `REPO` es el clon local, `/root/agendario-repo` por defecto. Si dejas `GITHUB_TOKEN` vacío, git usa tus credenciales guardadas o tu clave SSH.
-4. La próxima vez que ejecutes `actualizar-agendario.sh` te preguntará: **«¿Subir también el código a GitHub al terminar?»**.
-
-Cómo sube:
-
-- **Betas** (versión con guion, como `0.11.0-beta`): a la rama **`beta`**, con la etiqueta `v0.11.0-beta`. Te recuerda crear la *Release* y marcarla como *pre-release*.
-- **Estables** (como `1.0.0`): a **`main`**. Te pregunta qué etiqueta anterior quieres borrar (Enter = ninguna).
-- Al repositorio nunca se suben el `.env`, la carpeta `data/` ni `actualizar.conf`: se copia solo el contenido del zip.
-
-**Docker Hub**: cada etiqueta que sube el script activa **GitHub Actions** (`.github/workflows/docker.yml`), que compila la imagen para Intel/AMD y ARM y la publica en `dagarines/agendario`: las betas como `0.11.0-beta` y `beta`, las estables como `1.0.0` y `latest`. Solo hay que crear dos secretos en el repositorio (Settings → Secrets and variables → Actions): `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (token de Docker Hub con permiso *Read & Write*).
+**Docker Hub**: cada etiqueta activa **GitHub Actions** (`.github/workflows/docker.yml`), que compila la imagen para Intel/AMD y ARM y la publica en `dagarines/agendario`: las betas como `0.11.0-beta` y `beta`, las estables como `1.0.0` y `latest`. Solo hay que crear dos secretos en el repositorio (Settings → Secrets and variables → Actions): `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (token de Docker Hub con permiso *Read & Write*).
 
 ---
 

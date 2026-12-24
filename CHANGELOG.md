@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 3.3.2 — Retoques en Citas
+Sin cambios en la base de datos. Instala también la APK.
+
+- **Hoy** y **Nueva cita** pasan a la cabecera. En la app (y en ventanas estrechas) son dos iconos.
+- Los botones de los **pulgares** son más pequeños.
+- El pulgar de una cita en la ficha del contacto queda alineado con el título.
+- El script de actualización **ya no pregunta nada** ni sube el código a GitHub. Tampoco copia ya los datos de la antigua «Contactos».
+
 ## 3.3.1 — Valorar citas con un pulgar y Citas más limpia
 **Con una migración** (automática al arrancar). Instala también la APK de la versión para tener los cambios en el móvil.
 

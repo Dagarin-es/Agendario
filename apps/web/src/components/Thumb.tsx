@@ -33,15 +33,15 @@ export function ThumbPicker({ x }: { x: Appointment }) {
     <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
       {!chosen && !x.result && <span className="text-[13px] font-bold text-orange-800">Falta anotar el resultado</span>}
       {chosen && !open ? (
-        <button type="button" className="glass glass-btn flex h-10 w-12 items-center justify-center" onClick={() => setOpen(true)} aria-label={`${chosen.label}. Tocar para cambiar`} title={`${chosen.label} · cambiar`}>
-          <Icon name={chosen.icon} size={20} />
+        <button type="button" className="glass glass-btn !h-8 !min-w-9 !px-0" onClick={() => setOpen(true)} aria-label={`${chosen.label}. Tocar para cambiar`} title={`${chosen.label} · cambiar`}>
+          <Icon name={chosen.icon} size={15} />
         </button>
       ) : (
         <div className="flex gap-1.5">
           {(Object.keys(thumbs) as AppointmentThumb[]).map((k) => (
-            <button key={k} type="button" className="glass glass-btn flex h-10 w-12 items-center justify-center" aria-pressed={x.thumb === k} aria-label={thumbs[k].label} title={thumbs[k].label}
+            <button key={k} type="button" className="glass glass-btn !h-8 !min-w-9 !px-0" aria-pressed={x.thumb === k} aria-label={thumbs[k].label} title={thumbs[k].label}
               disabled={save.isPending} onClick={() => save.mutate(x.thumb === k ? null : k)}>
-              <Icon name={thumbs[k].icon} size={20} />
+              <Icon name={thumbs[k].icon} size={15} />
             </button>
           ))}
         </div>
