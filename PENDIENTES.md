@@ -1,6 +1,6 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (25-12):** **3.3.3** generada y entregada; falta que Daniel la instale y la compruebe. Después, guiarle para Agendario en el iPad (tiene un iPad Pro y un Mac; aún no hay proyecto iOS en el repositorio).
+> **Dónde está el trabajo (25-12):** **3.3.3** instalada y comprobada. En marcha: Agendario en el iPad (iPad Pro y Mac con Xcode 27.3; el proyecto irá en el disco externo de 1 TB; aún no hay proyecto iOS en el repositorio).
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
@@ -37,5 +37,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada: 3.3.3** (25-12). Última instalada y comprobada: 3.3.2 (24-12).
+- **Última generada: 3.3.3** (25-12). Última instalada y comprobada: 3.3.3 (25-12).
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».
