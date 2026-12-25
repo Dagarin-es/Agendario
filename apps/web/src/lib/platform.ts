@@ -1,8 +1,17 @@
 /**
- * ¿Web o app de Android? La app se compila con VITE_APP=1: habla con el servidor que elija
+ * ¿Web o app (Android, iPad)? La app se compila con VITE_APP=1: habla con el servidor que elija
  * el usuario (guardado en el móvil) y se identifica con un token en lugar de la cookie.
  */
 export const isApp = import.meta.env.VITE_APP === "1";
+
+/**
+ * Dentro de la app, ¿en qué sistema? Los plugins propios (MaterialYou, CallLog, Permisos) solo existen en Android:
+ * todo lo que dependa de ellos va con `isAndroid`. Capacitor deja `window.Capacitor` puesto antes de cargar la web.
+ * En la web los dos son false (también en Safari del iPad).
+ */
+const nativePlatform = () => (window as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.();
+export const isIOS = isApp && nativePlatform() === "ios";
+export const isAndroid = isApp && !isIOS;
 
 const KEY_SERVER = "agendario.server";
 const KEY_TOKEN = "agendario.token";

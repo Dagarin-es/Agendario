@@ -5,7 +5,7 @@ import { RemindersPage } from "./pages/Reminders";
 import { NotesPage } from "./pages/Notes";
 import { ProjectDetailPage, ProjectsPage } from "./pages/Projects";
 import { ServerSetup } from "./pages/ServerSetup";
-import { getServer, isApp, setServer } from "./lib/platform";
+import { getServer, isAndroid, isApp, setServer } from "./lib/platform";
 import { CallLogPage } from "./pages/CallLog";
 import { HistoryPage } from "./pages/History";
 import { TrashPage } from "./pages/Trash";
@@ -64,8 +64,8 @@ export function App() {
     <>
     <VaultHost />
     <WizardHost />
-    {isApp && <PermissionHost />}
-    {isApp && <SimChoiceHost />}
+    {isAndroid && <PermissionHost />}
+    {isAndroid && <SimChoiceHost />}
     <Routes>
       <Route element={isApp ? <AppShell /> : <Layout />}>
         <Route index element={<ContactListPage />} />
@@ -83,7 +83,7 @@ export function App() {
         <Route path="notes" element={<NotesPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:id" element={<ProjectDetailPage />} />
-        {isApp && <Route path="call-log" element={<CallLogPage />} />}
+        {isAndroid && <Route path="call-log" element={<CallLogPage />} />}
         <Route path="share-gift" element={<ShareGiftPage />} />
         <Route path="share-place" element={<ShareMapsPage />} />
         <Route path="share-profile" element={<ShareProfilePage />} />

@@ -13,6 +13,9 @@ export function Toasts() {
       {t.undo && (
         <button type="button" className="toast-undo" onClick={() => { hideToast(); t.undo!(); }}>Deshacer</button>
       )}
+      {t.action && (
+        <button type="button" className="toast-undo" onClick={() => { hideToast(); t.action!.run(); }}>{t.action.label}</button>
+      )}
     </div>,
     document.body,
   );

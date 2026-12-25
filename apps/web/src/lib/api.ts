@@ -1,5 +1,6 @@
 /** Cliente mínimo de la API. En la web usa la cookie de sesión; en la app de Android, un token. */
-import { apiBase, apiUrl, getToken, isApp } from "./platform";
+import { shareFile } from "./iosShare";
+import { apiBase, apiUrl, getToken, isApp, isIOS } from "./platform";
 import { privateToken } from "./vault";
 import { enqueue, flushQueue, getOfflineState, offlineGet, queueLabel, saveSnapshot, saveTagsCache, setOffline, snapshotAge, upsertDetail, type QueuedChange } from "./offline";
 
@@ -139,6 +140,7 @@ export async function postFile(path: string, body: unknown, fallbackName: string
 
 /** Guarda un fichero en las descargas del navegador. */
 export function saveBlob(blob: Blob, name: string) {
+  if (isIOS) return void shareFile(blob, name).catch(() => undefined); // la vista web del iPad no descarga ficheros: hoja de compartir
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.appendChild(a);

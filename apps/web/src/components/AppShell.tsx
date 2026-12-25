@@ -19,7 +19,7 @@ import { DiskAlertBanner } from "./StorageSettings";
 import { TestModeBanner } from "./TestMode";
 import { Dock, DupAccessory } from "./Dock";
 import { useStuckBands } from "../lib/glass";
-import { getServer, isApp } from "../lib/platform";
+import { getServer, isAndroid, isApp } from "../lib/platform";
 import { haptic } from "../lib/native";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
 import { UserAvatar } from "./UserAvatar";
@@ -352,7 +352,7 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
       <div className="mb-2 px-2"><ModeSelector /></div>
       <Link replace to="/projects" className={item}><Emo e="🗂️" /> Proyectos</Link>
       <Link replace to="/notes" className={item}><Emo e="📝" /> Últimas notas</Link>
-      {isApp && <Link replace to="/call-log" className={item}><Emo e="📞" /> Registro de llamadas</Link>}
+      {isAndroid && <Link replace to="/call-log" className={item}><Emo e="📞" /> Registro de llamadas</Link>}
       <Link replace to="/tags" className={item}><Emo e="🏷️" /> Etiquetas</Link>
       <Link replace to="/trash" className={item}><Emo e="🗑️" /> Papelera</Link>
       <Link replace to="/settings" className={item}><Emo e="⚙️" /> Ajustes</Link>

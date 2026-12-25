@@ -30,7 +30,7 @@ import { useMe } from "../lib/auth";
 import { copyText } from "../lib/clipboard";
 import { useUserPrefs } from "./QuickActions";
 import { openMailNative, useInstalledFilter } from "../lib/installed";
-import { isApp } from "../lib/platform";
+import { isApp, isIOS } from "../lib/platform";
 import { emailShareLink, isMobileLike, messageLink, shareLink } from "../lib/links";
 import { euros, formatDate } from "../lib/format";
 import { Avatar } from "./Avatar";
@@ -129,7 +129,7 @@ export function WishesView() {
         {isLoading && <p className="text-sm text-slate-500">Cargando…</p>}
         {data && !data.wishes.length && (
           <p className="py-2 text-sm text-slate-500">
-            Apunta aquí lo que te gustaría que te regalaran: con su enlace, precio y una nota («talla M»). Desde el móvil, también con <b>Compartir → Agendario</b> en cualquier tienda.
+            Apunta aquí lo que te gustaría que te regalaran: con su enlace, precio y una nota («talla M»).{!isIOS && <> Desde el móvil, también con <b>Compartir → Agendario</b> en cualquier tienda.</>}
           </p>
         )}
         <ul className="divide-y divide-slate-100">

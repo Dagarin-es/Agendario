@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { EmailApp, MessagingApp } from "@agendario/shared";
 import { nativeApi, type MailApp } from "./native";
-import { isApp } from "./platform";
+import { isApp, isIOS } from "./platform";
 
 /** Paquete de Android de cada app (las que no están aquí, como SMS o el correo del sistema, siempre se ofrecen). */
 export const packages: Partial<Record<MessagingApp | EmailApp, string>> = {
@@ -35,6 +35,8 @@ export const mailPackage = (app?: EmailApp | string): string | undefined => (app
 export function openMailNative(to: string, app?: EmailApp | string, extra?: { subject: string; body: string }) {
   const pkg = mailPackage(app);
   const query = extra ? `?subject=${encodeURIComponent(extra.subject)}&body=${encodeURIComponent(extra.body)}` : "";
+  // iPad: la app de correo predeterminada de iPadOS
+  if (isIOS) { window.location.href = `mailto:${to}${query}`; return Promise.resolve(); }
   return nativeApi.openMail?.(to, pkg, extra).catch(() => { window.location.href = `mailto:${to}${query}`; });
 }
 

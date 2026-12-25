@@ -1,4 +1,5 @@
 import type { EmailApp, LabeledValue, MessagingApp } from "@agendario/shared";
+import { isIOS } from "./platform";
 
 const isAndroid = () => /Android/i.test(navigator.userAgent);
 
@@ -80,7 +81,7 @@ export function shareLink(app: MessagingApp, text: string, destino: string | und
       return isAndroid() ? `tg://msg_url?${q}` : `https://t.me/share/url?${q}`;
     }
     case "sms":
-      return `sms:${d ? "+" + d : ""}?body=${t}`;
+      return `sms:${d ? "+" + d : ""}${isIOS ? "?&" : "?"}body=${t}`;
     case "signal":
       return null;
   }

@@ -49,7 +49,7 @@ import { PermissionSettings } from "../components/Permissions";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
 import { TestModeSettings } from "../components/TestMode";
-import { isApp } from "../lib/platform";
+import { isAndroid, isApp, isIOS } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
@@ -90,12 +90,20 @@ function Communication() {
   return (
     <Section icon="💬" title="Llamadas, mensajes y correo" desc="Lo que se usa por defecto en los botones de cada contacto. En cada ficha puedes elegir otro teléfono, email o app para ese contacto (☆ en el menú ▾).">
       <div className="grid gap-3 sm:grid-cols-2">
+        {isIOS ? (
+          // iPadOS no deja elegir la app desde aquí: mailto: abre siempre la predeterminada
+          <div>
+            <span className="label">App de correo</span>
+            <p className="text-sm text-slate-500">En el iPad se usa la app de correo predeterminada, que se elige en los Ajustes del iPad.</p>
+          </div>
+        ) : (
         <label className="block">
           <span className="label">App de correo</span>
           <Select className="input" value={p.emailApp} onChange={(e) => set({ emailApp: e.target.value as EmailApp })}>
             {onlyInstalled(emailApps, p.emailApp).map((a) => <option key={a} value={a}>{emailAppLabels[a]}</option>)}
           </Select>
         </label>
+        )}
         <label className="block">
           <span className="label">App de mensajería por defecto</span>
           <Select className="input" value={p.messagingApp} onChange={(e) => set({ messagingApp: e.target.value as MessagingApp })}>
@@ -682,7 +690,7 @@ function Appearance() {
       <div className="space-y-1.5">
         <span className="label">Tema de color</span>
         <ColorThemePicker />
-        {isApp && <p className="text-xs text-slate-500">El icono de Agendario en el móvil cambia al tono del tema (el lanzador puede tardar unos segundos en actualizarlo).</p>}
+        {isAndroid && <p className="text-xs text-slate-500">El icono de Agendario en el móvil cambia al tono del tema (el lanzador puede tardar unos segundos en actualizarlo).</p>}
       </div>
     </Section>
   );
@@ -775,7 +783,7 @@ export function SettingsPage() {
       {tab === "avisos" && (
         <>
           <TodoistSettings Section={Section} />
-          {isApp && <GiftAlertSettings />}
+          {isAndroid && <GiftAlertSettings />}
           {isApp && <GestureSettings />}
           {!isApp && <p className="px-1 text-sm text-slate-500">Los avisos de regalos y los gestos de deslizar se ajustan desde la app del móvil.</p>}
         </>

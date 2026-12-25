@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AFTER_OPTIONS, biometricsPossible, checkPin, getLock, lockSupported, removeLock, setPin, updateLock, useLockConfig, validPin } from "../lib/lock";
 import { nativeApi } from "../lib/native";
-import { isApp } from "../lib/platform";
+import { isApp, isIOS } from "../lib/platform";
 import { showToast } from "../lib/toast";
 import { Section } from "./Section";
 import { Select } from "./Select";
@@ -65,7 +65,7 @@ export function PrivacySettings() {
   );
 
   return (
-    <Section icon="🔒" title="Privacidad y bloqueo" desc="Opcional. Si lo activas, Agendario pide un PIN (y la huella o la cara en el móvil) al abrirla en este dispositivo.">
+    <Section icon="🔒" title="Privacidad y bloqueo" desc={`Opcional. Si lo activas, Agendario pide un PIN ${isIOS ? "" : "(y la huella o la cara en el móvil) "}al abrirla en este dispositivo.`}>
       {!lockSupported() ? (
         <p className="text-sm text-slate-500">Este navegador no permite guardar un PIN de forma segura. Prueba con la app del móvil o abre Agendario por https.</p>
       ) : !cfg && !step ? (
@@ -118,7 +118,7 @@ export function PrivacySettings() {
         )
       )}
       <p className="text-xs text-slate-500">
-        Es un bloqueo de pantalla de este dispositivo: el PIN no es tu contraseña ni se envía al servidor. No cifra tus datos. Las llamadas entrantes, las notificaciones y los widgets no piden el PIN. Si lo olvidas, se cierra la sesión y se borran las copias guardadas aquí; vuelves a entrar con tu contraseña.
+        Es un bloqueo de pantalla de este dispositivo: el PIN no es tu contraseña ni se envía al servidor. No cifra tus datos. {!isIOS && "Las llamadas entrantes, las notificaciones y los widgets no piden el PIN. "}Si lo olvidas, se cierra la sesión y se borran las copias guardadas aquí; vuelves a entrar con tu contraseña.
       </p>
     </Section>
   );

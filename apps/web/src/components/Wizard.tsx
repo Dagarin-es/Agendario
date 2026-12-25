@@ -10,7 +10,7 @@ import { SyncSettings } from "./SyncSettings";
 import { GmailSettings } from "./GmailSettings";
 import { TodoistSettings } from "./TodoistSettings";
 import { useThemeIcon } from "./Personalize";
-import { isApp } from "../lib/platform";
+import { isAndroid } from "../lib/platform";
 import { AskAllButton, PermissionRows, PERMS, usePermStatus } from "./Permissions";
 
 export const WIZARD_EVENT = "agendario-wizard";
@@ -34,8 +34,8 @@ export function WizardHost() {
   return <WizardDialog data={data} onClose={() => { void api.post("/wizard/done").catch(() => {}); qc.setQueryData(["wizard"], (o: Wz | undefined) => o && { ...o, pending: false }); setOpen(false); }} />;
 }
 
-// 3.2.1 · en la app hay un paso más, «Permisos», justo después del inicio
-const STEPS = (isApp ? ["Inicio", "Permisos", "Privado", "Correo", "Cuentas", "Todoist", "Listo"] : ["Inicio", "Privado", "Correo", "Cuentas", "Todoist", "Listo"]) as readonly string[];
+// 3.2.1 · en la app de Android hay un paso más, «Permisos», justo después del inicio
+const STEPS = (isAndroid ? ["Inicio", "Permisos", "Privado", "Correo", "Cuentas", "Todoist", "Listo"] : ["Inicio", "Privado", "Correo", "Cuentas", "Todoist", "Listo"]) as readonly string[];
 type Sec = (p: { icon: ReactNode; title: string; desc?: string; children: ReactNode }) => ReactElement;
 
 /** Recuadro de cada ajuste dentro del asistente: sin la explicación larga de Ajustes (el asistente pone la suya). */
@@ -175,7 +175,7 @@ function WizardDialog({ data, onClose }: { data?: Wz; onClose: () => void }) {
           <div className="space-y-4">
             <Head icon="✓" title="Todo listo" />
             <ul className="mx-auto grid max-w-sm gap-2 text-sm">
-              {([...(isApp ? [["Permisos del móvil", allPerms]] : []), ["Espacio privado", data?.privateSpace], ["Correo de avisos", data?.mail], ["Fastmail y Gmail", data?.gmail || data?.sync], ["Todoist", data?.todoist]] as [string, boolean | undefined][]).map(([n, v]) => (
+              {([...(isAndroid ? [["Permisos del móvil", allPerms]] : []), ["Espacio privado", data?.privateSpace], ["Correo de avisos", data?.mail], ["Fastmail y Gmail", data?.gmail || data?.sync], ["Todoist", data?.todoist]] as [string, boolean | undefined][]).map(([n, v]) => (
                 <li key={n} className="flex items-center justify-between rounded-xl bg-white/70 px-4 py-2.5 ring-1 ring-slate-200/80">
                   <span className="font-medium text-slate-800">{n}</span>
                   <span className={v ? "font-semibold text-emerald-700" : "text-slate-400"}>{v ? "Configurado" : "Saltado"}</span>

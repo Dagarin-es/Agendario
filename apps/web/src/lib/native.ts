@@ -1,13 +1,14 @@
 import { registerPlugin } from "@capacitor/core";
 /**
- * Integración con Android (solo en la app): color dinámico de Material You, barras del sistema,
+ * Integración con el sistema (solo en la app). En el iPad, `initIOS`; lo demás es de Android: color dinámico de Material You, barras del sistema,
  * botón atrás y vibración. En la web no se carga nada de esto.
  */
 import type { ColorTheme, ThemeScale } from "@agendario/shared";
-import { isApp } from "./platform";
+import { isAndroid, isApp, isIOS } from "./platform";
 import { commitNativeIcon, setDynamicScale, setNativeIconHook, setSystemDark } from "./theme";
 import { getServer, getToken } from "./platform";
 import { setSharedImage } from "./shareImage";
+import { shareNative } from "./iosShare";
 import type { AppointmentAlarm, Reminder } from "@agendario/shared";
 
 type Tones = Record<string, string>; // "0" … "1000" → "#rrggbb"
@@ -43,6 +44,7 @@ export async function syncSystemBars() {
   const { StatusBar, Style } = await import("@capacitor/status-bar");
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--app-surface").trim() || (dark ? "#0f172a" : "#ffffff");
   await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => undefined);
+  if (isIOS) return; // en iOS la barra es transparente (y el plugin no responde nunca si el color no es hexadecimal)
   await StatusBar.setBackgroundColor({ color: bg }).catch(() => undefined);
 }
 
@@ -52,8 +54,25 @@ export async function haptic() {
   await Haptics.impact({ style: ImpactStyle.Light }).catch(() => undefined);
 }
 
+/**
+ * iPad: solo los plugins oficiales de Capacitor (barra de estado, vibración, pantalla de inicio). Las funciones de
+ * `nativeApi` que no se ponen aquí quedan sin definir y cada pantalla las oculta o usa la alternativa de la web.
+ */
+async function initIOS() {
+  document.documentElement.classList.add("app", "ios");
+  nativeApi.shareContent = shareNative;
+  // La web llega hasta arriba y deja su hueco con --sat (como en Android)
+  const { StatusBar } = await import("@capacitor/status-bar");
+  await StatusBar.setOverlaysWebView({ overlay: true }).catch(() => undefined);
+  await syncSystemBars();
+  new MutationObserver(() => void syncSystemBars()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  const { SplashScreen } = await import("@capacitor/splash-screen");
+  await SplashScreen.hide().catch(() => undefined);
+}
+
 export async function initNative() {
   if (!isApp) return;
+  if (isIOS) return initIOS();
   document.documentElement.classList.add("app");
   const { registerPlugin } = await import("@capacitor/core");
   const MaterialYou = registerPlugin<{
@@ -190,7 +209,7 @@ interface PermisosPlugin {
 let permisos: PermisosPlugin | null = null;
 /** Síncrono a propósito (ver getCallLog). Con una APK anterior a la 3.2.1 el plugin no existe: las llamadas fallan y la web lo ignora. */
 export function getPermisos(): PermisosPlugin | null {
-  if (!isApp) return null;
+  if (!isAndroid) return null;
   permisos ??= registerPlugin<PermisosPlugin>("Permisos");
   return permisos;
 }
@@ -246,7 +265,7 @@ let callLog: CallLogPlugin | null = null;
  * a «then», y si se devuelve desde una función async la promesa se queda esperando para siempre.
  */
 export function getCallLog(): CallLogPlugin | null {
-  if (!isApp) return null;
+  if (!isAndroid) return null;
   callLog ??= registerPlugin<CallLogPlugin>("CallLog");
   return callLog;
 }

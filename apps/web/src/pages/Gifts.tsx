@@ -1,3 +1,4 @@
+import { isIOS } from "../lib/platform";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGiftSort } from "../lib/giftSort";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -256,7 +257,7 @@ function IdeasList() {
         ))}
       </div>
       {isLoading && <p className="text-slate-500">Cargando…</p>}
-      {data && !all.length && <div className="card text-sm text-slate-500">Todavía no tienes ideas. Apunta una con «+ Idea» (sin asignarla a nadie, si aún no sabes para quién) o compártela desde el móvil.</div>}
+      {data && !all.length && <div className="card text-sm text-slate-500">Todavía no tienes ideas. Apunta una con «+ Idea» (sin asignarla a nadie, si aún no sabes para quién){isIOS ? "." : " o compártela desde el móvil."}</div>}
       {all.length > 0 && !list.length && <p className="text-sm text-slate-500">No hay ideas con ese filtro.</p>}
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {list.map((i) => (

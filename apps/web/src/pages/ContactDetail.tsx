@@ -43,7 +43,8 @@ import { ContactPicker } from "../components/ContactPicker";
 import { byNextAnniversary, nextAnniversary, usePersonalEvents } from "../components/PersonalEvents";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { PhotoViewer, viewerBtn } from "../components/PhotoViewer";
-import { apiUrl, isApp } from "../lib/platform";
+import { apiUrl, isApp, isIOS } from "../lib/platform";
+import { shareFile } from "../lib/iosShare";
 import { EmojiPicker } from "../components/EmojiPicker";
 import { QuickActions, useEmailHref, useUserPrefs } from "../components/QuickActions";
 import type { InteractionPrefill } from "../components/Interactions";
@@ -472,6 +473,11 @@ export function ContactDetailPage() {
     const url = apiUrl(`/contacts/${id}/photo?size=original&download=1`);
     const name = "foto.jpg";
     if (isApp && nativeApi.openFile) { void nativeApi.openFile(url, name, "image/*").catch((e) => showAlert("No se ha podido descargar la foto", (e as Error).message)); return; }
+    if (isIOS) {
+      void fetch(url).then((r) => { if (!r.ok) throw new Error(`el servidor responde ${r.status}`); return r.blob(); })
+        .then((b) => shareFile(b, b.type === "image/png" ? "foto.png" : name)).catch((e) => showAlert("No se ha podido descargar la foto", (e as Error).message));
+      return;
+    }
     const a = document.createElement("a");
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   };

@@ -1,3 +1,4 @@
+import { isIOS } from "../lib/platform";
 import { useEffect, useRef, useState } from "react";
 import { Emo } from "./Icon";
 import { createPortal } from "react-dom";
@@ -254,7 +255,7 @@ export function MapPicker({
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (p) => { place(p.coords.latitude, p.coords.longitude, 18); setFill(null); setLocating(false); },
-      () => { setError("No se ha podido obtener tu ubicación. Comprueba que Agendario tiene permiso de ubicación (Ajustes del móvil › Aplicaciones › Agendario › Permisos) y que el GPS está activado."); setLocating(false); },
+      () => { setError(isIOS ? "No se ha podido obtener tu ubicación. Comprueba el permiso en Ajustes del iPad › Privacidad y seguridad › Localización › Agendario." : "No se ha podido obtener tu ubicación. Comprueba que Agendario tiene permiso de ubicación (Ajustes del móvil › Aplicaciones › Agendario › Permisos) y que el GPS está activado."); setLocating(false); },
       { enableHighAccuracy: true, timeout: 10000 },
     );
   }
