@@ -15,6 +15,7 @@ import "./styles.css";
 import "./dark.css";
 import "./app.css";
 import "./glass.css";
+import "./ios.css";
 import "./ficha.css";
 import "./regalos.css";
 import { applyTransparency } from "./lib/glass";

@@ -1,0 +1,46 @@
+/* iPad y iPhone: las barras son nativas (lib/nativeBars.ts). Solo se aplica con la clase .ios en <html>. */
+.ios {
+  font-family: -apple-system, system-ui, sans-serif;
+  --nat-top: calc(var(--sat, 0px) + 54px);
+  --nat-bottom: var(--sab, 0px);
+}
+/* Hueco de la barra superior: debajo quedan los avisos (sin conexión, disco, modo prueba) */
+.ios .ios-header { padding-top: var(--nat-top); pointer-events: auto; }
+.ios .ios-main { padding-bottom: calc(var(--nat-bottom) + 24px); }
+
+/* (.app.ios: ficha.css se carga después, con la página, y sin eso mandaría ella)
+   Lista y ficha a la vez: cada columna llega hasta arriba y pasa por debajo del cristal */
+.ios .ios-panes { margin-top: calc(-1 * var(--header-h, 0px)); }
+.ios .ios-panes > * { height: 100dvh; overflow-x: hidden; padding-top: 0; padding-bottom: calc(var(--nat-bottom) + 24px); }
+/* El hueco es un bloque y no relleno: con relleno, lo «sticky» se colocaría dos veces más abajo */
+.ios .ios-panes > *::before { content: ""; display: block; height: calc(var(--header-h, 0px) + 4px); }
+.ios .ios-panes .ios-empty { height: calc(100% - var(--header-h, 0px) - 4px); }
+.app.ios .two-pane-detail .ficha-bar { top: calc(var(--header-h, 0px) + 4px); }
+.app.ios .two-pane-detail .ficha-cover { margin-top: calc(-1 * var(--header-h, 0px) - 4px + var(--sat, 0px)); }
+.app.ios .two-pane-detail .ficha-glow { top: calc(-1 * var(--header-h, 0px) - 4px); }
+
+/* Lo que va pegado abajo */
+.ios .above-dock, .ios .tags-fab, .ios .toast { bottom: calc(var(--nat-bottom) + 20px); }
+.ios .lg-accessory { left: 0; right: 0; margin-inline: auto; width: calc(100% - 24px); bottom: calc(var(--nat-bottom) + 12px); }
+.ios.has-dup-band .tags-fab { bottom: calc(var(--nat-bottom) + 72px); }
+.ios .ios-main.ios-dup { padding-bottom: calc(var(--nat-bottom) + 80px); }
+
+/* Borde de desplazamiento de Apple: lo que pasa bajo las barras se difumina y se aclara poco a poco */
+.ios .lg-header, .ios.hdr-scrolled .lg-header { background: transparent; }
+.ios .lg-header::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 -12px; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--app-surface) 82%, transparent) 30%, transparent);
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+}
+.ios.solid .lg-header::before { background: var(--app-surface); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; inset: 0; }
+.ios.ficha-open:not(.ficha-done) .lg-header::before { opacity: 0; }
+
+/* En iOS los campos de fecha y hora no encogen por debajo de su texto y se salían del recuadro */
+.ios input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+
+/* Safari solo avisa de los toques en lo que parece pulsable: sin esto no se contaban los 5 toques del espacio privado */
+.ios [data-vault-tap] { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* La rejilla que pliega esta fila es cosa de la web; en Safari se quedaba con la altura antigua al girar y tapaba botones */
+.app.ios .ficha-subwrap { display: block; }

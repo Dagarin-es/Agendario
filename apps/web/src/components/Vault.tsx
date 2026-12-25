@@ -9,7 +9,7 @@ import {
   DEFAULT_IDLE_MIN, IDLE_OPTIONS, defaultShortcut, getIdleMinutes, getShortcut, setIdleMinutes, lockVault, matchShortcut, onVaultLock,
   setShortcut, shortcutFrom, shortcutText, unlockVault, useVaultLevel, useVaultManual,
 } from "../lib/vault";
-import { isApp } from "../lib/platform";
+import { isApp, isIOS } from "../lib/platform";
 import { syncNativeReminders } from "../lib/native";
 import { showToast } from "../lib/toast";
 import { Modal } from "./Dialogs";
@@ -45,7 +45,7 @@ export function VaultHost() {
   useEffect(() => onVaultLock((since) => { forgetOpened(qc, since); setOpen(false); }), [qc]);
   useEffect(() => {
     const times: number[] = [];
-    const onClick = (e: MouseEvent) => {
+    const onClick = (e: MouseEvent | PointerEvent) => {
       const target = e.target as HTMLElement | null;
       let hit = target?.closest?.("[data-vault-tap]") ?? null;
       // Un botón, campo o enlace de dentro de la cabecera (buscar, atrás…) es «otro toque»; solo vale el propio logo/título
@@ -60,7 +60,7 @@ export function VaultHost() {
       if (times.length > 0 && hit.closest("a")) e.preventDefault();
       times.push(now);
       while (times.length && now - times[0]! > 3000) times.shift();
-      if (times.length >= 5) { times.length = 0; setOpen(true); }
+      if (times.length >= 5) { times.length = 0; if (isIOS) window.setTimeout(() => setOpen(true), 350); else setOpen(true); }
     };
     const onOpen = () => setOpen(true);
     const onKey = (e: KeyboardEvent) => {
@@ -68,10 +68,13 @@ export function VaultHost() {
       e.preventDefault();
       setOpen(true);
     };
-    document.addEventListener("click", onClick);
+    // En iOS se cuenta al levantar el dedo: con toques seguidos Safari se salta algunos «click». Y se abre un poco después,
+    // para que el «click» del último toque no caiga ya en la ventana y la cierre.
+    const tap = isIOS ? "pointerup" : "click";
+    document.addEventListener(tap, onClick);
     document.addEventListener("keydown", onKey);
     window.addEventListener(OPEN_EVENT, onOpen);
-    return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); window.removeEventListener(OPEN_EVENT, onOpen); };
+    return () => { document.removeEventListener(tap, onClick); document.removeEventListener("keydown", onKey); window.removeEventListener(OPEN_EVENT, onOpen); };
   }, []);
   return open ? <UnlockDialog onClose={() => setOpen(false)} /> : null;
 }

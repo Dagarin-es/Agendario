@@ -19,7 +19,8 @@ import { DiskAlertBanner } from "./StorageSettings";
 import { TestModeBanner } from "./TestMode";
 import { Dock, DupAccessory } from "./Dock";
 import { useStuckBands } from "../lib/glass";
-import { getServer, isAndroid, isApp } from "../lib/platform";
+import { getServer, isAndroid, isApp, isIOS } from "../lib/platform";
+import { NativeBars } from "./NativeBars";
 import { haptic } from "../lib/native";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
 import { UserAvatar } from "./UserAvatar";
@@ -214,9 +215,17 @@ export function AppShell() {
   const citas = location.pathname === "/upcoming" && params.get("vista") === "citas";
   const rightCount = Number(showSort) + Number(showGiftSort) + Number(showAdd) + (citas ? 2 : Number(showSpacer));
   return (
-    <div className={`m3 flex min-h-dvh flex-col ${wide ? "pl-[calc(88px+var(--sal,0px))]" : ""}`}>
+    <div className={`m3 flex min-h-dvh flex-col ${wide && !isIOS ? "pl-[calc(88px+var(--sal,0px))]" : ""}`}>
       {/* Cabecera sin barra: tu foto (menú) o «atrás» y, a la derecha, los botones de cristal de cada sección */}
-      <header ref={headerRef} data-vault-tap className="lg-header sticky top-0 z-20 px-3.5 pt-[var(--sat)]">
+      <header ref={headerRef} data-vault-tap className={`lg-header sticky top-0 z-20 px-3.5 ${isIOS ? "ios-header" : "pt-[var(--sat)]"}`}>
+      {isIOS ? (
+        /* iPad: los botones y las pestañas son nativos; aquí solo queda su hueco y los avisos */
+        <>
+          <NativeBars title={isTab || twoPane ? "" : menuPage?.[2] ?? title} tabTitle={tabTitle ?? ""} back={!isTab && !twoPane} contactsActive={location.pathname.startsWith("/contacts/")} sort={showSort} giftSort={showGiftSort} add={showAdd} onMenu={openMenu} />
+          <OfflineBanner />
+          <h1 className="sr-only">{title}</h1>
+        </>
+      ) : (
       <div className="flex h-16 items-center gap-2">
         {isTab || twoPane ? (
           <button type="button" className="glass glass-btn" onClick={openMenu} aria-label="Tu cuenta y más opciones" aria-haspopup="dialog">
@@ -254,6 +263,7 @@ export function AppShell() {
         {showSpacer && !citas && <span className="w-11 shrink-0" aria-hidden="true" />}
         <h1 className="sr-only">{title}</h1>
       </div>
+      )}
       <DiskAlertBanner />
       <TestModeBanner />
       </header>
@@ -263,13 +273,13 @@ export function AppShell() {
           <ForcedPasswordChange me={me} />
         </main>
       ) : twoPane ? (
-        <main className="grid flex-1 grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
-          <div className="h-[calc(100dvh-var(--header-h,56px))] overflow-y-auto border-r border-slate-200/70 px-3 pb-6" style={{ ["--header-h" as string]: "0px" }}>
+        <main className={`grid flex-1 grid-cols-[minmax(280px,360px)_minmax(0,1fr)] ${isIOS ? "ios-panes" : ""}`}>
+          <div className="h-[calc(100dvh-var(--header-h,56px))] overflow-y-auto border-r border-slate-200/70 px-3 pb-6" style={isIOS ? undefined : { ["--header-h" as string]: "0px" }}>
             <ContactListPage pane />
           </div>
           <div className="two-pane-detail h-[calc(100dvh-var(--header-h,56px))] overflow-y-auto px-4 pb-6 pt-1">
             {location.pathname === "/" ? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-slate-400">
+              <div className={`flex h-full flex-col items-center justify-center gap-3 text-center text-slate-400 ${isIOS ? "ios-empty" : ""}`}>
                 <img src={icon} alt="" className="h-16 w-16 opacity-60" />
                 <p>Elige un contacto para ver su ficha</p>
               </div>
@@ -279,13 +289,13 @@ export function AppShell() {
           </div>
         </main>
       ) : (
-        <main className={`flex-1 px-4 pt-1 ${wide ? "pb-8" : showDupBand ? "pb-[calc(156px+var(--sab))]" : "pb-[calc(100px+var(--sab))]"}`}>
+        <main className={`flex-1 px-4 pt-1 ${isIOS ? `ios-main ${showDupBand ? "ios-dup" : ""}` : wide ? "pb-8" : showDupBand ? "pb-[calc(156px+var(--sab))]" : "pb-[calc(100px+var(--sab))]"}`}>
           <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
         </main>
       )}
 
-      <Dock rail={wide} hidden={kb} contactsActive={twoPane && location.pathname.startsWith("/contacts/")} />
-      {showDupBand && <DupAccessory count={dupCount} onClick={() => { void haptic(); nav("/duplicates"); }} className={wide ? "!bottom-3 !left-[calc(100px+var(--sal,0px))]" : ""} />}
+      {!isIOS && <Dock rail={wide} hidden={kb} contactsActive={twoPane && location.pathname.startsWith("/contacts/")} />}
+      {showDupBand && <DupAccessory count={dupCount} onClick={() => { void haptic(); nav("/duplicates"); }} className={wide && !isIOS ? "!bottom-3 !left-[calc(100px+var(--sal,0px))]" : ""} />}
       {menuOpen && <MenuSheet onClose={() => nav(-1)} />}
 
       {about && <AboutModal onClose={() => setAbout(false)} onNews={() => { setAbout(false); setNews(true); }} />}

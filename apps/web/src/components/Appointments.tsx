@@ -32,7 +32,8 @@ import { CitaTextoBox, type CamposEntendidos, type CitaEntendida } from "./CitaT
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
-import { isApp } from "../lib/platform";
+import { isApp, isIOS } from "../lib/platform";
+import { usePageBarItems } from "../lib/nativeBars";
 import { MapLinks } from "./MapLinks";
 import { appointmentSlot, Timeline, TimelineAppointment, useTimelineScroll, type TimelineItem } from "./Timeline";
 import { Select } from "./Select";
@@ -1023,6 +1024,11 @@ export function AppointmentsView({ openId, onOpened }: { openId?: string | null;
       </button>
     </>
   );
+  // En el iPad la barra es nativa: los mismos dos botones, dibujados por el sistema
+  usePageBarItems(isIOS ? [
+    ...(all.length > 0 ? [{ id: "citas-hoy", label: "Hoy", onSelect: () => scroll.goHoy() }] : []),
+    { id: "citas-nueva", label: "Nueva cita", symbol: "plus", onSelect: () => setAdding(true) },
+  ] : [], isIOS ? String(all.length > 0) : "");
   return (
     <div className="space-y-4">
       {slot && createPortal(actions, slot)}
