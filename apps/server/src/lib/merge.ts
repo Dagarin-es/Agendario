@@ -147,6 +147,11 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
     await tx.delete(schema.projectContacts).where(eq(schema.projectContacts.contactId, removeId));
     // Avisos: también pasan al que se queda
     await tx.update(schema.reminders).set({ contactId: keepId }).where(eq(schema.reminders.contactId, removeId));
+    // …y donde estaba entre las otras personas de un aviso (sin repetir ni dejar al principal en la lista)
+    await tx.execute(sql`UPDATE reminders SET other_contact_ids = ARRAY(
+        SELECT DISTINCT x FROM unnest(array_replace(other_contact_ids, ${removeId}::uuid, ${keepId}::uuid)) AS x
+        WHERE x IS DISTINCT FROM contact_id)
+      WHERE ${removeId}::uuid = ANY(other_contact_ids)`);
     await tx.delete(schema.contactPrefs).where(eq(schema.contactPrefs.contactId, removeId));
     // Favoritos: si era favorito para alguien, lo sigue siendo el que se queda
     await tx.execute(sql`INSERT INTO contact_favorites (user_id, contact_id)

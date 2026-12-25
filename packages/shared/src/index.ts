@@ -604,6 +604,8 @@ export const reminderKindIcons: Record<ReminderKind, string> = { call: "📞", e
 
 export const reminderInputSchema = z.object({
   contactId: z.string().uuid().nullable().default(null),
+  /** Otras personas del aviso, además de la principal (2.9.0) */
+  otherContactIds: z.array(z.string().uuid()).max(50).default([]),
   /** La llamada (o apunte) desde la que se creó, si es el caso */
   interactionId: z.string().uuid().nullable().default(null),
   /** Proyecto al que pertenece (si es un pendiente de un proyecto) */
@@ -619,6 +621,8 @@ export interface Reminder extends ReminderInput {
   doneAt: string | null;
   createdAt: string;
   contact: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string } | null;
+  /** Las demás personas del aviso, ya resueltas (2.9.0) */
+  others?: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string }[];
   /** La llamada a la que va enlazado (si sigue existiendo) */
   call?: { id: string; kind: string; occurredAt: string } | null;
   /** Enlazado con una tarea de Todoist */
@@ -963,6 +967,8 @@ export interface UpcomingEvent {
   emoji?: string;
   /** Ideas compradas o regaladas para esta ocurrencia */
   gifts?: { id: string; title: string; status: GiftStatus }[];
+  /** Se avisa a las 9:00 del mismo día para felicitar (cumpleaños y aniversarios por defecto) */
+  felicitar?: boolean;
 }
 
 /** Regalos comprados, sin marcar como regalados, cuyo evento ya pasó. */
@@ -1195,7 +1201,7 @@ export const contactPrefsSchema = z.object({
   /** false = sin santo automático para este contacto */
   autoSaint: z.boolean().default(true),
   /** Ajustes de cada fecha (birthday · saint · date:<id>): si lleva regalo y su emoji en el calendario */
-  events: z.record(z.string().max(80), z.object({ gift: z.boolean().optional(), emoji: z.string().max(16).optional() })).prefault({}),
+  events: z.record(z.string().max(80), z.object({ gift: z.boolean().optional(), emoji: z.string().max(16).optional(), felicitar: z.boolean().optional() })).prefault({}),
 });
 export type ContactPrefs = z.infer<typeof contactPrefsSchema>;
 

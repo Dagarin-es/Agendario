@@ -352,7 +352,9 @@ Al pedir el acceso a producción, Google pregunta por la prueba cerrada (cómo s
   - 11-12: pedir que el **cumpleaños** esté en «Fechas importantes» y no en la ficha → apuntado arriba.
   - 11-12: **widgets** (lo primero que piden) → apuntado arriba con la propuesta de dos widgets y semáforo.
   - 11-12: **notificación de felicitación** a las 9:00 con llamar/WhatsApp/correo y «Recordármelo» (sin envío automático) → apuntado arriba como mejora propuesta.
-- **Cambios hechos por los comentarios**: (se rellena al hacerlos).
+  - Apuntado el 25-12 (sugerencias recibidas durante la prueba): **ficha más cómoda en móviles estrechos** y arreglo de la **✕ del buscador**; **avisos**: Hecho, posponer el tiempo que se quiera, reabrir, ver los hechos y avisos con varias personas; **PIN y huella**.
+  - Balance al 25-12: unas 12 personas la usan con más o menos asiduidad; nadie ha informado de errores, cuelgues ni pérdida de datos.
+- **Cambios hechos por los comentarios** (versión 1.1.0, 25-12): cumpleaños en «Fechas importantes»; notificación de felicitación a las 9:00; avisos (Hecho, Posponer «Dentro de…», Hechos, Reabrir, varias personas); PIN y huella; ficha en móviles estrechos y ✕ del buscador. **Pendientes**: los widgets.
 
 ## Envío a Google Play (preparado el 08-12-2026)
 
@@ -400,3 +402,11 @@ Al pedir el acceso a producción, Google pregunta por la prueba cerrada (cómo s
 - **Quitar el botón «Cita rápida»** (pedido el 24-12 para Agendario): si la Lite lo tiene al ponerla al día, quitarlo también; «Nueva cita» hace lo mismo. No se hace hasta que Google Play apruebe y Daniel lo diga.
 
 - (24-12, de la versión completa) Si la Lite incorpora citas o el pulgar: botones Hoy y Nueva cita en la cabecera (en el móvil solo iconos), pulgares pequeños y alineados con el título. No aplica mientras no tenga citas.
+
+## Versión 1.1.0 (25-12-2026)
+
+- Todo lo de «Cambios hechos por los comentarios». Traído de la completa a mano (sin fusionar `main`): migraciones **0042 y 0043** (las dos; drizzle solo aplica las de `when` posterior a la última), `lock.ts`, `LockScreen`, `PrivacySettings`, avisos y fechas de la ficha.
+- El PIN en la Lite **no tiene salida de emergencia** (no hay cuenta): olvidado = borrar datos de la app y restaurar una copia. No cifra los datos.
+- La felicitación la programa `Avisos.java` (canal «felicitar», «Más tarde» 3 h); teléfono, correo y chat los manda `lib/liteAvisos.ts`. Sin probar en móvil real: felicitación, «Otro día…» y huella.
+- Probado en el navegador: actualizar desde la 1.0.2 con datos, avisos, posponer, PIN y huella imitada; compila la APK de depuración.
+- `docs/web/lite-landing.html` está retocada a mano desde hace varias versiones: **no ejecutar `docs/web/lite/hacer.py`** sin pasarle antes esos cambios, o se pierden.

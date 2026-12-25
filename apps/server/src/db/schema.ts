@@ -394,6 +394,8 @@ export const reminders = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** Opcional: un recordatorio puede no ser de ningún contacto */
     contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "cascade" }),
+    /** Otras personas del aviso (2.9.0): la primera va en contactId; los borrados dejan de verse sin más */
+    otherContactIds: uuid("other_contact_ids").array().notNull().default(sql`'{}'::uuid[]`),
     /** Opcional: la llamada (o apunte) desde la que se creó */
     interactionId: uuid("interaction_id").references((): AnyPgColumn => interactions.id, { onDelete: "set null" }),
     /** call · email · message · note · other */

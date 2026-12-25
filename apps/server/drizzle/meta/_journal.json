@@ -295,6 +295,20 @@
       "when": 1797600000000,
       "tag": "0041_proyecto_color",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797700000000,
+      "tag": "0042_efemerides_adjuntos",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0043_avisos_varias_personas",
+      "breakpoints": true
     }
   ]
 }

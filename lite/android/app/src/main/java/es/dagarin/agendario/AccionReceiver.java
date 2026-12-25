@@ -14,6 +14,8 @@ public class AccionReceiver extends BroadcastReceiver {
         if (que == null || id == null) return;
         if (que.equals("hecho") || que.equals("hora")) {
             Avisos.pulsado(ctx, que, id);
+        } else if (que.equals("luego")) {
+            Avisos.felicitarLuego(ctx, id); // aquí «id» es la ficha de la felicitación
         } else if (que.equals("visto")) {
             NotificationManagerCompat.from(ctx).cancel(id.hashCode());
         } else {

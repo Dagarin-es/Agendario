@@ -66,6 +66,9 @@ export async function initNative() {
     leaveApp(o: { message?: string }): Promise<void>;
     readProduct(o: { url: string }): Promise<ProductPage>;
     copyText(o: { text: string }): Promise<void>;
+    biometricStatus(): Promise<{ available: boolean }>;
+    biometricAuth(o: { title?: string; negative?: string }): Promise<void>;
+    setSecure(o: { on: boolean }): Promise<void>;
     openExternal(o: { url: string }): Promise<void>;
     openFile(o: { url: string; name: string; mime?: string }): Promise<void>;
     shareContent(o: ShareContentOptions): Promise<void>;
@@ -81,6 +84,9 @@ export async function initNative() {
   nativeApi.leaveApp = (message) => MaterialYou.leaveApp(message ? { message } : {});
   nativeApi.readProduct = (url) => MaterialYou.readProduct({ url });
   nativeApi.copyText = (text) => MaterialYou.copyText({ text });
+  nativeApi.biometricStatus = () => MaterialYou.biometricStatus();
+  nativeApi.biometricAuth = (title, negative) => MaterialYou.biometricAuth({ ...(title ? { title } : {}), ...(negative ? { negative } : {}) });
+  nativeApi.setSecure = (on) => MaterialYou.setSecure({ on });
   nativeApi.openExternal = (url) => MaterialYou.openExternal({ url });
   nativeApi.openFile = (url, name, mime) => MaterialYou.openFile({ url, name, ...(mime ? { mime } : {}) });
   nativeApi.shareContent = (o) => MaterialYou.shareContent(o);
@@ -145,6 +151,9 @@ export const nativeApi: {
   leaveApp?: (message?: string) => Promise<void>;
   readProduct?: (url: string) => Promise<ProductPage>;
   copyText?: (text: string) => Promise<void>;
+  biometricStatus?: () => Promise<{ available: boolean }>;
+  biometricAuth?: (title?: string, negative?: string) => Promise<void>;
+  setSecure?: (on: boolean) => Promise<void>;
   openExternal?: (url: string) => Promise<void>;
   openFile?: (url: string, name: string, mime?: string) => Promise<void>;
   shareContent?: (o: ShareContentOptions) => Promise<void>;

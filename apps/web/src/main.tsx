@@ -22,6 +22,7 @@ import { initTheme } from "./lib/theme";
 import { initNative } from "./lib/native";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Toasts } from "./components/Toasts";
+import { LockGate } from "./components/LockScreen";
 import { reloadOnce } from "./lib/lazyRetry";
 
 initTheme();
@@ -71,6 +72,7 @@ createRoot(document.getElementById("root")!).render(
           <ConfirmProvider>
             <App />
             <Toasts />
+            <LockGate />
           </ConfirmProvider>
         </ErrorBoundary>
       </BrowserRouter>

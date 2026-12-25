@@ -16,6 +16,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AvisosPlugin.class);
         registerPlugin(DrivePlugin.class);
         super.onCreate(savedInstanceState);
+        // Bloqueo con PIN: si se pidió ocultar el contenido en «recientes» y capturas, vale desde el arranque
+        if (getSharedPreferences("agendario_lock", MODE_PRIVATE).getBoolean("secure", false)) {
+            getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        }
         handleShare(getIntent());
     }
 

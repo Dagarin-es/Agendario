@@ -45,6 +45,7 @@ import { LiteCopias } from "../components/LiteCopias";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
+import { PrivacySettings } from "../components/PrivacySettings";
 import { Icon, Emo } from "../components/Icon";
 import { Select } from "../components/Select";
 
@@ -687,6 +688,7 @@ const TABS = [
   { id: "apariencia", label: "Apariencia", icon: "🎨" },
   { id: "avisos", label: "Avisos", icon: "🔔", app: true },
   { id: "gestos", label: "Gestos", icon: "👆", app: true },
+  { id: "privacidad", label: "Privacidad", icon: "🔒", lite: true },
   { id: "copias", label: "Copias", icon: "🛟", admin: !isLite },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -695,7 +697,7 @@ export function SettingsPage() {
   const { data: me } = useMe();
   const [params, setParams] = useSearchParams();
   // Lite no tiene cuentas ni servidor: solo lo que vive en el móvil
-  const tabs = TABS.filter((t) => (!("admin" in t) || !t.admin || me?.isAdmin) && (!("app" in t) || isApp) && (!isLite || (t.id !== "cuentas" && t.id !== "avisos")));
+  const tabs = TABS.filter((t) => (!("admin" in t) || !t.admin || me?.isAdmin) && (!("app" in t) || isApp) && (!("lite" in t) || isLite) && (!isLite || (t.id !== "cuentas" && t.id !== "avisos")));
   const tab: TabId = (tabs.find((t) => t.id === params.get("tab"))?.id ?? tabs[0]!.id) as TabId;
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => { navRef.current?.querySelector<HTMLElement>(".is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
@@ -756,6 +758,7 @@ export function SettingsPage() {
           <DatesSettings />
         </>
       )}
+      {tab === "privacidad" && isLite && <PrivacySettings />}
       {tab === "avisos" && isApp && <GiftAlertSettings />}
       {tab === "gestos" && isApp && <GestureSettings />}
       {tab === "copias" && (isLite ? <LiteCopias /> : me?.isAdmin && <><StorageSettings /><BackupJobs /></>)}

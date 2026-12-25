@@ -81,6 +81,8 @@
 
     <!-- Internet: buscador de direcciones, mapas y (si se activa) las copias en Google Drive -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Huella o cara para desbloquear (opcional) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Botón «Estoy aquí» del mapa (solo cuando se pulsa) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

@@ -23,8 +23,8 @@ export function LiteAvisos() {
     if (!r.permitido) await avisosNativos.ajustes().catch(() => undefined);
     mirar();
   };
-  const probar = async () => {
-    const r = await avisosNativos.probar().catch(() => ({ hay: false }));
+  const probar = async (felicitar = false) => {
+    const r = await avisosNativos.probar({ felicitar }).catch(() => ({ hay: false }));
     if (!r.hay) showToast("No hay ningún cumpleaños guardado para la prueba");
   };
 
@@ -62,6 +62,15 @@ export function LiteAvisos() {
           <input type="checkbox" className="h-5 w-5 shrink-0" checked={cfg.semana} onChange={(e) => cambiar({ ...cfg, semana: e.target.checked })} />
         </label>
         <button type="button" className="btn-ghost border border-slate-200 text-sm" onClick={() => void probar()}>Probar una notificación</button>
+      </section>
+      <section className="card space-y-3">
+        <h2 className="section-title mb-0"><Emo e="🎉" /> Felicitar el mismo día</h2>
+        <p className="text-sm text-slate-500">A las 9:00 del cumpleaños, del aniversario o de la fecha que marques con «Felicitar», con botones para escribir, llamar o mandar un correo. No envía nada solo.</p>
+        <label className="flex items-center justify-between gap-3 text-sm font-medium">
+          Avisarme para felicitar
+          <input type="checkbox" className="h-5 w-5" checked={cfg.felicitar} onChange={(e) => cambiar({ ...cfg, felicitar: e.target.checked })} />
+        </label>
+        <button type="button" className="btn-ghost border border-slate-200 text-sm" onClick={() => void probar(true)}>Probar la felicitación</button>
       </section>
     </>
   );

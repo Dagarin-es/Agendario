@@ -10,6 +10,11 @@ import android.widget.Toast;
 import java.util.List;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.view.WindowManager;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
 import com.getcapacitor.JSArray;
 import android.content.res.Configuration;
 import android.os.Build;
@@ -135,6 +140,58 @@ public class MaterialYouPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             if (message != null && !message.isEmpty()) Toast.makeText(getContext().getApplicationContext(), message, Toast.LENGTH_SHORT).show();
             getActivity().moveTaskToBack(true);
+            call.resolve();
+        });
+    }
+
+    /** ¿Hay huella o cara configuradas en el móvil? (2.10.0, bloqueo con PIN) */
+    @PluginMethod
+    public void biometricStatus(PluginCall call) {
+        int r = BiometricManager.from(getContext()).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK);
+        JSObject o = new JSObject();
+        o.put("available", r == BiometricManager.BIOMETRIC_SUCCESS);
+        call.resolve(o);
+    }
+
+    /** Pide la huella o la cara; el botón negativo vuelve al PIN. Resuelve si se reconoce, rechaza en cualquier otro caso. */
+    @PluginMethod
+    public void biometricAuth(PluginCall call) {
+        final String title = call.getString("title", "Desbloquear Agendario");
+        final String negative = call.getString("negative", "Usar el PIN");
+        final FragmentActivity act = getActivity();
+        act.runOnUiThread(() -> {
+            try {
+                BiometricPrompt prompt = new BiometricPrompt(act, ContextCompat.getMainExecutor(act), new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        call.resolve();
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int errorCode, CharSequence errString) {
+                        call.reject(String.valueOf(errString), String.valueOf(errorCode));
+                    }
+                });
+                BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                    .setTitle(title)
+                    .setNegativeButtonText(negative)
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                    .build();
+                prompt.authenticate(info);
+            } catch (Exception e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
+    /** Oculta el contenido en «apps recientes» y en las capturas (FLAG_SECURE). Se recuerda para aplicarlo al arrancar. */
+    @PluginMethod
+    public void setSecure(PluginCall call) {
+        final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getContext().getSharedPreferences("agendario_lock", Context.MODE_PRIVATE).edit().putBoolean("secure", on).apply();
+        getActivity().runOnUiThread(() -> {
+            if (on) getActivity().getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+            else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
             call.resolve();
         });
     }

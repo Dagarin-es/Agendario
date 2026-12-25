@@ -1,3 +1,8 @@
 <es-ES>
-Primera versión de prueba. Cuéntanos qué falla o qué echas en falta: agendario@dagarin.com
+Novedades pedidas durante la prueba:
+• El cumpleaños está ahora en «Fechas importantes».
+• A las 9:00, aviso para felicitar: escribir, llamar, correo o más tarde.
+• Avisos: Hecho, posponer, ver los hechos, reabrir y varias personas.
+• PIN y huella (opcional).
+• Mejor ficha en móviles estrechos y arreglo de la ✕ del buscador.
 </es-ES>

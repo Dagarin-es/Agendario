@@ -13,6 +13,8 @@ public class AvisosReceiver extends BroadcastReceiver {
         try {
             if (que.equals("lite.AVISO")) {
                 Avisos.sonar(ctx, intent.getStringExtra("id"));
+            } else if (que.equals("lite.FELICITAR")) {
+                Avisos.felicitar(ctx, new org.json.JSONObject(intent.getStringExtra("item")));
             } else if (que.equals("lite.DIARIA")) {
                 Avisos.revisar(ctx);
             } else {

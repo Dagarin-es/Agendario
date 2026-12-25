@@ -105,7 +105,7 @@ public class AvisosPlugin extends Plugin {
     @PluginMethod
     public void probar(PluginCall call) {
         JSObject r = new JSObject();
-        r.put("hay", Avisos.probar(getContext()));
+        r.put("hay", Avisos.probar(getContext(), Boolean.TRUE.equals(call.getBoolean("felicitar", false))));
         call.resolve(r);
     }
 }

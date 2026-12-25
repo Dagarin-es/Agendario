@@ -188,7 +188,8 @@ final class Avisos {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .addAction(0, "✓ Hecho", accion(ctx, "hecho", id))
-            .addAction(0, "+1 hora", accion(ctx, "hora", id));
+            .addAction(0, "+1 hora", accion(ctx, "hora", id))
+            .addAction(0, "Otro día…", abrir(ctx, "/reminders?posponer=" + id));
         if (!cid.isEmpty()) b.setLargeIcon(cara(ctx, cid, quien));
         lanzar(ctx, null, n, b);
         marcarDado(ctx, r);
@@ -322,6 +323,12 @@ final class Avisos {
         Set<String> callados = new HashSet<>(prefs(ctx).getStringSet("callados", new HashSet<>()));
         Set<String> vigentes = new HashSet<>();
         JSONArray fechas = lista(ctx, "fechas");
+        if (cfg.optBoolean("felicitar", true)) {
+            for (int i = 0; i < fechas.length(); i++) {
+                JSONObject e = fechas.optJSONObject(i);
+                if (e.optBoolean("felicitar") && faltan(e.optString("date")) == 0) felicitar(ctx, e);
+            }
+        }
         for (int i = 0; i < fechas.length(); i++) {
             JSONObject e = fechas.optJSONObject(i);
             int d = faltan(e.optString("date"));
@@ -395,17 +402,93 @@ final class Avisos {
     }
 
     /** «Probar una notificación»: la del próximo cumpleaños, tal como se vería. */
-    static boolean probar(Context ctx) {
+    static boolean probar(Context ctx, boolean felicitacion) {
         JSONArray fechas = lista(ctx, "fechas");
         for (int i = 0; i < fechas.length(); i++) {
             JSONObject e = fechas.optJSONObject(i);
             int d = faltan(e.optString("date"));
             if (d >= 0 && "birthday".equals(e.optString("kind"))) {
-                if (permitido(ctx)) notificarFecha(ctx, e, d, true, true);
+                if (permitido(ctx)) {
+                    if (felicitacion) felicitar(ctx, e);
+                    else notificarFecha(ctx, e, d, true, true);
+                }
                 return true;
             }
         }
         return false;
+    }
+
+    // ---------- Felicitación del día ----------
+
+    private static final String CANAL_FELICITAR = "felicitar";
+
+    private static String etiquetaFelicitar(JSONObject e) {
+        return "felicitar:" + e.optString("contactId") + "|" + e.optString("key");
+    }
+
+    /** Intent para escribir con la app elegida (sin enviar nada). */
+    private static Intent chat(JSONObject e) {
+        String num = e.optString("chat");
+        String cifras = num.replaceAll("[^0-9]", "");
+        switch (e.optString("chatApp", "whatsapp")) {
+            case "sms": return new Intent(Intent.ACTION_VIEW, Uri.parse("sms:" + num));
+            case "telegram": return new Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?phone=" + cifras)).setPackage("org.telegram.messenger");
+            case "signal": return new Intent(Intent.ACTION_VIEW, Uri.parse("https://signal.me/#p/+" + cifras));
+            case "whatsapp_business": return new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + cifras)).setPackage("com.whatsapp.w4b");
+            default: return new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + cifras)).setPackage("com.whatsapp");
+        }
+    }
+
+    private static PendingIntent fuera(Context ctx, String etiqueta, int cual, Intent i) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(ctx, (etiqueta + cual).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static void felicitar(Context ctx, JSONObject e) {
+        if (!permitido(ctx)) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel c = new NotificationChannel(CANAL_FELICITAR, "Felicitar hoy", NotificationManager.IMPORTANCE_DEFAULT);
+            c.setDescription("A las 9:00 del día, con botones para felicitar");
+            ctx.getSystemService(NotificationManager.class).createNotificationChannel(c);
+        }
+        String quien = e.optString("contactName");
+        boolean cumple = "birthday".equals(e.optString("kind"));
+        int anos = e.optInt("turning", 0);
+        String titulo = cumple ? "🎂 Hoy es el cumpleaños de " + quien : "🎉 Hoy: " + e.optString("label") + " de " + quien;
+        String texto = (cumple && anos > 0 ? "Cumple " + anos + " años. " : "") + "¿Quieres felicitar" + (cumple ? "le" : "los") + "?";
+        String etiqueta = etiquetaFelicitar(e);
+        NotificationCompat.Builder n = new NotificationCompat.Builder(ctx, CANAL_FELICITAR)
+            .setSmallIcon(R.drawable.ic_stat_note)
+            .setContentTitle(titulo)
+            .setContentText(texto)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(texto))
+            .setLargeIcon(cara(ctx, e.optString("contactId"), quien))
+            .setContentIntent(abrir(ctx, "/contacts/" + e.optString("contactId")))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER);
+        // Android enseña tres botones: dos para felicitar y «Más tarde»
+        int puestos = 0;
+        if (!e.optString("chat").isEmpty()) { n.addAction(0, "Escribir", fuera(ctx, etiqueta, 1, chat(e))); puestos++; }
+        if (!e.optString("phone").isEmpty()) { n.addAction(0, "Llamar", fuera(ctx, etiqueta, 2, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + e.optString("phone"))))); puestos++; }
+        if (!e.optString("email").isEmpty() && puestos < 2) n.addAction(0, "Correo", fuera(ctx, etiqueta, 3, new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + e.optString("email")))));
+        n.addAction(0, "Más tarde", accion(ctx, "luego", e.toString()));
+        lanzar(ctx, etiqueta, etiqueta.hashCode(), n);
+    }
+
+    private static PendingIntent alarmaFelicitar(Context ctx, String item, String etiqueta) {
+        Intent i = new Intent(ctx, AvisosReceiver.class).setAction("lite.FELICITAR").setData(Uri.parse("felicitar:" + Uri.encode(etiqueta))).putExtra("item", item);
+        return PendingIntent.getBroadcast(ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** «Más tarde»: se quita y vuelve a salir dentro de 3 horas. */
+    static void felicitarLuego(Context ctx, String item) {
+        try {
+            String etiqueta = etiquetaFelicitar(new JSONObject(item));
+            NotificationManagerCompat.from(ctx).cancel(etiqueta, etiqueta.hashCode());
+            ponerAlarma(ctx, System.currentTimeMillis() + 3 * 3_600_000L, alarmaFelicitar(ctx, item, etiqueta));
+        } catch (Exception ignored) {
+            // dato dañado: no se hace nada
+        }
     }
 
     // ---------- Comunes ----------

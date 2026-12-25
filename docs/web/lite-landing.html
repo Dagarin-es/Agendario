@@ -127,8 +127,12 @@
 #agl footer{background:var(--cho);color:#e9cabb;padding:46px 0;font-size:15px;margin-top:70px}
 #agl footer a{color:#ffe6d9}
 #agl footer .links2{display:flex;flex-wrap:wrap;gap:10px 22px;margin-bottom:16px}
+#agl .hero{position:relative}
+#agl a.cinta,#agl a.cinta:visited{position:absolute;top:34px;right:-62px;z-index:5;width:240px;transform:rotate(45deg);text-align:center;background:var(--am);color:var(--ink)!important;font-weight:800;font-size:14px;line-height:1.25;letter-spacing:.02em;padding:9px 0;text-decoration:none!important;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#agl a.cinta span{display:block;font-size:12px;font-weight:700}
+@media(max-width:560px){#agl a.cinta,#agl a.cinta:visited{top:24px;right:-70px;width:220px;font-size:12px;padding:6px 0}#agl a.cinta span{font-size:11px}}
 </style>
-<a class="banner" href="#beta">🚀 ¡Camino a la Google Play!<span>Ya somos 12 testers · Ver cómo va →</span></a>
+<a class="banner" href="#beta">🚀 ¡Camino a Google Play!<span>Ya somos 12 testers · Ver cómo va →</span></a>
 <header class="nav"><div class="wrap"><a class="brand" href="https://dagarin.es/agendario-lite/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><clipPath id="c"><rect width="96" height="96" rx="22"/></clipPath><g clip-path="url(#c)"><rect width="96" height="96" rx="22" fill="#4A2114"/>
 <rect x="22" y="16" width="44" height="64" rx="6" fill="#FB7A59"/>
 <rect x="66" y="20" width="12" height="14" rx="3" fill="#FBBF24"/>
@@ -138,9 +142,9 @@
 <path d="M30 60 Q44 44 58 60 Z" fill="#FFF8F1"/>
 <path d="M50 78 L68 60 L73 65 L55 83 L48 85 Z" fill="#FBBF24" stroke="#2A1209" stroke-width="1.8" stroke-linejoin="round"/><g transform="translate(48 48) rotate(-45)"><rect x="-80" y="-47" width="160" height="18" fill="#FBBF24"/>
 <text x="0" y="-33.2" text-anchor="middle" font-family="DejaVu Sans,Arial" font-weight="bold" font-size="13" letter-spacing="1.3" fill="#3A1D12">LITE</text></g></g></svg><span>Agendario Lite</span></a>
-<nav class="links"><a href="#funciones">Funciones</a><a href="#privacidad">Privacidad</a><a href="#copias">Copias</a><a href="#proximamente">Novedades</a><a href="#instalar">Instalar</a><a href="https://dagarin.es/agendario-lite/completa/">La completa</a></nav><a class="btn btn-co" href="https://github.com/Dagarin-es/Agendario/releases/download/Agendario-lite/Agendario-lite.apk">Descargar</a><button type="button" class="menu" aria-label="Menú">☰</button></div></header>
+<nav class="links"><a href="#novedades">Novedades</a><a href="#funciones">Funciones</a><a href="#privacidad">Privacidad</a><a href="#copias">Copias</a><a href="#proximamente">Próximamente</a><a href="#instalar">Instalar</a><a href="https://dagarin.es/agendario-lite/completa/">La completa</a></nav><a class="btn btn-co" href="https://github.com/Dagarin-es/Agendario/releases/download/Agendario-lite/Agendario-lite.apk">Descargar</a><button type="button" class="menu" aria-label="Menú">☰</button></div></header>
 
-<div class="hero"><div class="wrap"><div>
+<div class="hero"><a class="cinta" href="#novedades">Nueva versión<span>1.1.0</span></a><div class="wrap"><div>
 <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><clipPath id="c"><rect width="96" height="96" rx="22"/></clipPath><g clip-path="url(#c)"><rect width="96" height="96" rx="22" fill="#4A2114"/>
 <rect x="22" y="16" width="44" height="64" rx="6" fill="#FB7A59"/>
 <rect x="66" y="20" width="12" height="14" rx="3" fill="#FBBF24"/>
@@ -155,6 +159,17 @@
 <div class="cta"><a class="btn btn-am" href="https://github.com/Dagarin-es/Agendario/releases/download/Agendario-lite/Agendario-lite.apk">⬇ Descargar para Android</a><a class="btn btn-bl" href="https://dagarin.es/wp-content/uploads/agendario/Agendario-Lite-Manual.pdf">Ver el manual</a></div>
 <p class="mini">Gratis · Sin anuncios · Sin registro · En castellano</p></div>
 <div class="abanico"><div class="movil a"><img src="https://dagarin.es/wp-content/uploads/agendario/lite-lista-v10b.webp" alt="Lista de contactos" loading="lazy" width="600" height="1299"></div><div class="movil c"><img src="https://dagarin.es/wp-content/uploads/agendario/lite-fechas-v10b.webp" alt="Calendario de fechas" loading="lazy" width="600" height="1299"></div><div class="movil b"><img src="https://dagarin.es/wp-content/uploads/agendario/lite-ficha-v10b.webp" alt="Ficha de un contacto" loading="lazy" width="600" height="1299"></div></div></div></div>
+
+<section id="novedades"><div class="wrap center"><span class="eyebrow">Ya disponible para los testers</span><h2 class="h2">Novedades de la versión 1.1.0</h2>
+<p class="lead">Sale en buena parte de lo que habéis pedido durante la prueba. Gracias.</p></div>
+<div class="wrap"><div class="tres">
+<div class="card"><i>🎂</i><h3>El cumpleaños, con las demás fechas</h3><p>«Fechas importantes» junta todo: el cumpleaños se ve y se edita ahí, y las fechas salen ordenadas por la que antes llega.</p></div>
+<div class="card"><i>🎉</i><h3>«Hoy es su cumpleaños»</h3><p>A las 9:00 te avisa, con botones para escribir, llamar o mandar un correo, o para recordártelo más tarde. No envía nada solo.</p></div>
+<div class="card"><i>✅</i><h3>Avisos mucho más completos</h3><p>«Hecho», posponer el tiempo que quieras, ver los terminados y reabrirlos. Y un mismo aviso puede ser de varias personas.</p></div>
+<div class="card"><i>🔒</i><h3>PIN y huella</h3><p>Si quieres, la app pide un PIN, o tu huella o tu cara, al abrirla. Y puede ocultar su contenido en las apps recientes.</p></div>
+<div class="card"><i>📱</i><h3>La ficha, cómoda en móviles estrechos</h3><p>Las direcciones web largas ya no aprietan los botones y la cabecera se ajusta mejor.</p></div>
+<div class="card"><i>🔎</i><h3>El buscador, sin sorpresas</h3><p>La ✕ borra lo escrito y te deja seguir escribiendo, y la lista empieza siempre desde arriba.</p></div>
+</div><p class="center" style="margin:26px 0 0">¿Ya la tienes? Actualízala desde Google Play, o descarga el archivo de esta página e instálalo encima: tus datos se conservan.</p></div></section>
 
 <section id="funciones"><div class="wrap center"><span class="eyebrow">Todo en una app</span><h2 class="h2">Mucho más que una agenda</h2>
 <p class="lead">La del móvil guarda teléfonos. Agendario Lite recuerda además lo que no quieres olvidar de cada persona.</p></div>
@@ -190,20 +205,17 @@
 <p class="lead">Agendario Lite está en <b>prueba cerrada</b> en Google Play. Es el paso que Google exige a las apps nuevas antes de publicarlas para todo el mundo. <b>Ya hemos llegado a los 12 testers</b>, ¡gracias a todos los que os habéis apuntado!</p>
 <ol class="pasos">
 <li><b>Prueba cerrada con 12 testers como mínimo</b> · Conseguido. Una docena de personas ya la usa en su móvil.</li>
-<li><b>14 días de prueba seguidos</b> · Es lo que toca ahora: Google pide que esos testers la mantengan instalada durante dos semanas. Mientras tanto se recogen sus comentarios y se apuntan las mejoras.</li>
-<li><b>Solicitar el acceso a producción</b> · Cumplidos los 14 días, se lo pido a Google y revisan la app. Si todo va bien, aparecerá en Google Play para cualquiera.</li></ol>
+<li><b>14 días de prueba seguidos</b> · Conseguido. De los comentarios de estas dos semanas ha salido la versión 1.1.0, que ya pueden probar los testers.</li>
+<li><b>Solicitar el acceso a producción</b> · Es lo que toca ahora: se lo pido a Google y revisan la app. Si todo va bien, aparecerá en Google Play para cualquiera.</li></ol>
 <div class="nota"><b>Mientras tanto, ¿puedo usarla?</b> Sí: se descarga desde esta misma página y es la misma app. Si prefieres instalarla desde Google Play como tester, escríbeme a <a href="mailto:agendario@dagarin.com">agendario@dagarin.com</a> con tu correo de Google y te apunto a la prueba.</div></div></section>
 
 <section id="proximamente" class="oscuro"><div class="wrap center"><span class="eyebrow">Lo que está por venir</span>
 <h2 class="h2">Agendario está <em>en plena ebullición</em></h2>
 <p class="lead">No paro de darle vueltas: la versión completa va sumando funciones cada pocas semanas y la Lite se nutre de ellas. Además, quienes la están probando ya me han pedido cosas, y esta es la lista de lo que viene. Sin fechas prometidas: saldrá según vaya estando lista y probada.</p></div>
 <div class="wrap"><div class="tres">
-<div class="card"><i>🎂</i><h3>Cumpleaños en «Fechas importantes»</h3><p>Todas las fechas de una persona, cumpleaños incluido, se verán y se editarán en el mismo sitio.</p></div>
-<div class="card"><i>🧩</i><h3>Widgets en tu pantalla de inicio</h3><p>Uno sencillo con las próximas fechas, los días que faltan y si el regalo está pendiente o comprado, y otro grande con la foto del regalo y del contacto.</p></div>
+<div class="card"><i>🧩</i><h3>Widgets en tu pantalla de inicio</h3><p>Uno sencillo con las próximas fechas, los días que faltan y si el regalo está pendiente o comprado.</p></div>
 <div class="card"><i>🚦</i><h3>Semáforo de regalos</h3><p>En los widgets: sin color mientras falta mucho, ámbar a un mes, rojo a 15 días sin regalo y verde cuando ya lo tienes comprado.</p></div>
 <div class="card"><i>⭐</i><h3>Favoritos e idea rápida</h3><p>Widgets con tus contactos favoritos, que abren su ficha con un toque, y otro para apuntar una idea de regalo al instante.</p></div>
-<div class="card"><i>🎉</i><h3>«Hoy es su cumpleaños»</h3><p>Un aviso por la mañana, sobre las 9:00, para felicitar con un toque: llamar, WhatsApp o correo, o recordármelo más tarde. Sin envíos automáticos.</p></div>
-<div class="card"><i>✅</i><h3>Avisos con «Hecho» y «Posponer»</h3><p>Terminar un aviso, aplazarlo a otro día u hora, y consultar o reabrir los ya terminados.</p></div>
 <div class="card"><i>📅</i><h3>Citas con varias personas a la vez</h3><p>Al crear una cita, filtrar los contactos por etiqueta y marcar a todos los que quieras de golpe.</p></div>
 <div class="card"><i>📲</i><h3>Unida a la agenda del móvil</h3><p>Una sola agenda: lo que cambies en Agendario Lite pasará a la del teléfono y al revés, con copia de seguridad antes y sin borrados masivos. Se te pedirá permiso y se explicará con calma.</p></div>
 <div class="card"><i>🧹</i><h3>Limpieza de datos antiguos</h3><p>Una opción en Ajustes para borrar avisos hechos e historial de cambios que ya no necesites.</p></div>
