@@ -1,4 +1,5 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { isIOS } from "../lib/platform";
 
 /**
  * Reordenar arrastrando un asa, con ratón o con el dedo (eventos de puntero: funciona igual en la web y en la APK).
@@ -74,8 +75,18 @@ export function useSortable(count: number, onMove: (from: number, to: number) =>
 
 /** Asa ⠿ para arrastrar (el componente que la use le pasa handleProps). */
 export function DragHandle(props: React.HTMLAttributes<HTMLSpanElement>) {
+  const el = useRef<HTMLSpanElement>(null);
+  // En iOS, mantener el dedo en el asa seleccionaba el texto de al lado. Solo lo evita anular el toque, y React
+  // escucha «touchstart» en modo pasivo (no deja anularlo): por eso se escucha aquí a mano. Arrastrar va por eventos de puntero.
+  useEffect(() => {
+    const e = el.current;
+    if (!isIOS || !e) return;
+    const stop = (ev: TouchEvent) => ev.preventDefault();
+    e.addEventListener("touchstart", stop, { passive: false });
+    return () => e.removeEventListener("touchstart", stop);
+  }, []);
   return (
-    <span {...props} className={`inline-flex h-10 w-9 shrink-0 select-none items-center justify-center rounded-lg normal-case leading-none tracking-normal text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:bg-slate-100 ${props.className ?? ""}`} aria-hidden={undefined}>
+    <span ref={el} {...props} className={`inline-flex h-10 w-9 shrink-0 select-none items-center justify-center rounded-lg normal-case leading-none tracking-normal text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:bg-slate-100 ${props.className ?? ""}`} aria-hidden={undefined}>
       <svg viewBox="0 0 16 24" className="h-6 w-4" fill="currentColor" aria-hidden="true">{[5, 12, 19].map((y) => [4, 12].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.9" />))}</svg>
     </span>
   );
