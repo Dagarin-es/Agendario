@@ -31,6 +31,8 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 - **(25-12) Listas de deseos con «buzón» en la nube** (probablemente Cloudflare): solo cuando la Lite esté aprobada, publicada en Google Play y al día con `main`. Detalle en `LITE.md` (rama `lite`).
 
+- **(25-12) «Traer de Agendario Lite» (desde la Lite 1.1.0)**: `apps/server/src/lib/liteImport.ts` no traduce los ids de `reminders.other_contact_ids`, así que al traer una copia se perderían las demás personas de un aviso de varias. Arreglarlo en la próxima versión de la completa.
+
 ## Decisiones tomadas
 
 - 12-12: **IA opcional para entender la cita: descartada**.
