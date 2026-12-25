@@ -417,3 +417,6 @@ Al pedir el acceso a producción, Google pregunta por la prueba cerrada (cómo s
 - La felicitación la programa `Avisos.java` (canal «felicitar», «Más tarde» 3 h); teléfono, correo y chat los manda `lib/liteAvisos.ts`. Sin probar en móvil real: felicitación, «Otro día…» y huella.
 - Probado en el navegador: actualizar desde la 1.0.2 con datos, avisos, posponer, PIN y huella imitada; compila la APK de depuración.
 - `docs/web/lite-landing.html` está retocada a mano desde hace varias versiones: **no ejecutar `docs/web/lite/hacer.py`** sin pasarle antes esos cambios, o se pierden.
+
+## Información en los mensajes de error (apuntado el 25-12-2026)
+Como en la completa: junto a los mensajes de error, una (i) en un círculo que explique qué es y cómo solucionarlo. En la Lite no hay sesión ni servidor, así que aplica a los errores propios (copia en Drive, permisos, importar…).
