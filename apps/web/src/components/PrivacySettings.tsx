@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AFTER_OPTIONS, biometricsPossible, checkPin, getLock, lockSupported, removeLock, setPin, updateLock, useLockConfig, validPin } from "../lib/lock";
+import { AFTER_OPTIONS, biometricsName, checkPin, getLock, lockSupported, removeLock, setPin, setUnlocking, updateLock, useLockConfig, validPin } from "../lib/lock";
 import { nativeApi } from "../lib/native";
 import { isApp, isIOS, iosSwitch } from "../lib/platform";
 import { showToast } from "../lib/toast";
@@ -17,12 +17,21 @@ export function PrivacySettings() {
   const [pin, setPinV] = useState("");
   const [again, setAgain] = useState("");
   const [error, setError] = useState("");
-  const [bio, setBio] = useState(false);
+  const [bio, setBio] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { void biometricsPossible().then(setBio); }, []);
+  useEffect(() => { void biometricsName().then(setBio); }, []);
 
   const close = () => { setStep(null); setCurrent(""); setPinV(""); setAgain(""); setError(""); };
+
+  /** En iOS se comprueba antes de activarlo: así pide su permiso ahora y no con la agenda ya bloqueada. */
+  async function toggleBio(on: boolean) {
+    if (on && isIOS) {
+      setUnlocking(true);
+      try { await nativeApi.biometricAuth?.(`Activar ${bio}`); } catch { return showToast(`No se ha activado ${bio}`); } finally { setUnlocking(false); }
+    }
+    updateLock({ bio: on });
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -65,7 +74,7 @@ export function PrivacySettings() {
   );
 
   return (
-    <Section icon="🔒" title="Privacidad y bloqueo" desc={`Opcional. Si lo activas, Agendario pide un PIN ${isIOS ? "" : "(y la huella o la cara en el móvil) "}al abrirla en este dispositivo.`}>
+    <Section icon="🔒" title="Privacidad y bloqueo" desc={`Opcional. Si lo activas, Agendario pide un PIN ${isIOS ? (bio ? `(y ${bio}) ` : "") : "(y la huella o la cara en el móvil) "}al abrirla en este dispositivo.`}>
       {!lockSupported() ? (
         <p className="text-sm text-slate-500">Este navegador no permite guardar un PIN de forma segura. Prueba con la app del móvil o abre Agendario por https.</p>
       ) : !cfg && !step ? (
@@ -101,7 +110,7 @@ export function PrivacySettings() {
             </label>
             {isApp && bio && (
               <label className="flex items-center gap-2">
-                <input {...iosSwitch} type="checkbox" checked={cfg.bio} onChange={(e) => updateLock({ bio: e.target.checked })} /> Usar huella o cara (el PIN sigue valiendo)
+                <input {...iosSwitch} type="checkbox" checked={cfg.bio} onChange={(e) => void toggleBio(e.target.checked)} /> Usar {bio} (el PIN sigue valiendo)
               </label>
             )}
             {isApp && nativeApi.setSecure && (
@@ -118,7 +127,7 @@ export function PrivacySettings() {
         )
       )}
       <p className="text-xs text-slate-500">
-        Es un bloqueo de pantalla de este dispositivo: el PIN no es tu contraseña ni se envía al servidor. No cifra tus datos. {!isIOS && "Las llamadas entrantes, las notificaciones y los widgets no piden el PIN. "}Si lo olvidas, se cierra la sesión y se borran las copias guardadas aquí; vuelves a entrar con tu contraseña.
+        Es un bloqueo de pantalla de este dispositivo: el PIN no es tu contraseña ni se envía al servidor. No cifra tus datos. {isIOS ? "Las notificaciones y los widgets no piden el PIN. " : "Las llamadas entrantes, las notificaciones y los widgets no piden el PIN. "}Si lo olvidas, se cierra la sesión y se borran las copias guardadas aquí; vuelves a entrar con tu contraseña.
       </p>
     </Section>
   );

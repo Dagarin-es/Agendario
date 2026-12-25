@@ -13,7 +13,8 @@ export function IosNoticeSettings() {
     // Al volver de los Ajustes del sistema puede haber cambiado el permiso
     const on = () => { if (!document.hidden) read(); };
     document.addEventListener("visibilitychange", on);
-    return () => document.removeEventListener("visibilitychange", on);
+    window.addEventListener("agendario-notificaciones", read); // al cambiar las de regalos
+    return () => { document.removeEventListener("visibilitychange", on); window.removeEventListener("agendario-notificaciones", read); };
   }, []);
   if (!st) return null;
   const change = (o: { activos?: boolean; sinCalendario?: boolean }) => {
@@ -36,14 +37,14 @@ export function IosNoticeSettings() {
           <input type="checkbox" {...iosSwitch} checked={st.sinCalendario} onChange={(e) => change({ sinCalendario: e.target.checked })} />
         </label>
       )}
-      {st.activos && st.permiso === "no" && (
+      {st.permiso === "no" && (
         <div className="space-y-2">
           <p className="text-sm text-red-700">El {iosDevice} tiene bloqueadas las notificaciones de Agendario, así que ahora no avisa.</p>
           <button type="button" className="btn-primary" onClick={() => void iosNotices.openSettings()}>Abrir los Ajustes del {iosDevice}</button>
         </div>
       )}
-      {st.activos && st.permiso === "pendiente" && <button type="button" className="btn-primary" onClick={() => void iosNotices.ask().then(setSt).catch(() => undefined)}>Permitir notificaciones</button>}
-      {st.activos && st.permiso === "si" && (
+      {st.permiso === "pendiente" && <button type="button" className="btn-primary" onClick={() => void iosNotices.ask().then(setSt).catch(() => undefined)}>Permitir notificaciones</button>}
+      {st.permiso === "si" && (
         <p className="text-sm text-slate-500">
           {st.programados === 0 ? "Ahora no hay ninguna programada." : st.programados === 1 ? "Hay 1 programada." : `Hay ${st.programados} programadas.`} Lo que crees en otro dispositivo se añade al abrir Agendario aquí.
         </p>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { giftAlerts, saveGiftAlerts, type GiftAlerts } from "../lib/giftAlerts";
 import { haptic } from "../lib/native";
+import { iosSwitch, isIOS } from "../lib/platform";
 import { Section } from "./Section";
 
 function Switch({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -10,7 +11,7 @@ function Switch({ label, hint, checked, onChange }: { label: string; hint: strin
         <span className="block text-[15px] font-semibold text-slate-900">{label}</span>
         <span className="block text-sm text-slate-500">{hint}</span>
       </span>
-      <input type="checkbox" role="switch" className="m3-switch shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" {...(isIOS ? iosSwitch : { role: "switch", className: "m3-switch shrink-0" })} checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
 }

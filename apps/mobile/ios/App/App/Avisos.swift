@@ -30,7 +30,7 @@ private struct CitaConCalendario: Decodable {
 }
 
 /// Una notificación por programar
-private struct Item {
+struct Item {
     let id: String
     let cuando: Date
     let titulo: String
@@ -41,6 +41,7 @@ private struct Item {
     let datos: [String: String]
     /// Los avisos cuentan en el globo del icono cuando se pasan de hora; las citas no
     var esAviso: Bool { hilo == "avisos" }
+    var esRegalo: Bool { hilo == "regalos" || hilo == "felicitar" }
     var clave: String { "\(id)@\(Int(cuando.timeIntervalSince1970))" }
 }
 
@@ -76,11 +77,11 @@ final class Avisos: NSObject {
         let hora = UNNotificationAction(identifier: "hora", title: "Posponer 1 hora", options: [], icon: .init(systemImageName: "clock.arrow.circlepath"))
         let otro = UNNotificationAction(identifier: "otro", title: "Otro día…", options: [.foreground], icon: .init(systemImageName: "calendar"))
         let llegar = UNNotificationAction(identifier: "llegar", title: "Cómo llegar", options: [.foreground], icon: .init(systemImageName: "map"))
-        centro.setNotificationCategories([
+        centro.setNotificationCategories(Set([
             UNNotificationCategory(identifier: "aviso", actions: [hecho, hora, otro], intentIdentifiers: []),
             UNNotificationCategory(identifier: "cita", actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: "cita-lugar", actions: [llegar], intentIdentifiers: []),
-        ])
+        ] + Regalos.categorias))
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.tarea, using: .main) { tarea in
             MainActor.assumeIsolated {
                 self.pedirRefresco()
@@ -110,7 +111,8 @@ final class Avisos: NSObject {
     private func olvidar() {
         Sesion.guardar(nil)
         Almacen.vaciar()
-        for k in ["avisosAcciones", "avisosProgramados", "avisosUltima"] { Almacen.ajustes.removeObject(forKey: k) }
+        Regalos.olvidar()
+        for k in ["avisosAcciones", "avisosProgramados", "avisosUltima", "regalosCallados", "felicitarAplazados"] { Almacen.ajustes.removeObject(forKey: k) }
         centro.removeAllPendingNotificationRequests()
         centro.removeAllDeliveredNotifications()
         globo(0)
@@ -144,6 +146,7 @@ final class Avisos: NSObject {
         do {
             async let a = Red.pedir("/reminders", con: sesion)
             async let c = Red.pedir("/appointments/alarms", con: sesion)
+            async let f = Red.pedir("/upcoming?days=38", con: sesion)
             let avisos = try JSONDecoder().decode([AvisoServidor].self, from: try await a)
             var citas = try JSONDecoder().decode([CitaServidor].self, from: try await c)
             if saltarCalendario, !citas.isEmpty {
@@ -151,8 +154,10 @@ final class Avisos: NSObject {
                 let enCalendario = Set(todas.filter { $0.calendar != nil }.map { "cita-\($0.id)" })
                 citas.removeAll { enCalendario.contains($0.id) }
             }
+            let fechas = try JSONDecoder().decode([FechaServidor].self, from: try await f)
+            let regalos = ConfigRegalos.actual.algo ? await Regalos.items(fechas, con: sesion) : []
             guard Sesion.actual() == sesion else { return } // se ha salido de la cuenta mientras tanto
-            let items = avisos.compactMap(Self.item) + citas.compactMap(Self.item)
+            let items = (activos ? avisos.compactMap(Self.item) + citas.compactMap(Self.item) : []) + regalos
             await programar(items)
             let conFoto = Array(items.filter { $0.cuando > Date() }.sorted { $0.cuando < $1.cuando }.map(\.contacto).filter { !$0.isEmpty }.prefix(30))
             if await Fotos.traer(contactos: conFoto, con: sesion), Sesion.actual() == sesion { await programar(items) }
@@ -209,16 +214,15 @@ final class Avisos: NSObject {
     private func programar(_ items: [Item]) async {
         let ahora = Date()
         let vencidos = items.filter { $0.esAviso && $0.cuando <= ahora }.count
-        globo(activos ? vencidos : 0)
-        guard activos else {
-            centro.removeAllPendingNotificationRequests()
-            Almacen.ajustes.removeObject(forKey: "avisosProgramados")
-            return
-        }
+        globo(vencidos)
         // La primera vez que hay algo que avisar, iOS pide permiso (con la app abierta)
         if !items.filter({ $0.cuando > ahora }).isEmpty, await permiso() == .notDetermined, UIApplication.shared.applicationState == .active { await pedirPermiso() }
 
-        let proximos = Array(items.filter { $0.cuando > ahora }.sorted { $0.cuando < $1.cuando }.prefix(Self.limite))
+        // Si no caben todas, los avisos y las citas tienen sitio reservado por delante de los regalos
+        let futuros = items.filter { $0.cuando > ahora }.sorted { $0.cuando < $1.cuando }
+        let deRegalos = futuros.filter(\.esRegalo)
+        let propios = futuros.filter { !$0.esRegalo }.prefix(max(40, Self.limite - deRegalos.count))
+        let proximos = (propios + deRegalos.prefix(Self.limite - propios.count)).sorted { $0.cuando < $1.cuando }
         // Lo que tocaba desde la última vuelta y aún no estaba programado (creado en otro aparato) suena ya
         let programados = Set(Almacen.ajustes.stringArray(forKey: "avisosProgramados") ?? [])
         let ultima = Almacen.ajustes.object(forKey: "avisosUltima") as? Date ?? ahora
@@ -228,8 +232,9 @@ final class Avisos: NSObject {
         let sobran = await centro.pendingNotificationRequests().map(\.identifier).filter { !quedan.contains($0) }
         centro.removePendingNotificationRequests(withIdentifiers: sobran)
         // Los avisos ya hechos, borrados o pospuestos en otro sitio desaparecen del Centro de notificaciones
-        let vivos = Set(items.filter { $0.esAviso && $0.cuando <= ahora }.map(\.id))
-        let viejos = await centro.deliveredNotifications().filter { $0.request.content.threadIdentifier == "avisos" && !vivos.contains($0.request.identifier) }
+        // (y lo mismo los regalos que ya están comprados y las felicitaciones de otro día)
+        let vivos = Set(items.filter { $0.cuando <= ahora }.map(\.id))
+        let viejos = await centro.deliveredNotifications().filter { ["avisos", Regalos.hiloRegalo, Regalos.hiloFelicitar].contains($0.request.content.threadIdentifier) && !vivos.contains($0.request.identifier) }
         centro.removeDeliveredNotifications(withIdentifiers: viejos.map(\.request.identifier))
 
         var globoPrevisto = vencidos
@@ -318,6 +323,24 @@ final class Avisos: NSObject {
             await aplicar(id, cuerpo: ["dueAt": Fecha.escribir(nueva)])
         case "otro":
             SistemaPlugin.avisar("abrir", ["path": "/reminders?posponer=\(id)"])
+        case "tarde":
+            // Se programa ya, por si no hay conexión
+            let cuando = Regalos.aplazar(id)
+            let copia = (original.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
+            copia.attachments = []
+            try? await centro.add(UNNotificationRequest(identifier: id, content: copia, trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(60, cuando.timeIntervalSinceNow), repeats: false)))
+            await sincronizar()
+        case "callar":
+            Regalos.callar(id)
+            let suyas = await centro.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("regalo|\(id)|s") }
+            centro.removePendingNotificationRequests(withIdentifiers: suyas)
+            await sincronizar()
+        case "escribir", "llamar", "correo":
+            // Abre la app de mensajes, teléfono o correo; si este aparato no puede, la ficha
+            guard let url = datos[accion].flatMap(URL.init(string:)), await UIApplication.shared.open(url) else {
+                if let path = datos["path"] { SistemaPlugin.avisar("abrir", ["path": path]) }
+                return
+            }
         case "llegar":
             var c = URLComponents(string: "https://maps.apple.com/")!
             c.queryItems = [URLQueryItem(name: "daddr", value: datos["lugar"] ?? "")]

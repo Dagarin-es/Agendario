@@ -21,10 +21,13 @@ interface Shared { text?: string; title?: string; image?: string }
 const plugin = registerPlugin<{
   configurar(o: { server: string; token: string; tint: string; tintDark: string }): Promise<void>;
   estado(): Promise<IosNotices>;
-  ajustar(o: { activos?: boolean; sinCalendario?: boolean }): Promise<IosNotices>;
+  ajustar(o: { activos?: boolean; sinCalendario?: boolean; regalos?: string }): Promise<IosNotices>;
   pedirPermiso(): Promise<IosNotices>;
   abrirAjustes(): Promise<void>;
   seguirEnlace(o: { url: string }): Promise<{ url: string }>;
+  biometria(): Promise<{ available: boolean; name: string }>;
+  identificar(o: { title?: string }): Promise<void>;
+  icono(o: { theme: string }): Promise<void>;
   addListener(e: "abrir", fn: (d: { path?: string }) => void): Promise<unknown>;
   addListener(e: "compartir", fn: (d: Shared) => void): Promise<unknown>;
   addListener(e: "cambio", fn: () => void): Promise<unknown>;
@@ -33,10 +36,15 @@ const plugin = registerPlugin<{
 /** Las funciones que usa Ajustes › Avisos (el plugin no se devuelve tal cual: es un Proxy que responde también a «then»). */
 export const iosNotices = {
   status: () => plugin.estado(),
-  set: (o: { activos?: boolean; sinCalendario?: boolean }) => plugin.ajustar(o),
+  set: (o: { activos?: boolean; sinCalendario?: boolean; regalos?: string }) => plugin.ajustar(o),
   ask: () => plugin.pedirPermiso(),
   openSettings: () => plugin.abrirAjustes(),
 };
+
+export const biometricStatus = () => plugin.biometria();
+export const biometricAuth = (title?: string) => plugin.identificar(title ? { title } : {});
+/** El icono de la app con el color del tema (iOS lo dice con una ventana suya). */
+export const setIcon = (theme: string) => void plugin.icono({ theme }).catch(() => undefined);
 
 /** La cuenta y los colores del tema. Con ella, la parte nativa pide los avisos, las citas y lo de los widgets. */
 export function syncIOS() {

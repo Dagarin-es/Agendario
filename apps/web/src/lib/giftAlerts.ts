@@ -1,4 +1,6 @@
+import { iosNotices } from "./iosSystem";
 import { getCallLog } from "./native";
+import { isIOS } from "./platform";
 
 /** Notificaciones de regalos en este móvil (Ajustes › Avisos). */
 export interface GiftAlerts {
@@ -24,6 +26,10 @@ export function saveGiftAlerts(c: GiftAlerts) {
     localStorage.setItem(KEY, JSON.stringify(c));
   } catch {
     /* sin almacenamiento */
+  }
+  if (isIOS) {
+    void iosNotices.set({ regalos: JSON.stringify(c) }).then(() => window.dispatchEvent(new Event("agendario-notificaciones"))).catch(() => undefined);
+    return;
   }
   void getCallLog()?.setGiftAlerts?.({ config: JSON.stringify(c) }).catch(() => undefined);
 }

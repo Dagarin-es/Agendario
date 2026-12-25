@@ -20,6 +20,7 @@
 		A6E0BA5400000000000000B1 /* NativeDialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0BA5400000000000000F1 /* NativeDialogs.swift */; };
 		A6E0C0DE0000000000000210 /* Avisos.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000101 /* Avisos.swift */; };
 		A6E0C0DE0000000000000220 /* SistemaPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000102 /* SistemaPlugin.swift */; };
+		A6E0C0DE0000A5A500000220 /* Regalos.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000A5A500000102 /* Regalos.swift */; };
 		A6E0C0DE0000000000000230 /* Almacen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000103 /* Almacen.swift */; };
 		A6E0C0DE0000000000000231 /* Almacen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000103 /* Almacen.swift */; };
 		A6E0C0DE0000000000000241 /* Comun.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000104 /* Comun.swift */; };
@@ -79,6 +80,7 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A6E0C0DE0000000000000101 /* Avisos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Avisos.swift; sourceTree = "<group>"; };
 		A6E0C0DE0000000000000102 /* SistemaPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SistemaPlugin.swift; sourceTree = "<group>"; };
+		A6E0C0DE0000A5A500000102 /* Regalos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Regalos.swift; sourceTree = "<group>"; };
 		A6E0C0DE0000000000000103 /* Almacen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Almacen.swift; sourceTree = "<group>"; };
 		A6E0C0DE0000000000000104 /* Comun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Comun.swift; sourceTree = "<group>"; };
 		A6E0C0DE0000000000000105 /* Fechas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fechas.swift; sourceTree = "<group>"; };
@@ -137,6 +139,7 @@
 				A6E0BA5400000000000000F1 /* NativeDialogs.swift */,
 				A6E0C0DE0000000000000101 /* Avisos.swift */,
 				A6E0C0DE0000000000000102 /* SistemaPlugin.swift */,
+				A6E0C0DE0000A5A500000102 /* Regalos.swift */,
 				A6E0C0DE0000000000000110 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -310,6 +313,7 @@
 				A6E0BA5400000000000000B1 /* NativeDialogs.swift in Sources */,
 				A6E0C0DE0000000000000210 /* Avisos.swift in Sources */,
 				A6E0C0DE0000000000000220 /* SistemaPlugin.swift in Sources */,
+				A6E0C0DE0000A5A500000220 /* Regalos.swift in Sources */,
 				A6E0C0DE0000000000000230 /* Almacen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -484,6 +488,7 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
@@ -507,6 +512,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;

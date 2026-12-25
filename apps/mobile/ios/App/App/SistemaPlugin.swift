@@ -1,4 +1,5 @@
 import Capacitor
+import LocalAuthentication
 import UIKit
 
 /*
@@ -16,7 +17,10 @@ public class SistemaPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "ajustar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pedirPermiso", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "abrirAjustes", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "seguirEnlace", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "seguirEnlace", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "biometria", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "identificar", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "icono", returnType: CAPPluginReturnPromise)
     ]
 
     private static weak var actual: SistemaPlugin?
@@ -64,6 +68,7 @@ public class SistemaPlugin: CAPPlugin, CAPBridgedPlugin {
         Task { @MainActor in
             if let v = call.getBool("activos") { Avisos.shared.activos = v }
             if let v = call.getBool("sinCalendario") { Avisos.shared.saltarCalendario = v }
+            if let v = call.getString("regalos")?.data(using: .utf8), (try? JSONDecoder().decode(ConfigRegalos.self, from: v)) != nil { Almacen.ajustes.set(v, forKey: "avisosRegalos") }
             await Avisos.shared.sincronizar()
             call.resolve(await situacion())
         }
@@ -83,6 +88,43 @@ public class SistemaPlugin: CAPPlugin, CAPBridgedPlugin {
             if #available(iOS 16.0, *) { destino = UIApplication.openNotificationSettingsURLString }
             if let url = URL(string: destino) { UIApplication.shared.open(url) }
             call.resolve()
+        }
+    }
+
+    // MARK: Face ID y Touch ID (para el bloqueo con PIN)
+
+    @objc func biometria(_ call: CAPPluginCall) {
+        let c = LAContext()
+        let hay = c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        let nombre: String
+        switch c.biometryType {
+        case .faceID: nombre = "Face ID"
+        case .touchID: nombre = "Touch ID"
+        default: nombre = ""
+        }
+        call.resolve(["available": hay && !nombre.isEmpty, "name": nombre])
+    }
+
+    @objc func identificar(_ call: CAPPluginCall) {
+        let c = LAContext()
+        c.localizedFallbackTitle = "Usar el PIN"
+        c.localizedCancelTitle = "Cancelar"
+        c.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: call.getString("title") ?? "Desbloquear Agendario") { bien, _ in
+            if bien { call.resolve() } else { call.reject("No se ha podido comprobar") }
+        }
+    }
+
+    // MARK: Icono del color del tema
+
+    /// iOS avisa con una ventana cada vez que se cambia, así que solo se pide si es distinto del que hay.
+    @objc func icono(_ call: CAPPluginCall) {
+        let tema = call.getString("theme") ?? ""
+        let nombre = ["ocean", "lagoon", "lavender", "clay", "graphite"].contains(tema) ? "Icono-\(tema)" : nil
+        DispatchQueue.main.async {
+            guard UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != nombre else { return call.resolve() }
+            UIApplication.shared.setAlternateIconName(nombre) { error in
+                if let error { call.reject(error.localizedDescription) } else { call.resolve() }
+            }
         }
     }
 

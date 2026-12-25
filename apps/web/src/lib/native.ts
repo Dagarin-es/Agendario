@@ -9,7 +9,7 @@ import { commitNativeIcon, setDynamicScale, setNativeIconHook, setSystemDark } f
 import { getServer, getToken } from "./platform";
 import { setSharedImage } from "./shareImage";
 import { shareNative } from "./iosShare";
-import { listenIOS, syncIOS } from "./iosSystem";
+import { biometricAuth, biometricStatus, listenIOS, setIcon, syncIOS } from "./iosSystem";
 import type { AppointmentAlarm, Reminder } from "@agendario/shared";
 
 type Tones = Record<string, string>; // "0" … "1000" → "#rrggbb"
@@ -62,6 +62,9 @@ export async function haptic() {
 async function initIOS() {
   document.documentElement.classList.add("app", "ios");
   nativeApi.shareContent = shareNative;
+  nativeApi.biometricStatus = biometricStatus;
+  nativeApi.biometricAuth = biometricAuth;
+  setNativeIconHook(setIcon);
   listenIOS();
   void syncIOS();
   // Lo que tapa el teclado (iOS no encoge la página): las ventanas se colocan por encima (ios.css)
@@ -194,7 +197,8 @@ export const nativeApi: {
   directCallStatus?: () => Promise<{ enabled: boolean; granted: boolean }>;
   setDirectCall?: (enabled: boolean) => Promise<{ enabled: boolean; granted: boolean }>;
   leaveApp?: (message?: string) => Promise<void>;
-  biometricStatus?: () => Promise<{ available: boolean }>;
+  /** `name`: en iOS, Face ID o Touch ID */
+  biometricStatus?: () => Promise<{ available: boolean; name?: string }>;
   biometricAuth?: (title?: string, negative?: string) => Promise<void>;
   setSecure?: (on: boolean) => Promise<void>;
   readProduct?: (url: string) => Promise<ProductPage>;

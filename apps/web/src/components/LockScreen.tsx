@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLogout } from "../lib/auth";
-import { checkPin, getLock, removeLock, setUnlocking, unlock, useLocked, waitSeconds } from "../lib/lock";
+import { biometricsName, checkPin, getLock, removeLock, setUnlocking, unlock, useLocked, waitSeconds } from "../lib/lock";
 import { nativeApi } from "../lib/native";
-import { isApp } from "../lib/platform";
+import { isApp, isIOS } from "../lib/platform";
 import { useConfirm } from "./Dialogs";
 
 /** Borra las copias locales (sin conexión) de este dispositivo. */
@@ -34,6 +34,8 @@ function LockScreen() {
   const [wait, setWait] = useState(waitSeconds());
   const [busy, setBusy] = useState(false);
   const bioTried = useRef(false);
+  const [bioName, setBioName] = useState("");
+  useEffect(() => { if (cfg.bio) void biometricsName().then(setBioName); }, [cfg.bio]);
 
   const biometric = useCallback(async () => {
     if (!cfg.bio || !nativeApi.biometricAuth) return;
@@ -122,8 +124,8 @@ function LockScreen() {
       <p role="alert" className="h-5 text-sm font-medium text-red-700">{msg}</p>
       <div className="grid grid-cols-3 gap-3">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(key)}
-        {cfg.bio && isApp ? (
-          <button type="button" className="glass glass-btn gb flex h-16 w-16 items-center justify-center rounded-full text-xs font-semibold" onClick={() => void biometric()} aria-label="Usar huella o cara">Huella</button>
+        {cfg.bio && isApp && (!isIOS || bioName) ? (
+          <button type="button" className="glass glass-btn gb flex h-16 w-16 items-center justify-center rounded-full text-xs font-semibold" onClick={() => void biometric()} aria-label={`Usar ${bioName || "huella o cara"}`}>{isIOS ? bioName : "Huella"}</button>
         ) : <span />}
         {key("0")}
         <button type="button" className="glass glass-btn gb flex h-16 w-16 items-center justify-center rounded-full text-lg" onClick={() => setPin((p) => p.slice(0, -1))} aria-label="Borrar la última cifra">⌫</button>

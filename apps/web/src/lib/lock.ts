@@ -149,7 +149,8 @@ export function unlock() {
   emit();
 }
 
-export const biometricsPossible = async () => {
-  if (!isApp || !nativeApi.biometricStatus) return false;
-  try { return (await nativeApi.biometricStatus()).available; } catch { return false; }
+/** Cómo se llama en este dispositivo («Face ID», «Touch ID» o «huella o cara»), o "" si no hay. */
+export const biometricsName = async () => {
+  if (!isApp || !nativeApi.biometricStatus) return "";
+  try { const s = await nativeApi.biometricStatus(); return s.available ? s.name || "huella o cara" : ""; } catch { return ""; }
 };

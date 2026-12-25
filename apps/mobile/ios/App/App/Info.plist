@@ -72,6 +72,8 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Para hacer fotos de tus contactos, regalos y notas.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Para desbloquear Agendario con tu cara en vez del PIN.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Para guardar en Fotos las imágenes que descargues de Agendario.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

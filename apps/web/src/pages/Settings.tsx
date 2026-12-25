@@ -696,6 +696,7 @@ function Appearance() {
       <div className="space-y-1.5">
         <span className="label">Tema de color</span>
         <ColorThemePicker />
+        {isIOS && <p className="text-xs text-slate-500">El icono de Agendario cambia al tono del tema al salir de esta pantalla.</p>}
         {isAndroid && <p className="text-xs text-slate-500">El icono de Agendario en el móvil cambia al tono del tema (el lanzador puede tardar unos segundos en actualizarlo).</p>}
       </div>
     </Section>
@@ -789,6 +790,7 @@ export function SettingsPage() {
       {tab === "avisos" && (
         <>
           {isIOS && <IosNoticeSettings />}
+          {isIOS && <GiftAlertSettings />}
           <TodoistSettings Section={Section} />
           {isAndroid && <GiftAlertSettings />}
           {isApp && <GestureSettings />}
