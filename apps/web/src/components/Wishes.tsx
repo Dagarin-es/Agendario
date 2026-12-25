@@ -8,7 +8,7 @@ import { showToast } from "../lib/toast";
 import { nativeApi } from "../lib/native";
 import { PhotoViewer } from "./PhotoViewer";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type {
   ContactDetail,
@@ -708,7 +708,27 @@ export function parseListLink(raw: string): { origin: string; token: string; url
   return m ? { origin: m[1]!, token: m[2]!, url: `${m[1]}/#l=${m[2]}` } : null;
 }
 
+/** Pide confirmación y quita de mi Agendario una lista de otra persona. */
+function useRemoveRemoteList() {
+  const qc = useQueryClient();
+  const confirm = useConfirm();
+  const showAlert = useAlert();
+  return async (url: string, title: string) => {
+    const ok = await confirm({ title: "¿Quitar esta lista?", message: <>Se quita «{title}» de tu Agendario. Lo que ya tengas elegido en ella sigue elegido.</>, confirmText: "Quitar", danger: true });
+    if (!ok) return false;
+    try {
+      await api.del(`/wishes/remote?url=${encodeURIComponent(url)}`);
+    } catch (e) {
+      void showAlert("No se ha podido quitar", (e as Error).message);
+      return false;
+    }
+    qc.invalidateQueries({ queryKey: ["wishes-remote"] });
+    return true;
+  };
+}
+
 function RemoteLists({ onPaste }: { onPaste: () => void }) {
+  const removeList = useRemoveRemoteList();
   const { data } = useQuery({ queryKey: ["wishes-remote"], queryFn: () => api.get<RemoteWishList[]>("/wishes/remote") });
   return (
     <section className="card space-y-1">
@@ -719,7 +739,10 @@ function RemoteLists({ onPaste }: { onPaste: () => void }) {
       {!data?.length && <p className="text-sm text-slate-500">¿Te han mandado una lista de deseos de Agendario? Pega aquí su enlace: lo que regales se apuntará solo en la ficha de esa persona.</p>}
       <ul className="divide-y divide-slate-100">
         {data?.map((r) => (
-          <li key={r.url}><Link to={`/gifts/remote?u=${encodeURIComponent(r.url)}`} className="block py-2.5 font-medium text-indigo-700">{r.title || host(r.url)} →</Link></li>
+          <li key={r.url} className="flex items-center gap-2">
+            <Link to={`/gifts/remote?u=${encodeURIComponent(r.url)}`} className="block min-w-0 flex-1 py-2.5 font-medium text-indigo-700">{r.title || host(r.url)} →</Link>
+            <button type="button" className="btn-ghost shrink-0 px-2.5 py-2 !text-red-700" onClick={() => void removeList(r.url, r.title || host(r.url))} aria-label={`Quitar la lista ${r.title || host(r.url)}`} title="Quitar de mi Agendario"><Icon name="trash" /></button>
+          </li>
         ))}
       </ul>
     </section>
@@ -752,7 +775,7 @@ export function RemoteListPage() {
   const mine = saved?.find((r) => r.url === p?.url);
   const [picking, setPicking] = useState(false);
   const remote = async <T,>(method: string, path: string, body?: unknown): Promise<T> => {
-    const r = await fetch(`${p!.origin}/api/l${path}`, { method, headers: { "X-Lista-Token": p!.token, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, referrerPolicy: "no-referrer", cache: "no-store" });
+    const r = await fetch(`${p!.origin}/api/l${path}`, { method, headers: { "X-Lista-Token": p!.token, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, referrerPolicy: "no-referrer", cache: "no-store" }).catch(() => { throw new Error("No se ha podido conectar con la lista. Puede que ya no exista o que su servidor esté apagado."); });
     const j = (await r.json().catch(() => ({}))) as T & { error?: string };
     if (!r.ok) throw new Error(j.error ?? "No se ha podido conectar con la lista");
     return j;
@@ -762,7 +785,7 @@ export function RemoteListPage() {
     mutationFn: (contactId: string | null) => api.put<RemoteWishList[]>("/wishes/remote", { url: p!.url, contactId, title: st ? `${st.list.emoji} ${st.list.title} de ${st.list.ownerName}` : "" }),
     onSuccess: (d) => { qc.setQueryData(["wishes-remote"], d); setPicking(false); },
   });
-  useEffect(() => { if (st && p && saved && !mine) save.mutate(null); /* se guarda al abrirla */ // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (st && p && saved && !mine && !removed.current) save.mutate(null); /* se guarda al abrirla */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [st, saved]);
   const contactQ = useQuery({ queryKey: ["contact-name", mine?.contactId], queryFn: () => api.get<{ displayName: string }>(`/contacts/${mine!.contactId}`), enabled: !!mine?.contactId });
   const give = useMutation({
@@ -784,10 +807,18 @@ export function RemoteListPage() {
   });
   const leave = useMutation({ mutationFn: (cid: string) => remote<PublicWishState>("POST", `/claims/${cid}/leave`), onSuccess: (s) => qc.setQueryData(["remote-list", p?.url], s), onError: (e) => showAlert("No se ha podido", (e as Error).message) });
   const accept = useMutation({ mutationFn: (cid: string) => remote<PublicWishState>("POST", `/claims/${cid}/accept`, {}), onSuccess: (s) => qc.setQueryData(["remote-list", p?.url], s), onError: (e) => showAlert("No se ha podido", (e as Error).message) });
-  const remove = useMutation({ mutationFn: () => api.del(`/wishes/remote?url=${encodeURIComponent(p!.url)}`), onSuccess: () => { qc.invalidateQueries({ queryKey: ["wishes-remote"] }); history.back(); } });
+  const removeList = useRemoveRemoteList();
+  const removed = useRef(false); // recién quitada: que no se vuelva a guardar sola
+  const remove = async () => {
+    removed.current = true;
+    if (await removeList(p!.url, mine?.title || host(p!.url))) history.back();
+    else removed.current = false;
+  };
+  const removeButton = <button className="btn-ghost text-sm text-red-700" onClick={() => void remove()}>Quitar de mi Agendario</button>;
   const sorted = useMemo(() => st?.items ?? [], [st]);
   if (!p) return <p className="text-slate-500">El enlace no es válido.</p>;
-  if (error) return <div className="card text-sm text-slate-600">{(error as Error).message}</div>;
+  // Aunque la lista ya no cargue (enlace anulado, borrada o servidor caído), se tiene que poder quitar
+  if (error) return <div className="card space-y-2 text-sm text-slate-600"><p>{(error as Error).message}</p>{mine && removeButton}</div>;
   if (!st) return <p className="text-slate-500">Cargando la lista…</p>;
   return (
     <div className="mx-auto max-w-2xl space-y-3">
@@ -823,7 +854,7 @@ export function RemoteListPage() {
         );
       })}
       <p className="text-xs text-slate-500">Para regalar algo entre varios o sugerir invitados, ábrela en el navegador: <a className="text-indigo-700 underline" href={p.url} target="_blank" rel="noopener noreferrer">abrir la lista</a>.</p>
-      <button className="btn-ghost text-sm text-red-700" onClick={() => remove.mutate()}>Quitar de mi Agendario</button>
+      {removeButton}
       {picking && <ContactPicker title={`¿Quién es ${st.list.ownerName}?`} initial={st.list.ownerName} onClose={() => setPicking(false)} onPick={(c) => save.mutate(c.id)} />}
     </div>
   );

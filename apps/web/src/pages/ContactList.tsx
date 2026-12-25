@@ -269,6 +269,17 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deferred]);
 
+  // Al cambiar lo escrito o el filtro, la lista vuelve arriba: si se conservara el desplazamiento,
+  // los primeros resultados quedarían debajo del buscador (al volver de una ficha no se mueve nada)
+  const filterKey = `${deferred}|${tag}|${favOnly}`;
+  const lastFilter = useRef(filterKey);
+  useEffect(() => {
+    if (lastFilter.current === filterKey) return;
+    lastFilter.current = filterKey;
+    const column = topRef.current?.closest<HTMLElement>(".overflow-y-auto");
+    (column ?? window).scrollTo({ top: 0 });
+  }, [filterKey]);
+
   const setTag = (id: string) => update({ tag: id, page: 1 });
   const changePageSize = (n: number) => {
     setPageSize(n);
@@ -293,6 +304,12 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
     next.delete("buscar");
     next.delete("q");
     setParams(next, { replace: true });
+  };
+  // La ✕ borra lo escrito y deja el cursor en el buscador; con el cuadro ya vacío, lo cierra
+  const searchX = () => {
+    if (!q) return closeSearch();
+    setQ("");
+    document.getElementById("buscador")?.focus();
   };
   // Orden «sin geolocalizar primero»: con dirección sin localizar, a medias, sin dirección y localizados (dentro, por nombre).
   // El resto: por el campo elegido; los que no lo tienen, al final (ordenados por nombre a mostrar).
@@ -400,7 +417,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
         >
           <StarIcon filled={favOnly} />
         </button>
-        {isApp && !pane && <button type="button" className="glass glass-btn" onClick={closeSearch} aria-label="Cerrar el buscador">✕</button>}
+        {isApp && !pane && <button type="button" className="glass glass-btn" onPointerDown={(e) => e.preventDefault()} onClick={searchX} aria-label={q ? "Borrar lo escrito" : "Cerrar el buscador"}>✕</button>}
         {!isApp && <Link to="/contacts/new" className="btn-primary shrink-0">+ Nuevo</Link>}
       </div>
 

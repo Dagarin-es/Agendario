@@ -6,6 +6,8 @@
 #   ANDROID_KEY_ALIAS          → alias de la clave
 # La clave nunca se guarda en el repositorio: solo existe durante la compilación.
 name: APK Android
+# Nombre de cada ejecución en Actions: el de la etiqueta, diga lo que diga el último commit
+run-name: "APK ${{ github.ref_name }}"
 
 on:
   push:

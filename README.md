@@ -2,7 +2,7 @@
 
 <img src="design/icons/agendario-libreta.svg" alt="" width="72">
 
-> **Tus contactos, tu servidor.** Versión estable 3.3.2 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
+> **Tus contactos, tu servidor.** Versión estable 3.3.3 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
 >
 > **[English summary below](#english)** · [Capturas y presentación](https://dagarin.es/agendario) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
 

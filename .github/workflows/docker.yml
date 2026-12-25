@@ -7,6 +7,8 @@
 #
 # Etiquetas: las betas publican «X.Y.Z-beta» y «beta»; las estables, «X.Y.Z» y «latest».
 name: Imagen Docker
+# Nombre de cada ejecución en Actions: el de la etiqueta, diga lo que diga el último commit
+run-name: "Imagen Docker ${{ github.ref_name }}"
 
 on:
   push:

@@ -1,17 +1,10 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (24-12):** **3.3.2** publicada, instalada y comprobada por Daniel. Nada a medias.
+> **Dónde está el trabajo (25-12):** **3.3.3** generada y entregada; falta que Daniel la instale y la compruebe. Después, guiarle para Agendario en el iPad (tiene un iPad Pro y un Mac; aún no hay proyecto iOS en el repositorio).
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
-
-- **Borrar listas de deseos de otras personas** (24-12): en Regalos › Mis deseos › «Listas de otras personas», poder quitar cada lista **desde la propia fila**, con confirmación. Hoy solo hay «Quitar de mi Agendario» al final de la lista abierta, y **no sale si la lista no carga** (enlace anulado, lista borrada o servidor caído), así que esas no se pueden quitar (`RemoteLists` y `RemoteListPage` en `components/Wishes.tsx`; el servidor ya tiene `DELETE /wishes/remote`). Criterio propuesto: quitarla solo la borra de mi Agendario; lo que tenga elegido en esa lista sigue elegido, y la confirmación lo avisa. *Lite: no aplica (las listas de deseos son de la edición con servidor).*
-- **Buscador de contactos (app)** (24-12):
-  1. La ✕ junto al cuadro debe **borrar lo escrito y dejar el cursor en el buscador**, sin cerrarlo (`closeSearch` en `pages/ContactList.tsx` hoy borra y cierra). Criterio propuesto, por confirmar: con el cuadro ya vacío, la ✕ lo cierra como hasta ahora.
-  2. Mientras se va filtrando, **el primer contacto queda tapado por el cuadro**. Causa probable, sin comprobar: al acortarse la lista se conserva el desplazamiento; habría que volver arriba al cambiar el texto. Reproducir antes de arreglar y revisar también las etiquetas.
-  *Lite: encaja (mismo código), apuntado en `LITE.md`.*
-- **Nombres de las compilaciones** (24-12): en `.github/workflows/android.yml` y `docker.yml`, añadir `run-name` para que en Actions salgan como «APK X.Y.Z» e «Imagen Docker X.Y.Z» (sacado de la etiqueta), diga lo que diga el último commit. *Lite: no aplica por ahora (sus compilaciones no salen de estas etiquetas).*
 
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.
@@ -44,5 +37,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada e instalada: 3.3.2** (24-12), comprobada.
+- **Última generada: 3.3.3** (25-12). Última instalada y comprobada: 3.3.2 (24-12).
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».

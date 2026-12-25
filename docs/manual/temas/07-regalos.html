@@ -92,7 +92,7 @@
 <figure class="m"><img src="img/invitado-entrada.jpg" alt=""><figcaption>Al abrir el enlace.</figcaption></figure>
 <figure class="m"><img src="img/app-revelado.jpg" alt=""><figcaption>Lista revelada.</figcaption></figure>
 </div>
-<p><b>Listas de otras personas</b>: si te mandan una lista de Agendario, pega el enlace en Deseos (en Android, «Añadir a mi Agendario» desde la página). Eliges qué contacto es y lo que regales se apunta en su ficha como comprado.</p>
+<p><b>Listas de otras personas</b>: si te mandan una lista de Agendario, pega el enlace en Deseos (en Android, «Añadir a mi Agendario» desde la página). Eliges qué contacto es y lo que regales se apunta en su ficha como comprado. Para quitar una lista de tu Agendario, usa la <b>papelera</b> de su fila (también si su enlace ya no funciona); lo que tengas elegido en ella sigue elegido.</p>
 
 <h2>La dirección pública de las listas <span class="et admin">ADMIN</span></h2>
 <p>Los enlaces van por un <b>subdominio solo para las listas</b>. Por esa dirección Agendario enseña únicamente la página de la lista: ni la web ni el inicio de sesión.</p>
@@ -101,5 +101,5 @@
 <li>En Nginx Proxy Manager, un <i>Proxy Host</i> para ese subdominio hacia la misma IP y el puerto 3002, con <i>Block Common Exploits</i>, certificado, <i>Force SSL</i> y <i>HTTP/2</i>.</li>
 <li>En <b>Ajustes → Servidor → Listas de deseos</b>, escribe <code>https://regalos.midominio.es</code>, <b>Guardar</b> y <b>Comprobar</b>.</li>
 </ol>
-<figure class="w"><img src="img/web-dir-listas.jpg" style="aspect-ratio:5.5;object-position:50% 24%" alt=""><figcaption>La dirección pública en Ajustes.</figcaption></figure>
+<figure class="w"><img src="img/web-dir-listas.jpg" style="aspect-ratio:5.3;object-position:50% 95%" alt=""><figcaption>La dirección pública en Ajustes.</figcaption></figure>
 <div class="info">Cada enlace lleva un código aleatorio largo detrás de <code>#</code>, que no llega a los registros del proxy; en el servidor solo se guarda su huella, y quien prueba códigos al azar queda bloqueado.</div>

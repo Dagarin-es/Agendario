@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 3.3.3 — Buscador y listas de otras personas
+Sin cambios en la base de datos. Instala también la APK.
+
+- **Buscador de contactos (app):** la **✕** borra lo escrito y deja el cursor en el buscador; con el cuadro vacío, lo cierra.
+- Al buscar o cambiar de etiqueta, la lista **vuelve arriba**: el primer resultado ya no queda tapado por el buscador.
+- **Listas de otras personas** (Regalos → Mis deseos): cada una se puede **quitar** desde su fila, con confirmación, aunque su enlace ya no funcione. Lo que tengas elegido en ella sigue elegido.
+- En GitHub, las compilaciones se llaman como su versión.
+- Dependencias: tar 8.2.1; sin avisos de seguridad.
+
 ## 3.3.2 — Retoques en Citas
 Sin cambios en la base de datos. Instala también la APK.
 
