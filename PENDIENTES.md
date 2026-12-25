@@ -33,6 +33,7 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 - **(25-12) «Traer de Agendario Lite» (desde la Lite 1.1.0)**: `apps/server/src/lib/liteImport.ts` no traduce los ids de `reminders.other_contact_ids`, así que al traer una copia se perderían las demás personas de un aviso de varias. Arreglarlo en la próxima versión de la completa.
 - **(25-12) Información en los mensajes de error**: junto a mensajes como «Sesión caducada» debe salir una (i) dentro de un círculo que, al pulsarla, explique qué es y cómo solucionarlo. Para todos los mensajes de este tipo, en web y APK. (Hoy «Sesión caducada» sale porque la sesión dura 30 días desde que se entra y no se renueva; se arregla con Menú › Salir y volviendo a entrar.)
+- **(25-12) Sesión caducada**: (a) renovar la sesión con el uso, para que solo caduque tras 30 días sin abrir la app; (b) si caduca, llevar a la pantalla de entrada explicando el motivo, en vez de dejar el texto rojo sobre la lista.
 
 ## Decisiones tomadas
 
