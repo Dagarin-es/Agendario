@@ -61,6 +61,11 @@ export async function haptic() {
 async function initIOS() {
   document.documentElement.classList.add("app", "ios");
   nativeApi.shareContent = shareNative;
+  // Lo que tapa el teclado (iOS no encoge la página): las ventanas se colocan por encima (ios.css)
+  const view = window.visualViewport;
+  const keyboard = () => { if (view) document.documentElement.style.setProperty("--kb", `${Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))}px`); };
+  view?.addEventListener("resize", keyboard);
+  view?.addEventListener("scroll", keyboard);
   // La web llega hasta arriba y deja su hueco con --sat (como en Android)
   const { StatusBar } = await import("@capacitor/status-bar");
   await StatusBar.setOverlaysWebView({ overlay: true }).catch(() => undefined);

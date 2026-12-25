@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import type { PersonalEvent, PersonalEventInput } from "@agendario/shared";
 import { api } from "../lib/api";
 import { formatPartialDate } from "../lib/format";
-import { apiUrl } from "../lib/platform";
+import { apiUrl, iosSwitch } from "../lib/platform";
 import { Link } from "react-router";
 import { Avatar } from "./Avatar";
 import { ContactMultiPicker } from "./ContactMultiPicker";
@@ -308,7 +308,7 @@ function EventForm({ initial, onClose, onSaved, onDeleted }: { initial: Personal
           <input className="input w-24" inputMode="numeric" maxLength={4} placeholder="Año" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} aria-label="Año" />
         </div>
         <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-sm">
-          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />
+          <input {...iosSwitch} type="checkbox" className="mt-0.5 h-4 w-4" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />
           <span>
             <span className="font-medium">Recordarla cada año</span>
             <span className="block text-xs text-slate-500">Aparece también en el calendario de Eventos y en el calendario suscrito.</span>

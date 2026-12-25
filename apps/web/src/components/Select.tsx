@@ -1,5 +1,6 @@
 import { Children, Fragment, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { openMenu, type MenuBlock } from "../lib/nativeDialogs";
 import { Chevron } from "./Chevron";
 
 /**
@@ -72,7 +73,19 @@ export function Select({ value, onChange, children, className = "input", disable
     setPlace(null);
     if (focus) btn.current?.focus();
   }, []);
-  const show = () => btn.current && setPlace(placeFor(btn.current, items.length));
+  const showList = () => btn.current && setPlace(placeFor(btn.current, items.length));
+  const show = () => {
+    // Un texto con dibujos dentro no cabe en el menú de Apple: entonces, la lista propia
+    if (!btn.current || items.some((o) => !o.text)) return void showList();
+    const blocks: MenuBlock[] = [];
+    let last: string | undefined;
+    for (const o of items) {
+      if (!blocks.length || o.group !== last) blocks.push({ ...(o.group ? { title: o.group } : {}), items: [] });
+      last = o.group;
+      blocks[blocks.length - 1]!.items.push({ title: o.text, checked: o.value === String(value), disabled: !!o.disabled, onSelect: () => { if (o.value !== String(value)) onChange({ target: { value: o.value } }); } });
+    }
+    openMenu(btn.current, blocks, () => void showList());
+  };
   const choose = (o: Item) => {
     close(true);
     if (o.value !== String(value)) onChange({ target: { value: o.value } });

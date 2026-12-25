@@ -32,7 +32,7 @@ import { CitaTextoBox, type CamposEntendidos, type CitaEntendida } from "./CitaT
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
-import { isApp, isIOS } from "../lib/platform";
+import { isApp, isIOS, iosSwitch } from "../lib/platform";
 import { usePageBarItems } from "../lib/nativeBars";
 import { MapLinks } from "./MapLinks";
 import { appointmentSlot, Timeline, TimelineAppointment, useTimelineScroll, type TimelineItem } from "./Timeline";
@@ -297,7 +297,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, when, o
 
         {/* Cuándo */}
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allDay} onChange={(e) => { touch("when"); toggleAllDay(e.target.checked); }} /> Todo el día</label>
+          <label className="flex items-center gap-2 text-sm"><input {...iosSwitch} type="checkbox" checked={allDay} onChange={(e) => { touch("when"); toggleAllDay(e.target.checked); }} /> Todo el día</label>
           {allDay ? (
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="block"><span className="label">Desde{tick(deTexto("when") && live?.dia)}</span><input type="date" className="input" value={startDay} onChange={(e) => { touch("when"); setStartDay(e.target.value); if (endDay < e.target.value) setEndDay(e.target.value); }} /></label>
@@ -334,7 +334,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, when, o
         {accounts.length === 0 && <p className="text-xs text-slate-500">Para guardar las citas en tu calendario, añade una cuenta en Ajustes › Sincronización › Calendarios.</p>}
         {initial?.calendar && calChoice?.value !== `${initial.calendar.accountId}|${initial.calendar.url}` && <p className="text-xs text-indigo-700">Al guardar, la cita se moverá de calendario.</p>}
         <p className="text-xs text-slate-500">
-          📱 {reminder === null ? "Sin aviso." : `Te avisarán ${appointmentReminderLabel(reminder).toLowerCase()}: ${calChoice ? "en el calendario y, " : ""}en la app de Android, con una notificación (también en el coche).`}
+          📱 {reminder === null ? "Sin aviso." : isIOS ? `${calChoice ? `Te avisará el calendario, ${appointmentReminderLabel(reminder).toLowerCase()}` : "Este dispositivo no avisa por sí solo: guarda la cita en un calendario"}. También avisa Agendario en un móvil Android.` : `Te avisarán ${appointmentReminderLabel(reminder).toLowerCase()}: ${calChoice ? "en el calendario y, " : ""}en la app de Android, con una notificación (también en el coche).`}
           {people.length > 0 && " Las personas van en la descripción del evento; no se envía ninguna invitación."}
         </p>
 
@@ -844,7 +844,7 @@ function FiltersDialog({ view, from, setFrom, onlyFuture, setOnlyFuture, project
           <>
             <label className="block"><span className="label">Desde</span><input type="date" className="input" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-medium">
-              <input type="checkbox" className="h-5 w-5" checked={onlyFuture} onChange={(e) => setOnlyFuture(e.target.checked)} /> Solo citas futuras
+              <input {...iosSwitch} type="checkbox" className="h-5 w-5" checked={onlyFuture} onChange={(e) => setOnlyFuture(e.target.checked)} /> Solo citas futuras
             </label>
           </>
         )}

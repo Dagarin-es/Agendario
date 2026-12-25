@@ -1,3 +1,4 @@
+import { iosSwitch } from "../lib/platform";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { api } from "../lib/api";
@@ -91,7 +92,7 @@ export function MailSettings({ Section }: { Section: SectionT }) {
                 <input id="ml-port" className="input" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))} />
               </div>
               <label className="flex items-center gap-2 text-sm sm:col-span-3">
-                <input type="checkbox" checked={secure} onChange={(e) => { setSecure(e.target.checked); setPort(e.target.checked ? "465" : "587"); }} />
+                <input {...iosSwitch} type="checkbox" checked={secure} onChange={(e) => { setSecure(e.target.checked); setPort(e.target.checked ? "465" : "587"); }} />
                 Conexión segura directa (SSL, puerto 465). Si no, se usa STARTTLS (587).
               </label>
             </div>
@@ -128,7 +129,7 @@ export function MailSettings({ Section }: { Section: SectionT }) {
           </p>
           {st.lastError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">⚠️ {st.lastError}</p>}
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-0.5" checked={st.alertPrivate} onChange={(e) => setAlert.mutate(e.target.checked)} />
+            <input {...iosSwitch} type="checkbox" className="mt-0.5" checked={st.alertPrivate} onChange={(e) => setAlert.mutate(e.target.checked)} />
             <span>Avisarme por correo de los intentos fallidos con la clave del espacio privado<span className="block text-xs text-slate-500">Al llegar a 5 fallos seguidos, y cada 5 más. El correo no lleva claves ni datos privados.</span></span>
           </label>
           <div className="flex flex-wrap gap-2">

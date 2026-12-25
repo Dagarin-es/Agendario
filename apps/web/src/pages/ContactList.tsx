@@ -1,3 +1,4 @@
+import { openMenu } from "../lib/nativeDialogs";
 import { ListWebLinks } from "../components/SiteIcon";
 import { PrivacyMark } from "../components/Vault";
 import { keepInView } from "../lib/keepInView";
@@ -479,7 +480,14 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               </label>
               <button
                 className="flex items-center self-stretch border-l border-slate-200 px-2 text-slate-600 hover:bg-slate-50"
-                onClick={() => setSelMenu(!selMenu)}
+                onClick={(e) => openMenu(e.currentTarget, [
+                  { title: "Seleccionar", items: [
+                    { title: `Los de esta página (${visible.length})`, onSelect: () => addToSelection(visible) },
+                    ...(filtered || pages > 1 ? [{ title: `${filtered ? "Todos los del filtro" : "Todos los de la lista"} (${total})`, onSelect: () => addToSelection(data ?? []) }] : []),
+                    { title: "Toda la agenda", onSelect: () => void selectWholeAgenda() },
+                  ] },
+                  { items: [{ title: "Ninguno", onSelect: () => setSelected(new Map()) }] },
+                ], () => setSelMenu(!selMenu))}
                 aria-label="Opciones de selección"
                 aria-expanded={selMenu}
               >
@@ -512,8 +520,8 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
                   {selected.size}
                   <span className="hidden font-normal sm:inline"> {selected.size === 1 ? "seleccionado" : "seleccionados"}</span>
                 </span>
-                <div className="ml-auto">{bulk.buttons}</div>
-                <button className="btn-ghost shrink-0 px-2 text-base leading-none text-slate-500" onClick={() => setSelected(new Map())} aria-label="Quitar la selección" title="Quitar la selección">✕</button>
+                <div className="sel-actions ml-auto">{bulk.buttons}</div>
+                <button className="sel-x btn-ghost shrink-0 px-2 text-base leading-none text-slate-500" onClick={() => setSelected(new Map())} aria-label="Quitar la selección" title="Quitar la selección">✕</button>
               </>
             ) : (
               <>

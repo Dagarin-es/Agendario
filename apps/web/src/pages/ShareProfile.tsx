@@ -1,3 +1,4 @@
+import { iosSwitch } from "../lib/platform";
 import { Emo } from "../components/Icon";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -73,7 +74,7 @@ export function ShareProfilePage() {
       {data && !data.isProfile && !data.needsResolve && (
         <div className="card space-y-2">
           <p className="text-sm text-amber-900">Parece una publicación, un reel u otra página, no un perfil. Para guardar el perfil, ábrelo en {label} y comparte el perfil de la persona.</p>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={asWeb} onChange={(e) => setAsWeb(e.target.checked)} /> Guardarlo como web normal (enlace limpio)</label>
+          <label className="flex items-center gap-2 text-sm"><input {...iosSwitch} type="checkbox" checked={asWeb} onChange={(e) => setAsWeb(e.target.checked)} /> Guardarlo como web normal (enlace limpio)</label>
         </div>
       )}
       {data?.needsResolve && <p className="card text-sm text-amber-900">No he podido abrir ese enlace corto. Ábrelo en {label}, copia la dirección del perfil y pégala en la ficha del contacto.</p>}

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { CalendarFeed } from "@agendario/shared";
 import { api } from "../lib/api";
 import { copyText } from "../lib/clipboard";
-import { apiUrl, getServer, isApp } from "../lib/platform";
+import { apiUrl, getServer, isApp, iosSwitch } from "../lib/platform";
 import { useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
 
@@ -36,11 +36,11 @@ export function CalendarFeedSettings({ Section }: { Section: SectionT }) {
       <div className="space-y-2 text-sm">
         <span className="font-medium">Qué incluye</span>
         <label className="flex items-start gap-2">
-          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={feed.events} onChange={(e) => opts.mutate({ events: e.target.checked, personal: feed.personal })} />
+          <input {...iosSwitch} type="checkbox" className="mt-0.5 h-4 w-4" checked={feed.events} onChange={(e) => opts.mutate({ events: e.target.checked, personal: feed.personal })} />
           <span><Emo e="🎉" /> <b>Eventos</b> · cumpleaños, aniversarios y demás fechas de tus contactos</span>
         </label>
         <label className="flex items-start gap-2">
-          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={feed.personal} onChange={(e) => opts.mutate({ events: feed.events, personal: e.target.checked })} />
+          <input {...iosSwitch} type="checkbox" className="mt-0.5 h-4 w-4" checked={feed.personal} onChange={(e) => opts.mutate({ events: feed.events, personal: e.target.checked })} />
           <span><Emo e="📜" /> <b>Efemérides</b> · tus fechas personales (solo título y descripción: el comentario y la foto no salen de Agendario)</span>
         </label>
       </div>

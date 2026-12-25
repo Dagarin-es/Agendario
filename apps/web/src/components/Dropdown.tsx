@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { openMenu, plainText } from "../lib/nativeDialogs";
 import { Chevron } from "./Chevron";
 
 export interface DropdownOption<T extends string> {
@@ -22,6 +23,11 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
     document.addEventListener("pointerdown", outside, true);
     return () => document.removeEventListener("pointerdown", outside, true);
   }, [open]);
+  const toggle = (e: React.MouseEvent) => {
+    const texts = options.map((o) => ({ o, title: plainText(o.label), subtitle: plainText(o.sub) }));
+    if (open || texts.some((t) => !t.title)) return setOpen(!open);
+    openMenu(e.currentTarget, [{ items: texts.map(({ o, title, subtitle }) => ({ title: title!, ...(subtitle ? { subtitle } : {}), checked: o.value === value, onSelect: () => onChange(o.value) })) }], () => setOpen(true));
+  };
   const row = (o: DropdownOption<T>) => (
     <>
       {o.icon && <span className="shrink-0 text-indigo-700">{o.icon}</span>}
@@ -34,7 +40,7 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
   return (
     <div ref={ref}>
       <span className="label">{label}</span>
-      <button type="button" className={`flex min-h-[52px] w-full items-center gap-3 rounded-2xl border bg-white px-3.5 py-2 text-left text-[15px] ${open ? "border-indigo-600 ring-1 ring-indigo-600" : "border-slate-300"}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className={`sel-box flex min-h-[52px] w-full items-center gap-3 rounded-2xl border bg-white px-3.5 py-2 text-left text-[15px] ${open ? "border-indigo-600 ring-1 ring-indigo-600" : "border-slate-300"}`} aria-haspopup="listbox" aria-expanded={open} onClick={toggle}>
         {current && row(current)}
         <span className="shrink-0 text-slate-500"><Chevron open={open} className="h-5 w-5" /></span>
       </button>

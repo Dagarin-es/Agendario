@@ -6,6 +6,10 @@ import { registerPlugin } from "@capacitor/core";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { onThemeIcon } from "./theme";
 
+/** Opción de un menú de Apple; con `items` y sin `id` es un submenú. */
+export interface MenuOption { id?: string; title: string; subtitle?: string; symbol?: string; color?: string; checked?: boolean; danger?: boolean; disabled?: boolean; items?: MenuOption[] }
+export interface MenuSection { title?: string; row?: boolean; items: MenuOption[] }
+
 export interface BarItem {
   id: string;
   label: string;
@@ -14,14 +18,17 @@ export interface BarItem {
   image?: string;
   initials?: string;
   prominent?: boolean;
-  menu?: { id: string; title: string; checked?: boolean }[];
+  menu?: MenuSection[];
   onSelect: (option?: string) => void;
 }
 export interface BarTab { id: string; title: string; symbol: string; badge?: string }
 export interface Bars { title: string; selected?: string; tabs: BarTab[]; left: BarItem[]; right: BarItem[]; onTab: (id: string) => void }
 
 interface Insets { top?: number; bottom?: number }
-const Plugin = registerPlugin<{
+interface Look { dark: boolean; tint: string }
+export const bridge = registerPlugin<{
+  alert(o: { title: string; message?: string; confirm: string; cancel?: string; danger: boolean } & Look): Promise<{ ok: boolean }>;
+  menu(o: { x: number; y: number; width: number; height: number; sections: MenuSection[] } & Look): Promise<{ id?: string }>;
   update(o: Record<string, unknown>): Promise<Insets>;
   addListener(e: "tab", fn: (d: { id: string }) => void): Promise<{ remove(): Promise<void> }>;
   addListener(e: "item", fn: (d: { id: string; option?: string }) => void): Promise<{ remove(): Promise<void> }>;
@@ -35,15 +42,17 @@ function setInsets(i: Insets) {
   if (i.bottom !== undefined) s.setProperty("--nat-bottom", `${i.bottom}px`);
 }
 
-/** Color de una variable CSS en hexadecimal (los de Tailwind están en oklch y UIKit no los entiende). */
-function cssHex(name: string) {
+/** Un color de CSS en hexadecimal (los de Tailwind están en oklch y UIKit no los entiende). */
+export function toHex(color: string) {
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   if (!ctx) return "#4338ca";
   ctx.fillStyle = "#4338ca";
-  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  ctx.fillStyle = color;
   ctx.fillRect(0, 0, 1, 1);
   return `#${[...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
 }
+
+export const cssHex = (name: string) => toHex(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
 
 // ---------- Botones que pone cada página (p. ej. «Hoy» y «Nueva cita») ----------
 
@@ -88,7 +97,7 @@ export function useNativeBars(enabled: boolean, bars: Bars) {
     const text = JSON.stringify(state);
     if (text === sent.current) return;
     sent.current = text;
-    void Plugin.update(state).then(setInsets).catch(() => undefined);
+    void bridge.update(state).then(setInsets).catch(() => undefined);
   };
 
   useEffect(() => { if (enabled) push.current(); });
@@ -96,9 +105,9 @@ export function useNativeBars(enabled: boolean, bars: Bars) {
   useEffect(() => {
     if (!enabled) return;
     const subs = [
-      Plugin.addListener("tab", (d) => live.current.onTab(d.id)),
-      Plugin.addListener("item", (d) => [...live.current.left, ...live.current.right].find((i) => i.id === d.id)?.onSelect(d.option)),
-      Plugin.addListener("insets", setInsets),
+      bridge.addListener("tab", (d) => live.current.onTab(d.id)),
+      bridge.addListener("item", (d) => [...live.current.left, ...live.current.right].find((i) => i.id === d.id)?.onSelect(d.option)),
+      bridge.addListener("insets", setInsets),
     ];
     let frame = 0;
     const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; push.current(); }); };

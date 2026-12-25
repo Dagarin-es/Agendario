@@ -44,3 +44,114 @@
 
 /* La rejilla que pliega esta fila es cosa de la web; en Safari se quedaba con la altura antigua al girar y tapaba botones */
 .app.ios .ficha-subwrap { display: block; }
+
+/*
+ * ---------- Estilo de Apple ----------
+ * El cristal queda para lo que flota (barras, menús y avisos, que son nativos); el contenido lleva fondos lisos.
+ * `:is(.ios, #ios)` solo busca la clase, pero pesa como un identificador: así manda sobre glass.css, ficha.css y regalos.css
+ * sin llenar esto de !important (no hay ningún elemento #ios).
+ */
+.ios {
+  --ios-fill: rgb(120 120 128 / .13);
+  --ios-fill-on: #fff;
+  --ios-accent: var(--color-indigo-700);
+  --ios-tinted: color-mix(in oklab, var(--color-indigo-600) 13%, transparent);
+  --ios-line: rgb(60 60 67 / .16);
+  --app-surface: color-mix(in oklab, var(--color-indigo-50) 30%, #f2f2f7);
+}
+.ios.dark {
+  --ios-fill: rgb(120 120 128 / .26);
+  --ios-fill-on: rgb(110 112 128 / .85);
+  --ios-accent: var(--color-indigo-400);
+  --ios-line: rgb(235 235 245 / .14);
+  --app-surface: color-mix(in oklab, var(--color-indigo-50) 45%, #0b0b10);
+}
+/* Fondo liso, como el de las listas agrupadas de Ajustes */
+:is(.ios, #ios) body::before { display: none; }
+
+/* Letra: San Francisco con los pesos y mayúsculas de Apple */
+:is(.ios, #ios) .font-extrabold { font-weight: 700; }
+:is(.ios, #ios) .uppercase { text-transform: none; letter-spacing: 0; }
+:is(.ios, #ios) :is(.label, .tag-field-label) { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--color-slate-600); }
+:is(.ios, #ios) .section-title { font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--color-slate-900); }
+
+/* Tarjetas: lisas, sin canto ni sombra, con las esquinas de iOS 26 */
+:is(.ios, #ios) :is(.card, .ficha-join, .gcard, .tags-pane) { border-radius: 26px; box-shadow: none; }
+:is(.ios, #ios) .card:not([class*=" border-"]) { border-color: transparent; }
+:is(.ios, #ios) .gcard { border-color: transparent; }
+:is(.ios, #ios) .ficha-join { background: var(--app-container); border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+:is(.ios, #ios) ul:has(.crow) { border-radius: 26px; border-color: transparent; }
+:is(.ios, #ios) .fav-toggle { border-color: transparent; border-radius: 14px; background: var(--ios-fill); color: var(--color-slate-500); }
+:is(.ios, #ios) .fav-toggle.is-on { color: var(--color-amber-500); }
+
+/* Botones del contenido: píldora lisa con el tono del tema; el principal, relleno; los de borrar, en rojo */
+:is(.ios, #ios) :is(.btn-ghost, .btn-primary, .btn-danger, .chip-btn, .gchip, .add-btn, .glass-btn, .ficha-tile, .map-open, .btn:where([class*="border-indigo"]), .store-link) {
+  background-image: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:is(.ios, #ios) :is(.btn-ghost, .btn-primary, .btn-danger, .chip-btn, .gchip, .add-btn, .glass-btn, .ficha-tile, .map-open, .btn:where([class*="border-indigo"]))::after { display: none; }
+:is(.ios, #ios) :is(.btn-ghost, .chip-btn, .gchip, .add-btn, .glass-btn, .ficha-tile, .map-open, .btn:where([class*="border-indigo"]), .store-link) { background-color: var(--ios-tinted); color: var(--color-indigo-700); }
+:is(.ios, #ios) :is(.btn-primary, .glass-btn.gb-primary) { background-color: var(--ios-accent); color: #fff; font-weight: 600; }
+:is(.ios, #ios) :is(.btn-danger, .chip-btn.is-danger, .chip-btn.gb-danger, .gchip.is-danger, .glass-btn.gb-danger) { background-color: color-mix(in oklab, var(--color-red-600) 12%, transparent); color: var(--color-red-600); }
+:is(.ios, #ios) .ficha-tile { border-radius: 22px; }
+:is(.ios, #ios) .map-open { min-height: 36px; padding-inline: 12px; font-size: 13px; font-weight: 600; }
+:is(.ios, #ios) .map-open:first-child { border-radius: 999px 0 0 999px; }
+:is(.ios, #ios) .map-open + .map-open { border-radius: 0 999px 999px 0; padding-inline: 8px 12px; }
+:is(.ios, #ios) :is(.btn-ghost, .btn-primary, .btn-danger, .chip-btn, .gchip, .glass-btn, .ficha-tile):active { transform: none; opacity: .55; }
+
+/* Los que son solo una flecha o un signo quedan redondos */
+:is(.ios, #ios) .btn-ghost { min-width: 40px; }
+
+/* Campos: fondo gris liso, sin borde */
+:is(.ios, #ios) :is(.input, .sel.input, .sel-box) { border-color: transparent; border-radius: 14px; background-color: var(--ios-fill); background-image: none; box-shadow: none; }
+:is(.ios, #ios) .input:focus { border-color: transparent; box-shadow: inset 0 0 0 2px var(--ios-accent); }
+
+:is(.ios, #ios) .tags-pane label:has(> input[type="search"]) { background-color: var(--ios-fill); border-color: transparent; border-radius: 14px; }
+
+/* Control segmentado: carril gris y la opción elegida encima */
+:is(.ios, #ios) :is(.m3-subtabs, .lg-seg, .gseg) { background: var(--ios-fill); border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is(.ios, #ios) .ficha-join > .lg-seg { margin: 10px 10px 0; border-radius: 999px; }
+:is(.ios, #ios) .m3-subtab:not(.is-on) { background: transparent; font-weight: 500; }
+:is(.ios, #ios) .m3-subtab.is-on { background-color: var(--ios-fill-on); color: var(--color-slate-900); font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / .10); }
+:is(.ios, #ios) .m3-subtab.tag-tab.is-on[class*="tk-"] { background-color: color-mix(in oklab, var(--tk) 22%, var(--ios-fill-on)); }
+:is(.ios, #ios) .gseg > button.on { background-image: none; box-shadow: none; }
+:is(.ios, #ios) .m3-index { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Interruptor: el de Apple (atributo `switch` de Safari 17.4); antes de esa versión, una casilla */
+.ios input[switch] { -webkit-appearance: auto; appearance: auto; width: auto; height: auto; margin: 0; flex: none; border: 0; background: none; accent-color: var(--ios-accent); }
+.ios input[switch]::after { content: none; }
+/* La etiqueta a la izquierda y el interruptor a la derecha, como en Ajustes */
+.ios label:has(> input[switch]) { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.ios label > input[switch] { order: 9; margin-left: auto; }
+
+/* Casillas de elegir varios: círculo con la marca */
+.ios input[type="checkbox"]:not([switch], .m3-switch) {
+  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin: 0; flex: none; border-radius: 999px; border: 1.5px solid var(--color-slate-400); background: transparent center / 13px no-repeat;
+}
+.ios input[type="checkbox"]:not([switch], .m3-switch):is(:checked, :indeterminate) { border-color: var(--ios-accent); background-color: var(--ios-accent); }
+.ios input[type="checkbox"]:not([switch], .m3-switch):checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5.5 5.5L20 6.5'/%3E%3C/svg%3E"); }
+.ios input[type="checkbox"]:not([switch], .m3-switch):indeterminate:not(:checked) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E"); }
+.ios input[type="checkbox"]:disabled { opacity: .45; }
+
+/* Modo selección: círculos en vez de casillas, y las acciones en su propia fila (no caben en la columna) */
+:is(.ios, #ios) .crow [role="checkbox"] > * { border-radius: 999px; }
+:is(.ios, #ios) :has(> .sel-actions) { flex-wrap: wrap; row-gap: 8px; }
+:is(.ios, #ios) .sel-x { order: 1; margin-left: auto; width: 36px; min-height: 36px; padding: 0; font-size: 14px; }
+:is(.ios, #ios) .sel-actions { order: 2; flex: 1 0 100%; margin: 0; }
+:is(.ios, #ios) .sel-actions > div { gap: 4px; }
+:is(.ios, #ios) .sel-actions .btn { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; padding: 6px 2px; border-radius: 14px; font-size: 11px; white-space: nowrap; }
+
+/* Ventanas: hoja lisa, título centrado y «cerrar» en un círculo. Se colocan por encima del teclado */
+.ios .modal-wrap { background: rgb(0 0 0 / .28); -webkit-backdrop-filter: none; backdrop-filter: none; padding-bottom: max(var(--sab, 0px), calc(var(--kb, 0px) + 10px)); }
+.ios .modal-wrap > * { max-height: 100%; border-radius: 34px; }
+:is(.ios, #ios) .modal-glass { background: var(--app-surface); border-color: transparent; box-shadow: 0 24px 70px rgb(0 0 0 / .28); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ios .modal-head { position: relative; justify-content: center; min-height: 60px; padding: 8px 60px; border: 0; font-size: 17px; text-align: center; }
+:is(.ios, #ios) .modal-x { position: absolute; right: 14px; top: 12px; width: 36px; min-height: 36px; height: 36px; margin: 0; padding: 0; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--color-slate-600); background-color: var(--ios-fill); }
+.ios .modal-foot { border: 0; background: transparent; padding: 12px 18px 18px; }
+:is(.ios, #ios) .modal-foot .glass-btn.gb { height: 46px; font-size: 16px; padding: 0 22px; }
+
+/* En oscuro, la ventana algo más clara que el fondo para que se distinga */
+:is(.ios, #ios).dark .modal-glass { background: color-mix(in oklab, var(--app-container) 80%, var(--app-surface)); }
+
+/* Menús que siguen siendo de la web (sugerencias al escribir, emojis…) */
+:is(.ios, #ios) .menu-glass { border-radius: 24px; border-color: transparent; background-color: color-mix(in oklab, var(--glass-solid) 92%, transparent); box-shadow: 0 10px 44px rgb(0 0 0 / .2); }

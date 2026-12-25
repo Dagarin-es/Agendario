@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { nativeConfirm } from "../lib/nativeDialogs";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 // ---------- Modal genérico ----------
@@ -46,7 +47,7 @@ export function Modal({
   const width = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" }[size];
   // Se pinta en <body>: un recuadro de cristal (backdrop-filter) o con overflow oculto lo recortaría
   return createPortal(
-    <div className={`fixed inset-0 ${high ? "z-[70]" : "z-50"} flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4`} onMouseDown={onClose} role="presentation">
+    <div className={`modal-wrap fixed inset-0 ${high ? "z-[70]" : "z-50"} flex items-end justify-center bg-slate-900/40 backdrop-blur-[2px] pt-[var(--sat)] pb-[var(--sab)] sm:items-center sm:p-4`} onMouseDown={onClose} role="presentation">
       <div
         role="dialog"
         aria-modal="true"
@@ -58,13 +59,13 @@ export function Modal({
         } ${animate ? "animate-[dialogIn_.15s_ease-out]" : ""}`}
       >
         {title !== undefined && (
-          <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
+          <div className="modal-head flex items-center gap-2 border-b border-slate-100 px-4 py-3">
             <div className="min-w-0 flex-1 font-semibold">{title}</div>
-            <button className="btn-ghost -mr-2 px-2.5 text-lg leading-none" onClick={onClose} aria-label="Cerrar">✕</button>
+            <button className="modal-x btn-ghost -mr-2 px-2.5 text-lg leading-none" onClick={onClose} aria-label="Cerrar">✕</button>
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3">{footer}</div>}
+        {footer && <div className="modal-foot flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -99,7 +100,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<(ConfirmOptions & { resolve: (v: boolean) => void }) | null>(null);
   const okRef = useRef<HTMLButtonElement>(null);
 
-  const ask = useCallback<Ask>((o) => new Promise<boolean>((resolve) => setState({ ...o, resolve })), []);
+  const ask = useCallback<Ask>(async (o) => {
+    // En el iPad, el aviso del sistema (salvo que el mensaje lleve algo más que texto)
+    const native = await nativeConfirm({
+      title: o.title, message: o.message, confirm: o.confirmText ?? (o.alert ? "Entendido" : "Aceptar"),
+      ...(o.alert ? {} : { cancel: o.cancelText ?? "Cancelar" }), danger: !!o.danger,
+    });
+    return native ?? new Promise<boolean>((resolve) => setState({ ...o, resolve }));
+  }, []);
   const close = (v: boolean) => {
     state?.resolve(v);
     setState(null);

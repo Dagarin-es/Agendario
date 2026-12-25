@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { postFile, saveBlob } from "../lib/api";
 import { nativeApi } from "../lib/native";
-import { isApp } from "../lib/platform";
+import { isApp, iosSwitch } from "../lib/platform";
 import { showToast } from "../lib/toast";
 import { useAlert } from "./Dialogs";
 import { toBase64 } from "./ShareContact";
@@ -52,7 +52,7 @@ export function DataExport() {
           </label>
         ))}
         <label className="flex items-center gap-2 pt-1 font-medium">
-          <input type="checkbox" checked={encrypt} onChange={(e) => setEncrypt(e.target.checked)} /> Cifrar con contraseña
+          <input {...iosSwitch} type="checkbox" checked={encrypt} onChange={(e) => setEncrypt(e.target.checked)} /> Cifrar con contraseña
         </label>
         {encrypt && (
           <label className="block max-w-sm">

@@ -1,3 +1,4 @@
+import { iosSwitch } from "../lib/platform";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Emo } from "./Icon";
 import { useState, type ReactNode } from "react";
@@ -199,7 +200,7 @@ function CreateUser({ onClose, onDone }: { onClose: () => void; onDone: () => vo
             <button type="button" className="btn-ghost shrink-0" onClick={() => setF({ ...f, password: randomPassword() })} title="Generar otra">🎲</button>
           </span>
         </label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.isAdmin} onChange={(e) => setF({ ...f, isAdmin: e.target.checked })} /> Administrador (puede gestionar usuarios y copias)</label>
+        <label className="flex items-center gap-2 text-sm"><input {...iosSwitch} type="checkbox" checked={f.isAdmin} onChange={(e) => setF({ ...f, isAdmin: e.target.checked })} /> Administrador (puede gestionar usuarios y copias)</label>
         <p className="text-xs text-slate-500">Apunta la contraseña y pásasela: no se vuelve a mostrar.</p>
         {error && <p className="text-sm text-red-600">{error}</p>}
       </div>

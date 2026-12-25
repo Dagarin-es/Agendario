@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Project } from "@agendario/shared";
 import { api } from "../lib/api";
+import { classHex, openMenu, type MenuBlock } from "../lib/nativeDialogs";
 import { useAlert, useConfirm } from "./Dialogs";
 import { Chevron } from "./Chevron";
 import { Emo, Icon } from "./Icon";
@@ -45,6 +46,17 @@ export function ProjectSelect({ value, onChange, contactIds, tick }: { value: st
   const others = usable.filter((p) => !theirs.includes(p));
   const current = usable.find((p) => p.id === value);
   const name = (p: Project | undefined) => (p ? `${p.name}${p.closedAt ? " (cerrado)" : ""}` : "Ninguno");
+  const split = theirs.length > 0 && others.length > 0;
+  const theirsTitle = contactIds.length > 1 ? "Sus proyectos" : "De esta persona";
+  const toggle = (e: React.MouseEvent) => {
+    if (open) return setOpen(false);
+    const entry = (p: Project) => ({ title: `${p.emoji ? `${p.emoji} ` : ""}${name(p)}`, symbol: "folder.fill", ...(p.color ? { color: classHex(tagColorClasses[p.color].dot) } : {}), checked: p.id === value, onSelect: () => onChange(p.id) });
+    const blocks: MenuBlock[] = [
+      { items: [{ title: "Ninguno", checked: value === null, onSelect: () => onChange(null) }] },
+      ...(split ? [{ title: theirsTitle, items: theirs.map(entry) }, { title: "Otros", items: others.map(entry) }] : [{ items: usable.map(entry) }]),
+    ];
+    openMenu(e.currentTarget, blocks, () => setOpen(true));
+  };
   const option = (p: Project | undefined) => {
     const on = (p?.id ?? null) === value;
     return (
@@ -61,7 +73,7 @@ export function ProjectSelect({ value, onChange, contactIds, tick }: { value: st
   return (
     <div ref={ref}>
       <span className="label">Proyecto{tick}</span>
-      <button type="button" className={`flex min-h-[44px] w-full items-center gap-2 rounded-xl border bg-white px-2.5 py-1.5 text-left text-sm ${open ? "border-indigo-600 ring-1 ring-indigo-600" : "border-slate-300"}`} aria-haspopup="listbox" aria-expanded={open} aria-label={`Proyecto: ${name(current)}`} onClick={() => setOpen(!open)}>
+      <button type="button" className={`sel-box flex min-h-[44px] w-full items-center gap-2 rounded-xl border bg-white px-2.5 py-1.5 text-left text-sm ${open ? "border-indigo-600 ring-1 ring-indigo-600" : "border-slate-300"}`} aria-haspopup="listbox" aria-expanded={open} aria-label={`Proyecto: ${name(current)}`} onClick={toggle}>
         {current && <ProjectMark p={current} size={26} />}
         <span className={`min-w-0 flex-1 truncate ${current ? "font-medium" : "text-slate-500"}`}>{name(current)}</span>
         <span className="shrink-0 text-slate-500"><Chevron open={open} className="h-4 w-4" /></span>
@@ -69,9 +81,9 @@ export function ProjectSelect({ value, onChange, contactIds, tick }: { value: st
       {open && (
         <ul role="listbox" aria-label="Proyecto" className="menu-glass mt-1 max-h-56 overflow-y-auto rounded-xl py-1" ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
           {option(undefined)}
-          {theirs.length > 0 && others.length > 0 ? (
+          {split ? (
             <>
-              {header(contactIds.length > 1 ? "Sus proyectos" : "De esta persona")}
+              {header(theirsTitle)}
               {theirs.map(option)}
               {header("Otros")}
               {others.map(option)}

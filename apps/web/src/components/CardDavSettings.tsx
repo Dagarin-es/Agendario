@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { AppPassword, User, UserPrefs } from "@agendario/shared";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { api } from "../lib/api";
-import { getServer, isApp } from "../lib/platform";
+import { getServer, isApp, iosSwitch } from "../lib/platform";
 import { copyText } from "../lib/clipboard";
 import { useUserPrefs } from "./QuickActions";
 import { TagChip, tagTree, useTags } from "./Tags";
@@ -35,7 +35,7 @@ export function CardDavSettings({ Section, me }: { Section: SectionT; me: User }
       <div className="space-y-2">
         <span className="label">Libretas que verá el móvil</span>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={cfg.all} onChange={(e) => set({ all: e.target.checked })} /> <strong>Agendario</strong> — todos mis contactos
+          <input {...iosSwitch} type="checkbox" checked={cfg.all} onChange={(e) => set({ all: e.target.checked })} /> <strong>Agendario</strong> — todos mis contactos
         </label>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-slate-500">Y una libreta por cada etiqueta marcada:</span>

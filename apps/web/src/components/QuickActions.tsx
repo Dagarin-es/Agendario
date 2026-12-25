@@ -14,7 +14,24 @@ import { api } from "../lib/api";
 import { openMailNative, useInstalledFilter, useMailApps } from "../lib/installed";
 import { isApp } from "../lib/platform";
 import { isMobileLike, isWebLink, messageLink, telLink, emailLink } from "../lib/links";
+import { followLink, openMenu, type MenuBlock } from "../lib/nativeDialogs";
 import { Icon } from "./Icon";
+
+/** Lo único que se usa del toque: anular el enlace (también se llama desde los menús de Apple, donde no hay toque). */
+type Tap = Pick<React.MouseEvent, "preventDefault">;
+
+/** Usa un enlace elegido en un menú igual que si se tocara: `onUse` puede anularlo. */
+function use(href: string, onUse?: (e: Tap) => void) {
+  let stop = false;
+  onUse?.({ preventDefault: () => { stop = true; } });
+  if (!stop) followLink(href);
+}
+
+/** Menú de Apple: usar un dato y, si hay varios, cuál queda por defecto (la ☆ de la web). */
+const dataMenu = (title: string, list: LabeledValue[], current: LabeledValue, href: (v: string) => string, onDefault: (id: string | null) => void, onUse?: (v: string) => (e: Tap) => void): MenuBlock[] => [
+  { title, items: list.map((x) => ({ title: x.value, ...(x.label ? { subtitle: capLabel(x.label) } : {}), onSelect: () => use(href(x.value), onUse?.(x.value)) })) },
+  ...(list.length > 1 ? [{ items: [{ title: "Usar siempre", symbol: "star", items: list.map((x) => ({ title: x.value, checked: x === current, onSelect: () => onDefault(x.id ?? null) })) }] }] : []),
+];
 
 /** Enlace para escribir a una dirección con la app de correo elegida en Ajustes. */
 export function useEmailHref() {
@@ -41,7 +58,7 @@ export function resolveDefaults(c: ContactDetail, prefs: ContactPrefs, user?: Us
 }
 
 /** Un recuadro de acción: tocarlo usa el dato por defecto; la flechita de la esquina deja elegir otro. */
-function Split({ href, label, icon, children, onMain, disabled }: { href: string; label: ReactNode; icon: ReactNode; children: ReactNode; onMain?: (e: React.MouseEvent) => void; disabled?: boolean }) {
+function Split({ href, label, icon, children, onMain, disabled, menu }: { menu: () => MenuBlock[]; href: string; label: ReactNode; icon: ReactNode; children: ReactNode; onMain?: (e: React.MouseEvent) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   if (disabled) return null;
   return (
@@ -50,7 +67,7 @@ function Split({ href, label, icon, children, onMain, disabled }: { href: string
         <span aria-hidden="true" className="ficha-tile-icon">{icon}</span>
         <span className="max-w-full truncate px-1">{label}</span>
       </a>
-      <button type="button" className="ficha-tile-more" onClick={() => setOpen(!open)} aria-label={`Más opciones: ${typeof label === "string" ? label : ""}`} aria-expanded={open}>
+      <button type="button" className="ficha-tile-more" onClick={(e) => openMenu(e.currentTarget, menu(), () => setOpen(!open))} aria-label={`Más opciones: ${typeof label === "string" ? label : ""}`} aria-expanded={open}>
         <svg viewBox="0 0 20 20" className="h-4.5 w-4.5" fill="currentColor" aria-hidden="true"><path d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z" /></svg>
       </button>
       {open && <span className="fixed inset-0 z-10" onClick={() => setOpen(false)} />}
@@ -90,7 +107,7 @@ function ItemRow({ href, item, isDefault, onDefault, onUse }: { href: string; it
 }
 
 /** Llamar · Mensaje · Correo (y lo que se añada) con el dato y la app por defecto, cambiables por contacto. */
-export function QuickActions({ c, onCall, extra }: { c: ContactDetail; onCall?: (phone: string, e: React.MouseEvent) => void; extra?: ReactNode }) {
+export function QuickActions({ c, onCall, extra }: { c: ContactDetail; onCall?: (phone: string, e: Tap) => void; extra?: ReactNode }) {
   const qc = useQueryClient();
   const { data: user } = useUserPrefs();
   const cc = user?.countryCode ?? "34";
@@ -99,7 +116,7 @@ export function QuickActions({ c, onCall, extra }: { c: ContactDetail; onCall?: 
   const mailApps = useMailApps();
   // En la app de Android el correo siempre va a una app nativa (nunca a la web de Fastmail/Gmail en el navegador)
   const mailHref = (to: string) => (isApp ? `mailto:${to}` : emailLink(user?.emailApp, to));
-  const mailNative = (to: string, app?: string) => (e: React.MouseEvent) => {
+  const mailNative = (to: string, app?: string) => (e: Tap) => {
     if (!isApp) return;
     e.preventDefault();
     void openMailNative(to, app ?? user?.emailApp);
@@ -113,7 +130,9 @@ export function QuickActions({ c, onCall, extra }: { c: ContactDetail; onCall?: 
   return (
     <div className="ficha-tiles">
       {d.callPhone && (
-        <Split href={telLink(d.callPhone.value)} icon={<Icon name="phone" />} label="Llamar" onMain={(e) => onCall?.(d.callPhone!.value, e)}>
+        <Split href={telLink(d.callPhone.value)} icon={<Icon name="phone" />} label="Llamar"
+          menu={() => dataMenu("Llamar a…", c.phones, d.callPhone!, telLink, (callPhoneId) => save.mutate({ callPhoneId }), (v) => (e) => onCall?.(v, e))}
+          onMain={(e) => onCall?.(d.callPhone!.value, e)}>
           <span className={menuTitle}>Llamar a…</span>
           {c.phones.map((p) => (
             <ItemRow key={p.id ?? p.value} href={telLink(p.value)} item={p} isDefault={p === d.callPhone} onDefault={() => save.mutate({ callPhoneId: p.id ?? null })} onUse={(e) => onCall?.(p.value, e)} />
@@ -121,7 +140,11 @@ export function QuickActions({ c, onCall, extra }: { c: ContactDetail; onCall?: 
         </Split>
       )}
       {d.messagePhone && (
-        <Split href={messageLink(d.app, d.messagePhone.value, cc)} icon={<Icon name="chat" />} label={messagingAppLabels[d.app]}>
+        <Split href={messageLink(d.app, d.messagePhone.value, cc)} icon={<Icon name="chat" />} label={messagingAppLabels[d.app]}
+          menu={() => [
+            ...dataMenu(`Escribir por ${messagingAppLabels[d.app]} a…`, c.phones, d.messagePhone!, (v) => messageLink(d.app, v, cc), (messagePhoneId) => save.mutate({ messagePhoneId })),
+            { title: "App para este contacto", items: onlyInstalled(messagingApps, d.app).map((app) => ({ title: messagingAppLabels[app], ...(app === user?.messagingApp ? { subtitle: "La general" } : {}), checked: d.app === app, onSelect: () => save.mutate({ messagingApp: app === user?.messagingApp ? null : app }) })) },
+          ]}>
           <span className={menuTitle}>Escribir por {messagingAppLabels[d.app]} a…</span>
           {c.phones.map((p) => (
             <ItemRow key={p.id ?? p.value} href={messageLink(d.app, p.value, cc)} item={p} isDefault={p === d.messagePhone} onDefault={() => save.mutate({ messagePhoneId: p.id ?? null })} />
@@ -141,7 +164,9 @@ export function QuickActions({ c, onCall, extra }: { c: ContactDetail; onCall?: 
         </Split>
       )}
       {d.email && (
-        <Split href={mailHref(d.email.value)} icon={<Icon name="mail" />} label="Correo" onMain={mailNative(d.email.value)}>
+        <Split href={mailHref(d.email.value)} icon={<Icon name="mail" />} label="Correo"
+          menu={() => dataMenu("Escribir a…", c.emails, d.email!, mailHref, (emailId) => save.mutate({ emailId }), mailNative)}
+          onMain={mailNative(d.email.value)}>
           <span className={menuTitle}>Escribir a…</span>
           {c.emails.map((e) => (
             <ItemRow key={e.id ?? e.value} href={mailHref(e.value)} item={e} isDefault={e === d.email} onDefault={() => save.mutate({ emailId: e.id ?? null })} onUse={mailNative(e.value)} />

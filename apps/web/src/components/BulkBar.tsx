@@ -1,3 +1,4 @@
+import { iosSwitch } from "../lib/platform";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { BulkResult, Tag, TagLite } from "@agendario/shared";
@@ -116,12 +117,12 @@ export function useBulkActions({
       {panel === "export" && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={withGifts} onChange={(e) => setWithGifts(e.target.checked)} />
+            <input {...iosSwitch} type="checkbox" checked={withGifts} onChange={(e) => setWithGifts(e.target.checked)} />
             Incluir mis ideas de regalo
           </label>
           {filterTag && (
             <label className="flex items-center gap-2" title="Teléfonos, emails y direcciones asociados a esa etiqueta (o los generales si no tiene)">
-              <input type="checkbox" checked={onlyTagData} onChange={(e) => setOnlyTagData(e.target.checked)} />
+              <input {...iosSwitch} type="checkbox" checked={onlyTagData} onChange={(e) => setOnlyTagData(e.target.checked)} />
               Solo los datos de «{filterTag.name}»
             </label>
           )}

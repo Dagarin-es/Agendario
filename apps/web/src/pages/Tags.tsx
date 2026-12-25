@@ -5,6 +5,8 @@
  * En los dos: se arrastra por el asa ⠿ (o con pulsación larga en el móvil) para ordenar, meter una
  * etiqueta dentro de otra (soltar encima) o sacarla al nivel principal (zona de abajo).
  */
+import { iosSwitch } from "../lib/platform";
+import { openMenu } from "../lib/nativeDialogs";
 import { Chevron } from "../components/Chevron";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -496,7 +498,10 @@ function TagEditor({ model, tag, onDone }: { model: Model; tag: Tag | null; onDo
             <Link to={`/?tag=${tag.id}`} className="btn-ghost rounded-xl bg-slate-100 px-4 py-2.5"><Emo e="👥" /> Ver contactos</Link>
             {tag.contactCount > 0 && <a className="btn-ghost rounded-xl bg-slate-100 px-4 py-2.5" href={apiUrl(`/export/contacts.vcf?tag=${tag.id}`)} title="Exporta sus contactos con los teléfonos, emails y direcciones de esta etiqueta">⤒ Exportar .vcf</a>}
             <div className="relative ml-auto">
-              <button type="button" className="btn-danger rounded-xl bg-red-50 px-4 py-2.5" onClick={() => setDelMenu(!delMenu)} aria-expanded={delMenu}><Icon name="trash" /> Borrar…</button>
+              <button type="button" className="btn-danger rounded-xl bg-red-50 px-4 py-2.5" onClick={(e) => openMenu(e.currentTarget, [{ items: [
+                { title: "Borrar la etiqueta", symbol: "trash", danger: true, onSelect: () => void model.askDelete(tag).then((ok) => { if (ok) onDone(""); }) },
+                ...(tag.contactCount > 0 ? [{ title: `Borrar con sus ${tag.contactCount} contactos`, symbol: "person.2.slash", danger: true, onSelect: () => void model.askDeleteWithContacts(tag).then((ok) => { if (ok) onDone(""); }) }] : []),
+              ] }], () => setDelMenu(!delMenu))} aria-expanded={delMenu}><Icon name="trash" /> Borrar…</button>
               {delMenu && <div className="fixed inset-0 z-10" onClick={() => setDelMenu(false)} />}
               {delMenu && (
                 <div ref={keepInView} className="absolute bottom-full right-0 z-20 mb-2 w-64 overflow-hidden rounded-xl menu-glass py-1 text-sm">
@@ -670,7 +675,7 @@ function TagSheet({ model, tag, onClose, onEdit, onMove }: { model: Model; tag: 
                     <span className="block truncate">{a.email ?? "Cuenta sin conectar"}</span>
                     {via && <span className="block text-xs text-slate-500">Ya entra por «{via.name}»</span>}
                   </span>
-                  <input type="checkbox" role="switch" className="m3-switch" checked={on} disabled={!!via || model.setGmailPending} onChange={(e) => model.toggleGmail(tag.id, a.id, e.target.checked)} />
+                  <input {...iosSwitch} type="checkbox" role="switch" className="m3-switch" checked={on} disabled={!!via || model.setGmailPending} onChange={(e) => model.toggleGmail(tag.id, a.id, e.target.checked)} />
                 </label>
               );
             })}

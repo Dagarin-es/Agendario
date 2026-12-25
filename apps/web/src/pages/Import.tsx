@@ -1,3 +1,4 @@
+import { iosSwitch } from "../lib/platform";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
@@ -195,7 +196,7 @@ export function ImportPage() {
           </div>
 
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-0.5" checked={categoriesAsTags} onChange={(e) => setCategoriesAsTags(e.target.checked)} />
+            <input {...iosSwitch} type="checkbox" className="mt-0.5" checked={categoriesAsTags} onChange={(e) => setCategoriesAsTags(e.target.checked)} />
             <span>Convertir los grupos/categorías del fichero en etiquetas <span className="text-slate-400">(campo CATEGORIES, p. ej. los grupos de Google o iCloud)</span></span>
           </label>
 

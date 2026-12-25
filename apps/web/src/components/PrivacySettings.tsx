@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AFTER_OPTIONS, biometricsPossible, checkPin, getLock, lockSupported, removeLock, setPin, updateLock, useLockConfig, validPin } from "../lib/lock";
 import { nativeApi } from "../lib/native";
-import { isApp, isIOS } from "../lib/platform";
+import { isApp, isIOS, iosSwitch } from "../lib/platform";
 import { showToast } from "../lib/toast";
 import { Section } from "./Section";
 import { Select } from "./Select";
@@ -101,12 +101,12 @@ export function PrivacySettings() {
             </label>
             {isApp && bio && (
               <label className="flex items-center gap-2">
-                <input type="checkbox" checked={cfg.bio} onChange={(e) => updateLock({ bio: e.target.checked })} /> Usar huella o cara (el PIN sigue valiendo)
+                <input {...iosSwitch} type="checkbox" checked={cfg.bio} onChange={(e) => updateLock({ bio: e.target.checked })} /> Usar huella o cara (el PIN sigue valiendo)
               </label>
             )}
             {isApp && nativeApi.setSecure && (
               <label className="flex items-start gap-2">
-                <input type="checkbox" className="mt-0.5" checked={cfg.secure} onChange={(e) => { updateLock({ secure: e.target.checked }); void nativeApi.setSecure?.(e.target.checked).catch(() => undefined); }} />
+                <input {...iosSwitch} type="checkbox" className="mt-0.5" checked={cfg.secure} onChange={(e) => { updateLock({ secure: e.target.checked }); void nativeApi.setSecure?.(e.target.checked).catch(() => undefined); }} />
                 <span>Ocultar el contenido en «apps recientes» y en las capturas de pantalla</span>
               </label>
             )}

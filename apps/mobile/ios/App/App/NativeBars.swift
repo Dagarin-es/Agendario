@@ -21,12 +21,6 @@ struct BarTab: Codable, Equatable {
     var badge: String?
 }
 
-struct BarOption: Codable, Equatable {
-    let id: String
-    let title: String
-    var checked: Bool?
-}
-
 struct BarItem: Codable, Equatable {
     let id: String
     let label: String
@@ -35,7 +29,7 @@ struct BarItem: Codable, Equatable {
     var image: String?
     var initials: String?
     var prominent: Bool?
-    var menu: [BarOption]?
+    var menu: [MenuSection]?
 }
 
 struct BarState: Codable, Equatable {
@@ -58,7 +52,9 @@ public class NativeBarsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "NativeBarsPlugin"
     public let jsName = "NativeBars"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "alert", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "menu", returnType: CAPPluginReturnPromise)
     ]
     weak var bars: NativeBarsController?
 
@@ -276,14 +272,11 @@ class NativeBarsController: UITabBarController, UITabBarControllerDelegate {
 
     private func button(_ item: BarItem) -> UIBarButtonItem {
         let result: UIBarButtonItem
-        if let options = item.menu {
-            let actions = options.map { option in
-                UIAction(title: option.title, state: option.checked == true ? .on : .off) { [weak self] _ in
-                    self?.onEvent?("item", ["id": item.id, "option": option.id])
-                }
+        if let sections = item.menu {
+            let menu = NativeMenu.build(title: item.label, sections) { [weak self] option in
+                self?.onEvent?("item", ["id": item.id, "option": option])
             }
-            result = UIBarButtonItem(title: nil, image: icon(item), primaryAction: nil,
-                                     menu: UIMenu(title: item.label, options: .singleSelection, children: actions))
+            result = UIBarButtonItem(title: nil, image: icon(item), primaryAction: nil, menu: menu)
         } else {
             let image = icon(item)
             result = UIBarButtonItem(primaryAction: UIAction(title: image == nil ? item.label : "", image: image) { [weak self] _ in
@@ -388,7 +381,7 @@ class NativeBarsController: UITabBarController, UITabBarControllerDelegate {
     }
 }
 
-private extension UIColor {
+extension UIColor {
     convenience init?(hex: String) {
         guard hex.count == 7, hex.hasPrefix("#"), let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
         self.init(red: CGFloat(value >> 16 & 255) / 255, green: CGFloat(value >> 8 & 255) / 255, blue: CGFloat(value & 255) / 255, alpha: 1)

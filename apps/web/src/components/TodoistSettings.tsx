@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import type { TodoistStatus } from "@agendario/shared";
 import { api } from "../lib/api";
-import { getServer, isApp } from "../lib/platform";
+import { getServer, isApp, iosSwitch } from "../lib/platform";
 import { useAlert, useConfirm } from "./Dialogs";
 import { syncNativeReminders } from "../lib/native";
 import { Select } from "./Select";
@@ -119,7 +119,7 @@ export function TodoistSettings({ Section }: { Section: SectionT }) {
             <p className="mt-1 text-xs text-slate-500">La de tu servidor tal como la abres desde fuera. En el móvil, el enlace ofrece abrirlo con la app de Agendario.</p>
           </div>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-0.5" checked={st.phoneAlerts} onChange={(e) => save.mutate({ phoneAlerts: e.target.checked })} />
+            <input {...iosSwitch} type="checkbox" className="mt-0.5" checked={st.phoneAlerts} onChange={(e) => save.mutate({ phoneAlerts: e.target.checked })} />
             <span>
               Notificaciones de Agendario en el móvil también para los avisos enviados a Todoist
               <span className="block text-xs text-slate-500">Desmárcalo si prefieres que te avise solo Todoist.</span>

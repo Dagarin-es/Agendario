@@ -530,7 +530,7 @@ export function ContactDetailPage() {
   const dueNow = c.reminders.some((r) => new Date(r.dueAt).getTime() <= Date.now());
   // Notas y recordatorios que se enseñan antes de llamar
   const lastNotes = c.interactions.filter((x) => x.notes.trim()).slice(0, 3);
-  const startCall = (phone: string, e?: React.MouseEvent) => {
+  const startCall = (phone: string, e?: Pick<React.MouseEvent, "preventDefault">) => {
     void noteDial(phone);
     if (!preCall && (lastNotes.length || c.reminders.length)) {
       e?.preventDefault();

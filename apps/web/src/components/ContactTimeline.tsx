@@ -24,6 +24,10 @@ import { ScrollRow } from "./ScrollRow";
 import { SwipeRow } from "./SwipeRow";
 import { thumbs } from "./Thumb";
 import { PrivacyMark } from "./Vault";
+import { openMenu } from "../lib/nativeDialogs";
+
+/** Menú «Añadir»: qué, icono de la web, texto e icono de Apple. */
+const addOptions = [["cita", "calendar", "Nueva cita", "calendar"], ["mensaje", "chat", "Escribir mensaje", "message"], ["llamada", "phone", "Anotar llamada", "phone"], ["apunte", "note", "Nuevo apunte", "square.and.pencil"]] as const;
 
 /**
  * Línea de tiempo de la ficha (3.0.0-beta.15): citas, llamadas y apuntes del contacto en un solo sitio,
@@ -271,12 +275,12 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
           {counts.todo > 0 && <span className="text-sm text-slate-500">({counts.todo})</span>}
         </button>
         <div className="relative">
-          <button ref={menuBtn} type="button" className="glass glass-btn gb gb-primary !h-10" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="plus" size={16} /> Añadir</button>
+          <button ref={menuBtn} type="button" className="glass glass-btn gb gb-primary !h-10" aria-haspopup="menu" aria-expanded={menu} onClick={(e) => openMenu(e.currentTarget, [{ items: addOptions.map(([w, , title, symbol]) => ({ title, symbol, onSelect: () => add(w) })) }], () => setMenu(!menu))}><Icon name="plus" size={16} /> Añadir</button>
           {menu && menuPos && createPortal(
             <>
               <div className="fixed inset-0 z-[79]" onClick={() => setMenu(false)} />
               <div role="menu" className="menu-glass fixed z-[80] w-56 overflow-hidden rounded-2xl py-1" style={{ left: menuPos.left, top: menuPos.top, bottom: menuPos.bottom }}>
-                {([["cita", "calendar", "Nueva cita"], ["mensaje", "chat", "Escribir mensaje"], ["llamada", "phone", "Anotar llamada"], ["apunte", "note", "Nuevo apunte"]] as const).map(([w, ic, t]) => (
+                {addOptions.map(([w, ic, t]) => (
                   <button key={w} type="button" role="menuitem" className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold hover:bg-indigo-50" onClick={() => add(w)}>
                     <Icon name={ic} size={18} className="text-indigo-700" /> {t}
                   </button>

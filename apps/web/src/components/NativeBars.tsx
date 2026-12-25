@@ -2,7 +2,11 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { apiUrl } from "../lib/api";
-import { useMe } from "../lib/auth";
+import { APP_NAME, APP_VERSION } from "@agendario/shared";
+import { useLogout, useMe } from "../lib/auth";
+import { numbered } from "../lib/nativeDialogs";
+import { getServer } from "../lib/platform";
+import { getTheme, onThemeChange, setTheme, type ThemeMode } from "../lib/theme";
 import { initials } from "../lib/format";
 import { useGiftsToBuy, usePendingGifts } from "../lib/gifts";
 import { giftSortOptions, useGiftSort, type GiftSort } from "../lib/giftSort";
@@ -21,8 +25,8 @@ const sections = [
   { id: "/reminders", title: "Avisos", symbol: "bell.fill" },
 ];
 
-export function NativeBars({ title, tabTitle, back, contactsActive, sort, giftSort, add, onMenu }: {
-  title: string; tabTitle: string; back: boolean; contactsActive: boolean; sort: boolean; giftSort: boolean; add: boolean; onMenu: () => void;
+export function NativeBars({ title, tabTitle, back, contactsActive, sort, giftSort, add }: {
+  title: string; tabTitle: string; back: boolean; contactsActive: boolean; sort: boolean; giftSort: boolean; add: boolean;
 }) {
   const nav = useNavigate();
   const { pathname } = useLocation();
@@ -32,6 +36,9 @@ export function NativeBars({ title, tabTitle, back, contactsActive, sort, giftSo
   const vault = useVaultLevel();
   const [order, setOrder] = useSortPref();
   const [giftOrder, setGiftOrder] = useGiftSort();
+  const logout = useLogout();
+  const [mode, setMode] = useState<ThemeMode>(getTheme());
+  useEffect(() => onThemeChange(setMode), []);
   const page = useBarItemsOfPage();
   const gifts = useGiftsToBuy().count + (usePendingGifts().data?.length ?? 0);
   const overdue = useOverdueCount();
@@ -44,14 +51,25 @@ export function NativeBars({ title, tabTitle, back, contactsActive, sort, giftSo
     return () => window.removeEventListener("resize", on);
   }, []);
 
+  // El menú de tu foto: lo mismo que la hoja de la web (AppShell › MenuSheet)
+  const go = (title: string, symbol: string, to: string) => ({ title, symbol, onSelect: () => void nav(to) });
+  const account = numbered([
+    { title: [me?.name, getServer().replace(/^https?:\/\//, "")].filter(Boolean).join(" · "), row: true, items: ([["Claro", "sun.max", "light"], ["Oscuro", "moon", "dark"], ["Auto", "circle.lefthalf.filled", "auto"]] as const).map(([title, symbol, m]) => ({ title, symbol, checked: mode === m, onSelect: () => setTheme(m) })) },
+    { items: [go("Proyectos", "folder", "/projects"), go("Últimas notas", "note.text", "/notes"), go("Etiquetas", "tag", "/tags"), go("Papelera", "trash", "/trash"), go("Ajustes", "gearshape", "/settings")] },
+    { items: [
+      { title: "Cambiar de servidor", symbol: "arrow.triangle.2.circlepath", onSelect: () => window.dispatchEvent(new Event("agendario-change-server")) },
+      { title: `Acerca de ${APP_NAME}`, subtitle: `Versión ${APP_VERSION}`, symbol: "info.circle", onSelect: () => window.dispatchEvent(new Event("agendario-about")) },
+    ] },
+    { items: [{ title: "Salir", symbol: "rectangle.portrait.and.arrow.right", danger: true, onSelect: () => void logout() }] },
+  ]);
   const left: BarItem[] = back
     ? [{ id: "atras", label: "Atrás", symbol: "chevron.backward", onSelect: () => void nav(-1) }]
-    : [{ id: "cuenta", label: "Tu cuenta y más opciones", initials: initials(me?.name ?? "") || "?", ...(me?.avatar ? { image: apiUrl(`/auth/avatar?size=thumb&v=${me.avatar}`) } : {}), onSelect: onMenu }];
+    : [{ id: "cuenta", label: "Tu cuenta y más opciones", initials: initials(me?.name ?? "") || "?", ...(me?.avatar ? { image: apiUrl(`/auth/avatar?size=thumb&v=${me.avatar}`) } : {}), menu: account.sections, onSelect: account.run }];
   const right: BarItem[] = [
     ...(vault ? [{ id: "bloquear", label: "Bloquear", symbol: "lock.open.fill", onSelect: lockVault }] : []),
     ...page,
-    ...(sort ? [{ id: "orden", label: "Ordenar por", symbol: "line.3.horizontal.decrease", menu: sortOptions.map((o) => ({ id: o.id, title: o.label, checked: o.id === order })), onSelect: (o?: string) => { if (o) setOrder(o as SortId); } }] : []),
-    ...(giftSort ? [{ id: "orden-regalos", label: "Ordenar por", symbol: "line.3.horizontal.decrease", menu: giftSortOptions.map((o) => ({ id: o.id, title: o.label, checked: o.id === giftOrder })), onSelect: (o?: string) => { if (o) setGiftOrder(o as GiftSort); } }] : []),
+    ...(sort ? [{ id: "orden", label: "Ordenar por", symbol: "line.3.horizontal.decrease", menu: [{ items: sortOptions.map((o) => ({ id: o.id, title: o.label, checked: o.id === order })) }], onSelect: (o?: string) => { if (o) setOrder(o as SortId); } }] : []),
+    ...(giftSort ? [{ id: "orden-regalos", label: "Ordenar por", symbol: "line.3.horizontal.decrease", menu: [{ items: giftSortOptions.map((o) => ({ id: o.id, title: o.label, checked: o.id === giftOrder })) }], onSelect: (o?: string) => { if (o) setGiftOrder(o as GiftSort); } }] : []),
     ...(add ? [{ id: "nuevo", label: "Nuevo contacto", symbol: "plus", prominent: true, onSelect: () => { void haptic(); void nav("/contacts/new"); } }] : []),
   ];
   const selected = contactsActive ? "/" : sections.find((s) => (s.id === "/" ? pathname === "/" : pathname.startsWith(s.id)))?.id;

@@ -1,3 +1,4 @@
+import { iosSwitch } from "../lib/platform";
 import { FastmailLogo } from "./BrandIcons";
 import { Emo } from "./Icon";
 import { Chevron } from "./Chevron";
@@ -308,7 +309,7 @@ function AccountEditor({ account, onClose, onSaved }: { account: SyncAccount | n
             </label>
             {account && (
               <label className="mt-6 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={!f.enabled} onChange={(e) => set({ enabled: !e.target.checked })} /> En pausa
+                <input {...iosSwitch} type="checkbox" checked={!f.enabled} onChange={(e) => set({ enabled: !e.target.checked })} /> En pausa
               </label>
             )}
           </div>

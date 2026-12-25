@@ -1,3 +1,4 @@
+import { isIOS } from "../lib/platform";
 import { Select } from "./Select";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -264,7 +265,7 @@ export function ReminderDialog({ contact, initial, onClose, interactionId, proje
               }} />
           )}
         </div>
-        <p className="text-xs text-slate-500"><Emo e="📱" /> En la app de Android te llegará una notificación a esa hora.</p>
+        <p className="text-xs text-slate-500"><Emo e="📱" /> {isIOS ? "La notificación llega a Agendario en un móvil Android; aquí lo verás en Avisos." : "En la app de Android te llegará una notificación a esa hora."}</p>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn-primary" disabled={!valid || save.isPending}>{save.isPending ? "Guardando…" : "Guardar"}</button>

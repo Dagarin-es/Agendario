@@ -1,3 +1,4 @@
+import { followLink, openMenu } from "../lib/nativeDialogs";
 import { lazyRetry } from "../lib/lazyRetry";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { keepInView } from "../lib/keepInView";
@@ -53,15 +54,18 @@ export function MapLinks({ address }: { address: Address }) {
       <a
         href={main}
         {...(main.startsWith("http") ? ext : {})}
-        className="inline-flex items-center gap-1 rounded-l-lg border border-indigo-200 bg-white px-2 py-1 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
+        className="map-open inline-flex items-center gap-1 rounded-l-lg border border-indigo-200 bg-white px-2 py-1 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
         title={p === "android" ? "Abrir con tu app de mapas" : `Abrir en ${p === "ios" ? "Apple Maps" : "Google Maps"}`}
       >
         <Emo e="🗺️" /> Abrir en mapa
       </a>
       <button
         type="button"
-        className="rounded-r-lg border border-l-0 border-indigo-200 bg-white px-1.5 text-indigo-800 hover:bg-indigo-50"
-        onClick={() => setOpen(!open)}
+        className="map-open rounded-r-lg border border-l-0 border-indigo-200 bg-white px-1.5 text-indigo-800 hover:bg-indigo-50"
+        onClick={(e) => openMenu(e.currentTarget, [
+          { title: "Abrir con…", items: others.map((app) => ({ title: appLabels[app], symbol: "map", onSelect: () => followLink(linkFor(app, address)) })) },
+          { items: [{ title: "Copiar dirección", symbol: "doc.on.doc", onSelect: () => void copyText(addressLine(address)) }] },
+        ], () => setOpen(!open))}
         aria-label="Abrir con otra app"
         aria-expanded={open}
       >

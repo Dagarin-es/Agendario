@@ -1,3 +1,4 @@
+import { iosSwitch } from "../lib/platform";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api } from "../lib/api";
@@ -58,7 +59,7 @@ export function TestModeSettings() {
     <section className="card mb-4">
       <h2 className="section-title"><Emo e="🧪" /> Modo prueba del servidor</h2>
       <label className="flex items-start gap-3">
-        <input type="checkbox" role="switch" className="m3-switch mt-0.5 shrink-0" checked={data.testMode} disabled={save.isPending} onChange={(e) => void change(e.target.checked)} />
+        <input {...iosSwitch} type="checkbox" role="switch" className="m3-switch mt-0.5 shrink-0" checked={data.testMode} disabled={save.isPending} onChange={(e) => void change(e.target.checked)} />
         <span className="text-sm">
           <span className="font-medium">Modo prueba {data.testMode ? "activado" : "apagado"}</span>
           <span className="block text-slate-500">Activado, el servidor no sincroniza con {SINCRONIZA}, ni hace copias programadas. Se ve un aviso en la cabecera. Sirve para probar con datos copiados sin tocar tus cuentas de verdad.</span>

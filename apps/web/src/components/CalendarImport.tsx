@@ -1,3 +1,4 @@
+import { iosSwitch } from "../lib/platform";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { CalendarAccount, CalendarInfo, ImportPreview } from "@agendario/shared";
@@ -71,7 +72,7 @@ export function CalendarImportDialog({ account, onClose }: { account: CalendarAc
                 {list.map((x) => (
                   <li key={x.url}>
                     <label className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
-                      <input type="checkbox" className="h-4 w-4" checked={autoUrls.includes(x.url)} disabled={auto.isPending}
+                      <input {...iosSwitch} type="checkbox" className="h-4 w-4" checked={autoUrls.includes(x.url)} disabled={auto.isPending}
                         onChange={(e) => auto.mutate(e.target.checked ? [...autoUrls, x.url] : autoUrls.filter((u) => u !== x.url))} />
                       <span>{x.name}</span>
                     </label>

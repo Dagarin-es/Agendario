@@ -1,3 +1,4 @@
+import { iosSwitch } from "../lib/platform";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CalendarViewCalendar, CalendarViewEvent, CalendarViewEvents, CalendarViewPref } from "@agendario/shared";
 import { api } from "../lib/api";
@@ -141,8 +142,8 @@ export function CalendarsDialog({ onClose }: { onClose: () => void }) {
                   {c.serverColor && c.color.toLowerCase() !== c.serverColor.toLowerCase() && (
                     <button type="button" className="text-xs text-indigo-700 underline" onClick={() => prefs.mutate({ [c.key]: { color: c.serverColor! } })}>Color del calendario</button>
                   )}
-                  <label className="flex min-h-9 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" className="h-4 w-4" checked={c.show} onChange={(ev) => prefs.mutate({ [c.key]: { show: ev.target.checked } })} /> Ver</label>
-                  <label className="flex min-h-9 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" className="h-4 w-4" checked={c.busyOnly} onChange={(ev) => prefs.mutate({ [c.key]: { busyOnly: ev.target.checked } })} /> Solo «Ocupado»</label>
+                  <label className="flex min-h-9 cursor-pointer items-center gap-1.5 text-sm"><input {...iosSwitch} type="checkbox" className="h-4 w-4" checked={c.show} onChange={(ev) => prefs.mutate({ [c.key]: { show: ev.target.checked } })} /> Ver</label>
+                  <label className="flex min-h-9 cursor-pointer items-center gap-1.5 text-sm"><input {...iosSwitch} type="checkbox" className="h-4 w-4" checked={c.busyOnly} onChange={(ev) => prefs.mutate({ [c.key]: { busyOnly: ev.target.checked } })} /> Solo «Ocupado»</label>
                 </li>
               ))}
             </ul>

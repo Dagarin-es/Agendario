@@ -49,7 +49,7 @@ import { PermissionSettings } from "../components/Permissions";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
 import { TestModeSettings } from "../components/TestMode";
-import { isAndroid, isApp, isIOS } from "../lib/platform";
+import { isAndroid, isApp, isIOS, iosSwitch } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
@@ -143,7 +143,7 @@ function DatesSettings() {
   return (
     <Section icon="📅" title="Calendario" desc="Lo que aparece en el calendario de la pestaña Fechas.">
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-0.5" checked={data.autoSaints} onChange={(e) => save.mutate({ ...data, autoSaints: e.target.checked })} />
+        <input {...iosSwitch} type="checkbox" className="mt-0.5" checked={data.autoSaints} onChange={(e) => save.mutate({ ...data, autoSaints: e.target.checked })} />
         <span>
           <strong>Santos automáticos por el nombre</strong> (santoral español). En cada contacto puedes quitarlo o poner otra fecha en «Fechas importantes».
         </span>
@@ -573,7 +573,7 @@ function Backups({ title, onRename, onDelete }: { title: string; onRename: () =>
 
       <Sub title="Cuándo">
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="h-4 w-4 accent-indigo-700" checked={cfg.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
+          <input {...iosSwitch} type="checkbox" className="h-4 w-4 accent-indigo-700" checked={cfg.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
           Hacer copias automáticas
         </label>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -668,6 +668,10 @@ function Appearance() {
         <span className="label">Modo</span>
         <div className="max-w-sm"><ModeSelector /></div>
       </div>
+      {/* En el iPad el cristal es del sistema y obedece a su propio ajuste */}
+      {isIOS ? (
+        <p className="max-w-md text-xs text-slate-500">Para reducir la transparencia de las barras y los menús, usa los Ajustes del iPad: Accesibilidad › Pantalla y tamaño del texto › Reducir transparencia.</p>
+      ) : (
       <label className="flex max-w-sm cursor-pointer items-center gap-3">
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-slate-800">Reducir transparencia</span>
@@ -675,6 +679,7 @@ function Appearance() {
         </span>
         <input type="checkbox" className="m3-switch" checked={solid} onChange={(e) => { setSolid(e.target.checked); setReducedTransparency(e.target.checked); }} />
       </label>
+      )}
       <div className="space-y-1.5">
         <span className="label">Estilo de los iconos</span>
         <div className="seg-iconos flex max-w-sm gap-2" role="radiogroup" aria-label="Estilo de los iconos">

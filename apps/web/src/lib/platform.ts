@@ -13,6 +13,9 @@ const nativePlatform = () => (window as { Capacitor?: { getPlatform?: () => stri
 export const isIOS = isApp && nativePlatform() === "ios";
 export const isAndroid = isApp && !isIOS;
 
+/** Para las casillas que encienden o apagan algo: en el iPad son el interruptor de Apple (`switch` es de Safari). */
+export const iosSwitch = (isIOS ? { switch: "" } : {}) as object;
+
 const KEY_SERVER = "agendario.server";
 const KEY_TOKEN = "agendario.token";
 

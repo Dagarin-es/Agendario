@@ -221,7 +221,7 @@ export function AppShell() {
       {isIOS ? (
         /* iPad: los botones y las pestañas son nativos; aquí solo queda su hueco y los avisos */
         <>
-          <NativeBars title={isTab || twoPane ? "" : menuPage?.[2] ?? title} tabTitle={tabTitle ?? ""} back={!isTab && !twoPane} contactsActive={location.pathname.startsWith("/contacts/")} sort={showSort} giftSort={showGiftSort} add={showAdd} onMenu={openMenu} />
+          <NativeBars title={isTab || twoPane ? "" : menuPage?.[2] ?? title} tabTitle={tabTitle ?? ""} back={!isTab && !twoPane} contactsActive={location.pathname.startsWith("/contacts/")} sort={showSort} giftSort={showGiftSort} add={showAdd} />
           <OfflineBanner />
           <h1 className="sr-only">{title}</h1>
         </>
