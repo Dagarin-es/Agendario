@@ -60,6 +60,23 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 
 - Se valoró mandar la lista «ya hecha» dentro de un enlace entre usuarios de la Lite (sin servidor), pero **Daniel lo descartó**: no convencía ninguna forma de coordinar quién regala qué sin servidor. **Se sigue como hasta ahora**: las listas de deseos con enlace para invitados son de la edición con servidor; los invitados las abren en el navegador, sin app ni cuenta.
 
+## Listas de deseos compartidas con un «buzón» en la nube (apuntado el 25-12-2026)
+
+**Cuándo**: solo cuando se cumplan las tres cosas: (1) la Lite aprobada, (2) publicada en Google Play y (3) al día con todos los cambios hechos en `main`. No empezar antes.
+
+**Idea**: que quien solo tiene la APK pueda compartir sus listas de deseos sin montar servidor. A la nube suben **solo las listas**, no el resto de los datos. Daniel cree que probará con **Cloudflare** (Workers + D1, plan gratuito). El hosting de IONOS queda como alternativa. El servidor de casa no se usa para esto.
+
+**Diseño propuesto (por confirmar al empezar)**:
+- La app publica la lista y genera los enlaces; los invitados la abren en el navegador, sin app ni cuenta.
+- Lista cifrada en el móvil, con la clave detrás del `#` del enlace.
+- El buzón solo sabe qué deseo está cogido (sin duplicados) y no se lo dice al dueño hasta la fecha de revelar.
+- Borrado automático pasado un tiempo y límites contra abusos.
+- Fotos reducidas en el móvil. Pieza aparte y pequeña, aprovechando la página de invitado actual.
+
+**Antes de hacerlo**: comprobar los límites del plan gratuito de Cloudflare vigentes; actualizar la privacidad (RGPD), la ficha de Play (seguridad de los datos) y el mensaje «todo se queda en tu móvil»; elegir un subdominio nuevo (`regalario.dagarin.es` ya apunta a las listas de casa).
+
+Sustituye, cuando se haga, a lo decidido el 30-11 (en la Lite no se crean listas para invitados), que se descartó porque sin servidor no había forma de coordinar.
+
 ## Agenda del móvil: sincronización en las dos direcciones (decidido el 05-12-2026)
 
 - La Lite **escribe en la agenda del móvil y lee de ella**: lo creado, cambiado o borrado en cualquiera de los dos sitios pasa al otro. Así no hay dos agendas y WhatsApp y el teléfono lo ven todo.
