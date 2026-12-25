@@ -18,7 +18,50 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		A6E0BA5300000000000000B1 /* NativeBars.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0BA5300000000000000F1 /* NativeBars.swift */; };
 		A6E0BA5400000000000000B1 /* NativeDialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0BA5400000000000000F1 /* NativeDialogs.swift */; };
+		A6E0C0DE0000000000000210 /* Avisos.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000101 /* Avisos.swift */; };
+		A6E0C0DE0000000000000220 /* SistemaPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000102 /* SistemaPlugin.swift */; };
+		A6E0C0DE0000000000000230 /* Almacen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000103 /* Almacen.swift */; };
+		A6E0C0DE0000000000000231 /* Almacen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000103 /* Almacen.swift */; };
+		A6E0C0DE0000000000000241 /* Comun.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000104 /* Comun.swift */; };
+		A6E0C0DE0000000000000251 /* Fechas.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000105 /* Fechas.swift */; };
+		A6E0C0DE0000000000000261 /* Calendario.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000106 /* Calendario.swift */; };
+		A6E0C0DE0000000000000232 /* Almacen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000103 /* Almacen.swift */; };
+		A6E0C0DE0000000000000272 /* CompartirViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000000107 /* CompartirViewController.swift */; };
+		A6E0C0DE0000000000001002 /* Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000001001 /* Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A6E0C0DE0000000000002002 /* Compartir.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A6E0C0DE0000000000002001 /* Compartir.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A6E0C0DE0000000000001008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6E0C0DE0000000000001003;
+			remoteInfo = Widgets;
+		};
+		A6E0C0DE0000000000002008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6E0C0DE0000000000002003;
+			remoteInfo = Compartir;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A6E0C0DE0000000000000130 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A6E0C0DE0000000000001002 /* Widgets.appex in Embed Foundation Extensions */,
+				A6E0C0DE0000000000002002 /* Compartir.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -34,6 +77,21 @@
 		A6E0BA5300000000000000F1 /* NativeBars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBars.swift; sourceTree = "<group>"; };
 		A6E0BA5400000000000000F1 /* NativeDialogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeDialogs.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		A6E0C0DE0000000000000101 /* Avisos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Avisos.swift; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000102 /* SistemaPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SistemaPlugin.swift; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000103 /* Almacen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Almacen.swift; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000104 /* Comun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Comun.swift; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000105 /* Fechas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fechas.swift; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000106 /* Calendario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Calendario.swift; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000107 /* CompartirViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompartirViewController.swift; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000110 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000111 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000112 /* Widgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widgets.entitlements; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000113 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000114 /* Compartir.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Compartir.entitlements; sourceTree = "<group>"; };
+		A6E0C0DE0000000000000120 /* release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = release.xcconfig; path = ../release.xcconfig; sourceTree = SOURCE_ROOT; };
+		A6E0C0DE0000000000001001 /* Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A6E0C0DE0000000000002001 /* Compartir.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Compartir.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -52,7 +110,11 @@
 			isa = PBXGroup;
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
+				A6E0C0DE0000000000000120 /* release.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				A6E0C0DE0000000000000140 /* Compartido */,
+				A6E0C0DE0000000000000141 /* Widgets */,
+				A6E0C0DE0000000000000142 /* Compartir */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -61,6 +123,8 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				A6E0C0DE0000000000001001 /* Widgets.appex */,
+				A6E0C0DE0000000000002001 /* Compartir.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -71,6 +135,9 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				A6E0BA5300000000000000F1 /* NativeBars.swift */,
 				A6E0BA5400000000000000F1 /* NativeDialogs.swift */,
+				A6E0C0DE0000000000000101 /* Avisos.swift */,
+				A6E0C0DE0000000000000102 /* SistemaPlugin.swift */,
+				A6E0C0DE0000000000000110 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -83,6 +150,36 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		A6E0C0DE0000000000000140 /* Compartido */ = {
+			isa = PBXGroup;
+			children = (
+				A6E0C0DE0000000000000103 /* Almacen.swift */,
+			);
+			path = Compartido;
+			sourceTree = "<group>";
+		};
+		A6E0C0DE0000000000000141 /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				A6E0C0DE0000000000000104 /* Comun.swift */,
+				A6E0C0DE0000000000000105 /* Fechas.swift */,
+				A6E0C0DE0000000000000106 /* Calendario.swift */,
+				A6E0C0DE0000000000000111 /* Info.plist */,
+				A6E0C0DE0000000000000112 /* Widgets.entitlements */,
+			);
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		A6E0C0DE0000000000000142 /* Compartir */ = {
+			isa = PBXGroup;
+			children = (
+				A6E0C0DE0000000000000107 /* CompartirViewController.swift */,
+				A6E0C0DE0000000000000113 /* Info.plist */,
+				A6E0C0DE0000000000000114 /* Compartir.entitlements */,
+			);
+			path = Compartir;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -93,10 +190,13 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				A6E0C0DE0000000000000130 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A6E0C0DE0000000000001009 /* PBXTargetDependency */,
+				A6E0C0DE0000000000002009 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -105,6 +205,36 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A6E0C0DE0000000000001003 /* Widgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A6E0C0DE0000000000001005 /* Build configuration list for PBXNativeTarget "Widgets" */;
+			buildPhases = (
+				A6E0C0DE0000000000001004 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Widgets;
+			productName = Widgets;
+			productReference = A6E0C0DE0000000000001001 /* Widgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A6E0C0DE0000000000002003 /* Compartir */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A6E0C0DE0000000000002005 /* Build configuration list for PBXNativeTarget "Compartir" */;
+			buildPhases = (
+				A6E0C0DE0000000000002004 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Compartir;
+			productName = Compartir;
+			productReference = A6E0C0DE0000000000002001 /* Compartir.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -115,6 +245,14 @@
 				LastSwiftUpdateCheck = 0920;
 				LastUpgradeCheck = 0920;
 				TargetAttributes = {
+					A6E0C0DE0000000000001003 = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Automatic;
+					};
+					A6E0C0DE0000000000002003 = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Automatic;
+					};
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
@@ -139,6 +277,8 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				A6E0C0DE0000000000001003 /* Widgets */,
+				A6E0C0DE0000000000002003 /* Compartir */,
 			);
 		};
 /* End PBXProject section */
@@ -168,10 +308,46 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				A6E0BA5300000000000000B1 /* NativeBars.swift in Sources */,
 				A6E0BA5400000000000000B1 /* NativeDialogs.swift in Sources */,
+				A6E0C0DE0000000000000210 /* Avisos.swift in Sources */,
+				A6E0C0DE0000000000000220 /* SistemaPlugin.swift in Sources */,
+				A6E0C0DE0000000000000230 /* Almacen.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6E0C0DE0000000000001004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A6E0C0DE0000000000000231 /* Almacen.swift in Sources */,
+				A6E0C0DE0000000000000241 /* Comun.swift in Sources */,
+				A6E0C0DE0000000000000251 /* Fechas.swift in Sources */,
+				A6E0C0DE0000000000000261 /* Calendario.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6E0C0DE0000000000002004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A6E0C0DE0000000000000232 /* Almacen.swift in Sources */,
+				A6E0C0DE0000000000000272 /* CompartirViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A6E0C0DE0000000000001009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6E0C0DE0000000000001003 /* Widgets */;
+			targetProxy = A6E0C0DE0000000000001008 /* PBXContainerItemProxy */;
+		};
+		A6E0C0DE0000000000002009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6E0C0DE0000000000002003 /* Compartir */;
+			targetProxy = A6E0C0DE0000000000002008 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -253,6 +429,7 @@
 		};
 		504EC3151FED79650016851F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A6E0C0DE0000000000000120 /* release.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -309,6 +486,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -331,6 +509,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -341,6 +520,98 @@
 				PRODUCT_BUNDLE_IDENTIFIER = es.dagarin.agendario;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A6E0C0DE0000000000001006 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = es.dagarin.agendario.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A6E0C0DE0000000000001007 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = es.dagarin.agendario.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A6E0C0DE0000000000002006 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Compartir/Compartir.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Compartir/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = es.dagarin.agendario.compartir;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A6E0C0DE0000000000002007 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Compartir/Compartir.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Compartir/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = es.dagarin.agendario.compartir;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -363,6 +634,24 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A6E0C0DE0000000000001005 /* Build configuration list for PBXNativeTarget "Widgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A6E0C0DE0000000000001006 /* Debug */,
+				A6E0C0DE0000000000001007 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A6E0C0DE0000000000002005 /* Build configuration list for PBXNativeTarget "Compartir" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A6E0C0DE0000000000002006 /* Debug */,
+				A6E0C0DE0000000000002007 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

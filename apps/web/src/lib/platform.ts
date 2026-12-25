@@ -13,6 +13,9 @@ const nativePlatform = () => (window as { Capacitor?: { getPlatform?: () => stri
 export const isIOS = isApp && nativePlatform() === "ios";
 export const isAndroid = isApp && !isIOS;
 
+/** Cómo se llama este dispositivo en los textos de la app de iOS. */
+export const iosDevice = /iPhone/.test(navigator.userAgent) ? "iPhone" : "iPad";
+
 /** Para las casillas que encienden o apagan algo: en el iPad son el interruptor de Apple (`switch` es de Safari). */
 export const iosSwitch = (isIOS ? { switch: "" } : {}) as object;
 

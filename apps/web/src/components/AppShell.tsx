@@ -20,6 +20,8 @@ import { TestModeBanner } from "./TestMode";
 import { Dock, DupAccessory } from "./Dock";
 import { useStuckBands } from "../lib/glass";
 import { getServer, isAndroid, isApp, isIOS } from "../lib/platform";
+import { onIncoming } from "../lib/iosSystem";
+import { useQueryClient } from "@tanstack/react-query";
 import { NativeBars } from "./NativeBars";
 import { haptic } from "../lib/native";
 import { ModeSelector, useColorThemeFromPrefs, useThemeIcon } from "./Personalize";
@@ -172,7 +174,7 @@ export function AppShell() {
     const set = () => document.documentElement.style.setProperty("--header-h", `${el.getBoundingClientRect().height}px`);
     set();
     const ro = new ResizeObserver(set);
-    ro.observe(el);
+    ro.observe(el, { box: "border-box" }) /* también si solo cambia su margen interior (al girar el iPhone) */;
     return () => ro.disconnect();
   }, []);
   // La barra superior cambia de tono al desplazarse (como en Material 3)
@@ -197,8 +199,18 @@ export function AppShell() {
     window.addEventListener("agendario-share", on);
     const open = (e: Event) => nav((e as CustomEvent<string>).detail);
     window.addEventListener("agendario-open", open);
-    return () => { window.removeEventListener("agendario-share", on); window.removeEventListener("agendario-open", open); window.removeEventListener("agendario-share-image", img); };
+    // iOS: puede llegar antes de que esto esté en pantalla (la app se abre desde un aviso o un widget)
+    const offIncoming = isIOS ? onIncoming((x) => ("path" in x ? void nav(x.path) : on(new CustomEvent(x.event, { detail: x.detail })))) : undefined;
+    return () => { offIncoming?.(); window.removeEventListener("agendario-share", on); window.removeEventListener("agendario-open", open); window.removeEventListener("agendario-share-image", img); };
   }, [nav]);
+
+  // «Hecho» o «Posponer» desde la notificación (iOS): la lista de avisos, al día
+  const queries = useQueryClient();
+  useEffect(() => {
+    const on = () => void queries.invalidateQueries({ queryKey: ["reminders"] });
+    window.addEventListener("agendario-avisos-cambio", on);
+    return () => window.removeEventListener("agendario-avisos-cambio", on);
+  }, [queries]);
 
   useStuckBands(location.pathname + location.search);
   // «Duplicados» no es una sección: si los hay, sale un accesorio sobre la píldora

@@ -9,6 +9,7 @@ import { Avatar } from "../components/Avatar";
 import { ContactPicker } from "../components/ContactPicker";
 import { useAlert } from "../components/Dialogs";
 import { PhotoCropper } from "../components/PhotoCropper";
+import { isIOS } from "../lib/platform";
 import { leaveShare } from "../lib/leaveShare";
 
 /** «Compartir» una imagen desde la galería → foto de perfil o portada de un contacto. */
@@ -36,7 +37,7 @@ export function ShareImagePage() {
     onError: (e) => showAlert("No se ha podido guardar la imagen", (e as Error).message),
   });
 
-  if (!dataUrl || !file) return <p className="p-4 text-slate-500">No hay ninguna imagen compartida. Desde la galería, pulsa Compartir → «Poner en un contacto».</p>;
+  if (!dataUrl || !file) return <p className="p-4 text-slate-500">No hay ninguna imagen compartida. {isIOS ? "En Fotos, pulsa Compartir → Agendario." : "Desde la galería, pulsa Compartir → «Poner en un contacto»."}</p>;
   return (
     <div className="mx-auto max-w-lg space-y-3">
       <h1 className="text-xl font-semibold"><Emo e="🖼️" /> Poner en un contacto</h1>

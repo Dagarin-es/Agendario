@@ -32,7 +32,7 @@ import { CitaTextoBox, type CamposEntendidos, type CitaEntendida } from "./CitaT
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { Icon, Emo } from "./Icon";
-import { isApp, isIOS, iosSwitch } from "../lib/platform";
+import { iosDevice, isApp, isIOS, iosSwitch } from "../lib/platform";
 import { usePageBarItems } from "../lib/nativeBars";
 import { MapLinks } from "./MapLinks";
 import { appointmentSlot, Timeline, TimelineAppointment, useTimelineScroll, type TimelineItem } from "./Timeline";
@@ -334,7 +334,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, when, o
         {accounts.length === 0 && <p className="text-xs text-slate-500">Para guardar las citas en tu calendario, añade una cuenta en Ajustes › Sincronización › Calendarios.</p>}
         {initial?.calendar && calChoice?.value !== `${initial.calendar.accountId}|${initial.calendar.url}` && <p className="text-xs text-indigo-700">Al guardar, la cita se moverá de calendario.</p>}
         <p className="text-xs text-slate-500">
-          📱 {reminder === null ? "Sin aviso." : isIOS ? `${calChoice ? `Te avisará el calendario, ${appointmentReminderLabel(reminder).toLowerCase()}` : "Este dispositivo no avisa por sí solo: guarda la cita en un calendario"}. También avisa Agendario en un móvil Android.` : `Te avisarán ${appointmentReminderLabel(reminder).toLowerCase()}: ${calChoice ? "en el calendario y, " : ""}en la app de Android, con una notificación (también en el coche).`}
+          📱 {reminder === null ? "Sin aviso." : isIOS ? `Te avisará este ${iosDevice}, ${appointmentReminderLabel(reminder).toLowerCase()}${calChoice ? "; también el calendario" : ""}.` : `Te avisarán ${appointmentReminderLabel(reminder).toLowerCase()}: ${calChoice ? "en el calendario y, " : ""}en la app de Android, con una notificación (también en el coche).`}
           {people.length > 0 && " Las personas van en la descripción del evento; no se envía ninguna invitación."}
         </p>
 
@@ -363,7 +363,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, when, o
         {/* Dónde */}
         <div className="space-y-2">
           <span className="label">Dónde{tick(deTexto("place") && live?.place)}</span>
-          <div className="flex gap-2">
+          <div className="cita-donde flex gap-2">
             <input className="input" value={place.text} onChange={(e) => setPlace({ text: e.target.value, lat: null, lon: null })} maxLength={500} placeholder="Lugar o dirección" aria-label="Lugar" />
             <button type="button" className="btn shrink-0 rounded-lg border border-indigo-300 bg-white px-3 text-indigo-800 hover:bg-indigo-50" onClick={() => setPlaceContact(true)}><span aria-hidden="true">👤</span> <span className="hidden sm:inline">Un contacto</span><span className="sm:hidden">Contacto</span></button>
             <button type="button" className="btn shrink-0 rounded-lg border border-indigo-300 bg-white px-3 text-indigo-800 hover:bg-indigo-50" onClick={() => setSearching(true)}><Icon name="map" /> <span className="hidden sm:inline">Buscar en el mapa</span><span className="sm:hidden">Mapa</span></button>

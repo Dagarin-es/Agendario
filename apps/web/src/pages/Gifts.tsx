@@ -39,7 +39,7 @@ function Card({ it, onAdd, onEdit, onChanged }: { it: GiftOverviewItem; onAdd: (
         <div className="min-w-0 flex-1">
           <Link to={`/contacts/${it.contactId}`} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{it.contactName}</Link>
           {e && (
-            <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-slate-600">
+            <p className="gift-line flex flex-wrap items-center gap-x-1.5 text-sm text-slate-600">
               <GiftIcon tone={tone as "none"} className="h-4 w-4" />
               {e.emoji && <span aria-hidden="true">{e.emoji}</span>}
               <span>{e.label}{e.turning ? ` (${e.turning})` : ""} · {formatDate(e.date)}</span>
@@ -257,7 +257,7 @@ function IdeasList() {
         ))}
       </div>
       {isLoading && <p className="text-slate-500">Cargando…</p>}
-      {data && !all.length && <div className="card text-sm text-slate-500">Todavía no tienes ideas. Apunta una con «+ Idea» (sin asignarla a nadie, si aún no sabes para quién){isIOS ? "." : " o compártela desde el móvil."}</div>}
+      {data && !all.length && <div className="card text-sm text-slate-500">Todavía no tienes ideas. Apunta una con «+ Idea» (sin asignarla a nadie, si aún no sabes para quién) o compártela desde {isIOS ? "Safari o la app de la tienda" : "el móvil"}.</div>}
       {all.length > 0 && !list.length && <p className="text-sm text-slate-500">No hay ideas con ese filtro.</p>}
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {list.map((i) => (

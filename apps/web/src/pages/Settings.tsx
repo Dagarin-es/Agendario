@@ -49,7 +49,8 @@ import { PermissionSettings } from "../components/Permissions";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
 import { TestModeSettings } from "../components/TestMode";
-import { isAndroid, isApp, isIOS, iosSwitch } from "../lib/platform";
+import { IosNoticeSettings } from "../components/IosNoticeSettings";
+import { iosDevice, isAndroid, isApp, isIOS, iosSwitch } from "../lib/platform";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
@@ -94,7 +95,7 @@ function Communication() {
           // iPadOS no deja elegir la app desde aquí: mailto: abre siempre la predeterminada
           <div>
             <span className="label">App de correo</span>
-            <p className="text-sm text-slate-500">En el iPad se usa la app de correo predeterminada, que se elige en los Ajustes del iPad.</p>
+            <p className="text-sm text-slate-500">En el {iosDevice} se usa la app de correo predeterminada, que se elige en los Ajustes del {iosDevice}.</p>
           </div>
         ) : (
         <label className="block">
@@ -670,7 +671,7 @@ function Appearance() {
       </div>
       {/* En el iPad el cristal es del sistema y obedece a su propio ajuste */}
       {isIOS ? (
-        <p className="max-w-md text-xs text-slate-500">Para reducir la transparencia de las barras y los menús, usa los Ajustes del iPad: Accesibilidad › Pantalla y tamaño del texto › Reducir transparencia.</p>
+        <p className="max-w-md text-xs text-slate-500">Para reducir la transparencia de las barras y los menús, usa los Ajustes del {iosDevice}: Accesibilidad › Pantalla y tamaño del texto › Reducir transparencia.</p>
       ) : (
       <label className="flex max-w-sm cursor-pointer items-center gap-3">
         <span className="min-w-0 flex-1">
@@ -787,6 +788,7 @@ export function SettingsPage() {
       )}
       {tab === "avisos" && (
         <>
+          {isIOS && <IosNoticeSettings />}
           <TodoistSettings Section={Section} />
           {isAndroid && <GiftAlertSettings />}
           {isApp && <GestureSettings />}

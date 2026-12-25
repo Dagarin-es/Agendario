@@ -6,6 +6,9 @@
     "adjustMarginsForEdgeToEdge": "auto",
     "allowMixedContent": true
   },
+  "ios": {
+    "handleApplicationNotifications": false
+  },
   "server": {
     "androidScheme": "https",
     "cleartext": true

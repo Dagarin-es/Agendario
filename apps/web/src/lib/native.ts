@@ -9,6 +9,7 @@ import { commitNativeIcon, setDynamicScale, setNativeIconHook, setSystemDark } f
 import { getServer, getToken } from "./platform";
 import { setSharedImage } from "./shareImage";
 import { shareNative } from "./iosShare";
+import { listenIOS, syncIOS } from "./iosSystem";
 import type { AppointmentAlarm, Reminder } from "@agendario/shared";
 
 type Tones = Record<string, string>; // "0" … "1000" → "#rrggbb"
@@ -55,15 +56,22 @@ export async function haptic() {
 }
 
 /**
- * iPad: solo los plugins oficiales de Capacitor (barra de estado, vibración, pantalla de inicio). Las funciones de
+ * iPad y iPhone: los plugins oficiales de Capacitor y los propios (barras: nativeBars.ts; sistema: iosSystem.ts). Las funciones de
  * `nativeApi` que no se ponen aquí quedan sin definir y cada pantalla las oculta o usa la alternativa de la web.
  */
 async function initIOS() {
   document.documentElement.classList.add("app", "ios");
   nativeApi.shareContent = shareNative;
+  listenIOS();
+  void syncIOS();
   // Lo que tapa el teclado (iOS no encoge la página): las ventanas se colocan por encima (ios.css)
   const view = window.visualViewport;
-  const keyboard = () => { if (view) document.documentElement.style.setProperty("--kb", `${Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))}px`); };
+  const keyboard = () => {
+    if (!view) return;
+    const st = document.documentElement.style;
+    st.setProperty("--kb", `${Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))}px`);
+    st.setProperty("--vt", `${Math.max(0, Math.round(view.offsetTop))}px`); // lo que iOS sube la página para enseñar el campo
+  };
   view?.addEventListener("resize", keyboard);
   view?.addEventListener("scroll", keyboard);
   // La web llega hasta arriba y deja su hueco con --sat (como en Android)
@@ -294,8 +302,9 @@ export async function configureCallLog() {
   }
 }
 
-/** Pasa a la app de Android los recordatorios pendientes para que avise a su hora (sin conexión también). */
+/** Pasa a la app los recordatorios pendientes para que avise a su hora (sin conexión también). En iOS los pide la parte nativa. */
 export async function syncNativeReminders() {
+  if (isIOS) return void syncIOS();
   const p = getCallLog();
   if (!p || !getToken()) return;
   try {

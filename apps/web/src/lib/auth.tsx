@@ -3,6 +3,7 @@ import type { User } from "@agendario/shared";
 import { api, ApiError } from "./api";
 import { setMediaToken, setToken } from "./platform";
 import { lockVault } from "./vault";
+import { syncNativeReminders } from "./native";
 
 export function useMe(enabled = true) {
   return useQuery({
@@ -28,7 +29,10 @@ export function useLogout() {
     lockVault();
     await api.post("/auth/logout").catch(() => undefined);
     setToken(null);
-    qc.clear();
+    void syncNativeReminders(); // en iOS, sin sesión se quitan los avisos y los datos de los widgets
+    // Primero «sin sesión» y después se olvida lo demás: con clear() la pantalla no se enteraba y seguía dentro
     qc.setQueryData(["me"], null);
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+    qc.getMutationCache().clear();
   };
 }

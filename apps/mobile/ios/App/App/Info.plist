@@ -83,5 +83,24 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>es.dagarin.agendario</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>agendario</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>es.dagarin.agendario.refresco</string>
+	</array>
 </dict>
 </plist>

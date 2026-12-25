@@ -1,1 +1,3 @@
 CAPACITOR_DEBUG = true
+// El equipo de Apple va en un fichero que no se sube: equipo.local.xcconfig, con DEVELOPMENT_TEAM = …
+#include? "equipo.local.xcconfig"

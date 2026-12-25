@@ -1,11 +1,11 @@
-/** Barras nativas del iPad: traduce la sección actual a pestañas y botones del sistema (sustituye a Dock y a la cabecera). */
+/** Barras nativas del iPad y el iPhone: traduce la sección actual a pestañas y botones del sistema (sustituye a Dock y a la cabecera). */
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { apiUrl } from "../lib/api";
 import { APP_NAME, APP_VERSION } from "@agendario/shared";
 import { useLogout, useMe } from "../lib/auth";
 import { numbered } from "../lib/nativeDialogs";
-import { getServer } from "../lib/platform";
+import { getServer, iosDevice } from "../lib/platform";
 import { getTheme, onThemeChange, setTheme, type ThemeMode } from "../lib/theme";
 import { initials } from "../lib/format";
 import { useGiftsToBuy, usePendingGifts } from "../lib/gifts";
@@ -24,6 +24,9 @@ const sections = [
   { id: "/upcoming", title: "Fechas", symbol: "calendar" },
   { id: "/reminders", title: "Avisos", symbol: "bell.fill" },
 ];
+
+/** Las pestañas van abajo en el iPhone (también tumbado) y en una ventana estrecha del iPad. */
+const tabsBelow = () => iosDevice === "iPhone" || window.innerWidth < 600;
 
 export function NativeBars({ title, tabTitle, back, contactsActive, sort, giftSort, add }: {
   title: string; tabTitle: string; back: boolean; contactsActive: boolean; sort: boolean; giftSort: boolean; add: boolean;
@@ -44,11 +47,21 @@ export function NativeBars({ title, tabTitle, back, contactsActive, sort, giftSo
   const overdue = useOverdueCount();
   const count: Record<string, number> = { "/upcoming": gifts, "/reminders": overdue };
   // Con las pestañas abajo (iPhone o ventana estrecha) el título de la sección cabe arriba; con ellas arriba, sobra
-  const [narrow, setNarrow] = useState(() => window.innerWidth < 600);
+  const [narrow, setNarrow] = useState(tabsBelow);
   useEffect(() => {
-    const on = () => setNarrow(window.innerWidth < 600);
+    const on = () => setNarrow(tabsBelow());
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
+  }, []);
+
+  // Al bajar por la ficha, el nombre del contacto ocupa el sitio del título
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    const read = () => setCovered(document.documentElement.classList.contains("ficha-moving"));
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => watch.disconnect();
   }, []);
 
   // El menú de tu foto: lo mismo que la hoja de la web (AppShell › MenuSheet)
@@ -75,7 +88,7 @@ export function NativeBars({ title, tabTitle, back, contactsActive, sort, giftSo
   const selected = contactsActive ? "/" : sections.find((s) => (s.id === "/" ? pathname === "/" : pathname.startsWith(s.id)))?.id;
 
   useNativeBars(true, {
-    title: title || (narrow ? tabTitle : ""),
+    title: covered ? "" : title || (narrow ? tabTitle : ""),
     ...(selected ? { selected } : {}),
     tabs: [...sections.map((s) => ({ ...s, ...(count[s.id] ? { badge: String(count[s.id]) } : {}) })), { id: "buscar", title: "Buscar", symbol: "magnifyingglass" }],
     left, right,

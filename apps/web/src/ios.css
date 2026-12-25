@@ -142,7 +142,7 @@
 :is(.ios, #ios) .sel-actions .btn { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; padding: 6px 2px; border-radius: 14px; font-size: 11px; white-space: nowrap; }
 
 /* Ventanas: hoja lisa, título centrado y «cerrar» en un círculo. Se colocan por encima del teclado */
-.ios .modal-wrap { background: rgb(0 0 0 / .28); -webkit-backdrop-filter: none; backdrop-filter: none; padding-bottom: max(var(--sab, 0px), calc(var(--kb, 0px) + 10px)); }
+.ios .modal-wrap { background: rgb(0 0 0 / .28); -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: calc(var(--vt, 0px) + var(--sat, 0px)); padding-bottom: max(var(--sab, 0px), calc(var(--kb, 0px) + 10px)); }
 .ios .modal-wrap > * { max-height: 100%; border-radius: 34px; }
 :is(.ios, #ios) .modal-glass { background: var(--app-surface); border-color: transparent; box-shadow: 0 24px 70px rgb(0 0 0 / .28); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ios .modal-head { position: relative; justify-content: center; min-height: 60px; padding: 8px 60px; border: 0; font-size: 17px; text-align: center; }
@@ -155,3 +155,24 @@
 
 /* Menús que siguen siendo de la web (sugerencias al escribir, emojis…) */
 :is(.ios, #ios) .menu-glass { border-radius: 24px; border-color: transparent; background-color: color-mix(in oklab, var(--glass-solid) 92%, transparent); box-shadow: 0 10px 44px rgb(0 0 0 / .2); }
+
+/* iPhone (o ventana estrecha del iPad): lo que no cabía en una línea */
+@media (max-width: 599px) {
+  .ios .mini-tabs { flex-wrap: nowrap; gap: 2px; }
+  .ios .mini-tabs .m3-subtab { flex: 1 1 auto; padding-inline: 6px; font-size: 13px; }
+  .ios .date-row { column-gap: 6px; }
+  .ios .date-row > span:first-child { flex-basis: 100%; }
+  .ios .date-row > button:last-child { margin-left: auto; }
+  .ios .cita-donde { flex-wrap: wrap; }
+  .ios .cita-donde > .input { flex: 1 0 100%; }
+  .ios .cita-donde > .btn { flex: 1; }
+  .ios .gift-line { display: block; }
+  .ios .gift-line > * { display: inline; margin-right: .3em; }
+  .ios .gift-line svg { display: inline-block; vertical-align: -.15em; }
+}
+
+/* iPhone tumbado: nada queda debajo de la cámara */
+.ios { --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+.ios .m3 { padding-left: var(--sal); padding-right: var(--sar); }
+.ios .modal-wrap { padding-left: var(--sal); padding-right: var(--sar); }
+.ios .ios-header { margin-inline: calc(-1 * var(--sal)) calc(-1 * var(--sar)); padding-left: calc(14px + var(--sal)); padding-right: calc(14px + var(--sar)); }

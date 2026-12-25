@@ -970,14 +970,14 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
       el.style.setProperty("--p", p.toFixed(3));
       el.classList.toggle("is-shrunk", p > 0.9);
       fly(p);
-      if (!pane) html.classList.toggle("ficha-done", p > 0.98);
+      if (!pane) { html.classList.toggle("ficha-done", p > 0.98); html.classList.toggle("ficha-moving", p > 0.4); }
     };
     if (!pane) html.classList.add("ficha-open");
     on();
     target.addEventListener("scroll", on, { passive: true });
     return () => {
       target.removeEventListener("scroll", on);
-      html.classList.remove("ficha-open", "ficha-done");
+      html.classList.remove("ficha-open", "ficha-done", "ficha-moving");
     };
   }, [el, id, cover]);
   return setEl;
@@ -1101,7 +1101,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           ...(c.birthday ? [{ key: "birthday", date: c.birthday, node: (editing === "birthday" ? (
         <DateEditForm label="Cumpleaños" fixedLabel date={c.birthday} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: "birthday", label, date })} />
       ) : (
-        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+        <div className="date-row mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
           <span className="min-w-[9rem] flex-1">{c.prefs.events?.birthday?.emoji ?? "🎂"} Cumpleaños <span className="text-slate-500">· <Copyable value={longDate(c.birthday)}>{formatPartialDate(c.birthday)}</Copyable></span></span>
           <EventControls c={c} eventKey="birthday" defaultGift defaultFelicitar onChange={onChange} />
           {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing("birthday")}><Icon name="edit" /></button>}
@@ -1118,7 +1118,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           ...c.importantDates.map((d) => ({ key: d.id, date: d.date, node: (editing === d.id ? (
           <div><DateEditForm extra={<PrivacySelect kind="date" id={d.id} current={d.privateLevel} onChanged={() => { setEditing(null); onChange(); }} />} label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></div>
         ) : (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
+          <div className="date-row flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
             <span className="min-w-[9rem] flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <PrivacyMark level={d.privateLevel} /> <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
             <EventControls c={c} eventKey={`date:${d.id}`} defaultGift={["anniversary", "saint_day"].includes(d.type)} defaultFelicitar={d.type === "anniversary"} onChange={onChange} />
             {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(d.id)}><Icon name="edit" /></button>}

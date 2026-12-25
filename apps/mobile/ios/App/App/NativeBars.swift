@@ -80,6 +80,7 @@ class BridgeViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(barsPlugin)
+        bridge?.registerPluginInstance(SistemaPlugin())
     }
 }
 

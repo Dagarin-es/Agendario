@@ -17,6 +17,8 @@ export function getTheme(): ThemeMode {
 }
 
 let currentScale: ThemeScale = themeDefs.indigo.palette;
+/** Colores del tema elegido (los widgets de iOS los usan) */
+export const currentPalette = () => currentScale;
 
 /**
  * En la app de Android, si el sistema está en oscuro lo dice la parte nativa: la vista web no siempre
