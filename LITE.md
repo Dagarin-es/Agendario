@@ -73,6 +73,13 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 - Borrado automático pasado un tiempo y límites contra abusos.
 - Fotos reducidas en el móvil. Pieza aparte y pequeña, aprovechando la página de invitado actual.
 
+**Decidido el 25-12**:
+- No habrá versión intermedia: es la Lite con una opción que **se activa aparte**. Los avisos (qué sube, qué se queda en el móvil y exención de responsabilidad) salen **al activarla**; sin activarla no sube nada.
+- A la nube van solo las listas (deseos, invitados y qué está reservado). Coste cero para Daniel: plan gratuito de Cloudflare.
+- Las claves para gestionar las listas tienen que ir en la copia de Drive, para no perderlas al cambiar de móvil.
+- Para usar un subdominio de dagarin.es sin mover el DNS de IONOS: probar con Cloudflare Pages y un registro CNAME.
+- La exención no sustituye a la política de privacidad ni a las obligaciones del RGPD.
+
 **Antes de hacerlo**: comprobar los límites del plan gratuito de Cloudflare vigentes; actualizar la privacidad (RGPD), la ficha de Play (seguridad de los datos) y el mensaje «todo se queda en tu móvil»; elegir un subdominio nuevo (`regalario.dagarin.es` ya apunta a las listas de casa).
 
 Sustituye, cuando se haga, a lo decidido el 30-11 (en la Lite no se crean listas para invitados), que se descartó porque sin servidor no había forma de coordinar.
