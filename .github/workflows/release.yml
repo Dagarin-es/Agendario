@@ -1,0 +1,56 @@
+# Publica la versión sola al subirla a main: si la versión de package.json todavía no tiene
+# Release en GitHub, publica la imagen en Docker Hub y compila la APK, que crea la etiqueta vX.Y.Z
+# y la Release. Si ya la tiene (p. ej. un commit de PENDIENTES.md), no hace nada.
+name: Publicar versión
+run-name: "Publicar · ${{ github.event.head_commit.message || github.ref_name }}"
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# De una en una: un commit que llegue mientras se publica espera y ya encuentra la Release creada
+concurrency:
+  group: publicar-version
+  cancel-in-progress: false
+
+jobs:
+  comprobar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if OUT=$(gh release view "v$V" 2>&1); then
+            echo "La Release v$V ya existe: no se publica nada."
+          elif echo "$OUT" | grep -qi "release not found"; then
+            echo "Versión nueva: $V"
+            echo "version=$V" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::No se ha podido comprobar la Release v$V: $OUT"; exit 1
+          fi
+
+  imagen:
+    needs: comprobar
+    if: needs.comprobar.outputs.version != ''
+    uses: ./.github/workflows/docker.yml
+    with:
+      version: ${{ needs.comprobar.outputs.version }}
+    secrets: inherit
+
+  apk:
+    needs: comprobar
+    if: needs.comprobar.outputs.version != ''
+    uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ needs.comprobar.outputs.version }}
+    secrets: inherit

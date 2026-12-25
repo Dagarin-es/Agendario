@@ -1,5 +1,5 @@
-# Compila y firma la APK de Agendario cada vez que se sube una etiqueta de versión (v1.1.0…)
-# y la adjunta, junto con el manual en PDF, a la Release de GitHub de esa versión.
+# Compila y firma la APK de Agendario y la adjunta, junto con el manual en PDF, a la Release de GitHub.
+# Se lanza desde release.yml (versión nueva en main) o al subir una etiqueta vX.Y.Z a mano.
 # Secretos necesarios (Settings → Secrets and variables → Actions):
 #   ANDROID_KEYSTORE_BASE64    → el fichero agendario-release.jks en base64
 #   ANDROID_KEYSTORE_PASSWORD  → contraseña del almacén (y de la clave)
@@ -13,6 +13,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 permissions:
   contents: write
@@ -20,6 +25,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # Versión que manda release.yml o, si no, el nombre de la etiqueta
+      VER: ${{ inputs.version || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,7 +55,7 @@ jobs:
         run: npm run build:app -w apps/web
 
       - name: Iconos de la beta (cinta «BETA»)
-        if: contains(github.ref_name, '-beta')
+        if: contains(env.VER, '-beta')
         run: |
           node --experimental-strip-types apps/mobile/scripts/icons.mjs --beta
 
@@ -82,8 +90,8 @@ jobs:
           if [ "$FP" != "be1e6a4f1778dc1a05528f99dab3a298cc6665340a333e03a503a0a241bb0975" ]; then
             echo "::error::La APK no está firmada con la clave de Agendario ($FP)"; exit 1
           fi
-          V="${GITHUB_REF_NAME#v}"
-          [ "$GITHUB_REF_TYPE" = "tag" ] || V="dev"
+          V="${VER#v}"
+          [ "$GITHUB_REF_TYPE" = "tag" ] || [ -n "${{ inputs.version }}" ] || V="dev"
           mkdir -p out
           cp "$APK" "out/agendario-$V.apk"
           cp apps/web/public/manual/Agendario-Manual.pdf "out/Agendario-Manual-$V.pdf"
@@ -98,13 +106,15 @@ jobs:
           path: out/*.apk
 
       - name: Adjuntar a la Release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || inputs.version != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.V }}
+          target_commitish: ${{ github.sha }}
           name: Agendario ${{ env.V }}
           body_path: out/notas.md
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          make_latest: ${{ !contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(env.VER, '-') }}
+          make_latest: ${{ !contains(env.VER, '-') }}
           files: |
             out/agendario-${{ env.V }}.apk
             out/Agendario-Manual-${{ env.V }}.pdf

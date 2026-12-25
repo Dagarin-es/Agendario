@@ -1,4 +1,5 @@
-# Publica la imagen en Docker Hub cada vez que se sube una etiqueta de versión (v0.7.0-beta, v1.0.0…).
+# Publica la imagen en Docker Hub. Se lanza desde release.yml (versión nueva en main)
+# o al subir una etiqueta de versión a mano (v0.7.0-beta, v1.0.0…).
 # Necesita dos secretos en GitHub (Settings → Secrets and variables → Actions):
 #   DOCKERHUB_USERNAME  → usuario de Docker Hub
 #   DOCKERHUB_TOKEN     → token de acceso de Docker Hub (Read & Write)
@@ -13,6 +14,11 @@ run-name: "Imagen Docker ${{ github.ref_name }}"
 on:
   push:
     tags: ["v*"]
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 jobs:
   docker:
@@ -35,7 +41,8 @@ jobs:
       - name: Etiquetas
         id: meta
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V="${{ inputs.version || github.ref_name }}"
+          V="${V#v}"
           IMG="${{ vars.DOCKERHUB_IMAGE || 'dagarines/agendario' }}"
           case "$V" in
             *-*) echo "tags=$IMG:$V,$IMG:beta" >> "$GITHUB_OUTPUT" ;;
