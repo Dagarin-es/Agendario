@@ -29,6 +29,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producción y Daniel lo diga. **Ko-fi: nunca en la landing de la Lite.**
 
+- **(25-12) Listas de deseos con «buzón» en la nube** (probablemente Cloudflare): solo cuando la Lite esté aprobada, publicada en Google Play y al día con `main`. Detalle en `LITE.md` (rama `lite`).
+
 ## Decisiones tomadas
 
 - 12-12: **IA opcional para entender la cita: descartada**.
