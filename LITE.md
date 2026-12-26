@@ -420,3 +420,8 @@ Al pedir el acceso a producción, Google pregunta por la prueba cerrada (cómo s
 
 ## Información en los mensajes de error (apuntado el 25-12-2026)
 Como en la completa: junto a los mensajes de error, una (i) en un círculo que explique qué es y cómo solucionarlo. En la Lite no hay sesión ni servidor, así que aplica a los errores propios (copia en Drive, permisos, importar…).
+
+## Apuntado el 26-12 (completa y Lite)
+
+- **Ficha › Regalos: pestañas en una línea** (botones más pequeños para que «Gustos» no salte de fila). Aplica: mismo código.
+- **(En estudio) Distribución de la ficha a medida** (orden y media página o ancho completo desde Direcciones, general o por contacto). Aplica.
