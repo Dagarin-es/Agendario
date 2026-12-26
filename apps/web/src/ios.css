@@ -85,6 +85,9 @@
 :is(.ios, #ios) .fav-toggle { border-color: transparent; border-radius: 14px; background: var(--ios-fill); color: var(--color-slate-500); }
 :is(.ios, #ios) .fav-toggle.is-on { color: var(--color-amber-500); }
 
+/* Asa para mover las secciones de la ficha: se ve igual de pequeña, pero se acierta mejor con el dedo */
+.ios .fsec-grip::after { content: ""; position: absolute; inset: -14px -14px -8px; }
+
 /* Botones del contenido: píldora lisa con el tono del tema; el principal, relleno; los de borrar, en rojo */
 :is(.ios, #ios) :is(.btn-ghost, .btn-primary, .btn-danger, .chip-btn, .gchip, .add-btn, .glass-btn, .ficha-tile, .map-open, .btn:where([class*="border-indigo"]), .store-link) {
   background-image: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -158,8 +161,9 @@
 
 /* iPhone (o ventana estrecha del iPad): lo que no cabía en una línea */
 @media (max-width: 599px) {
-  .ios .mini-tabs { flex-wrap: nowrap; gap: 2px; }
-  .ios .mini-tabs .m3-subtab { flex: 1 1 auto; padding-inline: 6px; font-size: 13px; }
+  /* Teléfonos · Emails · Redes y webs: solo el texto, como las de Regalos */
+  :is(.ios, #ios) .ficha-join > .lg-seg .m3-subtab { flex: 1 1 auto; min-width: 0; gap: 3px; padding-inline: 6px; font-size: 13px; white-space: nowrap; }
+  :is(.ios, #ios) .ficha-join > .lg-seg .m3-subtab > :is(svg, .icon-emoji) { display: none; }
   .ios .date-row { column-gap: 6px; }
   .ios .date-row > span:first-child { flex-basis: 100%; }
   .ios .date-row > button:last-child { margin-left: auto; }

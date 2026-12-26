@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { fichaSections, type FichaLayout, type FichaSection } from "@agendario/shared";
-import { isApp } from "../lib/platform";
+import { haptic } from "../lib/native";
+import { openMenu as openNativeMenu } from "../lib/nativeDialogs";
+import { isApp, isIOS } from "../lib/platform";
 
 /** La ficha de siempre: trabajadores a todo lo ancho y, debajo, dos columnas. */
 const DEFAULT: FichaLayout = [
@@ -17,6 +19,14 @@ const complete = (saved?: FichaLayout): FichaLayout => {
   const seen = new Set<FichaSection>();
   const list = (saved ?? []).filter((x) => fichaSections.includes(x.id) && !seen.has(x.id) && seen.add(x.id));
   return [...list, ...DEFAULT.filter((x) => !seen.has(x.id))];
+};
+
+/** En iOS, mantener el dedo seleccionaba texto y desplazaba la página: hay que anular el toque a mano (como en DragHandle). */
+const stopTouch = (e: TouchEvent) => e.preventDefault();
+const gripRef = (el: HTMLButtonElement | null) => {
+  if (!isIOS || !el) return;
+  el.addEventListener("touchstart", stopTouch, { passive: false });
+  return () => el.removeEventListener("touchstart", stopTouch);
 };
 
 /** Dónde se soltaría la sección que se arrastra. */
@@ -43,11 +53,13 @@ export function FichaSections({ layout, canEdit, parts, onSave }: { layout?: Fic
   }
 
   const scrollTop = () => (document.querySelector(".two-pane-detail")?.scrollTop ?? 0) + window.scrollY;
-  const openMenu = (id: FichaSection, x: number, y: number) => {
+  const openMenu = (id: FichaSection, x: number, y: number, grip: Element) => {
     clearTimeout(press.current?.timer);
     press.current = null;
     setDrag(null);
-    setMenu({ id, x, y });
+    if (isIOS) void haptic();
+    // En el iPad, el menú de Apple; en lo demás, el de siempre
+    openNativeMenu(grip, [{ items: [{ title: "Restablecer orden original", symbol: "arrow.counterclockwise", onSelect: () => onSave(undefined) }] }], () => setMenu({ id, x, y }));
   };
 
   const dropAt = (x: number, y: number, id: FichaSection): Drop | null => {
@@ -84,9 +96,10 @@ export function FichaSections({ layout, canEdit, parts, onSave }: { layout?: Fic
   const gripProps = (id: FichaSection) => ({
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
       if (e.button > 0) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
+      const grip = e.currentTarget;
+      grip.setPointerCapture(e.pointerId);
       const { clientX: x, clientY: y } = e;
-      press.current = { id, x, y, scroll: scrollTop(), moved: false, touch: e.pointerType === "touch", timer: window.setTimeout(() => openMenu(id, x, y), 1500) };
+      press.current = { id, x, y, scroll: scrollTop(), moved: false, touch: e.pointerType === "touch", timer: window.setTimeout(() => openMenu(id, x, y, grip), isIOS ? 800 : 1500) };
     },
     onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
       const p = press.current;
@@ -114,7 +127,7 @@ export function FichaSections({ layout, canEdit, parts, onSave }: { layout?: Fic
     onContextMenu: (e: MouseEvent<HTMLButtonElement>) => {
       e.preventDefault();
       if (press.current?.touch) return; // con el dedo manda el temporizador
-      openMenu(id, e.clientX, e.clientY);
+      openMenu(id, e.clientX, e.clientY, e.currentTarget);
     },
   });
 
@@ -124,7 +137,7 @@ export function FichaSections({ layout, canEdit, parts, onSave }: { layout?: Fic
     return (
       <div key={it.id} data-fsec={it.id} className={`fsec ${over} ${dragging ? "fsec-drag" : ""}`} style={dragging ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}>
         {canEdit && (
-          <button type="button" className="fsec-grip" title="Arrastra para mover la sección (botón derecho: opciones)" aria-label="Mover la sección" {...gripProps(it.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ id: it.id, x: r.left, y: r.bottom }); } }}>
+          <button ref={gripRef} type="button" className="fsec-grip" title="Arrastra para mover la sección (botón derecho: opciones)" aria-label="Mover la sección" {...gripProps(it.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); openMenu(it.id, r.left, r.bottom, e.currentTarget); } }}>
             <svg viewBox="0 0 24 10" width="22" height="9" fill="currentColor" aria-hidden="true">{[4, 12, 20].map((x) => [2.5, 7.5].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.7" />))}</svg>
           </button>
         )}

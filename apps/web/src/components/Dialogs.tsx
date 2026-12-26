@@ -1,4 +1,4 @@
-import { ErrorText } from "./ErrorText";
+import { ErrorText, errorHelp } from "./ErrorText";
 import { createPortal } from "react-dom";
 import { nativeConfirm } from "../lib/nativeDialogs";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -103,8 +103,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   const ask = useCallback<Ask>(async (o) => {
     // En el iPad, el aviso del sistema (salvo que el mensaje lleve algo más que texto)
+    // En el aviso del sistema no cabe la (i) de los errores: la explicación va escrita debajo
+    const help = o.alert && typeof o.message === "string" ? errorHelp(o.message) : undefined;
     const native = await nativeConfirm({
-      title: o.title, message: o.message, confirm: o.confirmText ?? (o.alert ? "Entendido" : "Aceptar"),
+      title: o.title, message: help ? `${o.message}\n\n${help[1]}\n\n${help[2]}` : o.message, confirm: o.confirmText ?? (o.alert ? "Entendido" : "Aceptar"),
       ...(o.alert ? {} : { cancel: o.cancelText ?? "Cancelar" }), danger: !!o.danger,
     });
     return native ?? new Promise<boolean>((resolve) => setState({ ...o, resolve }));

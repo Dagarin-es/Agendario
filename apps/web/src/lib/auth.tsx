@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@agendario/shared";
 import { api, ApiError } from "./api";
-import { setMediaToken, setToken } from "./platform";
+import { isIOS, setMediaToken, setToken } from "./platform";
 import { lockVault } from "./vault";
 import { syncNativeReminders } from "./native";
 
@@ -22,7 +22,7 @@ export function useMe(enabled = true) {
         return me;
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
-          if (e.message !== "No autenticado") setExpired(e.message);
+          if (e.message !== "No autenticado") { setExpired(e.message); if (isIOS) void syncNativeReminders(); }
           return null;
         }
         throw e;

@@ -5,7 +5,8 @@ import { RemindersPage } from "./pages/Reminders";
 import { NotesPage } from "./pages/Notes";
 import { ProjectDetailPage, ProjectsPage } from "./pages/Projects";
 import { ServerSetup } from "./pages/ServerSetup";
-import { getServer, isAndroid, isApp, setServer } from "./lib/platform";
+import { getServer, isAndroid, isApp, isIOS, setServer } from "./lib/platform";
+import { syncNativeReminders } from "./lib/native";
 import { CallLogPage } from "./pages/CallLog";
 import { HistoryPage } from "./pages/History";
 import { TrashPage } from "./pages/Trash";
@@ -44,6 +45,7 @@ export function App() {
   useEffect(() => {
     const on = (e: Event) => {
       setExpired((e as CustomEvent<string>).detail);
+      if (isIOS) void syncNativeReminders(); // sin sesión, fuera las notificaciones y los datos de los widgets
       qc.setQueryData(["me"], null);
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
     };
