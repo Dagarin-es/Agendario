@@ -290,7 +290,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Pendiente para la próxima versión de la Lite
 
-- **(26-12) Calendario** (mes por defecto, vista Agenda, número de semana del año): la Lite **aún no tiene** vista de calendario; si la recibe al traer `main`, **encajan**. El botón de sincronizar **no aplica** (sin calendarios externos).
+- **(26-12) Calendario** (vista Agenda por defecto, orden Agenda · Semana · Mes, número de semana del año): la Lite **aún no tiene** vista de calendario; si la recibe al traer `main`, **encajan**. El botón de sincronizar y cambiar el nombre de los calendarios **no aplican** (sin calendarios externos).
 - **(19-12, de la completa) Foco en «Escribe la cita»**: al traer ese cuadro a la Lite, que en una cita nueva se enfoque **siempre** (hoy la Lite aún no lo tiene y enfoca el título).
 
 - **(26-12) Sombras cortadas en los botones de la ficha** (web de la completa): **hoy no afecta** a la Lite, que no tiene el contenedor que las recorta (`.ficha-subclip`); al traer `main`, traer ya el arreglo y revisar las sombras.
