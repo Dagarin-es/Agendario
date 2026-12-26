@@ -6,6 +6,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **(26-12) Ficha › Regalos: pestañas en una línea.** Con los contadores, «Gustos» salta a una segunda fila (visto en la web, recuadro a media página). Hacer los botones algo más pequeños (`MiniTabs` en `GiftExtras.tsx`) para que quepan las cuatro, también en el móvil. *Lite: aplica (mismo código).*
+- **(26-12, en estudio: falta el sí de Daniel) Distribución de la ficha a medida**: desde Direcciones hacia abajo, reordenar las secciones y elegir media página o ancho completo, guardado incluso por contacto (p. ej. Relaciones debajo de Efemérides). Propuesta: una distribución general y excepciones por contacto, por usuario; en el móvil solo cuenta el orden. *Lite: aplica.*
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.
   - **Espacio privado:** lo privado es privado; no se comparte (ni un contacto marcado privado ni sus datos).
