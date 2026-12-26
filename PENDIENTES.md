@@ -8,6 +8,11 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 - **(26-12) Un calendario con la contraseña mal echa de Agendario** (web y Android; fallo de la 3.4.0, lo primero que arreglar). Si Google, Fastmail o CalDAV rechazan la contraseña o el permiso de un calendario, el servidor responde 401 (`routes/appointments.ts`) y `lib/api.ts` lo toma por sesión caducada: cierra la sesión y lleva a la pantalla de entrada. Arreglo ya hecho en la rama `ios` (`lib/api.ts`): cerrar solo si el mensaje es «Sesión caducada», «Usuario desactivado» o «No autenticado». *Lite: no aplica (sin servidor ni calendarios externos).*
 - **(26-12) Sombras de los botones de la ficha** (web): las de Editar · Duplicar · Historial · Portada · Borrar no se ven bien; se cortan en un borde recto por debajo y por los lados. Causa probable: `.web .ficha-subclip` (`ficha.css`) tiene `overflow: hidden` con muy poco margen (6 px a los lados, 4 px abajo). Dar aire sin romper el plegado de la banda ni cambiar la altura total de la página (arreglo del «temblor» de la 3.0.1).
+- **(26-12) Calendario** (Fechas › Calendario):
+  - **Botón de sincronizar** en el propio calendario: sincroniza las cuentas y vuelve a leer los eventos (sin la caché de 2 min; `events?fresh`).
+  - **Vista por defecto: Mes** (hoy Semana). Los enlaces con `?v=` siguen mandando.
+  - **Vista Agenda**, junto a Semana y Mes: lista seguida por días para ir viendo todo (citas de Agendario y eventos de los demás calendarios). Ojo: el servidor entrega como mucho 62 días por consulta; cargar por tramos al bajar.
+  - **Número de semana del año** (ISO) en la vista Semana, en lugar de la semana del mes (`WeekView`, `Appointments.tsx`). Cambiar también el widget de Android (`CalWidgets.java`), que hace la misma cuenta.
 
 ## Versiones mayores
 
