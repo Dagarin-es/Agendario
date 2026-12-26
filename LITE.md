@@ -426,3 +426,4 @@ Como en la completa: junto a los mensajes de error, una (i) en un círculo que e
 - **Ficha › Regalos: pestañas en una línea** (botones más pequeños para que «Gustos» no salte de fila). Aplica: mismo código.
 - **Distribución de la ficha a medida** (confirmada): secciones debajo de Direcciones, asa en cada una, siempre por contacto; en el móvil solo el orden y restablecer. Aplica.
 - **Ficha: pestaña «Redes y webs» en lugar de «Otros»** y sin el recuadro de abajo; el apodo, bajo el nombre. Aplica.
+- **Gustos: color favorito y tallas** (de qué prenda y qué talla). Aplica.
