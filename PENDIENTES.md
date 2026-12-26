@@ -10,9 +10,10 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **(26-12) Sombras de los botones de la ficha** (web): las de Editar · Duplicar · Historial · Portada · Borrar no se ven bien; se cortan en un borde recto por debajo y por los lados. Causa probable: `.web .ficha-subclip` (`ficha.css`) tiene `overflow: hidden` con muy poco margen (6 px a los lados, 4 px abajo). Dar aire sin romper el plegado de la banda ni cambiar la altura total de la página (arreglo del «temblor» de la 3.0.1).
 - **(26-12) Calendario** (Fechas › Calendario):
   - **Botón de sincronizar** en el propio calendario: sincroniza las cuentas y vuelve a leer los eventos (sin la caché de 2 min; `events?fresh`).
-  - **Vista por defecto: Mes** (hoy Semana). Los enlaces con `?v=` siguen mandando.
-  - **Vista Agenda**, junto a Semana y Mes: lista seguida por días para ir viendo todo (citas de Agendario y eventos de los demás calendarios). Ojo: el servidor entrega como mucho 62 días por consulta; cargar por tramos al bajar.
+  - **Vista Agenda** nueva: lista seguida por días para ir viendo todo (citas de Agendario y eventos de los demás calendarios). Ojo: el servidor entrega como mucho 62 días por consulta; cargar por tramos al bajar.
+  - **Orden del selector: Agenda · Semana · Mes**, y **Agenda por defecto** (hoy Semana). Los enlaces con `?v=` siguen mandando.
   - **Número de semana del año** (ISO) en la vista Semana, en lugar de la semana del mes (`WeekView`, `Appointments.tsx`). Cambiar también el widget de Android (`CalWidgets.java`), que hace la misma cuenta.
+  - **Cambiar el nombre de cada calendario**, en el engranaje de la vista (`CalendarsDialog`), junto al color. Solo en Agendario (no se renombra en Google ni Fastmail); guardarlo en las preferencias de la vista (`CalendarViewPref`) y usarlo en la leyenda, los eventos y los widgets. Hoy solo se puede renombrar la cuenta.
 
 ## Versiones mayores
 
