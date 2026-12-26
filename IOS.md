@@ -12,7 +12,9 @@ Daniel pega esto en el Mac:
 - Después de fusionar: `npm install`, compilar y `npx cap sync ios`.
 - Al terminar una versión, marcarla abajo como «Hecha en iPad».
 
-## 3.4.0 (26-12) — pendiente
+## 3.4.0 (26-12) — fusionada en el Mac; falta verla en GitHub
+
+Daniel marcó la fusión como hecha (26-12). La rama `ios` de GitHub aún no la muestra: subirla con `git push origin ios` y, cuando lo de «Revisar en el iPad» esté comprobado, marcar «Hecha en iPad».
 
 **Llega con la fusión**
 - Ficha: pestaña «Redes y webs» en lugar de «Otros»; apodo bajo el nombre.

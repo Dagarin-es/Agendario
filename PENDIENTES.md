@@ -1,6 +1,6 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (26-12):** **3.4.0** generada. El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
+> **Dónde está el trabajo (26-12):** **3.4.0** instalada y comprobada entera; no hay nada a medias. La Lite espera la respuesta de Google a la solicitud de producción (enviada el 26-12). El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
@@ -23,6 +23,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **(En suspenso) Outlook / Microsoft 365** cuando llegue la cuenta de empresa. Cuando la oficina pase a Outlook (principios de 2027): añadir la Gmail normal en el nuevo Outlook.
 - **Revisión de seguridad cada dos meses**: tarea programada el día 8 de los meses pares (primera, 08-02-2027); solo informa.
 - **Importar desde la Lite**: si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
+- **Por probar**: traer a Agendario una copia real de la Lite con un aviso de varias personas (arreglado en la 3.4.0, sin probar con una copia de verdad).
+- **iPad**: la rama `ios` de GitHub todavía no muestra la fusión de la 3.4.0; si se ha hecho en el Mac, falta subirla (`git push origin ios`).
 - **Apuntar en `LITE.md`** el foco en «Escribe la cita» (beta.6) cuando toque.
 
 ## Pendiente de la Lite
@@ -40,5 +42,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada: 3.4.0** (26-12). Última instalada y comprobada: 3.3.3 (25-12).
+- **Última generada, instalada y comprobada: 3.4.0** (26-12, las 18 casillas del PDF).
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».
