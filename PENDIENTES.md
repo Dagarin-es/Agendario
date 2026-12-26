@@ -6,6 +6,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **(26-12) Sombras de los botones de la ficha** (web): las de Editar · Duplicar · Historial · Portada · Borrar no se ven bien; se cortan en un borde recto por debajo y por los lados. Causa probable: `.web .ficha-subclip` (`ficha.css`) tiene `overflow: hidden` con muy poco margen (6 px a los lados, 4 px abajo). Dar aire sin romper el plegado de la banda ni cambiar la altura total de la página (arreglo del «temblor» de la 3.0.1).
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.
   - **Espacio privado:** lo privado es privado; no se comparte (ni un contacto marcado privado ni sus datos).
