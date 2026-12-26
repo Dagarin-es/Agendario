@@ -109,6 +109,7 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   const [row] = await db
     .select({
       sessionId: schema.sessions.id,
+      expiresAt: schema.sessions.expiresAt,
       id: schema.users.id,
       email: schema.users.email,
       name: schema.users.name,
@@ -122,7 +123,14 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
     .limit(1);
 
   if (!row || row.disabled) throw new HTTPException(401, { message: row?.disabled ? "Usuario desactivado" : "Sesión caducada" });
-  const { disabled: _d, sessionId, ...user } = row;
+  const { disabled: _d, sessionId, expiresAt, ...user } = row;
+  // 3.4 · La sesión se renueva con el uso (una vez al día): solo caduca tras 30 días sin abrir Agendario
+  const full = config.sessionDays * 86_400_000;
+  if (token && expiresAt.getTime() - Date.now() < full - 86_400_000) {
+    const next = new Date(Date.now() + full);
+    await db.update(schema.sessions).set({ expiresAt: next }).where(eq(schema.sessions.id, sessionId));
+    if (getCookie(c, SESSION_COOKIE) === token) setCookie(c, SESSION_COOKIE, token, { httpOnly: true, secure: config.secureCookies, sameSite: "Lax", path: "/", expires: next });
+  }
   // Con contraseña provisional solo se puede cambiarla (o salir): el resto de la API espera
   if (user.mustChangePassword && !/^\/api\/auth\/(me|password|logout|avatar)$/.test(c.req.path))
     throw new HTTPException(403, { message: "Antes tienes que cambiar la contraseña provisional" });

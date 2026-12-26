@@ -5,6 +5,8 @@ import { APP_VERSION } from "@agendario/shared";
 import { BetaBadge } from "../components/BetaBadge";
 import { api } from "../lib/api";
 import { getServer, isApp, setMediaToken, setToken } from "../lib/platform";
+import { ErrorText } from "../components/ErrorText";
+import { takeExpired } from "../lib/auth";
 import { SelfHostedNotice } from "../components/SelfHosted";
 
 export function LoginPage() {
@@ -16,6 +18,7 @@ export function LoginPage() {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
+  const [expired] = useState(takeExpired);
   const [busy, setBusy] = useState(false);
   const registering = mode === "register" || status?.firstUser;
 
@@ -74,7 +77,8 @@ export function LoginPage() {
             autoComplete={registering ? "new-password" : "current-password"}
           />
         </div>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {expired && !error && <ErrorText className="text-sm text-red-600">{expired}</ErrorText>}
+        {error && <ErrorText className="text-sm text-red-600">{error}</ErrorText>}
         <button className="btn-primary w-full" disabled={busy}>
           {registering ? "Crear cuenta" : "Entrar"}
         </button>

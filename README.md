@@ -2,7 +2,7 @@
 
 <img src="design/icons/agendario-libreta.svg" alt="" width="72">
 
-> **Tus contactos, tu servidor.** Versión estable 3.3.3 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
+> **Tus contactos, tu servidor.** Versión estable 3.4.0 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
 >
 > **[English summary below](#english)** · [Capturas y presentación](https://dagarin.es/agendario) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
 
@@ -97,6 +97,7 @@ Abre `http://IP_DEL_SERVIDOR:3002` y crea la cuenta de administrador. Para actua
 - **Compartir desde una tienda** (1.7): «Compartir → Agendario» rellena el regalo con nombre, foto y precio; Idea, Comprado o Ya regalado, con su ocasión.
 - **Compartir un contacto** (1.9) eligiendo los datos, como texto, PDF, correo o tarjeta .vcf.
 - **Iconos en webs y redes** de cada ficha (1.10), descargados por tu propio servidor.
+- **Ficha a tu gusto**: secciones que se ordenan arrastrando, por contacto, y gustos con color favorito y tallas (3.4).
 - **Gustos para regalar** en cada ficha, **copiar datos** manteniendo pulsado, **dirección de la empresa enlazada** y **gestos** configurables en todas las listas de la app (1.9).
 - **Mis deseos y listas para regalarte** (1.6; nota privada y foto en grande en la 1.7): tu lista de deseos, ocasiones («Navidad 2026») y lista siempre abierta, con un **enlace personal para cada invitado** que se abre en el navegador sin cuenta. Los invitados marcan «Lo regalo yo» o «entre varios» y ven quién regala cada cosa; tú no, hasta la revelación, que pasa lo regalado a **Recibidos**. Ver *Mis deseos y listas para regalarte*.
 - **Etiquetas** en 20 colores, con subetiquetas que se ordenan **arrastrando**, para clasificar contactos y **filtrar** la lista. Son **personales**.

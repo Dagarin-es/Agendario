@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 3.0.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "3.3.3";
+export const APP_VERSION = "3.4.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -1278,7 +1278,15 @@ export const userPrefsSchema = z.object({
 export type UserPrefs = z.infer<typeof userPrefsSchema>;
 
 /** Preferencias de un usuario para un contacto concreto (ids de los datos elegidos). */
+/** 3.4 · Secciones de la ficha que se pueden reordenar (las de debajo de Direcciones). */
+export const fichaSections = ["employees", "gifts", "relationships", "reminders", "dates", "events"] as const;
+export type FichaSection = (typeof fichaSections)[number];
+export const fichaLayoutSchema = z.array(z.object({ id: z.enum(fichaSections), full: z.boolean().default(false), col: z.number().int().min(0).max(1).default(0) })).max(fichaSections.length);
+export type FichaLayout = z.infer<typeof fichaLayoutSchema>;
+
 export const contactPrefsSchema = z.object({
+  /** Distribución propia de la ficha de este contacto; sin ella, la de siempre */
+  layout: fichaLayoutSchema.optional(),
   callPhoneId: z.string().max(64).nullable().default(null),
   messagePhoneId: z.string().max(64).nullable().default(null),
   emailId: z.string().max(64).nullable().default(null),
@@ -1672,9 +1680,14 @@ export const tastesSchema = z.object({
   likes: z.string().max(5000).default(""),
   dislikes: z.string().max(5000).default(""),
   notes: z.string().max(5000).default(""),
+  /** 3.4 · opcionales para que las apps anteriores, que no los envían, no los borren */
+  color: z.string().max(100).optional(),
+  sizes: z.array(z.object({ what: z.string().max(60), size: z.string().max(30) })).max(30).optional(),
 });
-export type Tastes = z.infer<typeof tastesSchema>;
-export const emptyTastes: Tastes = { likes: "", dislikes: "", notes: "" };
+export type TasteSize = { what: string; size: string };
+export interface Tastes { likes: string; dislikes: string; notes: string; color: string; sizes: TasteSize[] }
+export const emptyTastes: Tastes = { likes: "", dislikes: "", notes: "", color: "", sizes: [] };
+export const tasteSizeSuggestions = ["Zapatos", "Pantalones", "Camisetas", "Camisas"];
 
 // ---------- Compartir un contacto eligiendo los datos ----------
 
@@ -1718,7 +1731,8 @@ function giftsText(c: ContactDetail) {
 
 function tastesText(t: Tastes | undefined) {
   if (!t) return "";
-  return [t.likes.trim() && `Le gusta: ${t.likes.trim()}`, t.dislikes.trim() && `No le gusta: ${t.dislikes.trim()}`, t.notes.trim() && t.notes.trim()]
+  const sizes = (t.sizes ?? []).filter((x) => x.size.trim()).map((x) => `${x.what.trim() || "Talla"} ${x.size.trim()}`).join(" · ");
+  return [t.likes.trim() && `Le gusta: ${t.likes.trim()}`, t.dislikes.trim() && `No le gusta: ${t.dislikes.trim()}`, t.color?.trim() && `Color favorito: ${t.color.trim()}`, sizes && `Tallas: ${sizes}`, t.notes.trim() && t.notes.trim()]
     .filter(Boolean)
     .join("\n");
 }

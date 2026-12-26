@@ -1,3 +1,4 @@
+import { ErrorText } from "../components/ErrorText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
@@ -102,7 +103,7 @@ export function HistoryPage() {
       </div>
 
       {isLoading && <p className="text-slate-500">Cargando…</p>}
-      {error && <p className="text-red-600">{(error as Error).message}</p>}
+      {error && <ErrorText className="text-red-600">{(error as Error).message}</ErrorText>}
       {data && !data.length && <p className="card text-sm text-slate-500">Todavía no hay cambios registrados para este contacto.</p>}
 
       <ol className="relative space-y-4 border-l-2 border-indigo-100 pl-5">

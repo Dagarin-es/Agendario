@@ -1,3 +1,5 @@
+import { ErrorText } from "../components/ErrorText";
+import { FichaSections } from "../components/FichaSections";
 import { showToast } from "../lib/toast";
 import { ContactPrivacyButton, PrivacyChoice, PrivacyMark, PrivacySelect, markPrivate } from "../components/Vault";
 import { useLeaveTo } from "../lib/nav";
@@ -15,9 +17,9 @@ import {
   longDate,
   oneLineAddress,
   emptyTastes,
+  type FichaLayout,
   type Address,
   type LabeledValue,
-  mobileNameLabels,
   dateTypes,
   relationshipLabels,
   relationshipTypes,
@@ -259,82 +261,6 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
   );
 }
 
-/** Ventana para cambiar un solo dato suelto (apodo). */
-function TextDialog({ title, label, initial, placeholder, saving, onSave, onClose }: { title: string; label: string; initial: string; placeholder?: string; saving?: boolean; onSave: (v: string) => void; onClose: () => void }) {
-  const [v, setV] = useState(initial);
-  return (
-    <Modal
-      title={title}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
-          <button type="button" className="glass glass-btn gb gb-primary" disabled={saving} onClick={() => onSave(v.trim())}>{saving ? "Guardando…" : "Guardar"}</button>
-        </>
-      }
-    >
-      <form className="px-4 py-3" onSubmit={(e) => { e.preventDefault(); if (!saving) onSave(v.trim()); }}>
-        <label className="label">{label}</label>
-        <input className="input" autoFocus value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} />
-      </form>
-    </Modal>
-  );
-}
-
-/** Pestaña «Otros»: apodo y nombre en el móvil, editables en el sitio. */
-function OtherData({ c, onChange }: { c: ContactDetail; onChange: () => void }) {
-  const alert = useAlert();
-  const [open, setOpen] = useState<"nick" | "mobile" | null>(null);
-  const [mobile, setMobile] = useState(c.mobileName ?? "full");
-  const save = useMutation({
-    mutationFn: (patch: Record<string, string>) => api.patch(`/contacts/${c.id}`, patch),
-    onSuccess: () => { setOpen(null); onChange(); },
-    onError: (e) => alert("No se ha podido guardar", (e as Error).message),
-  });
-  const mobileAlias = c.mobileName === "nickname" ? c.nickname.trim() : c.mobileName === "display" ? c.displayName : "";
-  const iconBtn = "glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0";
-  return (
-    <>
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <Row label="Apodo">{c.nickname ? <Copyable value={c.nickname}>{c.nickname}</Copyable> : <span className="text-slate-400">Sin apodo</span>}</Row>
-        </div>
-        {c.canEdit && <button type="button" className={iconBtn} title="Editar" aria-label="Editar apodo" onClick={() => setOpen("nick")}><Icon name="edit" size={14} /></button>}
-      </div>
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <Row label="En el móvil">
-            {mobileAlias ? <Copyable value={mobileAlias}>{mobileAlias}</Copyable> : <span className="text-slate-500">Nombre y apellidos</span>}{" "}
-            <span className="text-sm text-slate-400">(nombre que ven la agenda del móvil y WhatsApp)</span>
-          </Row>
-        </div>
-        {c.canEdit && <button type="button" className={iconBtn} title="Editar" aria-label="Editar nombre en el móvil" onClick={() => { setMobile(c.mobileName ?? "full"); setOpen("mobile"); }}><Icon name="edit" size={14} /></button>}
-      </div>
-      {open === "nick" && <TextDialog title="Apodo" label="Apodo" initial={c.nickname} saving={save.isPending} onClose={() => setOpen(null)} onSave={(v) => save.mutate({ nickname: v })} />}
-      {open === "mobile" && (
-        <Modal
-          title="Nombre en el móvil"
-          onClose={() => setOpen(null)}
-          footer={
-            <>
-              <button type="button" className="glass glass-btn gb" onClick={() => setOpen(null)}>Cancelar</button>
-              <button type="button" className="glass glass-btn gb gb-primary" disabled={save.isPending} onClick={() => save.mutate({ mobileName: mobile })}>{save.isPending ? "Guardando…" : "Guardar"}</button>
-            </>
-          }
-        >
-          <div className="px-4 py-3">
-            <label className="label">Nombre en el móvil <span className="font-normal text-slate-400">(el que verán la agenda del móvil y WhatsApp)</span></label>
-            <Select className="input" value={mobile} onChange={(e) => setMobile(e.target.value as ContactDetail["mobileName"])}>
-              {(Object.keys(mobileNameLabels) as ContactDetail["mobileName"][]).map((k) => <option key={k} value={k}>{mobileNameLabels[k]}{k === "full" ? " (por defecto)" : ""}</option>)}
-            </Select>
-            {mobile === "nickname" && !c.nickname.trim() && <p className="mt-1 text-xs text-amber-700">Sin apodo: el móvil seguirá mostrando el nombre y apellidos.</p>}
-          </div>
-        </Modal>
-      )}
-    </>
-  );
-}
-
 /** Direcciones de la ficha: ver, copiar, añadir, cambiar y enlazar con la de la empresa. */
 function Addresses({ c, tag, onChange }: { c: ContactDetail; tag: (itemId?: string) => ReactNode; onChange: () => void }) {
   const alert = useAlert();
@@ -439,7 +365,7 @@ export function ContactDetailPage() {
   const [preCall, setPreCall] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(!!openCall || false);
   const [sharing, setSharing] = useState(false);
-  const [ctab, setCtab] = useState<"tel" | "mail" | "otros">("tel");
+  const [ctab, setCtab] = useState<"tel" | "mail" | "webs">("tel");
   useEffect(() => {
     if (!lastCall) return;
     const onVis = () => document.visibilityState === "visible" && Date.now() - lastCall.at > 3000 && setAskCall(true);
@@ -515,12 +441,15 @@ export function ContactDetailPage() {
   const rootRef = useFichaScroll(c?.id, !!c?.hasCover);
 
   if (isLoading) return <p className="text-slate-500">Cargando…</p>;
-  if (error || !c) return <p className="text-red-600">{(error as Error)?.message ?? "No encontrado"}</p>;
+  if (error || !c) return <ErrorText className="text-red-600">{(error as Error)?.message ?? "No encontrado"}</ErrorText>;
 
+  const saveLayout = (layout: FichaLayout | undefined) => {
+    const prefs = { ...c.prefs, layout };
+    qc.setQueryData<ContactDetail>(["contact", c.id], (d) => (d ? { ...d, prefs } : d));
+    api.put(`/contacts/${c.id}/prefs`, prefs).then(refresh).catch((e) => { refresh(); void showAlert("No se ha podido guardar el orden", (e as Error).message); });
+  };
   const tag = (itemId?: string) => <ItemTag contactId={c.id} itemId={itemId} current={itemId ? c.itemTags[itemId] : undefined} contactTags={c.tags} />;
-  const mobileAlias = c.mobileName === "nickname" ? c.nickname.trim() : c.mobileName === "display" ? c.displayName : "";
-  const hasOther = !!c.nickname || !!mobileAlias; // el cumpleaños se ve en Celebraciones → Fechas importantes
-  const contactTabs = [["tel", <><Icon name="phone" /> Teléfonos</>, c.phones.length], ["mail", <><Icon name="mail" /> Emails</>, c.emails.length], ["otros", <><Emo e="🗂️" /> Otros</>, (c.nickname ? 1 : 0) + (mobileAlias ? 1 : 0)]] as const;
+  const contactTabs = [["tel", <><Icon name="phone" /> Teléfonos</>, c.phones.length], ["mail", <><Icon name="mail" /> Emails</>, c.emails.length], ["webs", <><Emo e="🌐" /> Redes y webs</>, c.urls.length]] as const;
   const dueNow = c.reminders.some((r) => new Date(r.dueAt).getTime() <= Date.now());
   // Notas y recordatorios que se enseñan antes de llamar
   const lastNotes = c.interactions.filter((x) => x.notes.trim()).slice(0, 3);
@@ -621,6 +550,9 @@ export function ContactDetailPage() {
                 )}
               </span>
             </h1>
+            {c.nickname.trim() && (
+              <p className="mt-0.5 truncate text-sm text-slate-600"><Copyable value={c.nickname}>«{c.nickname}»</Copyable></p>
+            )}
             {(c.jobTitle || (c.organization && c.organization !== c.displayName)) && (
               <p className="mt-0.5 truncate text-sm text-slate-600">
                 {c.jobTitle && <Copyable value={c.jobTitle}>{c.jobTitle}</Copyable>}
@@ -783,18 +715,13 @@ export function ContactDetailPage() {
               )}
             </DataList>
           )}
-          {ctab === "otros" && <OtherData c={c} onChange={refresh} />}
+          {ctab === "webs" && (
+            <DataList c={c} kind="urls" noun="web o red" emptyText="Sin webs ni redes." onChange={refresh}>
+              {(u) => <WebRow label={u.label} value={u.value} />}
+            </DataList>
+          )}
           </div>
         </div>
-        {(c.urls.length > 0 || c.canEdit) && (
-          <section className="card">
-            <Block icon="🌐" title="Webs y redes">
-              <DataList c={c} kind="urls" noun="web o red" emptyText="Sin webs ni redes." onChange={refresh}>
-                {(u) => <WebRow label={u.label} value={u.value} />}
-              </DataList>
-            </Block>
-          </section>
-        )}
         <ContactTimeline c={c} open={showLog} setOpen={setShowLog} prefill={prefill} onPrefillUsed={() => setPrefill(null)} openId={openCall} />
       </div>
 
@@ -812,30 +739,29 @@ export function ContactDetailPage() {
         </section>
       )}
 
-      {c.employees.length > 0 && <Employees c={c} />}
-
-      {/* Celebraciones */}
-      <div>
-        {/* Mosaico: dos columnas independientes, cada recuadro pegado al de encima (en el móvil, uno tras otro) */}
-        <div className="grid items-start gap-4 md:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-4">
-            <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />
-            <Relationships c={c} onChange={refresh} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-4">
+      {/* 3.4 · Secciones reordenables; la distribución se guarda por contacto */}
+      <FichaSections
+        layout={c.prefs.layout}
+        canEdit={c.canEdit}
+        onSave={saveLayout}
+        parts={{
+          employees: c.employees.length > 0 ? <Employees c={c} /> : undefined,
+          gifts: <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />,
+          relationships: <Relationships c={c} onChange={refresh} />,
+          reminders: (
             <div id="recordatorios" className="scroll-mt-28">
-            <ContactReminders
-              contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }}
-              reminders={c.reminders ?? []}
-              autoOpen={remindNow}
-              onAutoOpened={() => { if (remindNow) { const n = new URLSearchParams(params); n.delete("remind"); setParams(n, { replace: true }); } }}
-            />
+              <ContactReminders
+                contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }}
+                reminders={c.reminders ?? []}
+                autoOpen={remindNow}
+                onAutoOpened={() => { if (remindNow) { const n = new URLSearchParams(params); n.delete("remind"); setParams(n, { replace: true }); } }}
+              />
             </div>
-            <ImportantDates c={c} onChange={refresh} />
-            <LinkedPersonalEvents contactId={c.id} />
-          </div>
-        </div>
-      </div>
+          ),
+          dates: <ImportantDates c={c} onChange={refresh} />,
+          events: <LinkedPersonalEvents contactId={c.id} />,
+        }}
+      />
 
     </div>
   );

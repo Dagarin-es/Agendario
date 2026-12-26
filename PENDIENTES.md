@@ -1,15 +1,11 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (25-12):** **3.3.3** instalada y comprobada. En marcha: Agendario en el iPad (iPad Pro y Mac con Xcode 27.3; el proyecto irá en el disco externo de 1 TB; aún no hay proyecto iOS en el repositorio).
+> **Dónde está el trabajo (26-12):** **3.4.0** generada. El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
-- **(26-12) Gustos: color favorito y tallas.** Color favorito, y una lista de tallas con «de qué» (zapatos, pantalones, camisetas, camisas… o lo que se escriba) y su talla, con «Añadir talla». Sigue siendo personal de cada usuario; incluirlo al compartir la ficha dentro de «Gustos» (`contact_tastes` necesita migración). *Lite: aplica.*
-- **(26-12) Ficha › Regalos: pestañas en una línea.** Con los contadores, «Gustos» salta a una segunda fila (visto en la web, recuadro a media página). Hacer los botones algo más pequeños (`MiniTabs` en `GiftExtras.tsx`) para que quepan las cuatro, también en el móvil. *Lite: aplica (mismo código).*
-- **(26-12, confirmado) Distribución de la ficha a medida**: solo las secciones de **debajo de Direcciones** (Direcciones y lo de arriba no se mueven). Un **asa en cada sección** para arrastrar y soltar, sin botón de editar; **siempre por contacto** (sin distribución general). En la web, **botón derecho sobre el asa** (o mantenerla pulsada unos 2 s sin moverla): **media pantalla**, **ancho completo** o **restablecer orden original**. En el móvil solo cuenta el orden; mantener pulsada el asa sin moverla muestra «Restablecer orden original». Se guarda por usuario y contacto (`contact_prefs`). *Lite: aplica.*
-- **(26-12) Ficha: fuera la pestaña «Otros»**; en su sitio, pestaña **«Redes y webs»** (junto a Teléfonos y Emails), y se quita el recuadro «Webs y redes» de abajo. El **apodo** se muestra bajo el nombre (si lo tiene); apodo y «Nombre en el móvil» se editan en Editar contacto. *Lite: aplica.*
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.
   - **Espacio privado:** lo privado es privado; no se comparte (ni un contacto marcado privado ni sus datos).
@@ -35,9 +31,6 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 - **(25-12) Listas de deseos con «buzón» en la nube** (probablemente Cloudflare): solo cuando la Lite esté aprobada, publicada en Google Play y al día con `main`. Detalle en `LITE.md` (rama `lite`).
 
-- **(25-12) «Traer de Agendario Lite» (desde la Lite 1.1.0)**: `apps/server/src/lib/liteImport.ts` no traduce los ids de `reminders.other_contact_ids`, así que al traer una copia se perderían las demás personas de un aviso de varias. Arreglarlo en la próxima versión de la completa.
-- **(25-12) Información en los mensajes de error**: junto a mensajes como «Sesión caducada» debe salir una (i) dentro de un círculo que, al pulsarla, explique qué es y cómo solucionarlo. Para todos los mensajes de este tipo, en web y APK. (Hoy «Sesión caducada» sale porque la sesión dura 30 días desde que se entra y no se renueva; se arregla con Menú › Salir y volviendo a entrar.)
-- **(25-12) Sesión caducada**: (a) renovar la sesión con el uso, para que solo caduque tras 30 días sin abrir la app; (b) si caduca, llevar a la pantalla de entrada explicando el motivo, en vez de dejar el texto rojo sobre la lista.
 
 ## Decisiones tomadas
 
@@ -47,5 +40,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada: 3.3.3** (25-12). Última instalada y comprobada: 3.3.3 (25-12).
+- **Última generada: 3.4.0** (26-12). Última instalada y comprobada: 3.3.3 (25-12).
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».

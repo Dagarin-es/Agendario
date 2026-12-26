@@ -202,7 +202,7 @@ export function ReceivedGiftRow({ g, from, actions, onPhoto }: { g: GiftReceived
 /** Pestañas con emoji y contador (recuadro Regalos de la ficha). */
 export function MiniTabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; emoji: string; label: string; count?: number }[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={label}>
+    <div className="mini-tabs flex gap-1" role="tablist" aria-label={label}>
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -212,7 +212,7 @@ export function MiniTabs<T extends string>({ tabs, value, onChange, label }: { t
           onClick={() => onChange(t.id)}
           className={`m3-subtab is-compact inline-flex items-center justify-center gap-1 ${value === t.id ? "is-on" : ""}`}
         >
-          <span aria-hidden="true"><Emo e={t.emoji} /></span>{t.label}
+          <span aria-hidden="true" className="mini-emoji"><Emo e={t.emoji} /></span>{t.label}
           {!!t.count && <span className="ml-0.5 opacity-75">{t.count}</span>}
         </button>
       ))}

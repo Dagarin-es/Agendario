@@ -1,5 +1,17 @@
 # Historial de cambios
 
+## 3.4.0 — La ficha a tu gusto
+Cambia la base de datos (dos campos nuevos; se hace solo). Instala también la APK.
+
+- **Ordena la ficha**: cada sección de debajo de Direcciones tiene un asa para moverla. En la web, con el botón derecho sobre ella, a media pantalla o a ancho completo. Se guarda por contacto y se puede restablecer.
+- **Redes y webs** es ahora una pestaña junto a Teléfonos y Emails (sustituye a «Otros»). El **apodo** sale bajo el nombre.
+- **Gustos**: **color favorito** y **tallas**, que también se pueden compartir.
+- Las pestañas de Regalos caben en una línea.
+- La **sesión se renueva** al usar Agendario: solo caduca tras 30 días sin abrirlo, y entonces vuelve a la pantalla de entrada diciendo por qué.
+- Junto a los avisos de error más habituales, una **(i)** explica qué pasa y cómo arreglarlo.
+- Al **traer una copia de Agendario Lite** ya no se pierden las demás personas de un aviso.
+- Dependencias al día; sin avisos de seguridad.
+
 ## 3.3.3 — Buscador y listas de otras personas
 Sin cambios en la base de datos. Instala también la APK.
 

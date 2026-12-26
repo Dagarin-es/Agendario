@@ -1,3 +1,4 @@
+import { ErrorText } from "./ErrorText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { CalendarAccount, CalendarInfo, ImportPreview } from "@agendario/shared";
@@ -59,7 +60,7 @@ export function CalendarImportDialog({ account, onClose }: { account: CalendarAc
     <Modal title={<span><Emo e="📥" /> Traer eventos de «{account.name}»</span>} onClose={onClose} size="lg">
       <div className="space-y-4 p-4">
         {cals.isLoading && <p className="text-slate-500">Leyendo los calendarios…</p>}
-        {cals.error && <p className="text-red-700">{(cals.error as Error).message}</p>}
+        {cals.error && <ErrorText className="text-red-700">{(cals.error as Error).message}</ErrorText>}
         {list.length > 0 && (
           <>
             <div className="rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900">

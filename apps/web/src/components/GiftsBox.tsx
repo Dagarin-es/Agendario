@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Emo } from "./Icon";
+import { Emo, Icon } from "./Icon";
 import { useEffect, useState } from "react";
-import type { GiftIdea, GiftReceived, Tastes } from "@agendario/shared";
+import { tasteSizeSuggestions, type GiftIdea, type GiftReceived, type TasteSize, type Tastes } from "@agendario/shared";
 import { api } from "../lib/api";
 import { showToast } from "../lib/toast";
 import { useAlert } from "./Dialogs";
@@ -40,8 +40,8 @@ export function GiftsBox({ contactId, contactName, ideas, received, tastes }: { 
   );
 }
 
-const fields: { key: keyof Tastes; label: string; placeholder: string }[] = [
-  { key: "likes", label: "👍 Le gusta", placeholder: "Aficiones, colores, tallas, marcas, comidas…" },
+const fields: { key: "likes" | "dislikes" | "notes"; label: string; placeholder: string }[] = [
+  { key: "likes", label: "👍 Le gusta", placeholder: "Aficiones, marcas, comidas…" },
   { key: "dislikes", label: "👎 No le gusta", placeholder: "Lo que mejor no regalarle" },
   { key: "notes", label: "📝 Notas", placeholder: "Cualquier otra cosa que convenga recordar" },
 ];
@@ -52,11 +52,13 @@ function TastesForm({ contactId, tastes }: { contactId: string; tastes: Tastes }
   const alert = useAlert();
   const [draft, setDraft] = useState(tastes);
   const [saved, setSaved] = useState(tastes);
-  const dirty = fields.some((f) => draft[f.key] !== saved[f.key]);
+  const dirty = fields.some((f) => draft[f.key] !== saved[f.key]) || (draft.color ?? "") !== (saved.color ?? "") || JSON.stringify(draft.sizes ?? []) !== JSON.stringify(saved.sizes ?? []);
+  const sizes = draft.sizes ?? [];
+  const setSize = (i: number, patch: Partial<TasteSize>) => setDraft({ ...draft, sizes: sizes.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   // Si llega una versión nueva del servidor y no se está escribiendo, se muestra
   useEffect(() => {
     if (!dirty) { setDraft(tastes); setSaved(tastes); }
-  }, [tastes.likes, tastes.dislikes, tastes.notes]);
+  }, [tastes.likes, tastes.dislikes, tastes.notes, tastes.color, JSON.stringify(tastes.sizes)]);
   const save = useMutation({
     mutationFn: (v: Tastes) => api.put(`/contacts/${contactId}/tastes`, v),
     onSuccess: (_r, v) => {
@@ -69,6 +71,29 @@ function TastesForm({ contactId, tastes }: { contactId: string; tastes: Tastes }
   });
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(draft); }}>
+      <label className="block">
+        <span className="label"><Emo e="🎨" /> Color favorito</span>
+        <input className="input" maxLength={100} value={draft.color ?? ""} placeholder="Azul marino, verde…" onChange={(e) => setDraft({ ...draft, color: e.target.value })} />
+      </label>
+      <div>
+        <span className="label"><Emo e="📏" /> Tallas</span>
+        <datalist id="tallas-de">{tasteSizeSuggestions.map((w) => <option key={w} value={w} />)}</datalist>
+        <div className="space-y-2">
+          {sizes.map((x, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input className="input min-w-0 flex-[3]" list="tallas-de" maxLength={60} value={x.what} placeholder="De qué" aria-label="De qué es la talla" onChange={(e) => setSize(i, { what: e.target.value })} />
+              <input className="input min-w-0 flex-[2]" maxLength={30} value={x.size} placeholder="Talla" aria-label={`Talla de ${x.what || "la prenda"}`} onChange={(e) => setSize(i, { size: e.target.value })} />
+              <button type="button" className="glass glass-btn !h-9 !w-9 !min-w-0 shrink-0 !rounded-full !p-0" title="Quitar talla" aria-label="Quitar talla" onClick={() => setDraft({ ...draft, sizes: sizes.filter((_, j) => j !== i) })}><Icon name="trash" size={14} /></button>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-1.5">
+            {tasteSizeSuggestions.filter((w) => !sizes.some((x) => x.what.trim().toLowerCase() === w.toLowerCase())).map((w) => (
+              <button key={w} type="button" className="glass glass-btn add-btn" disabled={sizes.length >= 30} onClick={() => setDraft({ ...draft, sizes: [...sizes, { what: w, size: "" }] })}><Icon name="plus" size={14} /> {w}</button>
+            ))}
+            <button type="button" className="glass glass-btn add-btn" disabled={sizes.length >= 30} onClick={() => setDraft({ ...draft, sizes: [...sizes, { what: "", size: "" }] })}><Icon name="plus" size={14} /> Otra talla</button>
+          </div>
+        </div>
+      </div>
       {fields.map((f) => (
         <label key={f.key} className="block">
           <span className="label">{f.label}</span>

@@ -546,6 +546,8 @@ export const contactTastes = pgTable(
     likes: text("likes").notNull().default(""),
     dislikes: text("dislikes").notNull().default(""),
     notes: text("notes").notNull().default(""),
+    color: text("color").notNull().default(""),
+    sizes: jsonb("sizes").$type<{ what: string; size: string }[]>().notNull().default([]),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.contactId] }), index("contact_tastes_contact_idx").on(t.contactId)],

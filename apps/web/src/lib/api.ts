@@ -96,6 +96,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    // La sesión ha dejado de valer: se vuelve a la pantalla de entrada explicando el motivo
+    if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new CustomEvent("agendario-session-expired", { detail: errorText(data, 401) }));
     throw new ApiError(res.status, errorText(data, res.status));
   }
   // Tus etiquetas se guardan para poder elegirlas sin conexión
@@ -170,6 +172,7 @@ export async function flushOfflineQueue() {
     try {
       const res = await send(c.method, c.path, c.body);
       if (res.ok || res.status === 404) return "ok";
+      if (res.status === 401) return "network"; // sin sesión: se envían al volver a entrar
       // 404: lo que se cambió ya no existe (se da por hecho). Otros códigos: se guarda con su motivo
       const data = await res.json().catch(() => ({}));
       const why = res.status === 409 ? "alguien lo cambió mientras tanto" : res.status === 403 ? "ya no tienes permiso para ese cambio" : res.status === 400 || res.status === 422 ? "los datos ya no eran válidos" : `el servidor lo rechazó (código ${res.status})`;

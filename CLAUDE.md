@@ -17,6 +17,10 @@ Agenda de contactos **autoalojada** («agenda + diario»): servidor Docker + web
 - **Landings (regla fija, pedida por Daniel el 12-12)**: cada vez que Daniel pase una landing actualizada (la que sube a WordPress), **ponerla también en el repositorio** (`docs/web/` en `main`; la de la Lite en la rama `lite`, `docs/web/lite-landing.html`) y en la copia del proyecto de Claude, en el momento. Ko-fi solo en la web (landings de Agendario, inglés y Regalario); **nunca en la landing de la Lite**.
 - **Antes de montar el zip, `git pull`** y partir de lo último de `main`: el zip sustituye el repositorio entero, y lo que otro chat haya subido y no vaya dentro se pierde (pasó con la 2.5.0, que borró el README en inglés y `agendario_en.html`).
 
+## iPad (rama `ios`)
+
+La versión para iPad vive en la rama `ios` y se mantiene desde un proyecto de Claude Code en el Mac de Daniel. La web es la misma: en cada versión, **apuntar en `IOS.md` (en `main`)** qué ha cambiado y qué hay que revisar o adaptar en el iPad. Desde otros chats no se toca la rama `ios` ni se fusiona en `main` sin que Daniel lo pida.
+
 ## Estructura
 
 Monorepo con npm workspaces:
@@ -106,6 +110,8 @@ Rama aparte con el espacio privado (3.0.0-beta.N; desde la beta.9 «marcar y ocu
 ## Pendiente
 
 Lo apuntado para la próxima versión está en **`PENDIENTES.md`**. Aquí, el registro técnico de lo ya hecho:
+
+> **Hecho en 3.4.0 (migración 0051 a mano: `contact_tastes.color` y `sizes`).** **Ficha**: `components/FichaSections.tsx` (arrastre propio con punteros; `prefs.layout` en `contact_prefs` = [{id, full, col}], ids en `fichaSections` de shared; sin `layout` = orden de siempre; menú con botón derecho o pulsación de 1,5 s; anchos solo en web ≥768 px). Pestaña «Redes y webs» en lugar de «Otros» (fuera `OtherData`/`TextDialog`), apodo bajo el nombre. **Gustos**: `color` y `sizes` opcionales en `tastesSchema` (si no llegan, se conservan: apps anteriores). `MiniTabs` sin salto de línea. **Sesión**: `requireAuth` alarga la sesión una vez al día; un 401 fuera de `/auth/` lanza `agendario-session-expired` y vuelve a `Login` con el motivo. `components/ErrorText.tsx` = error + (i) (tabla `HELP`; añadir ahí los mensajes nuevos). `liteImport` traduce `other_contact_ids`.
 
 > **Hecho en 3.3.3 (sin migraciones; solo web y workflows).** `ContactList.tsx`: la ✕ del buscador de la app (`searchX`) borra y conserva el foco (con el cuadro vacío cierra); al cambiar texto, etiqueta o favoritos la lista vuelve arriba (ventana o columna). `Wishes.tsx`: `useRemoveRemoteList` (confirmación), papelera en cada fila de «Listas de otras personas» y botón también cuando la lista no carga; `removed` evita que se vuelva a guardar sola. `run-name` en `android.yml`/`docker.yml`. tar 8.2.1. APK de depuración: si Gradle dice «Could not find … .jar», repetir con `--refresh-dependencies`.
 

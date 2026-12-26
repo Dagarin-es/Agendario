@@ -158,13 +158,14 @@ export async function mergeContacts(userId: string, req: MergeRequest) {
       SELECT user_id, ${keepId}::uuid FROM contact_favorites WHERE contact_id = ${removeId}::uuid ON CONFLICT DO NOTHING`);
     await tx.delete(schema.contactFavorites).where(eq(schema.contactFavorites.contactId, removeId));
     // Gustos: no se pierde ningún texto; si los dos tenían, se juntan
-    const joined = (col: string) => sql.raw(`${col} = CASE
+    const joined = (col: string, sep = "E'\\n'") => sql.raw(`${col} = CASE
       WHEN btrim(contact_tastes.${col}) = '' THEN excluded.${col}
       WHEN btrim(excluded.${col}) = '' OR btrim(excluded.${col}) = btrim(contact_tastes.${col}) THEN contact_tastes.${col}
-      ELSE contact_tastes.${col} || E'\n' || excluded.${col} END`);
-    await tx.execute(sql`INSERT INTO contact_tastes (user_id, contact_id, likes, dislikes, notes)
-      SELECT user_id, ${keepId}::uuid, likes, dislikes, notes FROM contact_tastes WHERE contact_id = ${removeId}::uuid
-      ON CONFLICT (user_id, contact_id) DO UPDATE SET ${joined("likes")}, ${joined("dislikes")}, ${joined("notes")}, updated_at = now()`);
+      ELSE contact_tastes.${col} || ${sep} || excluded.${col} END`);
+    await tx.execute(sql`INSERT INTO contact_tastes (user_id, contact_id, likes, dislikes, notes, color, sizes)
+      SELECT user_id, ${keepId}::uuid, likes, dislikes, notes, color, sizes FROM contact_tastes WHERE contact_id = ${removeId}::uuid
+      ON CONFLICT (user_id, contact_id) DO UPDATE SET ${joined("likes")}, ${joined("dislikes")}, ${joined("notes")}, ${joined("color", "' / '")},
+        sizes = contact_tastes.sizes || (SELECT COALESCE(jsonb_agg(x), '[]'::jsonb) FROM jsonb_array_elements(excluded.sizes) x WHERE NOT contact_tastes.sizes @> jsonb_build_array(x)), updated_at = now()`);
     await tx.delete(schema.contactTastes).where(eq(schema.contactTastes.contactId, removeId));
     // Las direcciones enlazadas a la empresa duplicada pasan a la que se conserva
     await tx.execute(sql`UPDATE contacts SET addresses = (
