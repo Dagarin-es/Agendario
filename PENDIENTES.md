@@ -1,6 +1,6 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (26-12):** **3.4.0** instalada y comprobada entera; no hay nada a medias. La Lite espera la respuesta de Google a la solicitud de producción (enviada el 26-12). El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
+> **Dónde está el trabajo (26-12):** **3.4.0** instalada y comprobada entera; no hay nada a medias y la fusión en el iPad está hecha. La Lite espera la respuesta de Google a la solicitud de producción (enviada el 26-12). El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
@@ -8,6 +8,9 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 - **(26-12) Un calendario con la contraseña mal echa de Agendario** (web y Android; fallo de la 3.4.0, lo primero que arreglar). Si Google, Fastmail o CalDAV rechazan la contraseña o el permiso de un calendario, el servidor responde 401 (`routes/appointments.ts`) y `lib/api.ts` lo toma por sesión caducada: cierra la sesión y lleva a la pantalla de entrada. Arreglo ya hecho en la rama `ios` (`lib/api.ts`): cerrar solo si el mensaje es «Sesión caducada», «Usuario desactivado» o «No autenticado». *Lite: no aplica (sin servidor ni calendarios externos).*
 - **(26-12) Sombras de los botones de la ficha** (web): las de Editar · Duplicar · Historial · Portada · Borrar no se ven bien; se cortan en un borde recto por debajo y por los lados. Causa probable: `.web .ficha-subclip` (`ficha.css`) tiene `overflow: hidden` con muy poco margen (6 px a los lados, 4 px abajo). Dar aire sin romper el plegado de la banda ni cambiar la altura total de la página (arreglo del «temblor» de la 3.0.1).
+
+## Versiones mayores
+
 - **Versión 4: multiusuario con compartir** (16-12; decisiones de Daniel). Hoy: varios usuarios, cada uno solo ve lo suyo, sin compartir (se quitó en la 1.6.0). Destino: contactos privados por usuario; compartir **contactos sueltos o etiquetas completas** de usuario a usuario (**sin grupos de usuarios**). Reglas:
   - **Qué se comparte:** solo los **datos básicos** del contacto (nombre, teléfonos, correos, direcciones, webs, empresa, cargo, cumpleaños, notas del contacto…). **Nunca** registros de llamadas, apuntes, regalos ni historial: eso sigue siendo personal de cada uno, igual que etiquetas propias y favoritos.
   - **Espacio privado:** lo privado es privado; no se comparte (ni un contacto marcado privado ni sus datos).
@@ -16,18 +19,22 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **Sincronización externa:** cada uno con lo suyo (cada usuario sincroniza su copia con sus cuentas).
   - **Al dejar de compartir:** cada uno **se queda con su copia**; hay que **avisar** de ello antes de confirmar.
   - A diseñar de raíz antes de picar código: cómo se modela la copia (referencia viva o copia propia), qué pasa si cambia el original mientras se comparte, borrados y la papelera.
-- **Android Auto: cerrado (16-12).** Se queda como está (avisos, citas y notas por voz mediante notificaciones `MessagingStyle`; en la APK exige «Fuentes desconocidas» en el modo desarrollador de Android Auto). No se promociona (19-12: quitado de la landing).
 - **MCP para hablar con Agendario** (16-12; idea para una **versión mayor**). Servidor MCP remoto (p. ej. `/mcp`, Streamable HTTP con `@modelcontextprotocol/sdk`) con herramientas que reutilizan lo que ya hay. **Token propio y revocable por usuario** en Ajustes; la IA de Daniel se conecta con cabecera `Authorization: Bearer …`. **Agendario no guarda ninguna clave de IA**. Dos fases: (1) solo lectura; (2) escritura con confirmación. **Nunca el espacio privado**. El servidor debe ser alcanzable desde internet y los datos viajan a la IA elegida. Aparte y sin IA: botón **«Informe de llamadas»** en PDF. *Lite: no aplica.*
-- **Google Play y `CALL_PHONE`** (de la 3.2.0): ver si Google Play pide declaración por el permiso de llamadas. *Lite: valorar llamada directa, elección de SIM y apunte de mensaje; apuntado en `LITE.md`.*
-- **Citas en lenguaje natural**: pulir con el uso (tabla en `scripts/probar-citas.mts`).
 - **Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7**: versiones mayores; probarlas aparte.
+
+## Por probar o pulir
+
+- **Por probar**: traer a Agendario una copia real de la Lite con un aviso de varias personas (arreglado en la 3.4.0, sin probar con una copia de verdad).
+- **Citas en lenguaje natural**: pulir con el uso (tabla en `scripts/probar-citas.mts`).
+
+## En suspenso
+
 - **(En suspenso, 19-12) Purgar datos antiguos**: opción en Ajustes para limpiar avisos hechos, registro de llamadas e historial. Aplicaría también a la Lite.
 - **(En suspenso) Outlook / Microsoft 365** cuando llegue la cuenta de empresa. Cuando la oficina pase a Outlook (principios de 2027): añadir la Gmail normal en el nuevo Outlook.
+
+## Programado
+
 - **Revisión de seguridad cada dos meses**: tarea programada el día 8 de los meses pares (primera, 08-02-2027); solo informa.
-- **Importar desde la Lite**: si la Lite añade proyectos o etiquetas de dato, comprobar que la importación los trae.
-- **Por probar**: traer a Agendario una copia real de la Lite con un aviso de varias personas (arreglado en la 3.4.0, sin probar con una copia de verdad).
-- **iPad**: la rama `ios` de GitHub todavía no muestra la fusión de la 3.4.0; si se ha hecho en el Mac, falta subirla (`git push origin ios`).
-- **Apuntar en `LITE.md`** el foco en «Escribe la cita» (beta.6) cuando toque.
 
 ## Pendiente de la Lite
 
@@ -35,9 +42,10 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 - **(25-12) Listas de deseos con «buzón» en la nube** (probablemente Cloudflare): solo cuando la Lite esté aprobada, publicada en Google Play y al día con `main`. Detalle en `LITE.md` (rama `lite`).
 
-
 ## Decisiones tomadas
 
+- 26-12: **`CALL_PHONE` y Google Play**: no es de los grupos restringidos (SMS y registro de llamadas), así que no pide el formulario de declaración. El registro de llamadas sí lo pediría.
+- **Android Auto: cerrado (16-12).** Se queda como está (avisos, citas y notas por voz mediante notificaciones `MessagingStyle`; en la APK exige «Fuentes desconocidas» en el modo desarrollador de Android Auto). No se promociona (19-12: quitado de la landing).
 - 12-12: **IA opcional para entender la cita: descartada**.
 - 09-12: **F-Droid descartado**. **iOS**: como en `LITE.md` (meta de 150 € en Ko-fi para la Lite; la versión completa no irá a tiendas). **Donaciones**: ni botón ni enlace en la Lite ni en iOS (la landing de la Lite no publica la sección del café hasta tener producción en Google Play).
 - 19-12: en la cita nueva «Escribe la cita» se enfoca **siempre** (`autoFocus={!vaultLevel}`).
