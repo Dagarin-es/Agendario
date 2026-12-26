@@ -1,3 +1,4 @@
+import { ErrorText } from "../components/ErrorText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -75,7 +76,7 @@ export function ProjectsPage() {
       </div>
       {(data?.length ?? 0) > 0 && <input className="input" type="search" placeholder="Buscar por nombre, descripción o participante…" value={q} onChange={(e) => setQ(e.target.value)} />}
       {isLoading && <p className="text-slate-500">Cargando…</p>}
-      {error && <p className="text-red-600">{(error as Error).message}</p>}
+      {error && <ErrorText className="text-red-600">{(error as Error).message}</ErrorText>}
       {data && data.length === 0 && (
         <div className="card text-sm text-slate-500">
           Un proyecto es una bitácora para seguir un asunto: reúne las citas, llamadas y notas que tienen que ver con él, y las personas que participan. Crea el primero con «Nuevo proyecto».

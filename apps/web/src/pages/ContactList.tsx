@@ -1,4 +1,5 @@
 import { openMenu } from "../lib/nativeDialogs";
+import { ErrorText } from "../components/ErrorText";
 import { ListWebLinks } from "../components/SiteIcon";
 import { PrivacyMark } from "../components/Vault";
 import { keepInView } from "../lib/keepInView";
@@ -565,7 +566,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
       )}
 
       {isLoading && <p className="text-slate-500">Cargando…</p>}
-      {error && <p className="text-red-600">{(error as Error).message}</p>}
+      {error && <ErrorText className="text-red-600">{(error as Error).message}</ErrorText>}
       {sorted && sorted.length === 0 && (
         <div className="card text-center text-slate-500">
           {favOnly && !q && !tag ? "Aún no tienes favoritos. Márcalos con la ☆ de su ficha." : q || tag || favOnly ? "Sin resultados." : (

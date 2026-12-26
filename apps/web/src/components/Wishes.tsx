@@ -1,3 +1,4 @@
+import { ErrorText } from "./ErrorText";
 import { useLeaveTo } from "../lib/nav";
 import { Dropdown, type DropdownOption } from "./Dropdown";
 import { StoreLink } from "./StoreLink";
@@ -405,7 +406,7 @@ export function WishListPage() {
   const archive = useMutation({ mutationFn: () => api.post(`/wish-lists/${id}/archive`), onSuccess: () => { qc.invalidateQueries({ queryKey: ["wishes"] }); leaveTo("/gifts?vista=deseos"); }, onError: fail });
   const del = useMutation({ mutationFn: () => api.del(`/wish-lists/${id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: ["wishes"] }); leaveTo("/gifts?vista=deseos"); }, onError: fail });
   if (isLoading) return <p className="text-slate-500">Cargando…</p>;
-  if (!l) return <p className="text-slate-500">{(error as Error)?.message ?? "No encontrada"}</p>;
+  if (!l) return <ErrorText className="text-slate-500">{(error as Error)?.message ?? "No encontrada"}</ErrorText>;
   const active = l.status === "active";
   return (
     <div className="mx-auto max-w-2xl space-y-3">
@@ -818,7 +819,7 @@ export function RemoteListPage() {
   const sorted = useMemo(() => st?.items ?? [], [st]);
   if (!p) return <p className="text-slate-500">El enlace no es válido.</p>;
   // Aunque la lista ya no cargue (enlace anulado, borrada o servidor caído), se tiene que poder quitar
-  if (error) return <div className="card space-y-2 text-sm text-slate-600"><p>{(error as Error).message}</p>{mine && removeButton}</div>;
+  if (error) return <div className="card space-y-2 text-sm text-slate-600"><ErrorText className="">{(error as Error).message}</ErrorText>{mine && removeButton}</div>;
   if (!st) return <p className="text-slate-500">Cargando la lista…</p>;
   return (
     <div className="mx-auto max-w-2xl space-y-3">

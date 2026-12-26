@@ -12,7 +12,8 @@ import { TrashPage } from "./pages/Trash";
 import { SettingsPage } from "./pages/Settings";
 import { Layout } from "./components/Layout";
 import { VaultHost } from "./components/Vault";
-import { useLogout, useMe } from "./lib/auth";
+import { SESSION_EXPIRED_EVENT, setExpired, useLogout, useMe } from "./lib/auth";
+import { useQueryClient } from "@tanstack/react-query";
 import { ContactDetailPage } from "./pages/ContactDetail";
 import { ContactFormPage } from "./pages/ContactForm";
 import { ContactListPage } from "./pages/ContactList";
@@ -39,6 +40,16 @@ export function App() {
   const [server, setServerState] = useState(getServer());
   const { data: me, isLoading } = useMe(!isApp || !!server);
   const logout = useLogout();
+  const qc = useQueryClient();
+  useEffect(() => {
+    const on = (e: Event) => {
+      setExpired((e as CustomEvent<string>).detail);
+      qc.setQueryData(["me"], null);
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, on);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, on);
+  }, [qc]);
   // «Cambiar de servidor» (menú de usuario o pantalla de entrada): no toca nada hasta confirmar
   const [changing, setChanging] = useState(false);
   useEffect(() => {

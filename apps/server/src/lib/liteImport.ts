@@ -259,7 +259,9 @@ async function prepare(userId: string, work: string) {
   });
   await table("reminders", (r) => {
     const x = goesWith(r, "contact_id", "contacts");
-    return x && { ...optional(optional(x, "interaction_id", "interactions"), "project_id", "projects"), todoist_id: null, todoist_synced_at: null, todoist_unlinked: false };
+    // Las demás personas de un aviso: solo las que también vienen en la copia
+    const others = Array.isArray(x?.["other_contact_ids"]) ? (x!["other_contact_ids"] as unknown[]).filter((id) => has("contacts", id)) : x?.["other_contact_ids"];
+    return x && { ...optional(optional(x, "interaction_id", "interactions"), "project_id", "projects"), ...(others === undefined ? {} : { other_contact_ids: others }), todoist_id: null, todoist_synced_at: null, todoist_unlinked: false };
   });
   await table("contact_prefs", (r) => needs(r, ["contact_id", "contacts"]));
   await table("contact_favorites", (r) => needs(r, ["contact_id", "contacts"]));

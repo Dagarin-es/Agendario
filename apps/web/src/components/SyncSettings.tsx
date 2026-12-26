@@ -1,4 +1,5 @@
 import { iosSwitch } from "../lib/platform";
+import { ErrorText } from "./ErrorText";
 import { FastmailLogo } from "./BrandIcons";
 import { Emo } from "./Icon";
 import { Chevron } from "./Chevron";
@@ -352,7 +353,7 @@ function PreviewDialog({ account, onClose, onStart }: { account: SyncAccount; on
     >
       <div className="space-y-3 p-4 text-sm">
         {isLoading && <p className="text-slate-500">Leyendo los contactos de {account.name}…</p>}
-        {error && <p className="text-red-600">{(error as Error).message}</p>}
+        {error && <ErrorText className="text-red-600">{(error as Error).message}</ErrorText>}
         {data && (
           <>
             <p className="text-slate-600">
@@ -429,7 +430,7 @@ function ConflictDialog({ accountId, logId, onClose }: { accountId: string; logI
     <Modal title={`Conflicto · ${data?.contactName ?? ""}`} onClose={onClose} size="lg">
       <div className="space-y-3 p-4">
         {isLoading && <p className="text-sm text-slate-500">Cargando…</p>}
-        {error && <p className="text-sm text-red-700">{(error as Error).message}</p>}
+        {error && <ErrorText className="text-sm text-red-700">{(error as Error).message}</ErrorText>}
         {data && (
           <>
             <p className="text-sm text-slate-600">

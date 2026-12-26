@@ -137,3 +137,20 @@
 .reminder-chip .reminder-mark { color: inherit; }
 .m3-subtab.is-compact { flex: 1 1 auto; padding: 7px 8px; font-size: 13.5px; }
 @media (min-width: 600px) { .m3-subtab.is-compact { flex: 0 0 auto; padding: 7px 14px; } }
+
+/* 3.4 · Las pestañas del recuadro Regalos, siempre en una línea */
+.mini-tabs > .m3-subtab.is-compact { flex: 1 1 auto; min-width: 0; padding-left: 0.4rem; padding-right: 0.4rem; font-size: 13px; white-space: nowrap; }
+.mini-tabs { container-type: inline-size; }
+@container (max-width: 350px) { .mini-tabs .mini-emoji { display: none; } }
+
+/* 3.4 · Secciones de la ficha que se pueden mover */
+.fsec { position: relative; }
+.fsec:not(:has(> :not(.fsec-grip))) { display: none; }
+.fsec-grip { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; width: 72px; height: 18px; align-items: center; justify-content: center; border-radius: 0 0 10px 10px; color: var(--color-slate-400); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fsec-grip:hover, .fsec-grip:active { color: var(--color-slate-700); background: var(--color-slate-100); }
+.fsec-drag { z-index: 30; opacity: .92; pointer-events: none; }
+.fsec-drag > section, .fsec-drag > div > section { box-shadow: 0 12px 28px rgb(15 23 42 / .28); }
+.fsec-before::before, .fsec-after::after { content: ""; position: absolute; left: 0; right: 0; height: 4px; border-radius: 4px; background: var(--color-indigo-500); }
+.fsec-before::before { top: -10px; }
+.fsec-after::after { bottom: -10px; }
+.fsec-col-over { outline: 2px dashed var(--color-indigo-400); outline-offset: 4px; border-radius: 16px; }

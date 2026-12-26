@@ -1,3 +1,4 @@
+import { ErrorText } from "./ErrorText";
 import { createPortal } from "react-dom";
 import { nativeConfirm } from "../lib/nativeDialogs";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -144,7 +145,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             </div>
             <div className="min-w-0 space-y-1.5">
               <h2 className="font-semibold text-slate-900">{state.title}</h2>
-              {state.message && <div className="text-sm text-slate-600">{state.message}</div>}
+              {state.message && (state.alert ? <ErrorText className="text-sm text-slate-600">{state.message}</ErrorText> : <div className="text-sm text-slate-600">{state.message}</div>)}
             </div>
           </div>
         </Modal>

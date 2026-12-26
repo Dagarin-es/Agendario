@@ -1,6 +1,6 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (25-12):** **3.3.3** instalada y comprobada. En marcha: Agendario en el iPad (iPad Pro y Mac con Xcode 27.3; el proyecto irá en el disco externo de 1 TB; aún no hay proyecto iOS en el repositorio).
+> **Dónde está el trabajo (26-12):** **3.4.0** generada. El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
@@ -29,6 +29,9 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producción y Daniel lo diga. **Ko-fi: nunca en la landing de la Lite.**
 
+- **(25-12) Listas de deseos con «buzón» en la nube** (probablemente Cloudflare): solo cuando la Lite esté aprobada, publicada en Google Play y al día con `main`. Detalle en `LITE.md` (rama `lite`).
+
+
 ## Decisiones tomadas
 
 - 12-12: **IA opcional para entender la cita: descartada**.
@@ -37,5 +40,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada: 3.3.3** (25-12). Última instalada y comprobada: 3.3.3 (25-12).
+- **Última generada: 3.4.0** (26-12). Última instalada y comprobada: 3.3.3 (25-12).
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».

@@ -1,3 +1,4 @@
+import { ErrorText } from "../components/ErrorText";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -53,7 +54,7 @@ export function ShareMapsPage() {
         <Icon name="map" className="mt-1 shrink-0 text-indigo-700" />
         <div className="min-w-0">
           {isLoading ? <p className="font-medium">Leyendo el enlace de Google Maps…</p> : error ? (
-            <p className="text-sm text-red-700">{(error as Error).message}</p>
+            <ErrorText className="text-sm text-red-700">{(error as Error).message}</ErrorText>
           ) : (
             <>
               <p className="truncate font-medium">{data?.name || "Lugar de Google Maps"}</p>
