@@ -14,6 +14,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **Orden del selector: Agenda · Semana · Mes**, y **Agenda por defecto** (hoy Semana). Los enlaces con `?v=` siguen mandando.
   - **Número de semana del año** (ISO) en la vista Semana, en lugar de la semana del mes (`WeekView`, `Appointments.tsx`). Cambiar también el widget de Android (`CalWidgets.java`), que hace la misma cuenta.
   - **Cambiar el nombre de cada calendario**, en el engranaje de la vista (`CalendarsDialog`), junto al color. Solo en Agendario (no se renombra en Google ni Fastmail); guardarlo en las preferencias de la vista (`CalendarViewPref`) y usarlo en la leyenda, los eventos y los widgets. Hoy solo se puede renombrar la cuenta.
+- **(26-12) Fechas › Eventos, botón «Hoy» del mes** (web y Android): ponerlo **a la izquierda de la flecha «›»** (hoy sale a su derecha y la empuja), para que las flechas no se muevan al aparecer (`Upcoming.tsx`). *Lite: encaja (mismo código), apuntado en `LITE.md`.*
 
 ## Versiones mayores
 
