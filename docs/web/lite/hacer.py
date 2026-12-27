@@ -22,6 +22,14 @@ CORREO = "agendario@dagalab.es"
 ICONO = open(os.path.join(RAIZ, "apps/web/src/assets/lite-icono.svg")).read()
 ICONO = re.sub(r"<\?xml[^>]*>", "", ICONO).strip()
 usadas = set()
+PASTILLA = '<a class="dagalab" href="https://dagalab.es/" title="Un proyecto de DagaLab" style="display:flex;align-items:center;gap:10px;width:fit-content;background:#fff;border:1px solid #dde1ee;border-radius:999px;padding:8px 18px;margin:MARGEN;text-decoration:none;box-shadow:0 8px 20px -12px rgba(30,27,75,.35)"><span style="color:#4a5070;font-size:16px;font-weight:600;line-height:1;white-space:nowrap">Parte de</span><img src="LOGO" alt="DagaLab" style="display:block;height:30px;width:auto;margin:0"></a>'
+DAGALAB = re.search(r'<a class="dagalab".*?<img src="(data:[^"]+)"', open(os.path.join(WEB, "lite-landing.html"), encoding="utf-8").read(), re.S).group(1)
+
+
+def pastilla(centrada):
+    """Pastilla «Parte de DagaLab» con enlace a dagalab.es; va arriba en todas las páginas."""
+    margen = "0 auto 18px" if centrada else "0 0 18px 0"
+    return PASTILLA.replace("MARGEN", margen).replace("LOGO", DAGALAB)
 
 
 def img(nombre):
@@ -300,6 +308,7 @@ gana = [
 ]
 completa = f"""
 <div class="hero" style="padding:56px 0 60px"><div class="wrap" style="display:block;text-align:center">
+{pastilla(True)}
 <span class="eyebrow" style="background:rgba(255,255,255,.12);color:#fbbf24">De Lite a Agendario</span>
 <h1>Cuando se te quede pequeña,<br><em>te llevas todo.</em></h1>
 <p style="margin:0 auto;max-width:640px">Agendario es la versión completa: la misma idea, con tu propio servidor. Sigue siendo gratis y tus datos siguen siendo tuyos.</p>
@@ -336,6 +345,7 @@ pagina("lite-completa.html", "De Lite a Agendario (dagalab.es/agendario-lite/com
 # ---------------------------------------------------------------- Privacidad
 privacidad = f"""
 <section style="padding-top:44px;padding-bottom:0"><div class="wrap texto-legal">
+{pastilla(False)}
 <span class="eyebrow">Privacidad</span><h1 class="h2">Política de privacidad de Agendario Lite</h1>
 <p style="color:var(--mut)">Última actualización: 27 de diciembre de 2026 · Aplicación <code>es.dagarin.agendario.lite</code></p>
 <div class="nota" style="margin:0"><b>En corto:</b> tu agenda se queda en tu móvil. El autor no recibe, no guarda y no puede ver ningún dato tuyo. No hay cuentas, anuncios ni estadísticas de uso.</div>
