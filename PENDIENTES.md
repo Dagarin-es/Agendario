@@ -1,12 +1,14 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (27-12):** **3.5.0** publicada; falta que Daniel la instale y la compruebe. La Lite espera la respuesta de Google a la solicitud de producción (enviada el 26-12). El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
+> **Dónde está el trabajo (27-12):** **3.5.0** publicada, instalada y comprobada. La Lite espera la respuesta de Google a la solicitud de producción (enviada el 26-12). El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
-_(nada apuntado todavía)_
+- **(27-12) Cancelar una cita o evento: botón «Guardar» bajo las observaciones**, al abrir el cuadro de cancelar, para no tener que bajar hasta el final de la pantalla (sobre todo en la app).
+- **(27-12) Calendario: botones en la cabecera**, a la derecha, junto a «Fechas», en este orden: **actualizar · filtro · hoy**.
+- **(27-12) Calendario: el selector Agenda · Semana · Mes fijo** al desplazar la pantalla arriba o abajo (va con el cambio anterior).
 
 ## Versiones mayores
 
@@ -51,5 +53,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada, instalada y comprobada: 3.4.0** (26-12, las 18 casillas del PDF).
+- **Última generada, instalada y comprobada: 3.5.0** (27-12, todas las casillas del PDF correctas).
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».
