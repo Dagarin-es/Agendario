@@ -4,7 +4,7 @@
 
 > **Tus contactos, tu servidor.** Versión estable 3.5.0 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
 >
-> **[English summary below](#english)** · [Capturas y presentación](https://dagarin.es/agendario) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
+> **[English summary below](#english)** · [Capturas y presentación](https://dagalab.es/agendario/) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
 
 Agenda de contactos autoalojada que además es un diario: recuerda qué ha pasado con cada persona. **Historial de cambios**, **llamadas y apuntes**, **citas** sincronizadas con tu calendario, **avisos**, **proyectos**, **ideas para regalos**, **efemérides**, **listas de deseos**, **copias de seguridad cifradas**, servidor **CardDAV** para el móvil y calendario **.ics**. Servidor y web en Docker, y **app Android**.
 
