@@ -286,6 +286,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 - Se publica en la Release `Agendario-lite` (prerelease, nunca `latest`): https://github.com/Dagarin-es/Agendario/releases/download/Agendario-lite/Agendario-lite.apk
 - Capturas y manual: `docs/manual-lite/` (`guiones/capturas.py` con la app compilada con `VITE_CAPTURAS=1`).
 
+- **Web en dagalab.es** (27-12-2026): las tres páginas se publican en dagalab.es/agendario-lite/ (repositorio `Dagarin-es/dagalab`), con imágenes en `agendario-lite/img/` y manual en `agendario-lite/manual/`. Al cambiarlas aquí, copiarlas allí. **No borrar las páginas de dagarin.es/agendario-lite**: la de privacidad puede ser la registrada en Google Play.
 - **Webs** (08-12-2026): `python3 docs/web/lite/hacer.py` genera `docs/web/lite-landing.html` (dagarin.es/agendario-lite), `lite-completa.html` (/completa), `lite-privacidad.html` (/privacidad) y las imágenes `docs/web/img/lite-*-v10b.webp` desde las capturas del manual. Cambiar `SUF` si se rehacen capturas.
 
 ### Pendiente para la próxima versión de la Lite

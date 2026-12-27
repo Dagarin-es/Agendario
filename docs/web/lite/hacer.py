@@ -1,5 +1,5 @@
 """
-Genera las tres páginas de Agendario Lite (para pegar enteras en un widget HTML de WordPress) y sus imágenes.
+Genera las tres páginas de Agendario Lite (se publican en dagalab.es/agendario-lite/, repositorio Dagarin-es/dagalab) y sus imágenes.
   python3 docs/web/lite/hacer.py
 Salida: docs/web/lite-landing.html, lite-completa.html, lite-privacidad.html e img/lite-*.webp
 """
@@ -11,12 +11,12 @@ WEB = os.path.dirname(AQUI)
 CAP = os.path.join(WEB, "..", "manual-lite", "img")
 RAIZ = os.path.abspath(os.path.join(WEB, "../.."))
 SUF = "-v10b"  # cambiar si se rehacen las capturas, para que no salgan las viejas guardadas en el navegador
-UP = "https://dagarin.es/wp-content/uploads/agendario/"
-INICIO = "https://dagarin.es/agendario-lite/"
+UP = "https://dagalab.es/agendario-lite/img/"
+INICIO = "https://dagalab.es/agendario-lite/"
 COMPLETA = INICIO + "completa/"
 PRIVACIDAD = INICIO + "privacidad/"
 APK = "https://github.com/Dagarin-es/Agendario/releases/download/Agendario-lite/Agendario-lite.apk"
-MANUAL = UP + "Agendario-Lite-Manual.pdf"
+MANUAL = "https://dagalab.es/agendario-lite/manual/Agendario-Lite-Manual.pdf"
 CORREO = "agendario@dagarin.com"
 ICONO = open(os.path.join(RAIZ, "apps/web/src/assets/lite-icono.svg")).read()
 ICONO = re.sub(r"<\?xml[^>]*>", "", ICONO).strip()
@@ -167,7 +167,7 @@ def pagina(fichero, titulo, enlaces, cuerpo):
     html = f"""<!--
   AGENDARIO LITE · {titulo}
   Pega TODO este fichero en un widget «HTML» (plantilla «Elementor Canvas»).
-  Imágenes y manual: wp-content/uploads/agendario/ (por SFTP).
+  Imágenes y manual: repositorio Dagarin-es/dagalab, carpeta agendario-lite/ (img/ y manual/).
   Se genera con docs/web/lite/hacer.py: no lo edites a mano.
 -->
 <div id="agl">
@@ -177,7 +177,7 @@ def pagina(fichero, titulo, enlaces, cuerpo):
 {cuerpo}
 <footer><div class="wrap"><div class="links2">
 <a href="{INICIO}">Agendario Lite</a><a href="{COMPLETA}">De Lite a Agendario</a><a href="{MANUAL}">Manual (PDF)</a><a href="{PRIVACIDAD}">Privacidad</a>
-<a href="https://dagarin.es/agendario">Agendario completo</a><a href="https://github.com/Dagarin-es/Agendario">Código en GitHub</a><a href="mailto:{CORREO}">{CORREO}</a></div>
+<a href="https://dagalab.es/agendario/">Agendario completo</a><a href="https://github.com/Dagarin-es/Agendario">Código en GitHub</a><a href="mailto:{CORREO}">{CORREO}</a></div>
 <div>Gratis y de código abierto (AGPL-3.0). Hecho por Daniel · <a href="https://dagarin.es">dagarin.es</a>. Android es una marca de Google.</div></div></footer>
 {SCRIPT}
 </div>
@@ -278,7 +278,7 @@ portada = f"""
 <details><summary>¿Qué pasa si olvido la contraseña de las copias?</summary><p>Que esas copias no se pueden abrir. Apúntala en un sitio seguro. La agenda del móvil sigue funcionando y puedes hacer copias nuevas con otra contraseña.</p></details>
 </div></section>
 """
-pagina("lite-landing.html", "Portada (dagarin.es/agendario-lite)",
+pagina("lite-landing.html", "Portada (dagalab.es/agendario-lite)",
        [("Funciones", "#funciones"), ("Privacidad", "#privacidad"), ("Copias", "#copias"), ("Instalar", "#instalar"), ("La completa", COMPLETA)], portada)
 
 # ---------------------------------------------------------------- De Lite a Agendario
@@ -302,7 +302,7 @@ completa = f"""
 <span class="eyebrow" style="background:rgba(255,255,255,.12);color:#fbbf24">De Lite a Agendario</span>
 <h1>Cuando se te quede pequeña,<br><em>te llevas todo.</em></h1>
 <p style="margin:0 auto;max-width:640px">Agendario es la versión completa: la misma idea, con tu propio servidor. Sigue siendo gratis y tus datos siguen siendo tuyos.</p>
-<div class="cta" style="justify-content:center"><a class="btn btn-am" href="#pasar">Cómo pasar mis datos</a><a class="btn btn-bl" href="https://dagarin.es/agendario">Conocer Agendario</a></div></div></div>
+<div class="cta" style="justify-content:center"><a class="btn btn-am" href="#pasar">Cómo pasar mis datos</a><a class="btn btn-bl" href="https://dagalab.es/agendario/">Conocer Agendario</a></div></div></div>
 
 <section id="ganas"><div class="wrap center"><span class="eyebrow">Qué ganas</span><h2 class="h2">Lo que la Lite no puede hacer sola</h2>
 <p class="lead">Casi todo esto necesita un sitio encendido que trabaje cuando tu móvil no está mirando.</p></div>
@@ -322,14 +322,14 @@ completa = f"""
 <section id="pasar"><div class="wrap center"><span class="eyebrow">La mudanza</span><h2 class="h2">Pasar tus datos, en tres pasos</h2>
 <p class="lead">Contactos, fotos, fechas, regalos, citas, avisos, apuntes y archivos.</p>
 <ol class="pasos">
-<li><b>Instala Agendario</b> en tu servidor (versión 2.6.1 o posterior) y crea tu usuario. <a href="https://dagarin.es/agendario#instalar">Guía de instalación</a>.</li>
+<li><b>Instala Agendario</b> en tu servidor (versión 2.6.1 o posterior) y crea tu usuario. <a href="https://dagalab.es/agendario/#instalar">Guía de instalación</a>.</li>
 <li>En la Lite, abre el menú y pulsa <b>Pasar a Agendario → Crear el fichero</b>. Ponle una contraseña y envíatelo o guárdalo.</li>
 <li>En Agendario, ve a <b>Ajustes → Sincronización → Traer de Agendario Lite</b>, elige el fichero, escribe la contraseña, mira lo que trae y confirma.</li></ol>
 <div class="nota"><b>Sin riesgo:</b> en Agendario solo se <i>añade</i> a tu usuario, no se borra ni se cambia nada; y la Lite se queda como estaba. Las dos apps pueden estar instaladas a la vez.</div>
 <div class="fila" style="max-width:760px;margin-left:auto;margin-right:auto;text-align:left"><div class="texto"><h3>Desde la propia app</h3><p>No hace falta recordar nada: la Lite trae los tres pasos en <b>Pasar a Agendario</b>, en el menú.</p></div><div class="dos">{movil("pasar", "Pasar a Agendario")}</div></div>
-<div class="cta" style="justify-content:center;margin-top:50px"><a class="btn btn-co" href="https://dagarin.es/agendario">Conocer Agendario →</a><a class="btn btn-li" href="{INICIO}">Volver a la Lite</a></div></div></section>
+<div class="cta" style="justify-content:center;margin-top:50px"><a class="btn btn-co" href="https://dagalab.es/agendario/">Conocer Agendario →</a><a class="btn btn-li" href="{INICIO}">Volver a la Lite</a></div></div></section>
 """
-pagina("lite-completa.html", "De Lite a Agendario (dagarin.es/agendario-lite/completa)",
+pagina("lite-completa.html", "De Lite a Agendario (dagalab.es/agendario-lite/completa)",
        [("Qué ganas", "#ganas"), ("Comparativa", "#comparar"), ("Qué necesitas", "#necesitas"), ("Cómo pasar", "#pasar"), ("La Lite", INICIO)], completa)
 
 # ---------------------------------------------------------------- Privacidad
@@ -390,7 +390,7 @@ privacidad = f"""
 <p>Si cambia algo importante, se publicará aquí con su fecha.</p>
 </div></section>
 """
-pagina("lite-privacidad.html", "Privacidad (dagarin.es/agendario-lite/privacidad)", [("Inicio", INICIO), ("De Lite a Agendario", COMPLETA), ("Manual", MANUAL)], privacidad)
+pagina("lite-privacidad.html", "Privacidad (dagalab.es/agendario-lite/privacidad)", [("Inicio", INICIO), ("De Lite a Agendario", COMPLETA), ("Manual", MANUAL)], privacidad)
 
 # ---------------------------------------------------------------- Imágenes
 os.makedirs(os.path.join(WEB, "img"), exist_ok=True)
