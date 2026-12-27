@@ -9,6 +9,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 - **(27-12) Cancelar una cita o evento: botón «Guardar» bajo las observaciones**, al abrir el cuadro de cancelar, para no tener que bajar hasta el final de la pantalla (sobre todo en la app).
 - **(27-12) Calendario: botones en la cabecera**, a la derecha, junto a «Fechas», en este orden: **actualizar · filtro · hoy**.
 - **(27-12) Calendario: el selector Agenda · Semana · Mes fijo** al desplazar la pantalla arriba o abajo (va con el cambio anterior).
+- **(27-12) Efemérides: añadir un enlace a una web** (un campo para la dirección en la efeméride y poder abrirla desde su ficha).
 
 ## Versiones mayores
 
