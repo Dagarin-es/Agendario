@@ -15,6 +15,9 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
   - **Número de semana del año** (ISO) en la vista Semana, en lugar de la semana del mes (`WeekView`, `Appointments.tsx`). Cambiar también el widget de Android (`CalWidgets.java`), que hace la misma cuenta.
   - **Cambiar el nombre de cada calendario**, en el engranaje de la vista (`CalendarsDialog`), junto al color. Solo en Agendario (no se renombra en Google ni Fastmail); guardarlo en las preferencias de la vista (`CalendarViewPref`) y usarlo en la leyenda, los eventos y los widgets. Hoy solo se puede renombrar la cuenta.
 - **(26-12) Fechas › Eventos, botón «Hoy» del mes** (web y Android): ponerlo **a la izquierda de la flecha «›»** (hoy sale a su derecha y la empuja), para que las flechas no se muevan al aparecer (`Upcoming.tsx`). *Lite: encaja (mismo código), apuntado en `LITE.md`.*
+- **(27-12) Marcar como cancelada una cita o un evento del calendario**, con **motivo** escrito. Icono de cancelada en la línea de tiempo y **en todos los sitios donde haya icono** (Calendario: Agenda, Semana y Mes; Citas; ficha; proyectos; widgets). Se entiende además: se puede reactivar y una cancelada no avisa. **Por decidir con Daniel:** si la cancelación de una cita se refleja también en Google/Fastmail o se queda solo en Agendario. *Lite: encaja para las citas (sin calendarios externos).*
+- **(27-12) En el móvil, botones de la ficha solo con icono** (Editar, Duplicar, Historial, Portada, Borrar), en una sola línea. En pantallas anchas siguen con texto. *Lite: encaja.*
+- **(27-12) Icono de «Duplicar»**: cambiar el «+». Propuestas: 1 dos cuadrados solapados, 2 dos hojas, 3 dos fichas de contacto, 4 dos personas iguales. **Daniel por elegir.** *Lite: encaja.*
 
 ## Versiones mayores
 
