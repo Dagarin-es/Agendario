@@ -17,6 +17,21 @@ Agenda de contactos **autoalojada** («agenda + diario»): servidor Docker + web
 - **Landings (regla fija, pedida por Daniel el 12-12)**: cada vez que Daniel pase una landing actualizada (la que se publica en dagalab.es), **ponerla también en el repositorio** (`docs/web/` en `main`; la de la Lite en la rama `lite`, `docs/web/lite-landing.html`) y en la copia del proyecto de Claude, en el momento. Ko-fi solo en la web (landings de Agendario, inglés y Regalario); **nunca en la landing de la Lite**.
 - **Antes de montar el zip, `git pull`** y partir de lo último de `main`: el zip sustituye el repositorio entero, y lo que otro chat haya subido y no vaya dentro se pierde (pasó con la 2.5.0, que borró el README en inglés y `agendario_en.html`).
 
+## «Actualiza la web» / «actualiza los manuales» (orden fija, pedida por Daniel el 27-12)
+
+Cuando Daniel diga **«actualiza la web»** o **«actualiza los manuales»**, hacerlo entero y **publicarlo Claude**, sin pedirle que suba nada. Esa orden es su permiso para los push de estos pasos.
+
+1. `git pull` y editar las fuentes en el repositorio del proyecto (landing, imágenes y manual). Regenerar el manual si ha cambiado.
+2. Commit y push de esos cambios en el repositorio del proyecto.
+3. Añadir y clonar `Dagarin-es/dagalab` junto a este repositorio, **leer su `CLAUDE.md`** y ejecutar `python3 _herramientas/migrar.py PROYECTO`. Aquí el proyecto es `agendario` (o `lite`):
+   - `agendario`: repo en la carpeta `agendario` (rama `main`). Incluye Regalario y la privacidad.
+   - `lite`: rama `lite` de Agendario en una carpeta llamada `ag-lite`.
+   - `pvemon`: repo en la carpeta `pvemon`. Si se cambia algo, copiar también los cambios en `bckmon`.
+   - `mementos`: repo en la carpeta `mementos`. Antes: `cd landing && python3 construir.py`.
+4. Comprobar que no hay imágenes ni enlaces rotos, commit y push en `dagalab`, y decirle **en dos líneas** qué ha cambiado.
+
+Límites: no editar a mano las páginas generadas en `dagalab` ni tocar las carpetas de otros proyectos. **Actualizar web o manuales no es generar una versión**: no cambiar números de versión ni crear etiquetas. No tocar nada de dagarin.es.
+
 ## iPad (rama `ios`)
 
 La versión para iPad vive en la rama `ios` y se mantiene desde un proyecto de Claude Code en el Mac de Daniel. La web es la misma: en cada versión, **apuntar en `IOS.md` (en `main`)** qué ha cambiado y qué hay que revisar o adaptar en el iPad. Desde otros chats no se toca la rama `ios` ni se fusiona en `main` sin que Daniel lo pida.
