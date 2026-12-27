@@ -172,6 +172,7 @@ def resto(br):
             pg.get_by_role("tab", name=vista).click(); pg.wait_for_timeout(700)
         return f
     foto(p, A, "app-citas-linea", "/upcoming?vista=citas")
+    foto(p, A, "app-agenda", "/upcoming?vista=calendario")
     foto(p, A, "app-citas-semana", "/upcoming?vista=calendario", calendario("Semana"))
     foto(p, A, "app-citas-mes", "/upcoming?vista=calendario", calendario("Mes"))
     foto(p, A, "app-antes-llamar", ficha, lambda pg: pg.locator("main").get_by_text("Llamar", exact=True).first.click())

@@ -112,7 +112,7 @@ async function calendarData(userId: string): Promise<WidgetCalendarData> {
       if (key !== AGENDARIO_CAL && !cal) continue; // su calendario no se enseña
       if (key === AGENDARIO_CAL) hasOwnless = true;
       const busy = cal?.busyOnly;
-      events.push({ cal: key, title: busy ? "Ocupado" : c.title, start: c.startsAt.toISOString(), end: c.endsAt.toISOString(), allDay: c.allDay, place: busy ? "" : c.locationText, own: true, id: c.id });
+      events.push({ cal: key, title: busy ? "Ocupado" : c.cancelledAt ? `🚫 ${c.title}` : c.title, start: c.startsAt.toISOString(), end: c.endsAt.toISOString(), allDay: c.allDay, place: busy ? "" : c.locationText, own: true, id: c.id });
     }
     const outCals: WidgetCalendar[] = shown.map((x) => ({ key: x.key, name: x.name, color: x.color }));
     if (hasOwnless || !outCals.length) outCals.push({ key: AGENDARIO_CAL, name: "Agendario (citas sin calendario)", color: "#4f46e5" });

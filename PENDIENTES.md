@@ -1,23 +1,12 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (26-12):** **3.4.0** instalada y comprobada entera; no hay nada a medias y la fusión en el iPad está hecha. La Lite espera la respuesta de Google a la solicitud de producción (enviada el 26-12). El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
+> **Dónde está el trabajo (27-12):** **3.5.0** publicada; falta que Daniel la instale y la compruebe. La Lite espera la respuesta de Google a la solicitud de producción (enviada el 26-12). El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
-- **(26-12) Un calendario con la contraseña mal echa de Agendario** (web y Android; fallo de la 3.4.0, lo primero que arreglar). Si Google, Fastmail o CalDAV rechazan la contraseña o el permiso de un calendario, el servidor responde 401 (`routes/appointments.ts`) y `lib/api.ts` lo toma por sesión caducada: cierra la sesión y lleva a la pantalla de entrada. Arreglo ya hecho en la rama `ios` (`lib/api.ts`): cerrar solo si el mensaje es «Sesión caducada», «Usuario desactivado» o «No autenticado». *Lite: no aplica (sin servidor ni calendarios externos).*
-- **(26-12) Sombras de los botones de la ficha** (web): las de Editar · Duplicar · Historial · Portada · Borrar no se ven bien; se cortan en un borde recto por debajo y por los lados. Causa probable: `.web .ficha-subclip` (`ficha.css`) tiene `overflow: hidden` con muy poco margen (6 px a los lados, 4 px abajo). Dar aire sin romper el plegado de la banda ni cambiar la altura total de la página (arreglo del «temblor» de la 3.0.1).
-- **(26-12) Calendario** (Fechas › Calendario):
-  - **Botón de sincronizar** en el propio calendario: sincroniza las cuentas y vuelve a leer los eventos (sin la caché de 2 min; `events?fresh`).
-  - **Vista Agenda** nueva: lista seguida por días para ir viendo todo (citas de Agendario y eventos de los demás calendarios). Ojo: el servidor entrega como mucho 62 días por consulta; cargar por tramos al bajar.
-  - **Orden del selector: Agenda · Semana · Mes**, y **Agenda por defecto** (hoy Semana). Los enlaces con `?v=` siguen mandando.
-  - **Número de semana del año** (ISO) en la vista Semana, en lugar de la semana del mes (`WeekView`, `Appointments.tsx`). Cambiar también el widget de Android (`CalWidgets.java`), que hace la misma cuenta.
-  - **Cambiar el nombre de cada calendario**, en el engranaje de la vista (`CalendarsDialog`), junto al color. Solo en Agendario (no se renombra en Google ni Fastmail); guardarlo en las preferencias de la vista (`CalendarViewPref`) y usarlo en la leyenda, los eventos y los widgets. Hoy solo se puede renombrar la cuenta.
-- **(26-12) Fechas › Eventos, botón «Hoy» del mes** (web y Android): ponerlo **a la izquierda de la flecha «›»** (hoy sale a su derecha y la empuja), para que las flechas no se muevan al aparecer (`Upcoming.tsx`). *Lite: encaja (mismo código), apuntado en `LITE.md`.*
-- **(27-12) Marcar como cancelada una cita o un evento del calendario**, con **motivo** escrito. Icono de cancelada en la línea de tiempo y **en todos los sitios donde haya icono** (Calendario: Agenda, Semana y Mes; Citas; ficha; proyectos; widgets). Se entiende además: se puede reactivar y una cancelada no avisa. **Decidido (27-12):** en Google/Fastmail basta con añadir « - CANCELADA» detrás del título (se quita al reactivar; en Agendario se usa el icono, sin cambiar el título guardado); el evento enviado va sin aviso, para que no suene. *Lite: encaja para las citas (sin calendarios externos).*
-- **(27-12) En el móvil, botones de la ficha solo con icono** (Editar, Duplicar, Historial, Portada, Borrar), en una sola línea. En pantallas anchas siguen con texto. *Lite: encaja.*
-- **(27-12) Icono de «Duplicar»**: cambiar el «+» por **dos cuadrados solapados** (opción 1, elegida por Daniel). *Lite: encaja.*
+_(nada apuntado todavía)_
 
 ## Versiones mayores
 

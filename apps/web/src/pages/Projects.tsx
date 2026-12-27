@@ -277,7 +277,7 @@ export function ProjectDetailPage() {
       // Una cita sigue siendo «la que viene» hasta que termina
       const upcoming = new Date(e.x.endsAt).getTime() > now;
       return {
-        key: `cita-${e.x.id}`, ...appointmentSlot(e.x), upcoming, icon: { name: "calendar", label: "Cita" },
+        key: `cita-${e.x.id}`, icon: { name: "calendar", label: "Cita" }, ...appointmentSlot(e.x), upcoming,
         node: <TimelineAppointment x={e.x} upcoming={upcoming} showProject={false} onOpen={() => setAppt(e.x)} />,
       };
     }

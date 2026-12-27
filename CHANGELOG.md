@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 3.5.0 — Agenda y citas canceladas
+Cambia la base de datos (dos campos nuevos; se hace solo). Instala también la APK.
+
+- **Cancelar citas**: con su motivo. Se ven tachadas y con el icono de cancelada en todos los sitios, no avisan y se pueden reactivar. En Google o Fastmail el título gana « - CANCELADA».
+- **Calendario**: vista nueva **Agenda** (la de entrada), con todo seguido por días; botón de **sincronizar**; la semana lleva su **número del año**; a cada calendario se le puede **cambiar el nombre** en Agendario.
+- **Ficha**: botón **Notas** para cambiarlas sin entrar en Editar; en el móvil los botones son solo iconos y caben en una línea; icono nuevo para Duplicar; sombras sin recortes en la web.
+- **Fechas › Eventos**: «Hoy» sale a la izquierda de la flecha, que ya no se mueve de sitio.
+- **Arreglo**: una contraseña de calendario equivocada ya no cierra la sesión.
+- Dependencias al día; sin avisos de seguridad.
+
 ## 3.4.0 — La ficha a tu gusto
 Cambia la base de datos (dos campos nuevos; se hace solo). Instala también la APK.
 

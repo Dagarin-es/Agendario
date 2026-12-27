@@ -27,8 +27,9 @@ function entriesOf(pr: ProjectDetail): Entry[] {
     out.push({
       at: new Date(x.startsAt).getTime(),
       head: `${when} · Cita${new Date(x.startsAt).getTime() > now ? " (próxima)" : ""}`,
-      title: x.title,
+      title: x.cancelled ? `${x.title} - CANCELADA` : x.title,
       body: [
+        x.cancelled && x.cancelReason ? `Cancelada: ${x.cancelReason}` : "",
         x.contacts.length ? `Con: ${x.contacts.map((k) => k.displayName).join(", ")}` : "",
         x.locationText ? `Lugar: ${x.locationText}` : "",
         x.notes,

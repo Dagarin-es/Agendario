@@ -432,8 +432,8 @@ export function ContactPrivacyButton({ contactId, name, current, onChanged }: { 
   };
   return (
     <>
-      <button type="button" className="glass glass-btn flex items-center gap-1 px-3 py-2 text-sm" onClick={() => setOpen(true)}>
-        <LockIcon className="h-4 w-4 text-blue-600" /> {cur ? "Privacidad" : "Hacer privado"}
+      <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => setOpen(true)} aria-label={cur ? "Privacidad" : "Hacer privado"} title={cur ? "Privacidad" : "Hacer privado"}>
+        <LockIcon className="h-4 w-4 text-blue-600" /> <span className="max-sm:sr-only">{cur ? "Privacidad" : "Hacer privado"}</span>
       </button>
       {open && (
         <Modal size="sm" title={`Privacidad de ${name}`} onClose={() => setOpen(false)}>

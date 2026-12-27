@@ -64,7 +64,7 @@ export async function viewCalendars(userId: string): Promise<{ calendars: Calend
       const p = prefs[key] ?? {};
       const serverColor = c.color ?? null;
       out.push({
-        key, accountId: acc.id, accountName: acc.name, provider: acc.provider as CalendarViewCalendar["provider"], url: c.url, name: c.name,
+        key, accountId: acc.id, accountName: acc.name, provider: acc.provider as CalendarViewCalendar["provider"], url: c.url, name: p.name || c.name, serverName: c.name,
         color: p.color ?? serverColor ?? PALETTE[n % PALETTE.length]!, serverColor,
         // Por defecto se ven todos, salvo los que el usuario dejó fuera de Agendario
         show: p.show ?? !hidden.has(c.url), busyOnly: p.busyOnly ?? false,

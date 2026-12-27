@@ -1,3 +1,4 @@
+import { CancelBadge } from "./Cancelled";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Appointment } from "@agendario/shared";
@@ -33,11 +34,12 @@ export const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)
 export const hourOf = (d: Date) => d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
 /** Columna de la izquierda y día de una cita (las de todo el día se guardan en UTC). */
-export function appointmentSlot(x: Appointment): Pick<TimelineItem, "at" | "day" | "time" | "end"> {
+export function appointmentSlot(x: Appointment): Pick<TimelineItem, "at" | "day" | "time" | "end" | "icon"> {
   const s = new Date(x.startsAt);
-  return x.allDay
+  const slot = x.allDay
     ? { at: s.getTime(), day: x.startsAt.slice(0, 10), time: "Todo", end: "el día" }
     : { at: s.getTime(), day: localDay(s), time: hourOf(s), end: hourOf(new Date(x.endsAt)) };
+  return x.cancelled ? { ...slot, icon: { name: "ban", label: "Cancelada" } } : slot;
 }
 
 function dayTitle(day: string) {
@@ -128,8 +130,9 @@ export function TimelineAppointment({ x, upcoming, showProject = true, onOpen, c
   return (
     <div className="flex cursor-pointer flex-col gap-1.5" onClick={onOpen}>
       <h4 className="m-0 text-[17px] font-bold leading-snug">
-        <button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); onOpen(); }}>{x.title}</button> <PrivacyMark level={x.privateLevel} />
+        <button type="button" className={`text-left ${x.cancelled ? "text-slate-500 line-through" : ""}`} onClick={(e) => { e.stopPropagation(); onOpen(); }}>{x.title}</button> <PrivacyMark level={x.privateLevel} />
       </h4>
+      {x.cancelled && <CancelBadge reason={x.cancelReason} />}
       {(x.contacts.length > 0 || x.locationText || multiDay) && (
         <div className="text-[13px] leading-[18px] text-slate-500">
           {x.contacts.length > 0 && (

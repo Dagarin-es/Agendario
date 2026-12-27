@@ -3,7 +3,7 @@ import { CalendarCheck,
   Lightbulb, LifeBuoy, LogOut, Map as MapIcon, PartyPopper, Palette, Pointer, RefreshCw, ScrollText, Search, Settings, ShoppingBag, ShoppingCart, Sparkles,
   Star, Tag, TreePine, TriangleAlert, Upload, Users, EyeOff, FileText, HardDrive, Eye, Mailbox, Package, Download, Ban, Repeat, Music, Dices, Utensils, Sprout,
   AlarmClock, AtSign, Camera, ExternalLink, Globe, Image as ImageIcon, Link2, Lock, Mail, Send, MapPin, MessageCircle, Paperclip, Pencil, Phone,
-  PhoneCall, Plus, Share2, Smartphone, Trash2, User, UserMinus, UserPlus, X, Check, Clock, ListPlus, RotateCcw, NotebookPen, SlidersHorizontal, type LucideIcon, Meh, ThumbsDown, ThumbsUp,
+  PhoneCall, Plus, Share2, Smartphone, Trash2, Copy, User, UserMinus, UserPlus, X, Check, Clock, ListPlus, RotateCcw, NotebookPen, SlidersHorizontal, type LucideIcon, Meh, ThumbsDown, ThumbsUp,
 } from "lucide-react";
 import { useIconStyle } from "../lib/iconStyle";
 
@@ -19,6 +19,7 @@ const ICONS = {
   mobile: Smartphone,
   camera: Camera,
   trash: Trash2,
+  copy: Copy,
   edit: Pencil,
   attach: Paperclip,
   mail: Mail,

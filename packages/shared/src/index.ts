@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 3.0.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "3.4.0";
+export const APP_VERSION = "3.5.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -684,6 +684,9 @@ export interface Appointment extends Omit<AppointmentInput, "contactIds" | "cale
   privateLevel?: number;
   id: string;
   thumb?: AppointmentThumb | null;
+  /** 3.5.0 · cancelada, con su motivo (no avisa) */
+  cancelled: boolean;
+  cancelReason: string;
   contacts: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string }[];
   calendar: { accountId: string; accountName: string; url: string; name: string } | null;
   /** none: solo en Agendario · ok · pending: por enviar · error */
@@ -769,6 +772,8 @@ export interface CalendarViewCalendar {
   provider: CalendarAccount["provider"];
   url: string;
   name: string;
+  /** Nombre que trae del servidor (el de «name» puede estar cambiado a mano) */
+  serverName: string;
   /** Color que se pinta (el del servidor o el elegido a mano) */
   color: string;
   /** Color que viene del servidor, para poder volver a él */
@@ -777,7 +782,7 @@ export interface CalendarViewCalendar {
   /** Solo «Ocupado», sin título ni lugar */
   busyOnly: boolean;
 }
-export interface CalendarViewPref { show?: boolean; busyOnly?: boolean; color?: string }
+export interface CalendarViewPref { show?: boolean; busyOnly?: boolean; color?: string; name?: string }
 export interface CalendarViewEvent {
   id: string;
   calendarKey: string;

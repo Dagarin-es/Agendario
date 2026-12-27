@@ -118,6 +118,37 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** 3.5.0 · Las notas del contacto se cambian desde la ficha, sin entrar en «Editar». */
+function NotesDialog({ c, onClose, onSaved }: { c: ContactDetail; onClose: () => void; onSaved: () => void }) {
+  const showAlert = useAlert();
+  const confirm = useConfirm();
+  const [notes, setNotes] = useState(c.notes);
+  const save = useMutation({
+    mutationFn: () => api.patch(`/contacts/${c.id}`, { notes }),
+    onSuccess: () => { onSaved(); onClose(); },
+    onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
+  });
+  // Cerrar sin querer no debe perder lo escrito
+  const close = async () => { if (notes === c.notes || (await confirm({ title: "¿Descartar los cambios?", message: "Lo que has escrito en las notas no se ha guardado.", confirmText: "Descartar", danger: true }))) onClose(); };
+  return (
+    <Modal
+      title={`Notas de ${c.displayName}`}
+      size="md"
+      onClose={() => void close()}
+      footer={
+        <>
+          <button type="button" className="glass glass-btn gb" onClick={() => void close()}>Cancelar</button>
+          <button type="button" className="glass glass-btn gb gb-primary" disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+        </>
+      }
+    >
+      <div className="px-4 py-3">
+        <textarea className="input min-h-56" autoFocus value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="Notas" />
+      </div>
+    </Modal>
+  );
+}
+
 /** Bloque con título dentro de «Datos» (Teléfonos, Emails…). */
 function Block({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
   return (
@@ -364,6 +395,7 @@ export function ContactDetailPage() {
   // Antes de llamar desde aquí: tus últimas notas y recordatorios con este contacto
   const [preCall, setPreCall] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(!!openCall || false);
+  const [editNotes, setEditNotes] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [ctab, setCtab] = useState<"tel" | "mail" | "webs">("tel");
   useEffect(() => {
@@ -639,42 +671,49 @@ export function ContactDetailPage() {
             </Modal>
           )}
           {sharing && <ShareContact c={c} onClose={() => setSharing(false)} />}
+          {editNotes && <NotesDialog c={c} onClose={() => setEditNotes(false)} onSaved={refresh} />}
         </div>
       </section>
 
       {/* Historial, portada y borrar: entre los botones de acción y los datos. «Borrar» va aparte, a la derecha; la fila mide lo mismo que la de Llamar…Compartir */}
       <div className="ficha-subwrap"><div className="ficha-subclip"><div className="ficha-subactions flex items-center gap-2">
         {c.canEdit && (
-          <Link to={`/contacts/${c.id}/edit`} className="chip-btn glass glass-btn !flex-none" title="Editar nombre, empresa, cumpleaños y notas">
-            <Icon name="edit" size={16} /> Editar
+          <Link to={`/contacts/${c.id}/edit`} className="chip-btn glass glass-btn !flex-none" title="Editar nombre, empresa y cumpleaños" aria-label="Editar">
+            <Icon name="edit" size={16} /> <span className="max-sm:sr-only">Editar</span>
           </Link>
         )}
         {c.canEdit && (
-          <button type="button" className="chip-btn glass glass-btn !flex-none" title="Crea una copia con sus datos, fechas importantes, etiquetas, foto y portada" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
-            <Icon name="plus" size={16} /> Duplicar
+          <button type="button" className="chip-btn glass glass-btn !flex-none" title="Notas del contacto" aria-label="Notas" onClick={() => setEditNotes(true)}>
+            <Icon name="note" size={16} /> <span className="max-sm:sr-only">Notas</span>
+          </button>
+        )}
+        {c.canEdit && (
+          <button type="button" className="chip-btn glass glass-btn !flex-none" aria-label="Duplicar" title="Crea una copia con sus datos, fechas importantes, etiquetas, foto y portada" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
+            <Icon name="copy" size={16} /> <span className="max-sm:sr-only">Duplicar</span>
           </button>
         )}
         {c.canEdit && <ContactPrivacyButton contactId={c.id} name={c.displayName} current={c.privateLevel} />}
-        <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios">
-          <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
+        <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios" aria-label="Historial">
+          <HistoryIcon className="h-4 w-4" /> <span className="max-sm:sr-only">Historial</span>{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
         </Link>
         {c.canEdit && !c.hasPhoto && (
-          <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => setPickPhotoFrom(true)} title="Copiar la foto de otro contacto (p. ej. de su empresa)">
-            <Emo e="👤" /> Foto de otro contacto
+          <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => setPickPhotoFrom(true)} aria-label="Foto de otro contacto" title="Copiar la foto de otro contacto (p. ej. de su empresa)">
+            <Emo e="👤" /> <span className="max-sm:sr-only">Foto de otro contacto</span>
           </button>
         )}
         {c.canEdit && !c.hasCover && (
-          <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => coverRef.current?.click()} title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
-            <Icon name="image" size={16} /> {uploadCover.isPending ? "Subiendo…" : "Portada"}
+          <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => coverRef.current?.click()} aria-label="Portada" title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
+            <Icon name="image" size={16} /> <span className="max-sm:sr-only">{uploadCover.isPending ? "Subiendo…" : "Portada"}</span>
           </button>
         )}
         {c.isMine && (
           <button
             type="button"
             className="chip-btn glass glass-btn gb-danger !flex-none ml-auto"
+            aria-label="Borrar" title="Borrar el contacto"
             onClick={async () => (await confirm({ title: `¿Borrar a «${c.displayName}»?`, message: "Irá a la papelera: podrás restaurarlo durante 60 días, con su foto, fechas e ideas de regalo.", confirmText: "Borrar", danger: true })) && remove.mutate()}
           >
-            <TrashIcon className="h-4 w-4" /> Borrar
+            <TrashIcon className="h-4 w-4" /> <span className="max-sm:sr-only">Borrar</span>
           </button>
         )}
       </div></div></div>

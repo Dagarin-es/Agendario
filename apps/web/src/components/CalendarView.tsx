@@ -1,8 +1,9 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CalendarViewCalendar, CalendarViewEvent, CalendarViewEvents, CalendarViewPref } from "@agendario/shared";
 import { api } from "../lib/api";
 import { Modal } from "./Dialogs";
 import { Emo, Icon } from "./Icon";
+import { isCancelledTitle } from "./Cancelled";
 
 /**
  * Vista de calendario (3.1): los eventos de todos los calendarios conectados, con sus colores, junto a las citas de Agendario.
@@ -26,6 +27,25 @@ export function useViewEvents(from: Date | null, to: Date | null) {
     retry: 0,
     placeholderData: keepPreviousData,
   });
+}
+
+/** Varios tramos seguidos (la vista Agenda): el servidor admite como mucho dos meses por petición. */
+export function useViewEventChunks(ranges: [Date, Date][]) {
+  const results = useQueries({
+    queries: ranges.map(([from, to]) => {
+      const f = from.toISOString();
+      const t = to.toISOString();
+      return { queryKey: ["calview-events", f, t], queryFn: () => api.get<CalendarViewEvents>(`/calendar-view/events?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}`), staleTime: 60_000, retry: 0 };
+    }),
+  });
+  // Un evento que cruza dos tramos llega dos veces
+  const events = new Map<string, CalendarViewEvent>();
+  const errors = new Map<string, CalendarViewEvents["errors"][number]>();
+  for (const r of results) {
+    for (const e of r.data?.events ?? []) events.set(`${e.calendarKey}|${e.id}|${e.startsAt}`, e);
+    for (const e of r.data?.errors ?? []) errors.set(e.calendarKey, e);
+  }
+  return { events: [...events.values()], errors: [...errors.values()], loading: results.some((r) => r.isFetching) };
 }
 
 export function useViewPrefs() {
@@ -81,7 +101,7 @@ export function ExtRow({ e, cal }: { e: CalendarViewEvent; cal?: CalendarViewCal
       </div>
       <span className="w-1 shrink-0 self-stretch rounded-full" style={{ background: cal?.color ?? "#94a3b8" }} aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <span className={`block text-[16px] font-semibold leading-snug ${e.free ? "opacity-60" : ""}`}>{e.title || "(Sin título)"}{e.free && <span className="ml-1.5 text-xs font-normal text-slate-500">(disponible)</span>}</span>
+        <span className={`block text-[16px] font-semibold leading-snug ${e.free ? "opacity-60" : ""}`}>{isCancelledTitle(e.title) && <Icon name="ban" size={15} label="Cancelada" className="mr-1 text-red-700" />}{e.title || "(Sin título)"}{e.free && <span className="ml-1.5 text-xs font-normal text-slate-500">(disponible)</span>}</span>
         {e.location && <span className="mt-0.5 block text-sm text-slate-600"><Emo e="📍" /> {e.location}</span>}
         {cal && (
           <span className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
@@ -125,7 +145,7 @@ export function CalendarsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Calendarios" size="md" high onClose={onClose}>
       <div className="space-y-4 p-4">
-        <p className="text-sm text-slate-600">Elige qué calendarios se ven junto a tus citas y de qué color. Los de empresa pueden verse solo como «Ocupado», sin título ni lugar. Los eventos de otros calendarios solo se leen: no se guardan en Agendario.</p>
+        <p className="text-sm text-slate-600">Elige qué calendarios se ven junto a tus citas, con qué nombre y de qué color (el nombre solo cambia en Agendario). Los de empresa pueden verse solo como «Ocupado», sin título ni lugar. Los eventos de otros calendarios solo se leen: no se guardan en Agendario.</p>
         {isLoading && <p className="text-sm text-slate-400">Cargando calendarios…</p>}
         {!isLoading && !calendars.length && <p className="text-sm text-slate-500">Todavía no hay calendarios conectados. Añádelos en Ajustes › Contactos › Calendarios.</p>}
         {data?.errors.map((x) => <p key={x.accountName} className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">No se han podido leer los calendarios de «{x.accountName}»: {x.message}</p>)}
@@ -137,7 +157,9 @@ export function CalendarsDialog({ onClose }: { onClose: () => void }) {
                 <li key={c.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                   <input type="color" aria-label={`Color de ${c.name}`} className="h-9 w-9 shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-transparent p-0.5" value={c.color}
                     onBlur={(ev) => { if (ev.target.value.toLowerCase() !== c.color.toLowerCase()) prefs.mutate({ [c.key]: { color: ev.target.value } }); }} onChange={() => undefined} />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{c.name}</span>
+                  <input className="input !h-9 min-w-0 flex-1 basis-40 font-semibold" aria-label={`Nombre de ${c.serverName}`} title={`En el calendario se llama «${c.serverName}»`} defaultValue={c.name} key={c.name} maxLength={100}
+                    onKeyDown={(ev) => { if (ev.key === "Enter") ev.currentTarget.blur(); }}
+                    onBlur={(ev) => { const v = ev.target.value.trim(); if (v !== c.name) prefs.mutate({ [c.key]: { name: v === c.serverName ? "" : v } }); if (!v) ev.target.value = c.serverName; }} />
                   {c.serverColor && c.color.toLowerCase() !== c.serverColor.toLowerCase() && (
                     <button type="button" className="text-xs text-indigo-700 underline" onClick={() => prefs.mutate({ [c.key]: { color: c.serverColor! } })}>Color del calendario</button>
                   )}

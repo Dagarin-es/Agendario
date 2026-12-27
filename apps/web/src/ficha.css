@@ -111,7 +111,12 @@
 /* Historial / Portada / Borrar: ocupan exactamente el ancho de la fila de botones de acción */
 .ficha-subactions, .ficha-tiles { width: 100%; }
 /* 2.4.0 · con «Editar» la fila lleva cuatro botones: en pantallas estrechas pasan a la línea siguiente en vez de salirse */
-.ficha-subactions { flex-wrap: wrap; }
+.ficha-subactions { flex-wrap: wrap; justify-content: flex-start; }
+/* 3.5.0 · móvil: solo iconos, en una línea */
+@media (max-width: 639px) {
+  .ficha-subactions { gap: 5px; }
+  .ficha-subactions .chip-btn { min-width: 40px; justify-content: center; padding-left: 8px; padding-right: 8px; gap: 3px; }
+}
 
 /* 3.0.0 · Etiquetas de la ficha en una sola línea (móvil): no se parten y se desplazan de lado con flechas */
 .tag-line > * { flex-shrink: 0; white-space: nowrap; }
@@ -139,7 +144,8 @@
  * y a la vez: la altura total de la página no cambia y el desplazamiento no se mueve (adiós al «temblor»).
  */
 .ficha-subwrap { display: grid; grid-template-rows: 1fr; margin-top: 0 !important; }
-.ficha-subclip { min-height: 0; margin: 0 -6px; padding: 0 6px; }
+/* 3.5.0 · el recorte deja sitio a las sombras por los lados y por abajo (el margen negativo compensa: no cambia la altura) */
+.ficha-subclip { min-height: 0; margin: 0 -24px -24px; padding: 0 24px 24px; }
 .ficha-subactions { padding-top: 16px; }
 .web .ficha-subwrap { transition: grid-template-rows .28s cubic-bezier(.4, 0, .2, 1); }
 .web .ficha-subclip { overflow: hidden; transition: opacity .2s ease, visibility 0s; }

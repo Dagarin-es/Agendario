@@ -36,7 +36,9 @@ import { isApp } from "../lib/platform";
 import { MapLinks } from "./MapLinks";
 import { appointmentSlot, Timeline, TimelineAppointment, useTimelineScroll, type TimelineItem } from "./Timeline";
 import { Select } from "./Select";
-import { CalendarLegend, CalendarsDialog, ExtRow, extByDay, useViewCalendars, useViewEvents } from "./CalendarView";
+import { showToast } from "../lib/toast";
+import { CalendarLegend, CalendarsDialog, ExtRow, extByDay, useViewCalendars, useViewEvents, useViewEventChunks } from "./CalendarView";
+import { CancelBadge, isCancelledTitle } from "./Cancelled";
 import type { CalendarViewCalendar, CalendarViewEvent } from "@agendario/shared";
 
 // ---------- Datos ----------
@@ -118,6 +120,8 @@ export function AppointmentDialog({ initial, contact, projectId: preset, when, o
   const setPlace = (v: { text: string; lat: number | null; lon: number | null }) => { touched.current.add("place"); setPlaceRaw(v); };
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [result, setResult] = useState(initial?.result ?? "");
+  const [cancelled, setCancelled] = useState(initial?.cancelled ?? false);
+  const [cancelReason, setCancelReason] = useState(initial?.cancelReason ?? "");
   // Archivos: en una cita ya guardada se suben al momento; en una nueva, al guardarla
   const [atts, setAtts] = useState(initial?.attachments ?? []);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -229,6 +233,9 @@ export function AppointmentDialog({ initial, contact, projectId: preset, when, o
       const input = !initial && priv > 0 ? { ...body(), calendar: null } : body();
       const saved = await (initial ? api.patch<Appointment>(`/appointments/${initial.id}`, body()) : api.post<Appointment>("/appointments", input));
       if (!initial && priv > 0 && saved) await markPrivate("appointment", saved.id, priv);
+      if (initial && (cancelled !== initial.cancelled || (cancelled && cancelReason.trim() !== initial.cancelReason))) {
+        await api.put(`/appointments/${initial.id}/cancel`, { cancelled, reason: cancelReason.trim() });
+      }
       if (saved && pendingFiles.length) {
         try { await uploadAttachments(`/appointments/${saved.id}/attachments`, pendingFiles); }
         catch (e) { showAlert("La cita se ha guardado, pero no los archivos", (e as Error).message); }
@@ -288,6 +295,18 @@ export function AppointmentDialog({ initial, contact, projectId: preset, when, o
       <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (valid) save.mutate(); }}>
         {!initial && <PrivacyChoice value={priv} onChange={setPriv} autoFocus note="No se enseña con el espacio cerrado ni va a ningún calendario de fuera." />}
         {initial && <PrivacySelect kind="appointment" id={initial.id} current={initial.privateLevel} onChanged={onClose} />}
+        {initial && (cancelled ? (
+          <div className="space-y-2 rounded-xl border-2 border-red-300 bg-red-50 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-bold text-red-800"><Icon name="ban" /> Cita cancelada</span>
+              <button type="button" className="glass glass-btn gb" onClick={() => setCancelled(false)}><Icon name="restore" size={16} /> Reactivar</button>
+            </div>
+            <label className="block"><span className="label">Motivo</span><textarea className="input min-h-16" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} maxLength={500} placeholder="Por qué se ha cancelado (opcional)" /></label>
+            <p className="text-xs text-slate-600">No avisa.{initial.calendar || cal ? " En el calendario queda como «" + (title.trim() || "cita") + " - CANCELADA»." : ""} Se aplica al pulsar «Guardar».</p>
+          </div>
+        ) : (
+          <div><button type="button" className="glass glass-btn gb" onClick={() => setCancelled(true)}><Icon name="ban" size={16} /> Marcar como cancelada</button></div>
+        ))}
         {!initial && <CitaTextoBox people={people} onLive={applyLive} autoFocus={!vaultLevel} calendars={options} onGuardar={() => { if (valid && !save.isPending && !uploading) save.mutate(); }} />}
         <div className="relative">
           <input className="input pr-9 text-base font-medium" value={title} onChange={(e) => { touch("title"); setTitle(e.target.value); }} maxLength={200} placeholder="¿Qué cita es? (p. ej. «Comida con Ana»)" aria-label="Título" />
@@ -422,7 +441,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, when, o
             {initial && <button type="button" className="glass glass-btn gb gb-danger" onClick={async () => { if (await confirm({ title: "¿Borrar la cita?", message: initial.calendar ? "También se borrará del calendario." : undefined, confirmText: "Borrar", danger: true })) del.mutate(); }}>Borrar</button>}
           </div>
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
+            <button type="button" className="glass glass-btn gb" onClick={onClose}>{initial ? "Cerrar" : "Cancelar"}</button>
             <button className="glass glass-btn gb gb-primary" disabled={!valid || save.isPending || uploading}>{save.isPending ? "Guardando…" : "Guardar"}</button>
           </div>
         </div>
@@ -529,10 +548,11 @@ function AgendaRow({ x, showPeople, onOpen }: { x: Appointment; showPeople: bool
       <span className={`w-1 shrink-0 self-stretch rounded-full ${bar}`} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <button type="button" onClick={onOpen} className="block w-full text-left">
-          <span className="block text-[17px] font-bold leading-snug">{x.title} <PrivacyMark level={x.privateLevel} /></span>
+          <span className={`block text-[17px] font-bold leading-snug ${x.cancelled ? "text-slate-500 line-through" : ""}`}>{x.title} <PrivacyMark level={x.privateLevel} /></span>
+          {x.cancelled && <CancelBadge reason={x.cancelReason} className="mt-0.5" />}
           {multi && <span className="block text-sm text-slate-500"><Emo e="📅" /> {whenText(x)}</span>}
           {x.locationText && <span className="mt-0.5 block text-sm text-slate-600"><Emo e="📍" /> {x.locationText}</span>}
-          {x.reminderMin !== null && <span className="block text-xs text-slate-500">⏰ {appointmentReminderLabel(x.reminderMin).toLowerCase()}</span>}
+          {x.reminderMin !== null && !x.cancelled && <span className="block text-xs text-slate-500">⏰ {appointmentReminderLabel(x.reminderMin).toLowerCase()}</span>}
           {x.notes && <span className="line-clamp-2 whitespace-pre-line text-sm text-slate-500">{x.notes}</span>}
           {x.result && <span className="line-clamp-2 whitespace-pre-line text-sm text-slate-700"><span className="font-medium">Resultado:</span> {x.result}</span>}
         </button>
@@ -578,7 +598,7 @@ function TimelineBlock({ x, top, height, lane, lanes, onOpen }: { x: Appointment
       style={{ top, height, left: `calc(48px + (100% - 48px) * ${lane} / ${lanes})`, width: `calc((100% - 48px) / ${lanes} - 4px)` }}>
       <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} aria-hidden="true" />
       <span className="block truncate pl-1 text-xs font-bold text-indigo-800 tabular-nums">{fmtTime(new Date(x.startsAt))} – {fmtTime(new Date(x.endsAt))}</span>
-      <span className="block truncate pl-1 text-sm font-semibold leading-tight">{x.title}</span>
+      <span className={`block truncate pl-1 text-sm font-semibold leading-tight ${x.cancelled ? "text-slate-500 line-through" : ""}`}>{x.cancelled && <Icon name="ban" size={13} label="Cancelada" className="mr-1 text-red-700" />}{x.title}</span>
       {place && height >= 62 && <span className="block truncate pl-1 text-xs text-slate-500">{place}</span>}
     </button>
   );
@@ -592,7 +612,7 @@ function ExtBlock({ e, cal, top, height, lane, lanes }: { e: CalendarViewEvent; 
       className={`absolute overflow-hidden rounded-xl px-2.5 py-1.5 text-left ${e.free ? "opacity-60" : ""}`}
       style={{ top, height, left: `calc(48px + (100% - 48px) * ${lane} / ${lanes})`, width: `calc((100% - 48px) / ${lanes} - 4px)`, background: `${color}2e`, boxShadow: `inset 3px 0 0 ${color}` }}>
       <span className="block truncate pl-1 text-xs font-bold tabular-nums text-slate-600">{fmtTime(new Date(e.startsAt))} – {fmtTime(new Date(e.endsAt))}</span>
-      <span className="block truncate pl-1 text-sm font-semibold leading-tight">{e.title || "(Sin título)"}</span>
+      <span className="block truncate pl-1 text-sm font-semibold leading-tight">{isCancelledTitle(e.title) && <Icon name="ban" size={13} label="Cancelada" className="mr-1 text-red-700" />}{e.title || "(Sin título)"}</span>
     </div>
   );
 }
@@ -647,8 +667,8 @@ const CITA_COLOR = "#4f46e5";
 /** Lo que se pinta de un día (citas de Agendario y eventos de los calendarios), con el color de cada uno y por hora. */
 function dayItems(cits: Appointment[], ext: CalendarViewEvent[], calMap: Map<string, CalendarViewCalendar>) {
   return [
-    ...cits.map((x) => ({ k: x.id, title: x.title, color: CITA_COLOR, at: x.allDay ? "" : x.startsAt })),
-    ...ext.map((e, i) => ({ k: `${e.calendarKey}${e.id}${i}`, title: e.title, color: calMap.get(e.calendarKey)?.color ?? "#64748b", at: e.allDay ? "" : e.startsAt })),
+    ...cits.map((x) => ({ k: x.id, title: x.title, color: CITA_COLOR, off: x.cancelled, at: x.allDay ? "" : x.startsAt })),
+    ...ext.map((e, i) => ({ k: `${e.calendarKey}${e.id}${i}`, title: e.title, off: isCancelledTitle(e.title), color: calMap.get(e.calendarKey)?.color ?? "#64748b", at: e.allDay ? "" : e.startsAt })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 }
 
@@ -657,7 +677,9 @@ function DayDots({ cits, ext, calMap, on }: { cits: Appointment[]; ext: Calendar
   const dots = dayItems(cits, ext, calMap).slice(0, 4);
   return (
     <span className="flex h-3 items-center gap-[3px]" aria-hidden="true">
-      {dots.map((d) => <span key={d.k} className="h-2.5 w-2.5 rounded-full" style={{ background: d.color, boxShadow: on ? "0 0 0 1px #fff" : "0 0 0 1px rgba(255,255,255,.6)" }} />)}
+      {dots.map((d) => d.off
+        ? <span key={d.k} className={`inline-flex ${on ? "text-white" : "text-red-700"}`}><Icon name="ban" size={11} /></span>
+        : <span key={d.k} className="h-2.5 w-2.5 rounded-full" style={{ background: d.color, boxShadow: on ? "0 0 0 1px #fff" : "0 0 0 1px rgba(255,255,255,.6)" }} />)}
     </span>
   );
 }
@@ -744,17 +766,16 @@ function WeekView({ cursor, setCursor, byKey, extMap, calMap, nextIds, showPeopl
   const monday = mondayKey(cursor);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const sunday = days[6]!;
-  // Semana del mes: la 1 es la que trae el día 1 (se cuenta por el jueves, como las semanas ISO)
+  // Número de semana del año (ISO 8601): la 1 es la que tiene el primer jueves de enero
   const thuDate = parseKey(addDays(monday, 3));
-  const lead1 = (new Date(thuDate.getFullYear(), thuDate.getMonth(), 1).getDay() + 6) % 7;
-  const weekOfMonth = Math.ceil((thuDate.getDate() + lead1) / 7);
+  const week = 1 + Math.floor(Math.round((thuDate.getTime() - new Date(thuDate.getFullYear(), 0, 1).getTime()) / 86_400_000) / 7);
   const range = `${parseKey(monday).getDate()} ${parseKey(monday).getMonth() === parseKey(sunday).getMonth() ? "" : parseKey(monday).toLocaleDateString("es-ES", { month: "long" }) + " "}al ${parseKey(sunday).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`;
   const swipe = useSwipeNav(() => setCursor(addDays(cursor, -7)), () => setCursor(addDays(cursor, 7)));
   return (
     <div className="space-y-3" {...swipe}>
       <div className="flex items-center justify-between gap-2">
         <NavArrow dir="prev" label="Semana anterior" onClick={() => setCursor(addDays(cursor, -7))} />
-        <span className="text-center leading-tight"><b className="block text-lg font-extrabold">Semana {weekOfMonth}<span className="font-semibold text-slate-500"> de {thuDate.toLocaleDateString("es-ES", { month: "long" })}</span></b><span className="text-sm text-slate-500">{range}</span></span>
+        <span className="text-center leading-tight"><b className="block text-lg font-extrabold">Semana {week}<span className="font-semibold text-slate-500"> de {thuDate.getFullYear()}</span></b><span className="text-sm text-slate-500">{range}</span></span>
         <NavArrow dir="next" label="Semana siguiente" onClick={() => setCursor(addDays(cursor, 7))} />
       </div>
       <div className="grid grid-cols-7 gap-1.5">
@@ -816,7 +837,7 @@ function MonthView({ cursor, setCursor, byKey, extMap, calMap, nextIds, showPeop
               <span className="hidden min-w-0 flex-1 flex-col gap-[3px] sm:flex">
                 {(() => { const its = dayItems(xs, es, calMap); return <>
                   {its.slice(0, 3).map((it) => (
-                    <span key={it.k} className="block truncate rounded-[5px] border-l-[3px] px-1 text-[10.5px] font-semibold leading-[15px]" style={{ borderColor: it.color, background: `color-mix(in srgb, ${it.color} 22%, transparent)` }}>{it.title}</span>
+                    <span key={it.k} className="block truncate rounded-[5px] border-l-[3px] px-1 text-[10.5px] font-semibold leading-[15px]" style={{ borderColor: it.color, background: `color-mix(in srgb, ${it.color} 22%, transparent)` }}>{it.off && <Icon name="ban" size={10} label="Cancelada" className="mr-0.5" />}{it.title}</span>
                   ))}
                   {its.length > 3 && <span className="px-1 text-[10px] font-bold opacity-70">+{its.length - 3} más</span>}
                 </>; })()}
@@ -826,6 +847,61 @@ function MonthView({ cursor, setCursor, byKey, extMap, calMap, nextIds, showPeop
         })}
       </div>
       <div ref={panel}><DayPanel k={cursor} cits={sortByStart(byKey.get(cursor) ?? [])} ext={extMap.get(cursor) ?? []} calMap={calMap} mode={mode} setMode={setMode} showPeople={showPeople} onOpen={onOpen} onNew={onNew} /></div>
+    </div>
+  );
+}
+
+// ----- Agenda: todo seguido, por días (3.5.0) -----
+
+const CHUNK_DAYS = 60;
+const MAX_CHUNKS = 12;
+
+/** Citas y eventos de todos los calendarios, seguidos por días. Los eventos se piden en tramos de dos meses según se baja. */
+function AgendaView({ from, appointments, project, only, calMap, showPeople, onOpen }: {
+  from: string; appointments: Appointment[]; project: string; only: string | null; calMap: Map<string, CalendarViewCalendar>; showPeople: boolean; onOpen: (x: Appointment) => void;
+}) {
+  const [chunks, setChunks] = useState(1);
+  useEffect(() => setChunks(1), [from]);
+  const ranges = useMemo(() => Array.from({ length: chunks }, (_, i) => [parseKey(addDays(from, i * CHUNK_DAYS)), parseKey(addDays(from, (i + 1) * CHUNK_DAYS))] as [Date, Date]), [from, chunks]);
+  const { events, errors, loading } = useViewEventChunks(ranges);
+  const end = addDays(from, chunks * CHUNK_DAYS);
+  const days = useMemo(() => {
+    const mine = appointments.filter((x) => dayKey(x) < end && (!only || (x.calendar && `${x.calendar.accountId}|${x.calendar.url}` === only)));
+    const ext = extByDay(project ? [] : events.filter((e) => !only || e.calendarKey === only));
+    const keys = new Set([...mine.map(dayKey), ...[...ext.keys()].filter((k) => k >= from && k < end)]);
+    return [...keys].sort().map((k) => ({ k, cits: mine.filter((x) => dayKey(x) === k), ext: ext.get(k) ?? [] }));
+  }, [appointments, events, project, only, from, end]);
+  const more = chunks < MAX_CHUNKS;
+  // Al llegar abajo (habiendo bajado) se piden otros dos meses
+  const bottom = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bottom.current;
+    if (!el || !more || loading) return;
+    const io = new IntersectionObserver((list) => { if (list[0]?.isIntersecting && window.scrollY > 0) setChunks((n) => Math.min(MAX_CHUNKS, n + 1)); }, { rootMargin: "200px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, loading]);
+  return (
+    <div className="space-y-3">
+      {errors.map((e) => <p key={e.calendarKey} className="rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-900">No se ha podido leer «{e.name}»: {e.message}</p>)}
+      {days.length === 0 && !loading && <p className="py-2 text-sm text-slate-500">No hay nada hasta el {parseKey(addDays(end, -1)).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}.</p>}
+      {days.map(({ k, cits, ext }) => {
+        const rows = [
+          ...cits.map((x) => ({ allDay: x.allDay, at: x.startsAt, node: <AgendaRow key={x.id} x={x} showPeople={showPeople} onOpen={() => onOpen(x)} /> })),
+          ...ext.map((e, i) => ({ allDay: e.allDay, at: e.startsAt, node: <ExtRow key={`${e.calendarKey}|${e.id}|${i}`} e={e} cal={calMap.get(e.calendarKey)} /> })),
+        ].sort((p, q) => Number(q.allDay) - Number(p.allDay) || p.at.localeCompare(q.at));
+        return (
+          <section key={k}>
+            <DayBand k={k} n={rows.length} label={`${rows.length} evento${rows.length === 1 ? "" : "s"}`} />
+            <ul className="divide-y divide-slate-100">{rows.map((r) => r.node)}</ul>
+          </section>
+        );
+      })}
+      <div ref={bottom} className="flex flex-col items-center gap-1 py-2">
+        {loading ? <p className="text-xs text-slate-400">Leyendo los calendarios…</p> : more
+          ? <button type="button" className="glass glass-btn gb" onClick={() => setChunks((n) => n + 1)}>Ver dos meses más</button>
+          : <p className="text-xs text-slate-400">Para ver más adelante, cambia «Desde» en los filtros.</p>}
+      </div>
     </div>
   );
 }
@@ -854,7 +930,7 @@ function FiltersDialog({ view, from, setFrom, onlyFuture, setOnlyFuture, project
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         </label>
-        {view !== "list" && <p className="text-xs text-slate-500">«Desde» y «Solo citas futuras» se usan en la vista Lista.</p>}
+        {view !== "list" && <p className="text-xs text-slate-500">«Desde» y «Solo citas futuras» se usan en la vista Agenda.</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" className="glass glass-btn gb" onClick={onClear}>Quitar filtros</button>
           <button type="button" className="glass glass-btn gb gb-primary" onClick={onClose}>Ver {nCitas(count)}</button>
@@ -872,7 +948,7 @@ export function CalendarPage() {
   const [sp, setSp] = useSearchParams();
   const parse = (q: URLSearchParams) => {
     const d = q.get("d") ?? "";
-    return { day: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined, view: q.get("v") === "month" ? ("month" as const) : ("week" as const), nueva: q.get("nueva") === "1" };
+    return { day: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined, view: q.get("v") === "month" ? ("month" as const) : q.get("v") === "week" ? ("week" as const) : ("list" as const), nueva: q.get("nueva") === "1" };
   };
   const [open, setOpen] = useState(() => ({ ...parse(sp), n: 0 }));
   const first = useRef(true);
@@ -916,7 +992,7 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", initial
   const { data: projects = [] } = useProjects();
   const usedProjects = projects.filter((p) => all.some((x) => x.projectId === p.id));
   const base = useMemo(() => all.filter((x) => !project || x.projectId === project), [all, project]);
-  const byKey = useMemo(() => { const m = new Map<string, Appointment[]>(); for (const x of base) if (!only || (x.calendar && `${x.calendar.accountId}|${x.calendar.url}` === only)) m.set(dayKey(x), [...(m.get(dayKey(x)) ?? []), x]); return m; }, [base]);
+  const byKey = useMemo(() => { const m = new Map<string, Appointment[]>(); for (const x of base) if (!only || (x.calendar && `${x.calendar.accountId}|${x.calendar.url}` === only)) m.set(dayKey(x), [...(m.get(dayKey(x)) ?? []), x]); return m; }, [base, only]);
   const list = useMemo(() => sortByStart(base.filter((x) => dayKey(x) >= from && (!onlyFuture || nextIds.has(x.id)))), [base, from, onlyFuture, nextIds]);
   const filtered = !!project || onlyFuture || from !== todayKey();
 
@@ -934,20 +1010,43 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", initial
   const ext = useViewEvents(rangeFrom, rangeTo);
   const extMap = useMemo(() => extByDay(project ? [] : (ext.data?.events ?? []).filter((e) => !only || e.calendarKey === only)), [ext.data, project, only]);
 
+  // Sincronizar: se revisa cada cuenta conectada y se vuelven a leer los eventos
+  const showAlert = useAlert();
+  const [syncing, setSyncing] = useState(false);
+  const syncAll = async () => {
+    setSyncing(true);
+    try {
+      const accounts = (await api.get<CalendarAccount[]>("/calendar-accounts")).filter((x) => x.enabled);
+      const results = await Promise.allSettled(accounts.map((x) => api.post(`/calendar-accounts/${x.id}/sync`, {})));
+      // Una lectura con «fresh» vacía la memoria de eventos del servidor
+      const t = parseKey(todayKey());
+      await api.get(`/calendar-view/events?from=${encodeURIComponent(t.toISOString())}&to=${encodeURIComponent(parseKey(addDays(todayKey(), 1)).toISOString())}&fresh=1`);
+      await Promise.all(["calview-cals", "calview-events", "appointments", "calendar-accounts"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      void syncNativeReminders();
+      const bad = accounts.filter((_, i) => results[i]!.status === "rejected");
+      if (bad.length) await showAlert("No se ha podido sincronizar todo", `Revisa ${bad.map((x) => `«${x.name}»`).join(", ")} en Ajustes › Contactos › Calendarios.`);
+      else showToast("Calendarios sincronizados");
+    } catch (e) { await showAlert("No se ha podido sincronizar", (e as Error).message); }
+    finally { setSyncing(false); }
+  };
+
   const goToday = () => { const t = todayKey(); setCursor(t); setFrom(t); };
   const clear = () => { setProject(""); setOnlyFuture(false); setFrom(todayKey()); };
   const newAt = (start: Date) => setDlg({ when: { start, end: new Date(start.getTime() + 3600_000) } });
   const title = (
-    <div className="flex items-center gap-2">
+    <div className={`flex items-center gap-2 ${inline ? "flex-wrap justify-end" : ""}`}>
       {inline ? (
-        <div className="lg-seg min-w-0 flex-1 !w-auto" role="tablist" aria-label="Vista del calendario">
-          {([["week", "Semana", "calendar2"], ["month", "Mes", "calendar"]] as const).map(([v, label, icon]) => (
+        <div className="lg-seg min-w-0 flex-1 basis-full !w-auto sm:basis-0" role="tablist" aria-label="Vista del calendario">
+          {([["list", "Agenda", "list"], ["week", "Semana", "calendar2"], ["month", "Mes", "calendar"]] as const).map(([v, label, icon]) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} className={`m3-subtab is-compact flex-1 justify-center ${view === v ? "is-on" : ""}`} onClick={() => setView(v)}>
               <Icon name={icon} size={16} /> {label}
             </button>
           ))}
         </div>
       ) : <span className="min-w-0 flex-1 truncate">Todas las citas</span>}
+      <button type="button" className="glass glass-btn gb !h-10 !w-10 !min-w-0 !rounded-full !p-0" onClick={() => void syncAll()} disabled={syncing} aria-label="Sincronizar calendarios" title="Sincronizar calendarios">
+        <span className={`inline-flex ${syncing ? "animate-spin" : ""}`}><Icon name="refresh" size={18} /></span>
+      </button>
       <button type="button" className="glass glass-btn gb !h-10 px-3.5" onClick={goToday}>Hoy</button>
       <button type="button" className="glass glass-btn gb relative !h-10 !w-10 !min-w-0 !rounded-full !p-0" onClick={() => setFiltering(true)} aria-label={filtered ? "Filtros (hay filtros activos)" : "Filtros"}>
         <Icon name="filter" size={18} />
@@ -957,11 +1056,11 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", initial
   );
   const viewProps = { cursor, setCursor, byKey, extMap, calMap, nextIds, showPeople, mode, setMode, onOpen: (x: Appointment) => setDlg({ initial: x }), onNew: newAt };
   const shell = (children: React.ReactNode) => inline
-    ? <div className="space-y-3"><div className="card !p-3">{title}</div>{children}</div>
+    ? <div className="space-y-3"><div className="card !p-2 sm:!p-3">{title}</div>{children}</div>
     : <Modal title={title} size="lg" onClose={() => { if (!filtering && !dlg && !calSettings) onClose(); }}>{children}</Modal>;
   return shell(<>
       <div className={inline ? "space-y-3" : "space-y-3 p-4"}>
-        {view !== "list" && (
+        {(inline || view !== "list") && (
           <div className="space-y-1.5">
             <CalendarLegend calendars={calendars} only={only} setOnly={setOnly} onSettings={() => setCalSettings(true)} />
             {ext.isFetching && <p className="text-xs text-slate-400">Leyendo los calendarios…</p>}
@@ -969,7 +1068,10 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", initial
             {ext.isError && <p className="rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-900">No se han podido leer los demás calendarios. Se ven solo las citas de Agendario.</p>}
           </div>
         )}
-        {view === "list" && (list.length === 0 ? <p className="py-2 text-sm text-slate-400">No hay citas con esos filtros.</p> : (
+        {view === "list" && inline && (
+          <AgendaView from={from} appointments={list} project={project} only={only} calMap={calMap} showPeople={showPeople} onOpen={(x) => setDlg({ initial: x })} />
+        )}
+        {view === "list" && !inline && (list.length === 0 ? <p className="py-2 text-sm text-slate-400">No hay citas con esos filtros.</p> : (
           <div className="space-y-3">
             {groupByDay(list).map(([k, items]) => <DayAgenda key={k} k={k} items={items} showPeople={showPeople} onOpen={(x) => setDlg({ initial: x })} />)}
           </div>

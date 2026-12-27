@@ -246,10 +246,10 @@ function EventsView() {
         <div className="mb-2 flex items-center gap-2">
           <button className="btn-ghost px-3" onClick={() => move(-1)} aria-label="Mes anterior">‹</button>
           <h2 className="flex-1 text-center font-semibold text-indigo-950">{monthNames[cursor.m]} {cursor.y}</h2>
-          <button className="btn-ghost px-3" onClick={() => move(1)} aria-label="Mes siguiente">›</button>
           {!isCurrentMonth && (
             <button className="btn-ghost px-2.5 text-xs" onClick={() => { setCursor({ y: now.getFullYear(), m: now.getMonth() }); setSelected(null); }}>Hoy</button>
           )}
+          <button className="btn-ghost px-3" onClick={() => move(1)} aria-label="Mes siguiente">›</button>
         </div>
         <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400">
           {weekDays.map((d) => <div key={d} className="py-1">{d}</div>)}

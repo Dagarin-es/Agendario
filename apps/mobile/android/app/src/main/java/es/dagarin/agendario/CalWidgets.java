@@ -291,14 +291,11 @@ final class CalWidgets {
             Calendar mon = Calendar.getInstance();
             mon.set(Calendar.HOUR_OF_DAY, 12);
             mon.add(Calendar.DAY_OF_MONTH, -((mon.get(Calendar.DAY_OF_WEEK) + 5) % 7) + off * 7);
-            // Semana del mes: la 1 es la que trae el día 1 (se cuenta por el jueves, como en la web)
+            // Número de semana del año (ISO 8601), como en la web: se cuenta por el jueves
             Calendar thu = (Calendar) mon.clone();
             thu.add(Calendar.DAY_OF_MONTH, 3);
-            Calendar first = (Calendar) thu.clone();
-            first.set(Calendar.DAY_OF_MONTH, 1);
-            int leadW = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7;
-            int weekOfMonth = (thu.get(Calendar.DAY_OF_MONTH) + leadW + 6) / 7;
-            String wt = "Semana " + weekOfMonth + " · " + MONTHS[thu.get(Calendar.MONTH)].substring(0, 3);
+            int week = (thu.get(Calendar.DAY_OF_YEAR) - 1) / 7 + 1;
+            String wt = "Semana " + week + " · " + MONTHS[thu.get(Calendar.MONTH)].substring(0, 3);
             v.setTextViewText(R.id.cal_title, wt);
             v.setTextViewTextSize(R.id.cal_title, android.util.TypedValue.COMPLEX_UNIT_SP, titleSp(w, wt, showLogo(w), 3));
             RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_cal_row);

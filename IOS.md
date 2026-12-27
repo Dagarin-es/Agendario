@@ -12,6 +12,21 @@ Daniel pega esto en el Mac:
 - Después de fusionar: `npm install`, compilar y `npx cap sync ios`.
 - Al terminar una versión, marcarla abajo como «Hecha en iPad».
 
+## 3.5.0 (27-12) — Pendiente en iPad
+
+**Llega con la fusión**
+- Citas canceladas (con motivo): botón en la cita, icono y tachado en todas las vistas.
+- Calendario: vista Agenda (ahora la de entrada), Agenda · Semana · Mes, botón sincronizar, semana del año y renombrar calendarios.
+- Ficha: botón «Notas», botones solo con icono en estrecho, Borrar a la derecha, icono de duplicar, sombras.
+- Fechas › Eventos: «Hoy» a la izquierda de «›».
+
+**Revisar o adaptar**
+- `lib/api.ts`: el arreglo del 401 ya estaba en `ios`; si hay conflicto, es el mismo.
+- Ficha en iPad: fila de botones y sombras con Liquid Glass.
+- Cabecera del calendario (selector + sincronizar + Hoy + Filtros) en pantalla estrecha o dividida.
+- Widgets del iPad: número de semana del año (ISO) y título con «🚫 » (llega del servidor) en canceladas.
+- Cancelar una cita debe quitar su aviso programado en el iPad (`/api/appointments/alarms` ya no la devuelve).
+
 ## 3.4.0 (26-12) — Hecha en iPad (26-12)
 
 Subida a la rama `ios`; allí está el detalle de lo adaptado.

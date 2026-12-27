@@ -7,7 +7,7 @@ import { appointmentInputSchema, appointmentThumbs, appointmentPatchSchema, cale
 import { db, schema } from "../db/index.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import {
-  alarmsOf, createAppointment, setThumb, deleteAppointment, driverOf, getAppointment, listAppointments, syncAllCalendars, syncAppointment, syncCalendarAccount, toAccount, updateAppointment,
+  alarmsOf, createAppointment, setThumb, setCancelled, deleteAppointment, driverOf, getAppointment, listAppointments, syncAllCalendars, syncAppointment, syncCalendarAccount, toAccount, updateAppointment,
 } from "../lib/appointments.js";
 import { calendarCapable, checkAccount, GmailError } from "../lib/gmail.js";
 import { DavError } from "../lib/carddav.js";
@@ -32,8 +32,8 @@ async function calendarsOf(row: typeof ca.$inferSelect): Promise<CalendarInfo[]>
   try {
     return await (await driverOf(row)).discover();
   } catch (e) {
-    if (e instanceof GmailError) throw new HTTPException(e.status === 401 ? 401 : 424, { message: e.message });
-    if (e instanceof DavError) throw new HTTPException(e.status === 401 || e.status === 403 ? 401 : 424, { message: e.message });
+    if (e instanceof GmailError) throw new HTTPException(424, { message: e.message });
+    if (e instanceof DavError) throw new HTTPException(424, { message: e.message });
     throw e;
   }
 }
@@ -45,8 +45,8 @@ async function davGuard<T>(f: () => Promise<T>): Promise<T> {
   try {
     return await f();
   } catch (e) {
-    if (e instanceof GmailError) throw new HTTPException(e.status === 401 ? 401 : 424, { message: e.message });
-    if (e instanceof DavError) throw new HTTPException(e.status === 401 || e.status === 403 ? 401 : 424, { message: e.message });
+    if (e instanceof GmailError) throw new HTTPException(424, { message: e.message });
+    if (e instanceof DavError) throw new HTTPException(424, { message: e.message });
     throw e;
   }
 }
@@ -65,6 +65,10 @@ export const appointmentRoutes = new Hono<AppEnv>()
   .get("/appointments/:id", idParam, async (ctx) => ctx.json(await getAppointment(ctx.get("user").id, ctx.req.valid("param").id)))
   .patch("/appointments/:id", idParam, zValidator("json", appointmentPatchSchema), async (ctx) => ctx.json(await updateAppointment(ctx.get("user").id, ctx.req.valid("param").id, ctx.req.valid("json"))))
   .put("/appointments/:id/thumb", idParam, zValidator("json", z.object({ thumb: z.enum(appointmentThumbs).nullable() })), async (ctx) => ctx.json(await setThumb(ctx.get("user").id, ctx.req.valid("param").id, ctx.req.valid("json").thumb)))
+  .put("/appointments/:id/cancel", idParam, zValidator("json", z.object({ cancelled: z.boolean(), reason: z.string().trim().max(500).default("") })), async (ctx) => {
+    const b = ctx.req.valid("json");
+    return ctx.json(await setCancelled(ctx.get("user").id, ctx.req.valid("param").id, b.cancelled, b.reason));
+  })
   .post("/appointments/:id/attachments", idParam, async (ctx) => {
     const user = ctx.get("user");
     const { id } = ctx.req.valid("param");
@@ -155,7 +159,7 @@ export const appointmentRoutes = new Hono<AppEnv>()
   })
   /** Vista de calendario (3.1): los calendarios conectados con su color y lo que el usuario ha elegido para cada uno. */
   .get("/calendar-view/calendars", async (ctx) => ctx.json(await viewCalendars(ctx.get("user").id)))
-  .put("/calendar-view/prefs", zValidator("json", z.record(z.string(), z.object({ show: z.boolean().optional(), busyOnly: z.boolean().optional(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional() }).nullable())), async (ctx) => {
+  .put("/calendar-view/prefs", zValidator("json", z.record(z.string(), z.object({ show: z.boolean().optional(), busyOnly: z.boolean().optional(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), name: z.string().trim().max(100).optional() }).nullable())), async (ctx) => {
     await saveViewPrefs(ctx.get("user").id, ctx.req.valid("json"));
     bustViewCache(ctx.get("user").id);
     return ctx.json(await viewCalendars(ctx.get("user").id));

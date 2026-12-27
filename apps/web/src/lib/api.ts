@@ -97,7 +97,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     // La sesión ha dejado de valer: se vuelve a la pantalla de entrada explicando el motivo
-    if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new CustomEvent("agendario-session-expired", { detail: errorText(data, 401) }));
+    // Solo con los avisos de sesión del servidor: otros 401 (una contraseña de calendario) no cierran la sesión
+    if (res.status === 401 && !path.startsWith("/auth/") && /^(Sesión caducada|Usuario desactivado|No autenticado)$/.test(errorText(data, 401))) window.dispatchEvent(new CustomEvent("agendario-session-expired", { detail: errorText(data, 401) }));
     throw new ApiError(res.status, errorText(data, res.status));
   }
   // Tus etiquetas se guardan para poder elegirlas sin conexión

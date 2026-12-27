@@ -1,3 +1,4 @@
+import { CancelBadge } from "./Cancelled";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -179,13 +180,14 @@ export function ContactTimeline({ c, open, setOpen, prefill, onPrefillUsed, open
       return (
         <div key={e.id} className={`rounded-2xl bg-white p-3 ${e.up ? "ring-2 ring-indigo-200 shadow-md" : "ring-1 ring-slate-200"}`}>
           <div className="flex items-center gap-2">
-            <TypeChip text="Cita" icon="calendar" cls="bg-indigo-100 text-indigo-800" />
+            <TypeChip text={x.cancelled ? "Cancelada" : "Cita"} icon={x.cancelled ? "ban" : "calendar"} cls={x.cancelled ? "bg-red-100 text-red-800" : "bg-indigo-100 text-indigo-800"} />
             <span className="text-sm font-semibold text-slate-600 tabular-nums">{x.allDay ? "Todo el día" : `${fmtTime(s)} – ${fmtTime(new Date(x.endsAt))}`}</span>
             <span className="flex-1" />
             <button type="button" className="btn-ghost h-9 px-2" onClick={() => setCitaDialog(x)} aria-label="Editar la cita" title="Editar"><Icon name="edit" /></button>
           </div>
           <button type="button" className="mt-1 block w-full text-left" onClick={() => setCitaDialog(x)}>
-            <span className="block text-[17px] font-bold leading-snug">{x.title} <PrivacyMark level={x.privateLevel} />{x.thumb && <span className="relative -top-0.5 ml-1.5 inline-flex h-5 w-5 items-center justify-center align-middle leading-none"><Icon name={thumbs[x.thumb].icon} size={16} label={thumbs[x.thumb].label} /></span>}</span>
+            <span className={`block text-[17px] font-bold leading-snug ${x.cancelled ? "text-slate-500 line-through" : ""}`}>{x.title} <PrivacyMark level={x.privateLevel} />{x.thumb && <span className="relative -top-0.5 ml-1.5 inline-flex h-5 w-5 items-center justify-center align-middle leading-none"><Icon name={thumbs[x.thumb].icon} size={16} label={thumbs[x.thumb].label} /></span>}</span>
+            {x.cancelled && x.cancelReason && <CancelBadge reason={x.cancelReason} />}
             {x.locationText && <span className="mt-0.5 block text-sm text-slate-600"><Icon name="map" size={14} /> {x.locationText}</span>}
             {x.notes && <span className="line-clamp-2 whitespace-pre-line text-sm text-slate-500">{x.notes}</span>}
             {x.result && <span className="line-clamp-2 whitespace-pre-line text-sm text-slate-700"><span className="font-medium">Resultado:</span> {x.result}</span>}

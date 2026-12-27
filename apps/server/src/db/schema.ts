@@ -885,6 +885,8 @@ export const appointments = pgTable(
     result: text("result").notNull().default(""),
     /** Valoración de un toque: up · neutral · down (3.3.1). Como el resultado, no va al calendario */
     thumb: text("thumb"),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelReason: text("cancel_reason").notNull().default(""),
     /** Proyecto al que va enlazado (2.5.0) */
     projectId: uuid("project_id").references((): AnyPgColumn => projects.id, { onDelete: "set null" }),
     reminderMin: integer("reminder_min"),
