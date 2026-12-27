@@ -2,6 +2,7 @@
 Genera las tres páginas de Agendario Lite (se publican en dagalab.es/agendario-lite/, repositorio Dagarin-es/dagalab) y sus imágenes.
   python3 docs/web/lite/hacer.py
 Salida: docs/web/lite-landing.html, lite-completa.html, lite-privacidad.html e img/lite-*.webp
+OJO: lite-landing.html se ha retocado a mano después (novedades, estado en Google Play). Volver a ejecutar esto lo pisaría.
 """
 import glob, os, re, sys
 from PIL import Image
@@ -256,7 +257,7 @@ portada = f"""
 <section style="padding:20px 0"><div class="wrap center"><h2 class="h2">Échale un vistazo</h2></div><div class="tira">{tira}</div></section>
 
 <section id="instalar"><div class="wrap center"><span class="eyebrow">Instalación</span><h2 class="h2">En marcha en dos minutos</h2>
-<p class="lead">De momento no está en Google Play: se descarga desde aquí. Necesitas un móvil Android.</p>
+<p class="lead">En breve estará en Google Play Store; mientras tanto, se descarga desde aquí. Necesitas un móvil Android.</p>
 <ol class="pasos">
 <li>Desde el móvil, pulsa <b>Descargar</b> y abre el archivo cuando termine.</li>
 <li>Si Android lo pide, permite instalar desde tu navegador (solo esta vez) y pulsa <b>Instalar</b>.</li>
