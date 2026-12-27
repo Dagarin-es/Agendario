@@ -290,7 +290,7 @@ Fuente: blog de Android Developers, noviembre de 2026 (https://developer.android
 
 ### Pendiente para la próxima versión de la Lite
 
-- **(27-12, pedido para la completa; encajan)**: marcar citas como **canceladas** con motivo e icono (sin eventos de calendarios externos); en el móvil, **botones de la ficha solo con icono** en una línea; **icono de «Duplicar»** distinto del «+» (por elegir). Sin hacer hasta que Google Play apruebe la Lite y Daniel lo diga.
+- **(27-12, pedido para la completa; encajan)**: marcar citas como **canceladas** con motivo e icono (sin eventos de calendarios externos); en el móvil, **botones de la ficha solo con icono** en una línea; **icono de «Duplicar»** de dos cuadrados solapados en vez del «+». Sin hacer hasta que Google Play apruebe la Lite y Daniel lo diga.
 - **(26-12) Botón «Hoy» del mes en Fechas** (pedido para la completa; **encaja**, mismo código en `Upcoming.tsx`): a la izquierda de la flecha «›», para que las flechas no se muevan al aparecer. Sin hacer hasta que Google Play apruebe la Lite y Daniel lo diga.
 - **(26-12) Calendario** (vista Agenda por defecto, orden Agenda · Semana · Mes, número de semana del año): la Lite **aún no tiene** vista de calendario; si la recibe al traer `main`, **encajan**. El botón de sincronizar y cambiar el nombre de los calendarios **no aplican** (sin calendarios externos).
 - **(19-12, de la completa) Foco en «Escribe la cita»**: al traer ese cuadro a la Lite, que en una cita nueva se enfoque **siempre** (hoy la Lite aún no lo tiene y enfoca el título).
