@@ -17,7 +17,7 @@ COMPLETA = INICIO + "completa/"
 PRIVACIDAD = INICIO + "privacidad/"
 APK = "https://github.com/Dagarin-es/Agendario/releases/download/Agendario-lite/Agendario-lite.apk"
 MANUAL = "https://dagalab.es/agendario-lite/manual/Agendario-Lite-Manual.pdf"
-CORREO = "agendario@dagarin.com"
+CORREO = "agendario@dagalab.es"
 ICONO = open(os.path.join(RAIZ, "apps/web/src/assets/lite-icono.svg")).read()
 ICONO = re.sub(r"<\?xml[^>]*>", "", ICONO).strip()
 usadas = set()
@@ -336,7 +336,7 @@ pagina("lite-completa.html", "De Lite a Agendario (dagalab.es/agendario-lite/com
 privacidad = f"""
 <section style="padding-top:44px;padding-bottom:0"><div class="wrap texto-legal">
 <span class="eyebrow">Privacidad</span><h1 class="h2">Política de privacidad de Agendario Lite</h1>
-<p style="color:var(--mut)">Última actualización: 25 de diciembre de 2026 · Aplicación <code>es.dagarin.agendario.lite</code></p>
+<p style="color:var(--mut)">Última actualización: 27 de diciembre de 2026 · Aplicación <code>es.dagarin.agendario.lite</code></p>
 <div class="nota" style="margin:0"><b>En corto:</b> tu agenda se queda en tu móvil. El autor no recibe, no guarda y no puede ver ningún dato tuyo. No hay cuentas, anuncios ni estadísticas de uso.</div>
 
 <h2>Quién responde</h2>
