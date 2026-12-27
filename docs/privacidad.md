@@ -1,6 +1,6 @@
 # Política de privacidad de Agendario
 
-*Última actualización: 2 de diciembre de 2026*
+*Última actualización: 27 de diciembre de 2026*
 
 Agendario es una aplicación de agenda de contactos **autoalojada**: cada persona la instala en su propio servidor. El autor de Agendario **no recibe, almacena ni tiene acceso** a ningún dato de quienes la usan.
 
@@ -16,4 +16,4 @@ Agendario es una aplicación de agenda de contactos **autoalojada**: cada person
 
 **Cómo retirar el acceso.** El usuario puede desconectar Google Drive desde Agendario (Ajustes → Copias de seguridad → Desconectar) o en cualquier momento desde su cuenta de Google: Seguridad → Conexiones con terceros.
 
-**Contacto.** Escríbenos a [agendario@dagarin.com](mailto:agendario@dagarin.com) o abre una incidencia en el [repositorio de GitHub](https://github.com/Dagarin-es/Agendario/issues).
+**Contacto.** Escríbenos a [agendario@dagalab.es](mailto:agendario@dagalab.es) o abre una incidencia en el [repositorio de GitHub](https://github.com/Dagarin-es/Agendario/issues).

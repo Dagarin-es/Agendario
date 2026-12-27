@@ -32,6 +32,8 @@ Cuando Daniel diga **«actualiza la web»** o **«actualiza los manuales»**, ha
 
 Límites: no editar a mano las páginas generadas en `dagalab` ni tocar las carpetas de otros proyectos. **Actualizar web o manuales no es generar una versión**: no cambiar números de versión ni crear etiquetas. No tocar nada de dagarin.es.
 
+Correo de soporte de webs, privacidad y manuales: **agendario@dagalab.es**. Las portadas de los dos manuales llevan la firma «Parte de DagaLab».
+
 ## iPad (rama `ios`)
 
 La versión para iPad vive en la rama `ios` y se mantiene desde un proyecto de Claude Code en el Mac de Daniel. La web es la misma: en cada versión, **apuntar en `IOS.md` (en `main`)** qué ha cambiado y qué hay que revisar o adaptar en el iPad. Desde otros chats no se toca la rama `ios` ni se fusiona en `main` sin que Daniel lo pida.

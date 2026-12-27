@@ -36,3 +36,5 @@ PostgreSQL local (usuario `ag` / `ag`), Chrome (variable `CHROME` si no es el de
 - Solo datos inventados en las capturas. Gmail, Todoist, buscador de direcciones y vista previa de enlaces van simulados.
 - Clases útiles: `figure.m` (móvil), `figure.w alto|medio|bajo` (web, recortada por abajo), `.al-lado` (texto y móvil), `.fotos` (varios móviles), `.tip` `.warn` `.info`, `ol.pasos`, `.et web|app|admin`.
 - Cada `<h2>` entra solo en el índice.
+
+**Vista Previa del Mac**: la portada se mete como una sola imagen y el marco redondeado de las capturas lo dibuja `construir.py` en la propia imagen. No usar `border-radius`, `object-fit` ni bordes translúcidos en las capturas desde `estilo.css`.
