@@ -444,3 +444,5 @@ Como en la completa: junto a los mensajes de error, una (i) en un círculo que e
 ## Apuntado el 28-12 (completa y Lite)
 
 - **Ficha › Teléfonos y Emails: «Llamar» y «Correo» en cada dato en lugar de «Borrar»**; borrar pasa a la ventana del lápiz (con confirmación). Correos largos en dos líneas. Aplica: mismo código.
+
+- **(28-12) «Enviar a una etiqueta» por WhatsApp** (uno a uno, con el texto puesto). Aplica: no necesita servidor.
