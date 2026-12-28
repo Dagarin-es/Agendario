@@ -6,6 +6,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **(28-12) «Enviar a una etiqueta» por WhatsApp:** escribir el mensaje una vez y abrir uno a uno el chat de cada contacto de la etiqueta con el texto puesto (Daniel pulsa enviar en cada uno). Con el nombre de cada persona si se quiere. No es una lista de difusión: WhatsApp no deja crearlas ni tocar sus etiquetas desde fuera.
 (Nada apuntado.)
 
 ## Versiones mayores
