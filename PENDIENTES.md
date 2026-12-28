@@ -6,6 +6,8 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **(28-12) Ficha › Teléfonos: cambiar «Borrar» por «Llamar»** en cada número (igual que el «Llamar» de arriba: aviso previo y «¿Apuntar la llamada?»). Borrar pasa dentro del lápiz (la ventana «Editar teléfono» hoy no tiene ese botón: añadirlo, con confirmación).
+- **(28-12) Ficha › Emails: cambiar «Borrar» por un botón de correo** en cada dirección; borrar, dentro del lápiz. Si la dirección es larga, en dos líneas para que no se pise con los botones.
 - **(27-12) Cancelar una cita o evento: botón «Guardar» bajo las observaciones**, al abrir el cuadro de cancelar, para no tener que bajar hasta el final de la pantalla (sobre todo en la app).
 - **(27-12) Calendario: botones en la cabecera**, a la derecha, junto a «Fechas», en este orden: **actualizar · filtro · hoy**.
 - **(27-12) Calendario: el selector Agenda · Semana · Mes fijo** al desplazar la pantalla arriba o abajo (va con el cambio anterior).
