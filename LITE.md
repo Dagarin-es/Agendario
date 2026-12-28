@@ -440,3 +440,7 @@ Como en la completa: junto a los mensajes de error, una (i) en un círculo que e
 ## Estado (26-12, 17:30)
 
 - **Solicitud de acceso a producción enviada a Google el 26-12** (11:28); esperando respuesta. Nada de la Lite se toca hasta que la aprueben y Daniel lo diga.
+
+## Apuntado el 28-12 (completa y Lite)
+
+- **Ficha › Teléfonos y Emails: «Llamar» y «Correo» en cada dato en lugar de «Borrar»**; borrar pasa a la ventana del lápiz (con confirmación). Correos largos en dos líneas. Aplica: mismo código.
