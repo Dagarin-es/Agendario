@@ -302,6 +302,7 @@ export function AppointmentDialog({ initial, contact, projectId: preset, when, o
               <button type="button" className="glass glass-btn gb" onClick={() => setCancelled(false)}><Icon name="restore" size={16} /> Reactivar</button>
             </div>
             <label className="block"><span className="label">Motivo</span><textarea className="input min-h-16" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} maxLength={500} placeholder="Por qué se ha cancelado (opcional)" /></label>
+            <button type="submit" className="glass glass-btn gb gb-primary w-full justify-center">Guardar</button>
             <p className="text-xs text-slate-600">No avisa.{initial.calendar || cal ? " En el calendario queda como «" + (title.trim() || "cita") + " - CANCELADA»." : ""} Se aplica al pulsar «Guardar».</p>
           </div>
         ) : (
@@ -1033,30 +1034,36 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", initial
   const goToday = () => { const t = todayKey(); setCursor(t); setFrom(t); };
   const clear = () => { setProject(""); setOnlyFuture(false); setFrom(todayKey()); };
   const newAt = (start: Date) => setDlg({ when: { start, end: new Date(start.getTime() + 3600_000) } });
-  const title = (
-    <div className={`flex items-center gap-2 ${inline ? "flex-wrap justify-end" : ""}`}>
-      {inline ? (
-        <div className="lg-seg min-w-0 flex-1 basis-full !w-auto sm:basis-0" role="tablist" aria-label="Vista del calendario">
-          {([["list", "Agenda", "list"], ["week", "Semana", "calendar2"], ["month", "Mes", "calendar"]] as const).map(([v, label, icon]) => (
-            <button key={v} type="button" role="tab" aria-selected={view === v} className={`m3-subtab is-compact flex-1 justify-center ${view === v ? "is-on" : ""}`} onClick={() => setView(v)}>
-              <Icon name={icon} size={16} /> {label}
-            </button>
-          ))}
-        </div>
-      ) : <span className="min-w-0 flex-1 truncate">Todas las citas</span>}
-      <button type="button" className="glass glass-btn gb !h-10 !w-10 !min-w-0 !rounded-full !p-0" onClick={() => void syncAll()} disabled={syncing} aria-label="Sincronizar calendarios" title="Sincronizar calendarios">
+  // En la pestaña «Calendario», los botones van en la cabecera y el selector en la banda fija de Fechas
+  const [slots, setSlots] = useState<{ head: HTMLElement | null; band: HTMLElement | null }>({ head: null, band: null });
+  useEffect(() => { if (inline) setSlots({ head: document.getElementById("header-actions"), band: document.getElementById("fechas-banda") }); }, [inline]);
+  const selector = (
+    <div className="lg-seg !w-full" role="tablist" aria-label="Vista del calendario">
+      {([["list", "Agenda", "list"], ["week", "Semana", "calendar2"], ["month", "Mes", "calendar"]] as const).map(([v, label, icon]) => (
+        <button key={v} type="button" role="tab" aria-selected={view === v} className={`m3-subtab is-compact flex-1 justify-center ${view === v ? "is-on" : ""}`} onClick={() => setView(v)}>
+          <Icon name={icon} size={16} /> {label}
+        </button>
+      ))}
+    </div>
+  );
+  const buttons = (
+    <>
+      <button type="button" className="glass glass-btn gb !h-9 !w-9 !min-w-0 !rounded-full !p-0" onClick={() => void syncAll()} disabled={syncing} aria-label="Sincronizar calendarios" title="Sincronizar calendarios">
         <span className={`inline-flex ${syncing ? "animate-spin" : ""}`}><Icon name="refresh" size={18} /></span>
       </button>
-      <button type="button" className="glass glass-btn gb !h-10 px-3.5" onClick={goToday}>Hoy</button>
-      <button type="button" className="glass glass-btn gb relative !h-10 !w-10 !min-w-0 !rounded-full !p-0" onClick={() => setFiltering(true)} aria-label={filtered ? "Filtros (hay filtros activos)" : "Filtros"}>
+      <button type="button" className="glass glass-btn gb relative !h-9 !w-9 !min-w-0 !rounded-full !p-0" onClick={() => setFiltering(true)} aria-label={filtered ? "Filtros (hay filtros activos)" : "Filtros"}>
         <Icon name="filter" size={18} />
         {filtered && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-indigo-600 ring-2 ring-white" aria-hidden="true" />}
       </button>
-    </div>
+      <button type="button" className="glass glass-btn gb !h-9 !min-w-9 !rounded-full max-sm:!w-9 max-sm:!min-w-0 max-sm:!p-0 sm:px-3.5" onClick={goToday} title="Ir a hoy" aria-label="Hoy">
+        <span className="inline-flex sm:hidden"><Icon name="today" size={18} /></span><span className="hidden sm:inline">Hoy</span>
+      </button>
+    </>
   );
+  const title = <div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate">Todas las citas</span>{buttons}</div>;
   const viewProps = { cursor, setCursor, byKey, extMap, calMap, nextIds, showPeople, mode, setMode, onOpen: (x: Appointment) => setDlg({ initial: x }), onNew: newAt };
   const shell = (children: React.ReactNode) => inline
-    ? <div className="space-y-3"><div className="card !p-2 sm:!p-3">{title}</div>{children}</div>
+    ? <div className="space-y-3">{slots.head && createPortal(buttons, slots.head)}{slots.band && createPortal(selector, slots.band)}{children}</div>
     : <Modal title={title} size="lg" onClose={() => { if (!filtering && !dlg && !calSettings) onClose(); }}>{children}</Modal>;
   return shell(<>
       <div className={inline ? "space-y-3" : "space-y-3 p-4"}>

@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 3.6.0 — Llamar y escribir desde la ficha
+Cambia la base de datos (un campo nuevo; se hace solo). Instala también la APK.
+
+- **Ficha**: en cada teléfono, botón de **Llamar**; en cada email, botón de **correo**. «Borrar» pasa dentro del lápiz. Las direcciones de correo largas ocupan dos líneas.
+- **Cancelar una cita**: botón **Guardar** justo debajo del motivo.
+- **Calendario**: actualizar, filtro y «Hoy» van en la cabecera; el selector Agenda · Semana · Mes ya no se mueve al desplazar.
+- **Efemérides**: se les puede poner el **enlace a una web** y abrirlo desde su ficha.
+- Dependencias al día.
+
 ## 3.5.0 — Agenda y citas canceladas
 Cambia la base de datos (dos campos nuevos; se hace solo). Instala también la APK.
 

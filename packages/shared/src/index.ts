@@ -17,7 +17,7 @@ export { saintDateFor } from "./santoral";
 // IS_BETA = true muestra la etiqueta «Beta» (desde la 3.0.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "3.5.0";
+export const APP_VERSION = "3.6.0";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -989,6 +989,7 @@ export const personalEventInputSchema = z.object({
   description: z.string().max(500).nullable().optional(),
   /** Comentario personal extenso */
   comment: z.string().max(20000).nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
   /** Contactos relacionados */
   contactIds: z.array(z.string().uuid()).max(50).default([]),
 });
@@ -1002,6 +1003,7 @@ export interface PersonalEvent {
   yearly: boolean;
   description: string | null;
   comment: string | null;
+  url?: string | null;
   hasPhoto: boolean;
   /** Galería: fotos, PDF y otros archivos (2.9.0) */
   attachments: InteractionAttachment[];

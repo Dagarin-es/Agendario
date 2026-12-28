@@ -2,6 +2,18 @@
 
 Para la sesión de Claude Code del Mac (rama `ios`). El iPad ya tiene sus widgets, notificaciones y Liquid Glass: aquí se apuntan los **cambios de funcionamiento** de cada versión.
 
+## 3.6.0 (28-12) — Pendiente en iPad
+
+**Llega con la fusión**
+- Ficha: botón Llamar en cada teléfono y de correo en cada email; «Borrar» dentro de la ventana de editar; correos con la etiqueta encima en estrecho.
+- Cancelar cita: botón «Guardar» bajo el motivo.
+- Calendario: actualizar, filtro y Hoy en la cabecera; selector Agenda · Semana · Mes en la banda fija (`#fechas-banda`).
+- Efemérides con enlace a una web (migración 0053, `url`).
+
+**Revisar o adaptar**
+- Cabecera del calendario en iPad y pantalla dividida (los botones usan `#header-actions`).
+- El botón de llamar en un iPad sin teléfono: ver qué hace y si conviene quitarlo.
+
 ## Cómo se trabaja
 
 Daniel pega esto en el Mac:

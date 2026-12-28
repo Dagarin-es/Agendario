@@ -44,6 +44,7 @@ function toEvent(r: typeof pe.$inferSelect, linked: Map<string, Linked> = new Ma
     yearly: r.yearly,
     description: r.description,
     comment: r.comment,
+    url: r.url,
     hasPhoto: !!r.photoKey,
     attachments: atts.get(r.id) ?? [],
     contacts: (r.contactIds ?? []).map((id) => linked.get(id)).filter((x): x is Linked => !!x),

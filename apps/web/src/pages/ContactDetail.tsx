@@ -109,10 +109,10 @@ function Employees({ c }: { c: ContactDetail }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, stack, children }: { label: string; /** En pantallas estrechas, la etiqueta encima del dato */ stack?: boolean; children: ReactNode }) {
   return (
-    <div className="flex gap-3 py-2.5 text-[16px] leading-snug">
-      <span className="w-24 shrink-0 pt-0.5 text-slate-500">{capLabel(label) || "—"}</span>
+    <div className={`flex py-2.5 text-[16px] leading-snug ${stack ? "flex-col gap-0.5 sm:flex-row sm:gap-3" : "gap-3"}`}>
+      <span className={`shrink-0 pt-0.5 text-slate-500 ${stack ? "text-sm sm:w-24 sm:text-[16px]" : "w-24"}`}>{capLabel(label) || "—"}</span>
       <div className="min-w-0 flex-1 break-words">{children}</div>
     </div>
   );
@@ -189,8 +189,8 @@ function WebRow({ label, value }: { label: string; value: string }) {
 }
 
 /** Ventana para poner o cambiar un teléfono, email o web/red (con su etiqueta). */
-function ItemDialog({ kind, initial, title, saving, onSave, onClose }: {
-  kind: LabelKind; initial: LabeledValue; title: string; saving?: boolean; onSave: (v: LabeledValue) => void; onClose: () => void;
+function ItemDialog({ kind, initial, title, saving, onSave, onClose, onDelete }: {
+  kind: LabelKind; initial: LabeledValue; title: string; saving?: boolean; onSave: (v: LabeledValue) => void; onClose: () => void; onDelete?: () => void;
 }) {
   const { labels } = useItemLabels(kind);
   const [d, setD] = useState<LabeledValue>(initial);
@@ -202,6 +202,7 @@ function ItemDialog({ kind, initial, title, saving, onSave, onClose }: {
       onClose={onClose}
       footer={
         <>
+          {onDelete && <button type="button" className="glass glass-btn gb gb-danger mr-auto" disabled={saving} onClick={onDelete}><Icon name="trash" size={16} /> Borrar</button>}
           <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
           <button type="button" className="glass glass-btn gb gb-primary" disabled={!ok || saving} onClick={() => onSave({ ...d, label: d.label || labels[0] || "", value: d.value.trim() })}>{saving ? "Guardando…" : "Guardar"}</button>
         </>
@@ -225,8 +226,10 @@ function ItemDialog({ kind, initial, title, saving, onSave, onClose }: {
  * Lista de teléfonos, emails o webs de la ficha: cada dato con su asa (arrastrar para ordenar), Editar y Borrar,
  * y un botón «Añadir» siempre visible (también cuando no hay ninguno).
  */
-function DataList({ c, kind, noun, emptyText, onChange, children }: {
+function DataList({ c, kind, noun, emptyText, onChange, action, children }: {
   c: ContactDetail; kind: LabelKind; noun: string; emptyText: string; onChange: () => void;
+  /** Botón propio de cada dato (llamar, correo); con él, «Borrar» pasa a la ventana del lápiz */
+  action?: (it: LabeledValue) => ReactNode;
   children: (it: LabeledValue, i: number) => ReactNode;
 }) {
   const alert = useAlert();
@@ -245,6 +248,9 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
     next.splice(to, 0, next.splice(from, 1)[0]!);
     save.mutate(next);
   });
+  const del = async (i: number) => {
+    if (await confirm({ title: `¿Borrar este ${noun}?`, message: items[i]!.value, confirmText: "Borrar", danger: true })) save.mutate(items.filter((_, j) => j !== i));
+  };
   const edit = c.canEdit;
   const iconBtn = "glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0";
   return (
@@ -260,13 +266,9 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
               {edit && (
                 <div className="flex shrink-0 items-center gap-2">
                   <button type="button" className={iconBtn} title="Editar" aria-label={`Editar ${noun}`} onClick={() => setOpen(i)}><Icon name="edit" size={14} /></button>
-                  <button
-                    type="button"
-                    className={`${iconBtn} gb-danger`}
-                    title="Borrar"
-                    aria-label={`Borrar ${noun}`}
-                    onClick={async () => (await confirm({ title: `¿Borrar este ${noun}?`, message: it.value, confirmText: "Borrar", danger: true })) && save.mutate(items.filter((_, j) => j !== i))}
-                  ><Icon name="trash" size={14} /></button>
+                  {action ? action(it) : (
+                    <button type="button" className={`${iconBtn} gb-danger`} title="Borrar" aria-label={`Borrar ${noun}`} onClick={() => void del(i)}><Icon name="trash" size={14} /></button>
+                  )}
                 </div>
               )}
             </div>
@@ -285,6 +287,7 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
           initial={open === "new" ? { label: "", value: "" } : { ...items[open]! }}
           saving={save.isPending}
           onClose={() => setOpen(null)}
+          onDelete={action && open !== "new" ? () => void del(open) : undefined}
           onSave={(v) => save.mutate(open === "new" ? [...items, v] : items.map((x, j) => (j === open ? v : x)))}
         />
       )}
@@ -731,7 +734,8 @@ export function ContactDetailPage() {
           </div>
           <div role="tabpanel" className="ficha-join-body min-h-[4.5rem]">
           {ctab === "tel" && (
-            <DataList c={c} kind="phones" noun="teléfono" emptyText="Sin teléfonos." onChange={refresh}>
+            <DataList c={c} kind="phones" noun="teléfono" emptyText="Sin teléfonos." onChange={refresh}
+              action={(p) => <a className="glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0" href={telLink(p.value)} onClick={(e) => startCall(p.value, e)} title={`Llamar al ${p.value}`} aria-label={`Llamar al ${p.value}`}><Icon name="phone" size={14} /></a>}>
               {(p) => (
                 <Row label={p.label}>
                   <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -743,11 +747,12 @@ export function ContactDetailPage() {
             </DataList>
           )}
           {ctab === "mail" && (
-            <DataList c={c} kind="emails" noun="email" emptyText="Sin emails." onChange={refresh}>
+            <DataList c={c} kind="emails" noun="email" emptyText="Sin emails." onChange={refresh}
+              action={(e) => <a className="glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer" title={`Escribir a ${e.value}`} aria-label={`Escribir a ${e.value}`}><Icon name="mail" size={14} /></a>}>
               {(e) => (
-                <Row label={e.label}>
+                <Row label={e.label} stack>
                   <span className="inline-flex flex-wrap items-center gap-1.5">
-                    <Copyable value={e.value}><a className="break-words text-indigo-700" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer">{e.value}</a></Copyable>
+                    <Copyable value={e.value}><a className="break-all text-indigo-700" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer">{e.value}</a></Copyable>
                     {tag(e.id)}
                   </span>
                 </Row>

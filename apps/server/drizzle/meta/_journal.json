@@ -379,6 +379,13 @@
       "when": 1798000007000,
       "tag": "0052_citas_canceladas",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798000008000,
+      "tag": "0053_efemerides_enlace",
+      "breakpoints": true
     }
   ]
 }

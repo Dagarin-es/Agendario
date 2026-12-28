@@ -148,6 +148,8 @@ export function UpcomingPage() {
           </button>
         ))}
       </div>
+      {/* Aquí pone el calendario su selector Agenda · Semana · Mes, para que no se mueva al desplazar */}
+      <div id="fechas-banda" className="px-4 pb-2 empty:hidden" />
       </div>
       {view === "eventos" ? <EventsView /> : view === "calendario" ? <CalendarPage /> : view === "citas" ? <AppointmentsView openId={sp.get("c")} onOpened={() => go("citas")} /> : <PersonalEventsView openId={sp.get("e")} onOpen={(id) => go("efemerides", id)} />}
     </div>

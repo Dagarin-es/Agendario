@@ -1,17 +1,12 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (27-12):** **3.5.0** publicada, instalada y comprobada. La Lite espera la respuesta de Google a la solicitud de producción (enviada el 26-12). El iPad va en la rama `ios` (proyecto de Claude Code en el Mac); lo que se le pasa en cada versión está en `IOS.md`.
+> **Dónde está el trabajo (28-12):** **3.6.0** publicada. La **Lite 1.1.0 ya está en Google Play**; la 2.0 está en preparación en la rama `lite`.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
-- **(28-12) Ficha › Teléfonos: cambiar «Borrar» por «Llamar»** en cada número (igual que el «Llamar» de arriba: aviso previo y «¿Apuntar la llamada?»). Borrar pasa dentro del lápiz (la ventana «Editar teléfono» hoy no tiene ese botón: añadirlo, con confirmación).
-- **(28-12) Ficha › Emails: cambiar «Borrar» por un botón de correo** en cada dirección; borrar, dentro del lápiz. Si la dirección es larga, en dos líneas para que no se pise con los botones.
-- **(27-12) Cancelar una cita o evento: botón «Guardar» bajo las observaciones**, al abrir el cuadro de cancelar, para no tener que bajar hasta el final de la pantalla (sobre todo en la app).
-- **(27-12) Calendario: botones en la cabecera**, a la derecha, junto a «Fechas», en este orden: **actualizar · filtro · hoy**.
-- **(27-12) Calendario: el selector Agenda · Semana · Mes fijo** al desplazar la pantalla arriba o abajo (va con el cambio anterior).
-- **(27-12) Efemérides: añadir un enlace a una web** (un campo para la dirección en la efeméride y poder abrirla desde su ficha).
+(Nada apuntado.)
 
 ## Versiones mayores
 
@@ -42,7 +37,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Pendiente de la Lite
 
-Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producción y Daniel lo diga. **Ko-fi: nunca en la landing de la Lite.**
+Todo en `LITE.md` (rama `lite`). Producción aprobada el 28-12; Daniel pidió generar la 2.0. **Ko-fi: nunca en la landing de la Lite.**
 
 - **(25-12) Listas de deseos con «buzón» en la nube** (probablemente Cloudflare): solo cuando la Lite esté aprobada, publicada en Google Play y al día con `main`. Detalle en `LITE.md` (rama `lite`).
 
@@ -56,5 +51,5 @@ Todo en `LITE.md` (rama `lite`), parado hasta que Google Play apruebe la producc
 
 ## Estado
 
-- **Última generada, instalada y comprobada: 3.5.0** (27-12, todas las casillas del PDF correctas).
+- **Última generada: 3.6.0** (28-12). Última instalada y comprobada: 3.5.0 (27-12).
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».

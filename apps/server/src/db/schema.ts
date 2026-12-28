@@ -164,6 +164,8 @@ export const personalEvents = pgTable(
     description: text("description"),
     /** Comentario personal extenso */
     comment: text("comment"),
+    /** Enlace a una web (3.6.0) */
+    url: text("url"),
     photoKey: text("photo_key"),
     /** Contactos relacionados con la efeméride (quien estuvo, a quien se lo debes…) */
     contactIds: jsonb("contact_ids").$type<string[]>().default([]), // admite nulo: copias de la 0.18 no lo traen

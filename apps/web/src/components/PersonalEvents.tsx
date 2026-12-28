@@ -66,6 +66,16 @@ export function ago(date: string, today = new Date()) {
   return days > 0 ? `hace ${text}` : `dentro de ${text}`;
 }
 
+/** Dirección tal como se abre: solo web (http/https); sin «https://» delante, se le pone. */
+export function webHref(url: string | null | undefined): string | null {
+  const u = (url ?? "").trim();
+  if (!u) return null;
+  try {
+    const x = new URL(/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : `https://${u}`);
+    return x.protocol === "http:" || x.protocol === "https:" ? x.href : null;
+  } catch { return null; }
+}
+
 type Sort = "recent" | "next";
 /** Clave nueva en la 1.3.1: así a todos les sale por defecto la próxima que llega */
 const SORT_KEY = "agendario-efemerides-orden-v2";
@@ -196,6 +206,11 @@ function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => 
             </div>
           </div>
         )}
+        {webHref(e.url) && (
+          <a className="glass glass-btn gb max-w-full" href={webHref(e.url)!} target="_blank" rel="noreferrer noopener">
+            <Emo e="🌐" /> <span className="truncate">{webHref(e.url)!.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
+          </a>
+        )}
         {(e.attachments?.length ?? 0) > 0 && (
           <div>
             <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"><Emo e="🖼️" /> Galería</div>
@@ -241,6 +256,7 @@ function EventForm({ initial, onClose, onSaved, onDeleted }: { initial: Personal
   const [yearly, setYearly] = useState(initial?.yearly ?? true);
   const [description, setDescription] = useState(initial?.description ?? "");
   const [comment, setComment] = useState(initial?.comment ?? "");
+  const [url, setUrl] = useState(initial?.url ?? "");
   const [people, setPeople] = useState<PersonalEvent["contacts"]>(initial?.contacts ?? []);
   const [picking, setPicking] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -261,6 +277,7 @@ function EventForm({ initial, onClose, onSaved, onDeleted }: { initial: Personal
         yearly,
         description: description.trim() || null,
         comment: comment.trim() || null,
+        url: url.trim() || null,
         contactIds: people.map((p) => p.id),
       };
       const ev = initial ? await api.patch<PersonalEvent>(`/personal-events/${initial.id}`, body) : await api.post<PersonalEvent>("/personal-events", body);
@@ -315,6 +332,7 @@ function EventForm({ initial, onClose, onSaved, onDeleted }: { initial: Personal
           </span>
         </label>
         <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción breve (opcional)" maxLength={500} />
+        <input className="input" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Enlace a una web (opcional)" aria-label="Enlace a una web" maxLength={2000} />
         <div>
           <textarea className="input min-h-36 py-2 leading-relaxed" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comentario personal: cómo fue, qué sentiste, a quién se lo contaste primero…" maxLength={20000} />
           <p className="mt-1 text-xs text-slate-500"><Emo e="🔒" /> Solo lo ves tú: no sale en el calendario suscrito.</p>
