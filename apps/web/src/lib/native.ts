@@ -63,7 +63,12 @@ export async function initNative() {
     installedApps(o: { packages: string[] }): Promise<Record<string, boolean>>;
     mailApps(): Promise<{ apps: MailApp[] }>;
     openMail(o: { to: string; package?: string; subject?: string; body?: string }): Promise<void>;
+    directCallStatus(): Promise<{ enabled: boolean; granted: boolean }>;
+    setDirectCall(o: { enabled: boolean }): Promise<{ enabled: boolean; granted: boolean }>;
     leaveApp(o: { message?: string }): Promise<void>;
+    biometricStatus(): Promise<{ available: boolean }>;
+    biometricAuth(o: { title?: string; negative?: string }): Promise<void>;
+    setSecure(o: { on: boolean }): Promise<void>;
     readProduct(o: { url: string }): Promise<ProductPage>;
     copyText(o: { text: string }): Promise<void>;
     biometricStatus(): Promise<{ available: boolean }>;
@@ -72,16 +77,24 @@ export async function initNative() {
     openExternal(o: { url: string }): Promise<void>;
     openFile(o: { url: string; name: string; mime?: string }): Promise<void>;
     shareContent(o: ShareContentOptions): Promise<void>;
+    callWith(o: { number: string; subId: number }): Promise<void>;
     consumeShare(): Promise<{ text?: string; title?: string; image?: string }>;
     consumeOpen(): Promise<{ path?: string }>;
     addListener(e: "open", fn: (d: { path?: string }) => void): Promise<unknown>;
     addListener(e: "night", fn: (d: { dark: boolean }) => void): Promise<unknown>;
+    addListener(e: "simChoice", fn: (d: SimChoice) => void): Promise<unknown>;
+    addListener(e: "permNeeded", fn: (d: { id: PermId }) => void): Promise<unknown>;
     addListener(e: "share", fn: (d: { text?: string; title?: string; image?: string }) => void): Promise<unknown>;
   }>("MaterialYou");
   nativeApi.installedApps = (packages) => MaterialYou.installedApps({ packages });
   nativeApi.mailApps = () => MaterialYou.mailApps().then((r) => r.apps ?? []);
   nativeApi.openMail = (to, pkg, extra) => MaterialYou.openMail({ to, ...(pkg ? { package: pkg } : {}), ...extra });
+  nativeApi.directCallStatus = () => MaterialYou.directCallStatus();
+  nativeApi.setDirectCall = (enabled) => MaterialYou.setDirectCall({ enabled });
   nativeApi.leaveApp = (message) => MaterialYou.leaveApp(message ? { message } : {});
+  nativeApi.biometricStatus = () => MaterialYou.biometricStatus();
+  nativeApi.biometricAuth = (title, negative) => MaterialYou.biometricAuth({ ...(title ? { title } : {}), ...(negative ? { negative } : {}) });
+  nativeApi.setSecure = (on) => MaterialYou.setSecure({ on });
   nativeApi.readProduct = (url) => MaterialYou.readProduct({ url });
   nativeApi.copyText = (text) => MaterialYou.copyText({ text });
   nativeApi.biometricStatus = () => MaterialYou.biometricStatus();
@@ -90,6 +103,10 @@ export async function initNative() {
   nativeApi.openExternal = (url) => MaterialYou.openExternal({ url });
   nativeApi.openFile = (url, name, mime) => MaterialYou.openFile({ url, name, ...(mime ? { mime } : {}) });
   nativeApi.shareContent = (o) => MaterialYou.shareContent(o);
+  nativeApi.callWithSim = (number, subId) => MaterialYou.callWith({ number, subId });
+  // 3.2.1 · Llamar con más de una SIM activa: la web pregunta con cuál; y el permiso de llamar directo se explica antes de pedirlo
+  void MaterialYou.addListener("simChoice", (d) => window.dispatchEvent(new CustomEvent(SIM_EVENT, { detail: d }))).catch(() => undefined);
+  void MaterialYou.addListener("permNeeded", (d) => window.dispatchEvent(new CustomEvent(PERM_EVENT, { detail: d }))).catch(() => undefined);
   // «Compartir» desde otra app → Añadir idea de regalo
   // «Compartir» una imagen desde la galería → foto o portada de un contacto
   const share = (d: { text?: string; title?: string; image?: string }) => {
@@ -148,16 +165,42 @@ export const nativeApi: {
   installedApps?: (packages: string[]) => Promise<Record<string, boolean>>;
   mailApps?: () => Promise<MailApp[]>;
   openMail?: (to: string, pkg?: string, extra?: { subject?: string; body?: string }) => Promise<void>;
+  /** Desde la 3.2.0 (con una APK anterior no existen) */
+  directCallStatus?: () => Promise<{ enabled: boolean; granted: boolean }>;
+  setDirectCall?: (enabled: boolean) => Promise<{ enabled: boolean; granted: boolean }>;
   leaveApp?: (message?: string) => Promise<void>;
-  readProduct?: (url: string) => Promise<ProductPage>;
-  copyText?: (text: string) => Promise<void>;
   biometricStatus?: () => Promise<{ available: boolean }>;
   biometricAuth?: (title?: string, negative?: string) => Promise<void>;
   setSecure?: (on: boolean) => Promise<void>;
+  readProduct?: (url: string) => Promise<ProductPage>;
+  copyText?: (text: string) => Promise<void>;
   openExternal?: (url: string) => Promise<void>;
   openFile?: (url: string, name: string, mime?: string) => Promise<void>;
   shareContent?: (o: ShareContentOptions) => Promise<void>;
+  /** 3.2.1: llama al número con la SIM elegida (subId de Android) y la recuerda para ese número */
+  callWithSim?: (number: string, subId: number) => Promise<void>;
 } = {};
+
+// ---------- SIM y permisos (3.2.1) ----------
+export const SIM_EVENT = "agendario-sim";
+export const PERM_EVENT = "agendario-perm";
+export interface SimInfo { subId: number; slot: number; name: string; carrier: string; esim: boolean }
+export interface SimChoice { number: string; sims: SimInfo[]; last: number }
+/** Permisos que explica y pide el asistente (ver components/Permissions.tsx) */
+export type PermId = "notifications" | "exactAlarms" | "callLog" | "overlay" | "callPhone" | "location" | "battery";
+export type PermStatus = Record<PermId, boolean>;
+interface PermisosPlugin {
+  getStatus(): Promise<PermStatus>;
+  request(o: { id: PermId }): Promise<PermStatus>;
+  openAppSettings(): Promise<void>;
+}
+let permisos: PermisosPlugin | null = null;
+/** Síncrono a propósito (ver getCallLog). Con una APK anterior a la 3.2.1 el plugin no existe: las llamadas fallan y la web lo ignora. */
+export function getPermisos(): PermisosPlugin | null {
+  if (!isApp) return null;
+  permisos ??= registerPlugin<PermisosPlugin>("Permisos");
+  return permisos;
+}
 
 // ---------- Registro de llamadas ----------
 export interface CallLogStatus {
@@ -199,6 +242,8 @@ interface CallLogPlugin {
   /** Desde la 2.5.0: si Android deja programar alarmas a la hora exacta */
   alarmStatus?(): Promise<{ exact: boolean }>;
   openAlarmSettings?(): Promise<void>;
+  /** Desde la 2.9.0: datos de los widgets y de la felicitación del día (JSON de /upcoming/widgets) */
+  setWidgets?(o: { data: string }): Promise<void>;
   /** Desde la 2.6.0: qué notificaciones de regalos se quieren */
   setGiftAlerts?(o: { config: string }): Promise<void>;
 }
@@ -258,7 +303,7 @@ export async function syncNativeReminders() {
       items.push({
         id: `storage-${new Date(disk.alertSince).getTime()}`, kind: "storage",
         text: `Queda poco espacio en el disco del servidor: ${disk.freePct.toFixed(1).replace(".", ",")} % libre.`,
-        dueAt: new Date(disk.alertSince).getTime(), contactId: "", contactName: "", path: "/settings?tab=copias",
+        dueAt: new Date(disk.alertSince).getTime(), contactId: "", contactName: "", path: "/settings?tab=servidor",
       });
     }
     await p.setReminders({ items: JSON.stringify(items) });
@@ -266,6 +311,11 @@ export async function syncNativeReminders() {
     if (p.setUpcoming) {
       const upcoming = await api.get<unknown[]>("/upcoming?days=31");
       await p.setUpcoming({ items: JSON.stringify(upcoming) }).catch(() => undefined);
+    }
+    // Widgets de la pantalla de inicio y felicitación del día
+    if (p.setWidgets) {
+      const widgets = await api.get<unknown>("/upcoming/widgets");
+      await p.setWidgets({ data: JSON.stringify(widgets) }).catch(() => undefined);
     }
   } catch {
     /* sin conexión: se queda con los que ya tenía */

@@ -1,3 +1,6 @@
+import { VaultSettings } from "../components/Vault";
+import { MailSettings } from "../components/MailSettings";
+import { openWizard } from "../components/Wizard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIconStyle, setIconStyle } from "../lib/iconStyle";
 import { WishPublicUrlSettings } from "../components/Wishes";
@@ -31,21 +34,26 @@ import { TodoistSettings } from "../components/TodoistSettings";
 import { GmailSettings } from "../components/GmailSettings";
 import { CalendarFeedSettings } from "../components/CalendarFeedSettings";
 import { LiteImport } from "../components/LiteImport";
+import { DataExport } from "../components/DataExport";
+import { PrivacySettings } from "../components/PrivacySettings";
 import { SyncSettings } from "../components/SyncSettings";
+import { SyncAll } from "../components/SyncAll";
 import { CalendarSettings } from "../components/Appointments";
 import { CardDavSettings } from "../components/CardDavSettings";
 import { AccountSettings, UsersSettings } from "../components/UsersSettings";
 import { ColorThemePicker, ModeSelector } from "../components/Personalize";
 import { reducedTransparency, setReducedTransparency } from "../lib/glass";
 import { GiftAlertSettings } from "../components/GiftAlertSettings";
+import { DirectCallSetting } from "../components/DirectCallSetting";
+import { PermissionSettings } from "../components/Permissions";
 import { GestureSettings } from "../components/GestureSettings";
 import { StorageSettings } from "../components/StorageSettings";
 import { isApp, isLite } from "../lib/platform";
 import { LiteCopias } from "../components/LiteCopias";
+import { TestModeSettings } from "../components/TestMode";
 import { useInstalledFilter } from "../lib/installed";
 import { Link, useSearchParams } from "react-router";
 import { Section } from "../components/Section";
-import { PrivacySettings } from "../components/PrivacySettings";
 import { Icon, Emo } from "../components/Icon";
 import { Select } from "../components/Select";
 
@@ -682,23 +690,39 @@ function Appearance() {
 }
 
 const TABS = [
-  { id: "cuentas", label: "Cuentas", icon: "👤" },
-  { id: "apps", label: "Aplicaciones externas", icon: "💬" },
-  { id: "sync", label: isLite ? "Importar" : "Sincronización", icon: isLite ? "📇" : "🔄" },
+  { id: "cuenta", label: "Cuenta", icon: "👤" },
+  { id: "contactos", label: "Contactos", icon: "📇" },
+  { id: "fechas", label: "Fechas", icon: "📅" },
+  { id: "avisos", label: isLite ? "Avisos" : "Avisos y tareas", icon: "🔔" },
+  { id: "datos", label: "Datos", icon: "📦" },
+  { id: "privacidad", label: "Privacidad", icon: "🔒" },
   { id: "apariencia", label: "Apariencia", icon: "🎨" },
-  { id: "avisos", label: "Avisos", icon: "🔔", app: true },
-  { id: "gestos", label: "Gestos", icon: "👆", app: true },
-  { id: "privacidad", label: "Privacidad", icon: "🔒", lite: true },
-  { id: "copias", label: "Copias", icon: "🛟", admin: !isLite },
+  { id: "servidor", label: "Servidor", icon: "🖥️", admin: true },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
+
+/** Enlaces de antes de la 2.10.0 (`?tab=apps`, `sync`, `gestos`, `copias`…): siguen llevando a su sitio. */
+const OLD_TABS: Record<string, TabId> = { cuentas: "cuenta", apps: "contactos", sync: "contactos", gestos: "avisos", copias: "servidor" };
+
+const LITE_OLD_TABS: Record<string, TabId> = { apps: "contactos", sync: "datos", gestos: "avisos", copias: "datos" };
+
+/** Pista con enlace a otra pestaña (Google sale en Contactos y en Fechas). */
+function GoTo({ tab, children }: { tab: TabId; children: ReactNode }) {
+  return (
+    <p className="px-1 text-sm text-slate-500">
+      {children} <Link to={tab === "cuenta" ? "/settings" : `/settings?tab=${tab}`} replace className="font-semibold text-indigo-700 underline">Ir a {TABS.find((t) => t.id === tab)!.label}</Link>
+    </p>
+  );
+}
 
 export function SettingsPage() {
   const { data: me } = useMe();
   const [params, setParams] = useSearchParams();
-  // Lite no tiene cuentas ni servidor: solo lo que vive en el móvil
-  const tabs = TABS.filter((t) => (!("admin" in t) || !t.admin || me?.isAdmin) && (!("app" in t) || isApp) && (!("lite" in t) || isLite) && (!isLite || (t.id !== "cuentas" && t.id !== "avisos")));
-  const tab: TabId = (tabs.find((t) => t.id === params.get("tab"))?.id ?? tabs[0]!.id) as TabId;
+  // Lite no tiene cuentas ni servidor; la completa ya tiene la privacidad dentro de «Cuenta»
+  const tabs = TABS.filter((t) => (isLite ? t.id !== "cuenta" && t.id !== "servidor" : t.id !== "privacidad" && (t.id !== "servidor" || me?.isAdmin)));
+  const asked = params.get("tab") ?? "";
+  const wanted = (isLite ? LITE_OLD_TABS[asked] : OLD_TABS[asked]) ?? asked;
+  const tab: TabId = (tabs.find((t) => t.id === wanted)?.id ?? tabs[0]!.id) as TabId;
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => { navRef.current?.querySelector<HTMLElement>(".is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   const { more, slide } = useScrollMore(navRef);
@@ -722,27 +746,56 @@ export function SettingsPage() {
         {more.left && <button type="button" className="subtabs-more is-left" onClick={() => slide(-1)} aria-label="Ver pestañas anteriores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>}
         {more.right && <button type="button" className="subtabs-more is-right" onClick={() => slide(1)} aria-label="Ver más pestañas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>}
       </div>
-      {tab === "cuentas" && me && (
+      {tab === "cuenta" && me && (
         <>
           <AccountSettings Section={Section} me={me} />
-          {me.isAdmin && <UsersSettings Section={Section} me={me} />}
+          <PrivacySettings />
+          <VaultSettings Section={Section} />
+          <MailSettings Section={Section} />
+          <PermissionSettings />
+          <Section icon="🧭" title="Asistente de configuración" desc="Un paso a paso para dejar tu usuario listo: espacio privado, correo de avisos, Fastmail/Gmail y Todoist.">
+            <button className="btn-ghost border border-slate-200" onClick={openWizard}>Abrir el asistente</button>
+          </Section>
         </>
       )}
-      {tab === "apps" && (
+      {tab === "contactos" && isLite && (
         <>
           <Communication />
-          {!isLite && <TodoistSettings Section={Section} />}
-          {!isLite && <GmailSettings Section={Section} />}
+          <DirectCallSetting />
+          <PermissionSettings />
         </>
       )}
-      {tab === "sync" && (
+      {tab === "contactos" && !isLite && (
         <>
-          {!isLite && <SyncSettings Section={Section} />}
-          {!isLite && me && <CardDavSettings Section={Section} me={me} />}
-          {!isLite && <CalendarSettings />}
-          {!isLite && <CalendarFeedSettings Section={Section} />}
-          {me?.isAdmin && <WishPublicUrlSettings Section={Section} />}
-          {!isLite && <LiteImport />}
+          <SyncAll Section={Section} />
+          <SyncSettings Section={Section} />
+          <GmailSettings Section={Section} />
+          <GoTo tab="fechas">El calendario de Google y los demás calendarios de citas están en Fechas.</GoTo>
+          {me && <CardDavSettings Section={Section} me={me} />}
+          <Communication />
+          <DirectCallSetting />
+        </>
+      )}
+      {tab === "fechas" && isLite && <DatesSettings />}
+      {tab === "fechas" && !isLite && (
+        <>
+          <CalendarSettings />
+          <GoTo tab="contactos">Google Calendar usa las cuentas de Google que conectas en Contactos.</GoTo>
+          <CalendarFeedSettings Section={Section} />
+          <DatesSettings />
+        </>
+      )}
+      {tab === "avisos" && (
+        <>
+          {!isLite && <TodoistSettings Section={Section} />}
+          {isApp && <GiftAlertSettings />}
+          {isApp && <GestureSettings />}
+          {!isApp && <p className="px-1 text-sm text-slate-500">Los avisos de regalos y los gestos de deslizar se ajustan desde la app del móvil.</p>}
+        </>
+      )}
+      {tab === "datos" && (
+        <>
+          {isLite ? <LiteCopias /> : <><DataExport /><LiteImport /></>}
           <Section icon="📇" title="Importar y exportar .vcf" desc="Para traer contactos de otra agenda o sacar una copia que abre cualquier programa de contactos.">
             <div className="flex flex-wrap gap-2">
               <Link to="/import" className="btn-ghost border border-slate-200"><Emo e="📥" /> Importar .vcf</Link>
@@ -752,16 +805,17 @@ export function SettingsPage() {
           </Section>
         </>
       )}
-      {tab === "apariencia" && (
+      {tab === "apariencia" && <Appearance />}
+      {tab === "privacidad" && isLite && <PrivacySettings />}
+      {tab === "servidor" && me?.isAdmin && (
         <>
-          <Appearance />
-          <DatesSettings />
+          <UsersSettings Section={Section} me={me} />
+          <TestModeSettings />
+          <StorageSettings />
+          <BackupJobs />
+          <WishPublicUrlSettings Section={Section} />
         </>
       )}
-      {tab === "privacidad" && isLite && <PrivacySettings />}
-      {tab === "avisos" && isApp && <GiftAlertSettings />}
-      {tab === "gestos" && isApp && <GestureSettings />}
-      {tab === "copias" && (isLite ? <LiteCopias /> : me?.isAdmin && <><StorageSettings /><BackupJobs /></>)}
     </div>
   );
 }

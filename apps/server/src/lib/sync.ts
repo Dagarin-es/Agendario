@@ -1,3 +1,4 @@
+import { config } from "../config.js";
 import { refreshLinkedAddresses } from "./linkedAddresses.js";
 /**
  * Sincronización bidireccional con un servicio CardDAV (Fastmail u otro), por etiquetas.
@@ -288,14 +289,20 @@ export class SyncBlocked extends Error {
 }
 
 async function loadState(account: Account) {
-  const rows = await db.select().from(c).where(and(eq(c.ownerId, account.userId), isNull(c.deletedAt)));
+  const all = await db.select().from(c).where(and(eq(c.ownerId, account.userId), isNull(c.deletedAt)));
+  // Los contactos privados no se sincronizan: ni se suben ni se tocan. Su copia de fuera se queda como está
+  // y su enlace se conserva, para que al quitar la marca no se duplique.
+  const privateIds = new Set(all.filter((r) => r.privateLevel > 0).map((r) => r.id));
+  const rows = all.filter((r) => r.privateLevel === 0);
   const ids = rows.map((r) => r.id);
   const tagMap = await tagsForContacts(ids, account.userId);
   const itemTags = await itemTagsFor(ids, account.userId);
   const tagIds = new Set(await expandTagIds(account.userId, account.tagIds)); // con sus subetiquetas
   const inScope = new Set(rows.filter((r) => (tagMap.get(r.id) ?? []).some((t) => tagIds.has(t.id))).map((r) => r.id));
-  const links = await db.select().from(sl).where(eq(sl.accountId, account.id));
-  return { rows, byId: new Map(rows.map((r) => [r.id, r])), itemTags, tagIds, inScope, links };
+  const allLinks = await db.select().from(sl).where(eq(sl.accountId, account.id));
+  const links = allLinks.filter((l) => !privateIds.has(l.contactId));
+  const privateHrefs = new Set(allLinks.filter((l) => privateIds.has(l.contactId)).map((l) => l.href));
+  return { rows, byId: new Map(rows.map((r) => [r.id, r])), itemTags, tagIds, inScope, links, privateHrefs };
 }
 
 /** Vista previa de la primera sincronización (no cambia nada). */
@@ -304,7 +311,7 @@ export async function previewSync(accountId: string): Promise<SyncPreview> {
   if (!account) throw new Error("No existe esa sincronización");
   const auth = authOf(account);
   const st = await loadState(account);
-  const list = await listCards(account.addressBookUrl, auth);
+  const list = (await listCards(account.addressBookUrl, auth)).filter((x) => !st.privateHrefs.has(x.href));
   const remotes = (await fetchCards(account.addressBookUrl, auth, list.map((x) => x.href))).map(readRemote).filter((r) => !r.isGroup);
   const match = buildMatcher(st.rows);
   const taken = new Set<string>();
@@ -365,7 +372,8 @@ async function doSync(account: Account, force: boolean, log: LogEntry[]): Promis
   const source = `Sincronización con ${account.name}`;
   const sum: SyncSummary = { uploaded: 0, downloaded: 0, created: 0, updatedLocal: 0, deletedRemote: 0, deletedLocal: 0, paired: 0, conflicts: 0, errors: 0 };
   const st = await loadState(account);
-  const remoteList = await listCards(account.addressBookUrl, auth);
+  const ignored = new Set((await db.select({ href: schema.syncIgnored.href }).from(schema.syncIgnored).where(eq(schema.syncIgnored.accountId, account.id))).map((x) => x.href));
+  const remoteList = (await listCards(account.addressBookUrl, auth)).filter((r) => !ignored.has(r.href) && !st.privateHrefs.has(r.href)); // las de contactos privados no se tocan
   const remoteByHref = new Map(remoteList.map((r) => [r.href, r]));
   const linkByContact = new Map(st.links.map((l) => [l.contactId, l]));
   const linkedHrefs = new Set(st.links.map((l) => l.href));
@@ -847,6 +855,7 @@ async function createFromRemote(account: Account, remote: Remote, source: string
 
 export function startSyncScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     try {
       const due = await db
         .select()

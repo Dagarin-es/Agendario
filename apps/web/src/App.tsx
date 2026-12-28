@@ -11,7 +11,9 @@ import { HistoryPage } from "./pages/History";
 import { TrashPage } from "./pages/Trash";
 import { SettingsPage } from "./pages/Settings";
 import { Layout } from "./components/Layout";
-import { useLogout, useMe } from "./lib/auth";
+import { VaultHost } from "./components/Vault";
+import { SESSION_EXPIRED_EVENT, setExpired, useLogout, useMe } from "./lib/auth";
+import { useQueryClient } from "@tanstack/react-query";
 import { ContactDetailPage } from "./pages/ContactDetail";
 import { ContactFormPage } from "./pages/ContactForm";
 import { ContactListPage } from "./pages/ContactList";
@@ -30,10 +32,24 @@ import { CallNotePage } from "./pages/CallNote";
 import { ShareImagePage } from "./pages/ShareImage";
 import { UnknownCallPage } from "./pages/UnknownCall";
 
+import { WizardHost } from "./components/Wizard";
+import { PermissionHost } from "./components/Permissions";
+import { SimChoiceHost } from "./components/SimChoice";
+
 export function App() {
   const [server, setServerState] = useState(getServer());
   const { data: me, isLoading } = useMe(!isApp || !!server);
   const logout = useLogout();
+  const qc = useQueryClient();
+  useEffect(() => {
+    const on = (e: Event) => {
+      setExpired((e as CustomEvent<string>).detail);
+      qc.setQueryData(["me"], null);
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, on);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, on);
+  }, [qc]);
   // «Cambiar de servidor» (menú de usuario o pantalla de entrada): no toca nada hasta confirmar
   const [changing, setChanging] = useState(false);
   useEffect(() => {
@@ -58,6 +74,11 @@ export function App() {
   if (!me) return <LoginPage />;
 
   return (
+    <>
+    {!isLite && <VaultHost />}
+    {!isLite && <WizardHost />}
+    {isApp && <PermissionHost />}
+    {isApp && <SimChoiceHost />}
     <Routes>
       <Route element={isApp ? <AppShell /> : <Layout />}>
         <Route index element={<ContactListPage />} />
@@ -92,5 +113,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   );
 }

@@ -69,7 +69,7 @@ export function CopiaEnMarcha({ mensaje, onFin }: { mensaje: string; onFin: () =
       .catch((e) => {
         if ((e as Error).name === "AbortError") return;
         const err = e as Error & { code?: string };
-        setError(err.code === "SIN_PERMISO" ? "Google me pide permiso otra vez: entra en Ajustes › Copias y pulsa «Volver a conectar»." : err.message);
+        setError(err.code === "SIN_PERMISO" ? "Google me pide permiso otra vez: entra en Ajustes › Datos y pulsa «Volver a conectar»." : err.message);
       });
   }, []);
 

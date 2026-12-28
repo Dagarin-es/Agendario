@@ -41,6 +41,7 @@ android {
     }
     sourceSets {
         main.java.srcDirs += layout.buildDirectory.dir("compartido").get().asFile
+        main.res.srcDirs += layout.buildDirectory.dir("compartido-res").get().asFile
         if (paraPlay) release.manifest.srcFile 'src/play/AndroidManifest.xml'
     }
 }
@@ -53,6 +54,27 @@ def copiarPlugin = tasks.register('copiarPlugin', Copy) {
     into layout.buildDirectory.dir("compartido")
 }
 preBuild.dependsOn copiarPlugin
+
+// Los widgets también: el mismo código y los mismos dibujos; solo cambia de dónde salen los datos.
+// (CallSync, CallNotify, Net y CalWidgets de Lite son versiones mínimas propias.)
+def copiarWidgets = tasks.register('copiarWidgets', Copy) {
+    from('../../../apps/mobile/android/app/src/main/java') {
+        include 'es/dagarin/agendario/Widgets.java', 'es/dagarin/agendario/WidgetStore.java',
+                'es/dagarin/agendario/WidgetConfigActivity.java', 'es/dagarin/agendario/ContactPhotos.java'
+        // Lite tiene otro espacio de nombres: sus recursos están en es.dagarin.agendario.lite.R
+        filter { String l -> l == 'package es.dagarin.agendario;' ? l + '\nimport es.dagarin.agendario.lite.R;'
+            : l.replace('0xFF818CF8', '0xFFFB923C').replace('0xFF4338CA', '0xFFC2410C') }
+    }
+    into layout.buildDirectory.dir("compartido")
+    filteringCharset = 'UTF-8'
+}
+def copiarRecursosWidgets = tasks.register('copiarRecursosWidgets', Copy) {
+    from('../../../apps/mobile/android/app/src/main/res') {
+        include 'layout/widget_*', 'drawable*/widget_*', 'xml/widget_*'
+    }
+    into layout.buildDirectory.dir("compartido-res")
+}
+preBuild.dependsOn copiarWidgets, copiarRecursosWidgets
 
 repositories {
     flatDir {

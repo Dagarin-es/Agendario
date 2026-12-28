@@ -1,6 +1,11 @@
 package es.dagarin.agendario;
 
 import android.content.ComponentName;
+import android.view.WindowManager;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
@@ -67,19 +72,24 @@ public class MaterialYouPlugin extends Plugin {
         if (!known) theme = "indigo";
         Context ctx = getContext();
         PackageManager pm = ctx.getPackageManager();
-        String pkg = ctx.getPackageName();
         // Primero se activa el nuevo y luego se apagan los demás (nunca se queda sin icono)
         String[] order = new String[ICON_THEMES.length];
         order[0] = theme;
         int i = 1;
         for (String t : ICON_THEMES) if (!t.equals(theme)) order[i++] = t;
         for (String t : order) {
-            ComponentName cn = new ComponentName(pkg, pkg + ".Icon" + Character.toUpperCase(t.charAt(0)) + t.substring(1));
+            // La clase es siempre «es.dagarin.agendario.IconXxx» (el espacio de nombres), aunque el paquete de la app sea
+            // «es.dagarin.agendario.beta»: con `pkg + ".Icon…"` la app beta fallaba («componente desconocido») y se cerraba
+            ComponentName cn = new ComponentName(ctx, "es.dagarin.agendario.Icon" + Character.toUpperCase(t.charAt(0)) + t.substring(1));
             int want = t.equals(theme) ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-            int cur = pm.getComponentEnabledSetting(cn);
-            boolean curEnabled = cur == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (cur == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && t.equals("indigo"));
-            boolean wantEnabled = want == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-            if (curEnabled != wantEnabled) pm.setComponentEnabledSetting(cn, want, PackageManager.DONT_KILL_APP);
+            try {
+                int cur = pm.getComponentEnabledSetting(cn);
+                boolean curEnabled = cur == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (cur == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && t.equals("indigo"));
+                boolean wantEnabled = want == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+                if (curEnabled != wantEnabled) pm.setComponentEnabledSetting(cn, want, PackageManager.DONT_KILL_APP);
+            } catch (RuntimeException e) {
+                // Un icono que falla nunca debe cerrar la app
+            }
         }
         call.resolve();
     }
@@ -116,6 +126,8 @@ public class MaterialYouPlugin extends Plugin {
      */
     @Override
     public Boolean shouldOverrideLoad(Uri url) {
+        // 3.2.0 · un enlace de teléfono marca directamente (si hay permiso y no se ha apagado en Ajustes)
+        if (url != null && "tel".equals(url.getScheme())) { dial(url); return true; }
         if (url == null || !"intent".equals(url.getScheme())) return null;
         try {
             Intent parsed = Intent.parseUri(url.toString(), Intent.URI_INTENT_SCHEME);
@@ -131,6 +143,147 @@ public class MaterialYouPlugin extends Plugin {
             Toast.makeText(getContext(), "No se ha podido abrir la app", Toast.LENGTH_SHORT).show();
         }
         return true;
+    }
+
+    // ---------- Llamada directa (3.2.0) ----------
+
+    private android.content.SharedPreferences callPrefs() { return CallSync.prefs(getContext()); }
+
+    private boolean callAllowed() {
+        return ContextCompat.checkSelfPermission(getContext(), android.Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Clave de un número para recordar su última SIM: las 9 últimas cifras (sirve igual con o sin prefijo). */
+    private static String simKey(String number) {
+        String d = number == null ? "" : number.replaceAll("[^0-9]", "");
+        return "sim_" + (d.length() > 9 ? d.substring(d.length() - 9) : d);
+    }
+
+    /**
+     * SIM o eSIM activas con su cuenta de llamadas (3.2.1). Vacío si Android no deja saberlo (sin permiso de
+     * teléfono, Android anterior a la 11…): entonces se marca con la SIM predeterminada, como siempre.
+     */
+    private List<JSObject> activeSims() {
+        List<JSObject> out = new java.util.ArrayList<>();
+        try {
+            if (Build.VERSION.SDK_INT < 30 || ContextCompat.checkSelfPermission(getContext(), android.Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return out;
+            android.telephony.SubscriptionManager sm = (android.telephony.SubscriptionManager) getContext().getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
+            android.telecom.TelecomManager tc = (android.telecom.TelecomManager) getContext().getSystemService(Context.TELECOM_SERVICE);
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getContext().getSystemService(Context.TELEPHONY_SERVICE);
+            if (sm == null || tc == null || tm == null) return out;
+            List<android.telephony.SubscriptionInfo> subs = sm.getActiveSubscriptionInfoList();
+            if (subs == null) return out;
+            HashSet<Integer> callable = new HashSet<>();
+            for (android.telecom.PhoneAccountHandle h : tc.getCallCapablePhoneAccounts()) callable.add(tm.getSubscriptionId(h));
+            for (android.telephony.SubscriptionInfo si : subs) {
+                if (!callable.contains(si.getSubscriptionId())) continue;
+                JSObject o = new JSObject();
+                o.put("subId", si.getSubscriptionId());
+                o.put("slot", si.getSimSlotIndex() + 1);
+                o.put("name", si.getDisplayName() == null ? "" : si.getDisplayName().toString());
+                o.put("carrier", si.getCarrierName() == null ? "" : si.getCarrierName().toString());
+                o.put("esim", Build.VERSION.SDK_INT >= 28 && si.isEmbedded());
+                out.add(o);
+            }
+        } catch (Exception e) {
+            out.clear();
+        }
+        return out;
+    }
+
+    /** Marca con ACTION_CALL; con `subId` válido, desde esa SIM. */
+    private void callNow(Uri tel, int subId) {
+        Intent i = new Intent(Intent.ACTION_CALL, tel);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (subId >= 0 && Build.VERSION.SDK_INT >= 30) {
+            try {
+                android.telecom.TelecomManager tc = (android.telecom.TelecomManager) getContext().getSystemService(Context.TELECOM_SERVICE);
+                android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getContext().getSystemService(Context.TELEPHONY_SERVICE);
+                for (android.telecom.PhoneAccountHandle h : tc.getCallCapablePhoneAccounts()) {
+                    if (tm.getSubscriptionId(h) == subId) { i.putExtra(android.telecom.TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, h); break; }
+                }
+            } catch (Exception ignored) {
+                // sin la cuenta de esa SIM se marca con la predeterminada
+            }
+        }
+        getContext().startActivity(i);
+    }
+
+    /** Llama al número: directo con el permiso concedido (eligiendo SIM si hay más de una); si no, abre el marcador con el número puesto. */
+    private void dial(Uri tel) {
+        boolean wanted = callPrefs().getBoolean("directCall", true);
+        try {
+            if (wanted && callAllowed()) {
+                // 3.2.1 · con más de una SIM activa, la web pregunta antes con cuál (la última usada con ese número va marcada)
+                List<JSObject> sims = activeSims();
+                if (sims.size() > 1 && hasListeners("simChoice")) {
+                    JSArray arr = new JSArray();
+                    for (JSObject o : sims) arr.put(o);
+                    String number = tel.getSchemeSpecificPart();
+                    JSObject ev = new JSObject();
+                    ev.put("number", number);
+                    ev.put("sims", arr);
+                    ev.put("last", callPrefs().getInt(simKey(number), -1));
+                    notifyListeners("simChoice", ev);
+                    return;
+                }
+                callNow(tel, -1);
+                return;
+            }
+            // Sin permiso: la web explica para qué sirve y lo pide (una sola vez); esta llamada pasa por el marcador
+            if (wanted && !callPrefs().getBoolean("callPermAsked", false) && hasListeners("permNeeded")) {
+                callPrefs().edit().putBoolean("callPermAsked", true).apply();
+                JSObject ev = new JSObject();
+                ev.put("id", "callPhone");
+                notifyListeners("permNeeded", ev);
+            }
+            Intent i = new Intent(Intent.ACTION_DIAL, tel);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (SecurityException e) {
+            try {
+                Intent i = new Intent(Intent.ACTION_DIAL, tel);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+            } catch (Exception ignored) {
+                Toast.makeText(getContext(), "No se ha podido llamar", Toast.LENGTH_SHORT).show();
+            }
+        } catch (Exception e) {
+            Toast.makeText(getContext(), "No se ha podido llamar", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** La web ya ha preguntado: llama al número con la SIM elegida y la recuerda para ese número (solo en este móvil). */
+    @PluginMethod
+    public void callWith(PluginCall call) {
+        String number = call.getString("number", "");
+        int subId = call.getInt("subId", -1);
+        if (number == null || number.isEmpty()) { call.reject("Sin número"); return; }
+        try {
+            if (subId >= 0) callPrefs().edit().putInt(simKey(number), subId).apply();
+            callNow(Uri.fromParts("tel", number, null), subId);
+            call.resolve();
+        } catch (Exception e) {
+            Toast.makeText(getContext(), "No se ha podido llamar", Toast.LENGTH_SHORT).show();
+            call.reject("No se ha podido llamar");
+        }
+    }
+
+    /** ¿Llamar directo? `enabled` es el interruptor de Ajustes; `granted`, el permiso del sistema. */
+    @PluginMethod
+    public void directCallStatus(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("enabled", callPrefs().getBoolean("directCall", true));
+        o.put("granted", callAllowed());
+        call.resolve(o);
+    }
+
+    /** Enciende o apaga la llamada directa. El permiso se pide desde la web, con su ventana explicativa (3.2.1). */
+    @PluginMethod
+    public void setDirectCall(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", true));
+        callPrefs().edit().putBoolean("directCall", enabled).apply();
+        directCallStatus(call);
     }
 
     /** Vuelve a la app desde la que se compartió (Agendario queda detrás), con un aviso breve opcional. */
@@ -272,6 +425,7 @@ public class MaterialYouPlugin extends Plugin {
     @PluginMethod
     public void openExternal(PluginCall call) {
         Uri u = Uri.parse(call.getString("url", ""));
+        if ("tel".equals(u.getScheme())) { dial(u); call.resolve(); return; }
         if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) { call.reject("Enlace no válido"); return; }
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, u);

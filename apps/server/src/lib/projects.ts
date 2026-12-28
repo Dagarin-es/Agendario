@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, inArray, isNull, max, sql } from "drizzle-orm";
+import { visibleLevel } from "./privacy.js";
 import { HTTPException } from "hono/http-exception";
 import type { Project, ProjectDetail, ProjectNote, ProjectPerson, RecentNote } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
@@ -51,13 +52,13 @@ async function toProjects(userId: string, rows: Row[]): Promise<Project[]> {
   const [links, calls, appts, notes, pending] = await Promise.all([
     db.select({ projectId: pc.projectId, id: c.id, displayName: c.displayName, photoKey: c.photoKey, updatedAt: c.updatedAt })
       .from(pc).innerJoin(c, eq(c.id, pc.contactId))
-      .where(and(inArray(pc.projectId, ids), isNull(c.deletedAt))).orderBy(asc(c.displayName)),
+      .where(and(inArray(pc.projectId, ids), isNull(c.deletedAt), visibleLevel(c.privateLevel))).orderBy(asc(c.displayName)),
     db.select({ id: i.projectId, n: count(), last: max(i.occurredAt) }).from(i)
       .innerJoin(c, eq(c.id, i.contactId))
-      .where(and(eq(i.userId, userId), inArray(i.projectId, ids), isNull(c.deletedAt))).groupBy(i.projectId),
+      .where(and(eq(i.userId, userId), inArray(i.projectId, ids), isNull(c.deletedAt), visibleLevel(c.privateLevel), visibleLevel(i.privateLevel))).groupBy(i.projectId),
     // Las citas futuras cuentan, pero «lo último» es lo que ya ha pasado
     db.select({ id: a.projectId, n: count(), last: sql<string | null>`max(${a.startsAt}) FILTER (WHERE ${a.startsAt} <= ${now}::timestamptz)` }).from(a)
-      .where(and(eq(a.userId, userId), inArray(a.projectId, ids), isNull(a.deletedAt))).groupBy(a.projectId),
+      .where(and(eq(a.userId, userId), inArray(a.projectId, ids), isNull(a.deletedAt), visibleLevel(a.privateLevel))).groupBy(a.projectId),
     db.select({ id: pn.projectId, n: count(), last: max(pn.occurredAt) }).from(pn).where(inArray(pn.projectId, ids)).groupBy(pn.projectId),
     db.select({ id: r.projectId, n: count() }).from(r).where(and(eq(r.userId, userId), inArray(r.projectId, ids), isNull(r.doneAt))).groupBy(r.projectId),
   ]);
@@ -90,8 +91,8 @@ export async function projectDetail(userId: string, id: string): Promise<Project
     db.select().from(pn).where(eq(pn.projectId, id)).orderBy(desc(pn.occurredAt)).limit(2000),
     db.select({ it: i, name: c.displayName, photo: c.photoKey, updatedAt: c.updatedAt }).from(i)
       .innerJoin(c, eq(c.id, i.contactId))
-      .where(and(eq(i.userId, userId), eq(i.projectId, id), isNull(c.deletedAt))).orderBy(desc(i.occurredAt)).limit(2000),
-    db.select().from(a).where(and(eq(a.userId, userId), eq(a.projectId, id), isNull(a.deletedAt))).orderBy(desc(a.startsAt)).limit(1000),
+      .where(and(eq(i.userId, userId), eq(i.projectId, id), isNull(c.deletedAt), visibleLevel(c.privateLevel), visibleLevel(i.privateLevel))).orderBy(desc(i.occurredAt)).limit(2000),
+    db.select().from(a).where(and(eq(a.userId, userId), eq(a.projectId, id), isNull(a.deletedAt), visibleLevel(a.privateLevel))).orderBy(desc(a.startsAt)).limit(1000),
     remindersOf(userId, { projectId: id }),
   ]);
   const atts = await attachmentsFor(calls.map((x) => x.it.id));

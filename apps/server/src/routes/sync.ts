@@ -8,6 +8,7 @@ import { db, schema } from "../db/index.js";
 import { requireAuth, type AppEnv } from "../lib/auth.js";
 import { assertOwnTags } from "../lib/tags.js";
 import { DavError } from "../lib/carddav.js";
+import { syncAllNow } from "../lib/syncAll.js";
 import { discoverAddressBooks, isRunning, keepConflictVersion, previewSync, providers, runSync, SyncBlocked } from "../lib/sync.js";
 
 const sa = schema.syncAccounts;
@@ -54,6 +55,15 @@ function davFail(e: unknown): never {
 
 export const syncRoutes = new Hono<AppEnv>()
   .use(requireAuth)
+
+  // 2.7.0 · Todas las vías configuradas, una tras otra (antes que «/:id/…»)
+  .post("/all", async (ctx) => {
+    try {
+      return ctx.json(await syncAllNow(ctx.get("user").id));
+    } catch (e) {
+      throw new HTTPException(409, { message: (e as Error).message });
+    }
+  })
 
   .get("/", async (ctx) => {
     const user = ctx.get("user");

@@ -1,3 +1,4 @@
+import { ErrorText } from "../components/ErrorText";
 import { Emo } from "../components/Icon";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -62,7 +63,7 @@ export function ShareProfilePage() {
     <div className="mx-auto max-w-lg space-y-3">
       <h1 className="text-xl font-semibold"><Emo e="🔗" /> Guardar enlace de {label || "red social"}</h1>
       <div className="card space-y-1">
-        {isLoading ? <p className="font-medium">Preparando el enlace…</p> : error ? <p className="text-sm text-red-700">{(error as Error).message}</p> : data && (
+        {isLoading ? <p className="font-medium">Preparando el enlace…</p> : error ? <ErrorText className="text-sm text-red-700">{(error as Error).message}</ErrorText> : data && (
           <>
             <p className="font-medium">{data.isProfile ? `Perfil de ${label}${data.username ? `: ${data.username}` : ""}` : `Esto no es un perfil de ${label}`}</p>
             <p className="break-all text-sm text-indigo-800">{url}</p>

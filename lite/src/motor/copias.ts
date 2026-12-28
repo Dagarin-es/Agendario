@@ -63,7 +63,7 @@ async function crear(password: string) {
     if (i % 25 === 0) paso(0.25 + (0.35 * i) / fotos.length);
     const [key, size] = clave.split("/") as [string, string];
     const ext = key.endsWith("-png") ? "png" : "jpg";
-    ficheros.push({ nombre: `photos/${key}${size === "thumb" ? "_thumb" : ""}.${ext}`, datos: new Uint8Array(await blob.arrayBuffer()) });
+    ficheros.push({ nombre: `photos/${key}${size === "thumb" ? "_thumb" : size === "original" ? "_orig" : ""}.${ext}`, datos: new Uint8Array(await blob.arrayBuffer()) });
   }
   for (const f of await readdir(attachmentsDir())) ficheros.push({ nombre: `attachments/${f}`, datos: new Uint8Array(await readFile(attachmentFile(f))) });
   paso(0.65);
@@ -98,8 +98,8 @@ async function restaurar({ ficheros, volcado }: Awaited<ReturnType<typeof abrirC
   const fotos: [string, Blob][] = [];
   const adjuntos = new Set<string>();
   for (const [nombre, datos] of ficheros) {
-    const foto = /^photos\/([\w-]+?)(_thumb)?\.(jpg|png)$/.exec(nombre);
-    if (foto) fotos.push([`${foto[1]}/${foto[2] ? "thumb" : "full"}`, new Blob([datos as BlobPart], { type: foto[3] === "png" ? "image/png" : "image/jpeg" })]);
+    const foto = /^photos\/([\w-]+?)(_thumb|_orig)?\.(jpg|png)$/.exec(nombre);
+    if (foto) fotos.push([`${foto[1]}/${foto[2] === "_thumb" ? "thumb" : foto[2] === "_orig" ? "original" : "full"}`, new Blob([datos as BlobPart], { type: foto[3] === "png" ? "image/png" : "image/jpeg" })]);
     const adj = /^attachments\/([\w.-]+)$/.exec(nombre);
     if (adj) {
       adjuntos.add(adj[1]!);

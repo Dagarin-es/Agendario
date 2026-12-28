@@ -1,4 +1,6 @@
+import { ErrorText } from "../components/ErrorText";
 import { ListWebLinks } from "../components/SiteIcon";
+import { PrivacyMark } from "../components/Vault";
 import { keepInView } from "../lib/keepInView";
 import { ReminderMark } from "../components/ReminderMark";
 import { LetterIndex } from "../components/LetterIndex";
@@ -13,8 +15,10 @@ import { HistoryIcon } from "../components/HistoryIcon";
 import { Avatar } from "../components/Avatar";
 import { useBulkActions } from "../components/BulkBar";
 import { useDuplicateCount } from "../components/Layout";
-import { useScrollMore } from "../lib/scrollMore";
+import { ScrollRow } from "../components/ScrollRow";
 import { TagChip, tagTree, useTagPath, useTags } from "../components/Tags";
+import { TagMessageDialog } from "../components/TagMessage";
+import { Icon } from "../components/Icon";
 import { api } from "../lib/api";
 import { isApp, isLite } from "../lib/platform";
 import { haptic } from "../lib/native";
@@ -35,6 +39,7 @@ function sortText(c: ContactSummary, sort: SortId): string {
     case "family": return c.familyName.trim() ? `${c.familyName} ${c.givenName}`.trim() : "";
     case "company": return c.organization.trim();
     case "nickname": return c.nickname.trim();
+    case "created": return c.createdAt ?? "";
     default: return c.displayName.trim();
   }
 }
@@ -296,6 +301,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   };
 
   const activeTag = tags?.find((t) => t.id === tag);
+  const [writing, setWriting] = useState(false);
   const showSearch = !isApp || pane || params.get("buscar") === "1" || !!q;
   const closeSearch = () => {
     setQ("");
@@ -315,6 +321,8 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   const sorted = useMemo(() => {
     if (!data) return data;
     const base = favOnly ? data.filter((c) => c.favorite) : data;
+    // 3.0.1 · «Fecha de creación»: los más recientes primero (los que no traen fecha, al final, por nombre)
+    if (sort === "created") return [...base].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || collator.compare(a.displayName, b.displayName));
     if (sort === "geo") return [...base].sort((a, b) => geoStatuses.indexOf(a.geo) - geoStatuses.indexOf(b.geo) || collator.compare(a.displayName, b.displayName));
     return [...base]
       .map((c) => ({ c, k: sortText(c, sort) }))
@@ -324,7 +332,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   // Letra de cada contacto según el orden (los que no tienen el campo van a «#»)
   const letters = useMemo(() => {
     const m = new Map<string, string>();
-    if (sorted && sort !== "geo") sorted.forEach((c) => m.set(c.id, sortText(c, sort) ? letterOf(sortText(c, sort)) : "#"));
+    if (sorted && sort !== "geo" && sort !== "created") sorted.forEach((c) => m.set(c.id, sortText(c, sort) ? letterOf(sortText(c, sort)) : "#"));
     return m;
   }, [sorted, sort]);
   // Índice de iniciales a la derecha (solo en la app del móvil)
@@ -336,7 +344,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
     const target = ALPHA.slice(i).find((x) => present.has(x)) ?? [...ALPHA.slice(0, i)].reverse().find((x) => present.has(x));
     if (target) document.getElementById(`letra-${target}`)?.scrollIntoView({ block: "start" });
   };
-  const showIndex = sortInHeader && !deferred && selected.size === 0 && sort !== "geo" && present.size > 1;
+  const showIndex = sortInHeader && !deferred && selected.size === 0 && sort !== "geo" && sort !== "created" && present.size > 1;
   const total = sorted?.length ?? 0;
   const pages = pageSize ? Math.max(1, Math.ceil(total / pageSize)) : 1;
   const current = Math.min(page, pages);
@@ -457,6 +465,13 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
         );
       })()}
 
+      {isLite && activeTag && total > 0 && selected.size === 0 && (
+        <div className="flex justify-end pb-1">
+          <button type="button" className="glass glass-btn gb" onClick={() => setWriting(true)}><Icon name="chat" size={16} /> Escribir a «{activeTag.name}»</button>
+        </div>
+      )}
+      {writing && activeTag && <TagMessageDialog tagId={activeTag.id} tagName={activeTag.name} onClose={() => setWriting(false)} />}
+
       {total > 0 && (!sortInHeader || selected.size > 0) && (
         <div className="pb-1.5 pt-1">
           <div className="flex min-h-11 items-center gap-2">
@@ -554,7 +569,7 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
       )}
 
       {isLoading && <p className="text-slate-500">Cargando…</p>}
-      {error && <p className="text-red-600">{(error as Error).message}</p>}
+      {error && <ErrorText className="text-red-600">{(error as Error).message}</ErrorText>}
       {sorted && sorted.length === 0 && isLite && !q && !tag && !favOnly && <AgendaVacia />}
       {sorted && sorted.length === 0 && !(isLite && !q && !tag && !favOnly) && (
         <div className="card text-center text-slate-500">
@@ -609,8 +624,12 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate font-medium">{c.displayName}</span>
+                  <PrivacyMark level={c.privateLevel} />
                   <ReminderMark count={reminderState.has(c.id) ? 1 : 0} overdue={reminderState.get(c.id) === "overdue"} />
                 </div>
+                {sort === "created" && c.createdAt && (
+                  <div className="truncate text-xs text-indigo-700/80">Creado el {new Date(c.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</div>
+                )}
                 {(sort === "family" || sort === "given" || sort === "nickname") && sortText(c, sort) && sortText(c, sort) !== c.displayName && (
                   <div className="truncate text-xs text-indigo-700/80">{sort === "nickname" ? `«${c.nickname}»` : sort === "family" ? `${c.familyName}, ${c.givenName}`.replace(/, $/, "") : sortText(c, sort)}</div>
                 )}
@@ -653,15 +672,3 @@ export function ContactListPage({ pane = false }: { pane?: boolean } = {}) {
   );
 }
 
-/** Fila de etiquetas que se desplaza de lado; con flechas de cristal si hay más a un lado. */
-function ScrollRow({ className, dep, children, role, label }: { className: string; dep?: unknown; children: React.ReactNode; role?: string; label?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { more, slide } = useScrollMore(ref, dep);
-  return (
-    <div className="relative">
-      <div ref={ref} className={`${className} no-bar`} role={role} aria-label={label}>{children}</div>
-      {more.left && <button type="button" className="subtabs-more is-left is-mid" onClick={() => slide(-1)} aria-label="Ver etiquetas anteriores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>}
-      {more.right && <button type="button" className="subtabs-more is-right is-mid" onClick={() => slide(1)} aria-label="Ver más etiquetas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>}
-    </div>
-  );
-}

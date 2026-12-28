@@ -51,9 +51,9 @@ function CoverGuides() {
  */
 export function PhotoCropper({ file, onCancel, onDone, aspect = 1, title = "Encuadrar la foto" }: { file: File; onCancel: () => void; onDone: (f: File) => void; aspect?: number; title?: string }) {
   const round = aspect === 1;
-  const OUTW = round ? 1024 : 1800;
-  const OUTH = Math.round(OUTW / aspect);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const OUTW = round ? Math.min(2048, Math.max(1024, img ? Math.min(img.naturalWidth, img.naturalHeight) : 1024)) : 1800;
+  const OUTH = Math.round(OUTW / aspect);
   const [zoom, setZoom] = useState(1);
   const [rot, setRot] = useState(0);
   const [off, setOff] = useState({ x: 0, y: 0 });

@@ -2,6 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@agendario/shared";
 import { api, ApiError } from "./api";
 import { setMediaToken, setToken } from "./platform";
+import { lockVault } from "./vault";
+
+/** 3.4 · Motivo por el que se ha vuelto a la pantalla de entrada (se enseña una vez). */
+let expired = "";
+export const setExpired = (message: string) => { expired = message; setToken(null); lockVault(); };
+export const takeExpired = () => { const m = expired; setTimeout(() => { expired = ""; }, 0); return m; };
+export const SESSION_EXPIRED_EVENT = "agendario-session-expired";
 
 export function useMe(enabled = true) {
   return useQuery({
@@ -13,7 +20,10 @@ export function useMe(enabled = true) {
         if (me.mediaToken) setMediaToken(me.mediaToken); // app de Android: token para fotos y descargas
         return me;
       } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null;
+        if (e instanceof ApiError && e.status === 401) {
+          if (e.message !== "No autenticado") setExpired(e.message);
+          return null;
+        }
         throw e;
       }
     },
@@ -24,6 +34,7 @@ export function useMe(enabled = true) {
 export function useLogout() {
   const qc = useQueryClient();
   return async () => {
+    lockVault();
     await api.post("/auth/logout").catch(() => undefined);
     setToken(null);
     qc.clear();

@@ -25,6 +25,8 @@ const CAMBIOS = {
   [`${SERVIDOR}/lib/siteicon.ts`]: "siteicon",
   [`${SERVIDOR}/lib/todoist.ts`]: "todoist",
   [`${SERVIDOR}/lib/liteImport.ts`]: "liteImport",
+  [`${SERVIDOR}/lib/dataExport.ts`]: "dataExport",
+  [`${SERVIDOR}/lib/mailer.ts`]: "mailer",
 };
 
 /** Las tablas de la copia de seguridad: la misma lista y el mismo orden que usa el servidor. */
@@ -38,6 +40,7 @@ function motorLocal() {
     enforce: "pre",
     async resolveId(source, importer, options) {
       if (source === "node:crypto") return aqui("src/motor/crypto.ts");
+      if (source === "node:async_hooks") return aqui("src/motor/hooks.ts");
       // Adjuntos: el código del servidor, guardando en el almacén del móvil y con el lienzo en vez de sharp
       if (importer === `${SERVIDOR}/lib/attachments.ts` || importer === `${SERVIDOR}/routes/notes.ts`) {
         if (source === "node:fs/promises") return aqui("src/motor/fs.ts");

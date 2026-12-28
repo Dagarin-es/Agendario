@@ -114,7 +114,7 @@ export function toAttachment(x: typeof a.$inferSelect): InteractionAttachment {
 }
 
 /** Guarda el adjunto subido en el campo «file» (multipart) para una llamada o una llamada desconocida. */
-export async function storeAttachment(ctx: Context, owner: { userId: string; interactionId?: string; unknownCallId?: string; appointmentId?: string }) {
+export async function storeAttachment(ctx: Context, owner: { userId: string; interactionId?: string; unknownCallId?: string; appointmentId?: string; personalEventId?: string }) {
   const body = await ctx.req.parseBody();
   const file = body["file"];
   if (!(file instanceof File)) throw new HTTPException(400, { message: "Falta el archivo" });
@@ -137,7 +137,7 @@ export async function storeAttachment(ctx: Context, owner: { userId: string; int
     }
   }
   const [row] = await db.insert(a).values({
-    userId: owner.userId, interactionId: owner.interactionId ?? null, unknownCallId: owner.unknownCallId ?? null, appointmentId: owner.appointmentId ?? null,
+    userId: owner.userId, interactionId: owner.interactionId ?? null, unknownCallId: owner.unknownCallId ?? null, appointmentId: owner.appointmentId ?? null, personalEventId: owner.personalEventId ?? null,
     name, mime, size: data.length, fileKey: key, hasThumb,
   }).returning();
   return toAttachment(row!);
@@ -165,6 +165,14 @@ export async function attachmentsForAppointments(ids: string[]) {
   if (!ids.length) return map;
   const rows = await db.select().from(a).where(inArray(a.appointmentId, ids)).orderBy(a.createdAt);
   for (const r of rows) map.set(r.appointmentId!, [...(map.get(r.appointmentId!) ?? []), toAttachment(r)]);
+  return map;
+}
+
+export async function attachmentsForPersonalEvents(ids: string[]) {
+  const map = new Map<string, InteractionAttachment[]>();
+  if (!ids.length) return map;
+  const rows = await db.select().from(a).where(inArray(a.personalEventId, ids)).orderBy(a.createdAt);
+  for (const r of rows) map.set(r.personalEventId!, [...(map.get(r.personalEventId!) ?? []), toAttachment(r)]);
   return map;
 }
 

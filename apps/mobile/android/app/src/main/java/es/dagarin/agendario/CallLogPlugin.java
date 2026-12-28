@@ -182,6 +182,13 @@ public class CallLogPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Datos de los widgets (JSON de /api/upcoming/widgets), al cambiar algo en la app. */
+    @PluginMethod
+    public void setWidgets(PluginCall call) {
+        WidgetStore.saveAsync(getContext(), call.getString("data", "{}"));
+        call.resolve();
+    }
+
     /** Qué notificaciones de regalos se quieren (Ajustes › Avisos). */
     @PluginMethod
     public void setGiftAlerts(PluginCall call) {

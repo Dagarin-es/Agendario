@@ -158,8 +158,23 @@ def resto(br):
     foto(p, A, "app-ficha-bajada", ficha, lambda pg: pg.evaluate("window.scrollTo(0,430)"))
     foto(p, A, "app-ficha-regalos", ficha, lambda pg: pg.get_by_role("heading", name="Regalos").first.evaluate("e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)"))
     def llamadas(pg):
-        bajar("Llamadas y apuntes")(pg); pg.wait_for_timeout(300); pg.get_by_text("Llamadas y apuntes").first.click(); pg.wait_for_timeout(500); bajar("Llamadas y apuntes")(pg)
+        # 3.0.0 · una sola «Línea de tiempo» (lo pasado arriba, línea HOY y lo próximo debajo)
+        pg.get_by_text("Línea de tiempo").first.evaluate("e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)")
+        pg.wait_for_timeout(500)
+        t = pg.get_by_role("button", name="Todo")
+        if not t.count() or not pg.locator(".max-h-\\[60vh\\]").count():
+            pg.get_by_text("Línea de tiempo").first.click(); pg.wait_for_timeout(600)
+            pg.get_by_text("Línea de tiempo").first.evaluate("e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)")
+            pg.wait_for_timeout(400)
     foto(p, A, "app-ficha-llamadas", ficha, llamadas)
+    def calendario(vista):
+        def f(pg):
+            pg.get_by_role("tab", name=vista).click(); pg.wait_for_timeout(700)
+        return f
+    foto(p, A, "app-citas-linea", "/upcoming?vista=citas")
+    foto(p, A, "app-agenda", "/upcoming?vista=calendario")
+    foto(p, A, "app-citas-semana", "/upcoming?vista=calendario", calendario("Semana"))
+    foto(p, A, "app-citas-mes", "/upcoming?vista=calendario", calendario("Mes"))
     foto(p, A, "app-antes-llamar", ficha, lambda pg: pg.locator("main").get_by_text("Llamar", exact=True).first.click())
     foto(p, A, "app-compartir-contacto", ficha, lambda pg: pg.locator("main").get_by_role("button", name="Compartir").first.click())
     def direccion(pg):
@@ -198,7 +213,7 @@ def resto(br):
     foto(p, A, "app-cita-nueva", "/upcoming?vista=citas", pulsar("Nueva cita"))
     # 2.5.0: proyectos
     foto(p, A, "app-proyectos", "/projects")
-    foto(p, A, "app-proyecto", f"/projects/{ids['proyecto']}")
+    foto(p, A, "app-proyecto", f"/projects/{ids['proyecto']}", bajar("Bitácora", 90))
     def nuevo(pg):
         pg.get_by_role("button", name="Nuevo proyecto").first.click(); pg.wait_for_timeout(600)
         d = pg.locator("[role=dialog]")
@@ -239,7 +254,7 @@ def resto(br):
     web("web-ficha-bajada", ficha, lambda pg: pg.evaluate("window.scrollTo(0,700)"))
     web("web-formulario", ficha + "/edit")
     web("web-importar", "/import")
-    web("web-proyecto", f"/projects/{ids['proyecto']}", lambda pg: pg.evaluate("window.scrollTo(0,120)"))
+    web("web-proyecto", f"/projects/{ids['proyecto']}", lambda pg: bajar("Bitácora", 110)(pg))
     web("web-etiquetas", "/tags", lambda pg: pg.locator("main").get_by_text("Trabajo", exact=True).first.click())
     web("web-duplicados", "/duplicates")
     web("web-historial", ficha + "/history")
@@ -247,13 +262,14 @@ def resto(br):
     web("web-fechas", "/upcoming")
     web("web-regalados", "/gifts?vista=regalados")
     web("web-cuentas", "/settings")
+    web("web-espacio-privado", "/settings", lambda pg: (pg.wait_for_selector("text=Correo de avisos", timeout=15000), bajar("Espacio privado", 200)(pg)))
     web("web-apps", "/settings?tab=apps")
     web("web-todoist", "/settings?tab=apps", bajar("Todoist", 90))
     web("web-gmail", "/settings?tab=apps", bajar("contactos.daniel@gmail.com", 250))
     web("web-sync", "/settings?tab=sync")
     web("web-carddav", "/settings?tab=sync", bajar("Contactos en el móvil (CardDAV)"))
-    web("web-calendario", "/settings?tab=sync", bajar("Calendario para suscribirse"))
-    web("web-dir-listas", "/settings?tab=sync", bajar("Listas de deseos: dirección pública", 170))
+    web("web-calendario", "/settings?tab=fechas", bajar("Calendario para suscribirse"))
+    web("web-dir-listas", "/settings?tab=servidor", bajar("Listas de deseos: dirección pública", 170))
     web("web-apariencia", "/settings?tab=apariencia")
     web("web-copias", "/settings?tab=copias")
 

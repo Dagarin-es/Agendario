@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { requireOpenIfPrivate } from "../lib/privacy.js";
 import { createReadStream } from "node:fs";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
@@ -130,6 +131,7 @@ export const backupRoutes = new Hono<AppEnv>()
 
   .get("/files/:name", zValidator("param", z.object({ name: z.string().max(200) })), async (ctx) => {
     const { name } = ctx.req.valid("param");
+    await requireOpenIfPrivate(ctx.get("user").id);
     const job = await jobOf(ctx);
     const cfg = await loadConfig(job);
     const dir = await mkdtemp(join(config.dataDir, "tmp", "dl-")).catch(() => fail(new Error("No hay carpeta temporal")));

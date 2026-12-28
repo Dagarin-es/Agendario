@@ -1,3 +1,4 @@
+import { visibleLevel } from "./privacy.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "../db/index.js";
 import { visibleContacts } from "./access.js";
@@ -25,7 +26,7 @@ export async function buildVcf(userId: string, ids: string[] | null, withGifts: 
   }
   rows.sort((a, b) => a.displayName.localeCompare(b.displayName, "es"));
 
-  const gifts = withGifts ? await db.select().from(schema.giftIdeas).where(eq(schema.giftIdeas.userId, userId)) : [];
+  const gifts = withGifts ? await db.select().from(schema.giftIdeas).where(and(eq(schema.giftIdeas.userId, userId), visibleLevel(schema.giftIdeas.privateLevel))) : [];
   const tagMap = await tagsForContacts(rows.map((r) => r.id), userId);
   const paths = await tagPaths(userId); // con su jerarquía («Personales › Plana»)
   const favs = await favoritesOf(userId, rows.map((r) => r.id));

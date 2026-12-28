@@ -1,4 +1,5 @@
-# Publica la imagen en Docker Hub cada vez que se sube una etiqueta de versión (v0.7.0-beta, v1.0.0…).
+# Publica la imagen en Docker Hub. Se lanza desde release.yml (versión nueva en main)
+# o al subir una etiqueta de versión a mano (v0.7.0-beta, v1.0.0…).
 # Necesita dos secretos en GitHub (Settings → Secrets and variables → Actions):
 #   DOCKERHUB_USERNAME  → usuario de Docker Hub
 #   DOCKERHUB_TOKEN     → token de acceso de Docker Hub (Read & Write)
@@ -7,18 +8,29 @@
 #
 # Etiquetas: las betas publican «X.Y.Z-beta» y «beta»; las estables, «X.Y.Z» y «latest».
 name: Imagen Docker
+# Nombre de cada ejecución en Actions: el de la etiqueta, diga lo que diga el último commit
+run-name: "Imagen Docker ${{ github.ref_name }}"
 
 on:
   push:
     tags: ["v*"]
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 jobs:
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
+      # QEMU fijado a una versión estable: la «latest» se quedaba colgada compilando arm64
       - uses: docker/setup-qemu-action@v3
+        with:
+          image: tonistiigi/binfmt:qemu-v8.1.5
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -29,7 +41,8 @@ jobs:
       - name: Etiquetas
         id: meta
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V="${{ inputs.version || github.ref_name }}"
+          V="${V#v}"
           IMG="${{ vars.DOCKERHUB_IMAGE || 'dagarines/agendario' }}"
           case "$V" in
             *-*) echo "tags=$IMG:$V,$IMG:beta" >> "$GITHUB_OUTPUT" ;;
@@ -40,7 +53,8 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          # Las betas solo se compilan para amd64 (mucho más rápido); las estables, para amd64 y arm64
+          platforms: ${{ contains(steps.meta.outputs.version, '-') && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           build-args: |

@@ -6,6 +6,9 @@
  * - Si cambias la cita de calendario, el evento se mueve (se borra del antiguo y se crea en el nuevo).
  * - Si borras la cita aquí, se borra el evento. Si lo borras en el calendario, la cita se queda aquí sin calendario.
  */
+import { bustViewCache } from "./viewCache.js";
+import { onlyNormal, visibleLevel } from "./privacy.js";
+import { config } from "../config.js";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
@@ -14,6 +17,7 @@ import { db, schema } from "../db/index.js";
 import { canReadSql } from "./access.js";
 import { attachmentsForAppointments } from "./attachments.js";
 import { checkProject } from "./projects.js";
+import { getSetting } from "./settings.js";
 import * as caldav from "./caldav.js";
 import * as gcal from "./gcal.js";
 import { DavError, type DavAuth } from "./carddav.js";
@@ -34,7 +38,7 @@ export const FASTMAIL_CALDAV = "https://caldav.fastmail.com";
 export function toAccount(x: AccountRow): CalendarAccount {
   return {
     id: x.id, provider: x.provider as CalendarAccount["provider"], name: x.name, serverUrl: x.serverUrl, username: x.username,
-    syncAccountId: x.syncAccountId, googleAccountId: x.googleAccountId, enabled: x.enabled, lastSyncAt: x.lastSyncAt?.toISOString() ?? null, lastStatus: x.lastStatus, lastError: x.lastError,
+    syncAccountId: x.syncAccountId, googleAccountId: x.googleAccountId, importUrls: x.importUrls ?? [], hiddenUrls: x.hiddenUrls ?? [], enabled: x.enabled, lastSyncAt: x.lastSyncAt?.toISOString() ?? null, lastStatus: x.lastStatus, lastError: x.lastError,
   };
 }
 
@@ -61,7 +65,13 @@ export interface CalDriver {
   putEvent(href: string, ics: string, match: { etag?: string; create?: boolean }): Promise<string>;
   deleteEvent(href: string, etag?: string): Promise<void>;
   getEvent(href: string): Promise<{ href: string; etag: string; data?: string } | null>;
+  /** Eventos entre dos fechas con sus datos e invitados (para traerlos a Agendario) */
+  listRange(url: string, from: Date, to: Date): Promise<ImportEvent[]>;
+  /** Google: marca un evento ajeno como enlazado y devuelve su ETag nuevo (CalDAV no hace nada) */
+  claim(href: string, etag: string): Promise<string>;
 }
+
+export interface ImportEvent { href: string; etag: string; data: string; attendees: { email: string; name: string }[] }
 
 export async function driverOf(acc: AccountRow): Promise<CalDriver> {
   if (acc.provider === "google") {
@@ -74,6 +84,8 @@ export async function driverOf(acc: AccountRow): Promise<CalDriver> {
       putEvent: (href, ics, match) => gcal.putEvent(href, r, ics, match),
       deleteEvent: (href) => gcal.deleteEvent(href, r),
       getEvent: (href) => gcal.getEvent(href, r),
+      listRange: (url, from, to) => gcal.listRange(url, r, from, to),
+      claim: (href) => gcal.claimEvent(href, r),
     };
   }
   const { serverUrl, auth } = await connectionOf(acc);
@@ -84,6 +96,8 @@ export async function driverOf(acc: AccountRow): Promise<CalDriver> {
     putEvent: (href, ics, match) => caldav.putEvent(href, auth, ics, match),
     deleteEvent: (href, etag) => caldav.deleteEvent(href, auth, etag),
     getEvent: (href) => caldav.getEvent(href, auth),
+    listRange: async (url, from, to) => (await caldav.listRange(url, auth, from, to)).map((e) => ({ href: e.href, etag: e.etag, data: e.data!, attendees: parseEvent(e.data!)?.attendees ?? [] })),
+    claim: async (_href, etag) => etag,
   };
 }
 
@@ -103,7 +117,7 @@ export function descriptionOf(notes: string, names: string[]): string {
 }
 
 /** Lo contrario: quita el «Con: …» que añadió Agendario. */
-function stripWith(desc: string): string {
+export function stripWith(desc: string): string {
   const lines = desc.split("\n");
   while (lines.length && lines[lines.length - 1]!.trim() === "") lines.pop();
   if (lines.length && /^Con: /.test(lines[lines.length - 1]!)) {
@@ -113,11 +127,16 @@ function stripWith(desc: string): string {
   return lines.join("\n");
 }
 
-function hashOf(r: Row, names: string[]): string {
-  return createHash("sha1").update(JSON.stringify([r.title, r.startsAt.getTime(), r.endsAt.getTime(), r.allDay, r.locationText, r.locationLat, r.locationLon, r.notes, r.reminderMin, names])).digest("hex");
+/** Lo que se añade al título en el calendario de fuera cuando la cita está cancelada (en Agendario el título no cambia). */
+export const CANCEL_SUFFIX = " - CANCELADA";
+const stripCancel = (t: string) => t.replace(/\s*-\s*CANCELADA\s*$/i, "");
+
+export function hashOf(r: Row, names: string[]): string {
+  // «cancelada» solo entra en la huella si lo está, para no reenviar el resto de citas
+  return createHash("sha1").update(JSON.stringify([r.title, r.startsAt.getTime(), r.endsAt.getTime(), r.allDay, r.locationText, r.locationLat, r.locationLon, r.notes, r.reminderMin, names, ...(r.cancelledAt ? ["cancelada"] : [])])).digest("hex");
 }
 
-async function namesOf(appointmentId: string): Promise<string[]> {
+export async function namesOf(appointmentId: string): Promise<string[]> {
   const rows = await db.select({ name: c.displayName }).from(ac).innerJoin(c, eq(c.id, ac.contactId)).where(eq(ac.appointmentId, appointmentId)).orderBy(asc(c.displayName));
   return rows.map((x) => x.name);
 }
@@ -128,23 +147,26 @@ export async function toAppointments(rows: Row[]): Promise<Appointment[]> {
   const links = await db
     .select({ appointmentId: ac.appointmentId, id: c.id, displayName: c.displayName, photoKey: c.photoKey, updatedAt: c.updatedAt })
     .from(ac).innerJoin(c, eq(c.id, ac.contactId))
-    .where(and(inArray(ac.appointmentId, ids), isNull(c.deletedAt)))
+    .where(and(inArray(ac.appointmentId, ids), isNull(c.deletedAt), visibleLevel(c.privateLevel)))
     .orderBy(asc(c.displayName));
   const accIds = [...new Set(rows.map((x) => x.calendarAccountId).filter((x): x is string => !!x))];
   const accs = accIds.length ? await db.select({ id: ca.id, name: ca.name }).from(ca).where(inArray(ca.id, accIds)) : [];
   const accName = new Map(accs.map((x) => [x.id, x.name]));
   const files = await attachmentsForAppointments(ids);
+  // Nombres de calendario cambiados a mano en la vista de calendario
+  const prefs = await getSetting<Record<string, { name?: string }>>(`calview.${rows[0]!.userId}`, {});
   return rows.map((x) => ({
     id: x.id, title: x.title, startsAt: x.startsAt.toISOString(), endsAt: x.endsAt.toISOString(), allDay: x.allDay,
-    locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, result: x.result, projectId: x.projectId ?? null, reminderMin: x.reminderMin,
+    locationText: x.locationText, locationLat: x.locationLat, locationLon: x.locationLon, notes: x.notes, result: x.result, thumb: x.thumb as Appointment["thumb"], projectId: x.projectId ?? null, reminderMin: x.reminderMin,
     contacts: links.filter((l) => l.appointmentId === x.id).map((l) => ({ id: l.id, displayName: l.displayName, hasPhoto: !!l.photoKey, updatedAt: l.updatedAt.toISOString() })),
-    calendar: x.calendarAccountId && x.calendarUrl ? { accountId: x.calendarAccountId, accountName: accName.get(x.calendarAccountId) ?? "", url: x.calendarUrl, name: x.calendarName } : null,
-    sync: x.syncStatus as Appointment["sync"], syncError: x.syncError, attachments: files.get(x.id) ?? [], createdAt: x.createdAt.toISOString(), updatedAt: x.updatedAt.toISOString(),
+    calendar: x.calendarAccountId && x.calendarUrl ? { accountId: x.calendarAccountId, accountName: accName.get(x.calendarAccountId) ?? "", url: x.calendarUrl, name: prefs[`${x.calendarAccountId}|${x.calendarUrl}`]?.name || x.calendarName } : null,
+    cancelled: !!x.cancelledAt, cancelReason: x.cancelReason,
+    privateLevel: x.privateLevel, sync: x.syncStatus as Appointment["sync"], syncError: x.syncError, attachments: files.get(x.id) ?? [], createdAt: x.createdAt.toISOString(), updatedAt: x.updatedAt.toISOString(),
   }));
 }
 
 export async function listAppointments(userId: string, opts: { contactId?: string; scope?: "upcoming" | "past" | "all"; limit?: number } = {}) {
-  const conds = [eq(a.userId, userId), isNull(a.deletedAt)];
+  const conds = [eq(a.userId, userId), isNull(a.deletedAt), visibleLevel(a.privateLevel)];
   const now = new Date();
   if (opts.scope === "past") conds.push(lt(a.endsAt, now));
   else if (opts.scope !== "all") conds.push(gte(a.endsAt, now));
@@ -154,9 +176,29 @@ export async function listAppointments(userId: string, opts: { contactId?: strin
 }
 
 export async function getAppointment(userId: string, id: string): Promise<Appointment> {
-  const [row] = await db.select().from(a).where(and(eq(a.id, id), eq(a.userId, userId), isNull(a.deletedAt)));
+  const [row] = await db.select().from(a).where(and(eq(a.id, id), eq(a.userId, userId), isNull(a.deletedAt), visibleLevel(a.privateLevel)));
   if (!row) throw new HTTPException(404, { message: "Cita no encontrada" });
   return (await toAppointments([row]))[0]!;
+}
+
+/** Solo la valoración: no toca updatedAt ni la sincronización con el calendario. */
+export async function setThumb(userId: string, id: string, thumb: Appointment["thumb"]): Promise<Appointment> {
+  await getAppointment(userId, id); // 404 si no es suya (o es privada y el espacio está cerrado)
+  await db.update(a).set({ thumb: thumb ?? null }).where(eq(a.id, id));
+  return getAppointment(userId, id);
+}
+
+/** Cancelar (con motivo) o reactivar. En el calendario de fuera el título gana « - CANCELADA» y el evento va sin aviso. */
+export async function setCancelled(userId: string, id: string, cancelled: boolean, reason: string): Promise<Appointment> {
+  const cur = await getAppointment(userId, id); // 404 si no es suya
+  const [row] = await db.select().from(a).where(eq(a.id, cur.id));
+  const wantsCal = (row!.calendarAccountId && row!.calendarUrl) || row!.remoteHref;
+  await db.update(a).set({
+    cancelledAt: cancelled ? (row!.cancelledAt ?? new Date()) : null, cancelReason: cancelled ? reason : "", updatedAt: new Date(),
+    ...(wantsCal ? { syncStatus: "pending" } : {}),
+  }).where(eq(a.id, id));
+  if (wantsCal) syncLater(id);
+  return getAppointment(userId, id);
 }
 
 async function checkContacts(userId: string, ids: string[]) {
@@ -176,7 +218,12 @@ export async function createAppointment(userId: string, input: AppointmentInput)
   await checkContacts(userId, input.contactIds);
   await checkCalendar(userId, input.calendar);
   await checkProject(userId, input.projectId);
+  // Una cita solo con contactos privados nace privada (y nunca va a un calendario de fuera)
+  const people = input.contactIds.length ? await db.select({ lv: c.privateLevel }).from(c).where(inArray(c.id, input.contactIds)) : [];
+  const inherited = people.length && people.every((x) => x.lv > 0) ? Math.max(...people.map((x) => x.lv)) : 0;
+  if (inherited > 0) input = { ...input, calendar: null };
   const [row] = await db.insert(a).values({
+    privateLevel: inherited,
     userId, title: input.title, startsAt: new Date(input.startsAt), endsAt: new Date(input.endsAt), allDay: input.allDay,
     locationText: input.locationText, locationLat: input.locationLat, locationLon: input.locationLon, notes: input.notes, result: input.result, projectId: input.projectId, reminderMin: input.reminderMin,
     calendarAccountId: input.calendar?.accountId ?? null, calendarUrl: input.calendar?.url ?? "", calendarName: input.calendar?.name ?? "",
@@ -241,7 +288,7 @@ export async function deleteAppointment(userId: string, id: string) {
 /** Citas con aviso que aún no han empezado, en el formato de los avisos de la app (la app las programa como alarmas). */
 export async function alarmsOf(userId: string): Promise<AppointmentAlarm[]> {
   const now = Date.now();
-  const rows = await db.select().from(a).where(and(eq(a.userId, userId), isNull(a.deletedAt), isNotNull(a.reminderMin), gte(a.startsAt, new Date(now - 24 * 3600_000)))).orderBy(asc(a.startsAt)).limit(300);
+  const rows = await db.select().from(a).where(and(eq(a.userId, userId), isNull(a.deletedAt), isNotNull(a.reminderMin), isNull(a.cancelledAt), visibleLevel(a.privateLevel), gte(a.startsAt, new Date(now - 24 * 3600_000)))).orderBy(asc(a.startsAt)).limit(300);
   const list = await toAppointments(rows);
   const out: AppointmentAlarm[] = [];
   for (const x of list) {
@@ -265,17 +312,18 @@ export async function alarmsOf(userId: string): Promise<AppointmentAlarm[]> {
 const pending = new Map<string, NodeJS.Timeout>();
 /** Envía la cita al calendario en segundo plano, un instante después (junta varios cambios seguidos). */
 export function syncLater(id: string) {
+  if (config.testMode) return;
   clearTimeout(pending.get(id));
   pending.set(id, setTimeout(() => {
     pending.delete(id);
-    void syncAppointment(id).catch((e) => console.warn("Cita:", (e as Error).message));
+    void syncAppointment(id).catch((e) => console.warn("Cita:", (e as Error).message)).finally(() => bustViewCache());
   }, 800));
 }
 
 const hrefKey = (h: string) => { try { return decodeURIComponent(new URL(h).pathname); } catch { return h; } };
 
 function eventData(r: Row, names: string[]): EventData {
-  return { uid: r.uid, title: r.title, startsAt: r.startsAt, endsAt: r.endsAt, allDay: r.allDay, location: r.locationText, lat: r.locationLat, lon: r.locationLon, description: descriptionOf(r.notes, names), reminderMin: r.reminderMin };
+  return { uid: r.uid, title: r.cancelledAt ? `${r.title}${CANCEL_SUFFIX}` : r.title, startsAt: r.startsAt, endsAt: r.endsAt, allDay: r.allDay, location: r.locationText, lat: r.locationLat, lon: r.locationLon, description: descriptionOf(r.notes, names), reminderMin: r.cancelledAt ? null : r.reminderMin };
 }
 
 const CLEAR_REMOTE = { remoteAccountId: null, remoteCalendarUrl: "", remoteHref: "", remoteEtag: "", remoteIcs: "", syncedHash: "" } as const;
@@ -296,9 +344,9 @@ async function applyRemote(r: Row, ev: { etag: string; data: string }) {
   const names = await namesOf(r.id);
   const text = p.location;
   const next: Row = {
-    ...r, title: p.summary || r.title, startsAt: p.startsAt, endsAt: p.endsAt, allDay: p.allDay, locationText: text,
+    ...r, title: (r.cancelledAt ? stripCancel(p.summary) : p.summary) || r.title, startsAt: p.startsAt, endsAt: p.endsAt, allDay: p.allDay, locationText: text,
     locationLat: p.lat ?? (text === r.locationText ? r.locationLat : null), locationLon: p.lon ?? (text === r.locationText ? r.locationLon : null),
-    notes: stripWith(p.description), reminderMin: p.alarmMin,
+    notes: stripWith(p.description), reminderMin: r.cancelledAt ? r.reminderMin : p.alarmMin,
   };
   await db.update(a).set({
     title: next.title, startsAt: next.startsAt, endsAt: next.endsAt, allDay: next.allDay, locationText: next.locationText, locationLat: next.locationLat, locationLon: next.locationLon,
@@ -310,6 +358,8 @@ async function applyRemote(r: Row, ev: { etag: string; data: string }) {
 export async function syncAppointment(id: string) {
   const [row] = await db.select().from(a).where(eq(a.id, id));
   if (!row) return;
+  // Una cita privada no se envía a ningún calendario, y lo que ya hubiera allí se deja como está
+  if (row.privateLevel > 0) return;
   const fail = async (e: unknown) => {
     const msg = e instanceof DavError || e instanceof Error ? e.message : String(e);
     await db.update(a).set({ syncStatus: "error", syncError: msg.slice(0, 500) }).where(eq(a.id, id));
@@ -380,7 +430,7 @@ export async function syncCalendarAccount(accountId: string) {
   if (!acc || !acc.enabled) return;
   try {
     const d = await driverOf(acc);
-    const rows = await db.select().from(a).where(and(eq(a.remoteAccountId, accountId), isNull(a.deletedAt), sql`${a.remoteHref} <> ''`));
+    const rows = await db.select().from(a).where(and(eq(a.remoteAccountId, accountId), isNull(a.deletedAt), onlyNormal(a.privateLevel), sql`${a.remoteHref} <> ''`));
     const calendars = [...new Set(rows.map((x) => x.remoteCalendarUrl))];
     for (const url of calendars) {
       const mine = rows.filter((x) => x.remoteCalendarUrl === url);
@@ -411,6 +461,10 @@ export async function syncCalendarAccount(accountId: string) {
     await db.update(ca).set({ lastSyncAt: new Date(), lastStatus: "error", lastError: (e as Error).message.slice(0, 500) }).where(eq(ca.id, accountId));
     return;
   }
+  // Eventos nuevos de los calendarios marcados para traer (sin romper la sincronización si falla)
+  if (acc.importUrls.length) {
+    try { await (await import("./calendarImport.js")).autoImport(acc); } catch (e) { console.warn("Traer eventos:", (e as Error).message); }
+  }
   // Lo que esté por enviar (cambios aquí que fallaron antes, borrados pendientes…)
   const todo = await db.select({ id: a.id }).from(a).where(and(or(eq(a.calendarAccountId, accountId), eq(a.remoteAccountId, accountId)), or(isNotNull(a.deletedAt), eq(a.syncStatus, "pending"), eq(a.syncStatus, "error"))));
   for (const x of todo) await syncAppointment(x.id);
@@ -423,7 +477,8 @@ export async function syncAllCalendars() {
   try {
     // Solo las cuentas que tienen citas enlazadas o por enviar
     const accs = await db.selectDistinct({ id: ca.id }).from(ca).innerJoin(a, or(eq(a.calendarAccountId, ca.id), eq(a.remoteAccountId, ca.id))).where(eq(ca.enabled, true));
-    for (const x of accs) await syncCalendarAccount(x.id).catch((e) => console.warn("Calendario:", (e as Error).message));
+    const imp = await db.select({ id: ca.id }).from(ca).where(and(eq(ca.enabled, true), sql`cardinality(${ca.importUrls}) > 0`));
+    for (const x of [...new Map([...accs, ...imp].map((y) => [y.id, y])).values()]) await syncCalendarAccount(x.id).catch((e) => console.warn("Calendario:", (e as Error).message));
   } finally {
     running = false;
   }
@@ -431,6 +486,7 @@ export async function syncAllCalendars() {
 
 /** Cada 5 minutos se trae lo que haya cambiado en los calendarios. */
 export function startCalendarScheduler() {
-  setTimeout(() => void syncAllCalendars(), 30_000);
-  setInterval(() => void syncAllCalendars(), 5 * 60_000);
+  const run = () => (config.testMode ? undefined : void syncAllCalendars());
+  setTimeout(run, 30_000);
+  setInterval(run, 5 * 60_000);
 }

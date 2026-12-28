@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { visibleLevel } from "../lib/privacy.js";
 import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -25,7 +26,7 @@ const addressText = (a: { street: string; city: string; postalCode: string; regi
 
 /** Calcula los grupos de posibles duplicados entre los contactos PROPIOS del usuario. */
 async function computeGroups(userId: string, userName: string): Promise<DuplicateGroup[]> {
-  const rows = await db.select().from(c).where(and(eq(c.ownerId, userId), isNull(c.deletedAt)));
+  const rows = await db.select().from(c).where(and(eq(c.ownerId, userId), isNull(c.deletedAt), visibleLevel(c.privateLevel)));
   const dismissed = new Set((await db.select().from(dd).where(eq(dd.userId, userId))).map((d) => `${d.aId}|${d.bId}`));
   const groups = groupEdges(findDuplicateEdges(rows, dismissed));
   if (!groups.length) return [];
@@ -39,7 +40,7 @@ async function computeGroups(userId: string, userName: string): Promise<Duplicat
   const addExtras = (list: { id: string | null; n: number }[]) => list.forEach((x) => x.id && extras.set(x.id, (extras.get(x.id) ?? 0) + x.n));
   addExtras(
     await db.select({ id: schema.giftIdeas.contactId, n: count() }).from(schema.giftIdeas)
-      .where(and(eq(schema.giftIdeas.userId, userId), inArray(schema.giftIdeas.contactId, ids))).groupBy(schema.giftIdeas.contactId),
+      .where(and(eq(schema.giftIdeas.userId, userId), visibleLevel(schema.giftIdeas.privateLevel), inArray(schema.giftIdeas.contactId, ids))).groupBy(schema.giftIdeas.contactId),
   );
   addExtras(
     await db.select({ id: schema.giftReceivedContacts.contactId, n: count() }).from(schema.giftReceivedContacts)
@@ -48,7 +49,7 @@ async function computeGroups(userId: string, userName: string): Promise<Duplicat
   );
   addExtras(
     await db.select({ id: schema.importantDates.contactId, n: count() }).from(schema.importantDates)
-      .where(inArray(schema.importantDates.contactId, ids)).groupBy(schema.importantDates.contactId),
+      .where(and(inArray(schema.importantDates.contactId, ids), visibleLevel(schema.importantDates.privateLevel))).groupBy(schema.importantDates.contactId),
   );
 
   return groups
@@ -109,7 +110,7 @@ export const duplicateRoutes = new Hono<AppEnv>()
   .post("/dismiss", zValidator("json", dismissSchema), async (ctx) => {
     const user = ctx.get("user");
     const [aId, bId] = pair(ctx.req.valid("json").aId, ctx.req.valid("json").bId);
-    const owned = await db.select({ id: c.id }).from(c).where(and(eq(c.ownerId, user.id), inArray(c.id, [aId, bId])));
+    const owned = await db.select({ id: c.id }).from(c).where(and(eq(c.ownerId, user.id), visibleLevel(c.privateLevel), inArray(c.id, [aId, bId])));
     if (owned.length !== 2) throw new HTTPException(404, { message: "Contacto no encontrado" });
     await db.insert(dd).values({ userId: user.id, aId, bId }).onConflictDoNothing();
     return ctx.body(null, 204);

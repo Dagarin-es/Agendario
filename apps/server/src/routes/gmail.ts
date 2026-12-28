@@ -6,7 +6,7 @@ import { z } from "zod";
 import { gmailAppSchema, gmailTagAccountsSchema, gmailTagsSchema } from "@agendario/shared";
 import { requireAdmin, requireAuth, type AppEnv } from "../lib/auth.js";
 import { assertOwnTags } from "../lib/tags.js";
-import { authUrl, disconnect, finishAuth, forgetAll, GmailError, loadAccounts, loadApp, moveTags, runPhotosNow, runSync, saveApp, setTagAccounts, setTags, statusOf } from "../lib/gmail.js";
+import { authUrl, checkAccount, disconnect, finishAuth, forgetAll, GmailError, loadAccounts, loadApp, moveTags, runPhotosNow, runSync, saveApp, setTagAccounts, setTags, statusOf } from "../lib/gmail.js";
 
 const fail = (e: unknown): never => {
   throw new HTTPException(400, { message: e instanceof GmailError ? e.message : "No se ha podido hablar con Google" });
@@ -83,6 +83,12 @@ export const gmailRoutes = new Hono<AppEnv>()
     const user = ctx.get("user");
     const added = await runPhotosNow({ userId: user.id, accId: ctx.req.param("id") }).catch(fail);
     return ctx.json({ added, status: await statusOf(user.id) });
+  })
+  /** Revisar la conexión de una cuenta (2.10.1) */
+  .post("/accounts/:id/check", async (ctx) => {
+    const user = ctx.get("user");
+    const r = await checkAccount({ userId: user.id, accId: ctx.req.param("id") });
+    return ctx.json({ ...r, status: await statusOf(user.id) });
   })
   /** Pasar todas las etiquetas de una cuenta a otra */
   .post("/accounts/:id/move", zValidator("json", z.object({ to: z.string().max(40) })), async (ctx) => {

@@ -1,5 +1,6 @@
 import { isLite } from "../lib/platform";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PrivacyChoice, PrivacyMark, PrivacySelect, markPrivate } from "./Vault";
 import { useEffect, useState } from "react";
 import {
   interactionKindIcons,
@@ -13,14 +14,14 @@ import {
 import { api, OfflineError } from "../lib/api";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
 import { useAlert, useConfirm } from "./Dialogs";
-import { ProjectChip, ProjectSelect, useAskJoinProject } from "./ProjectLinks";
+import { ProjectChip, ProjectSelect, useAskJoinProject, useProjects } from "./ProjectLinks";
+import { Select } from "./Select";
 import { fmtDuration } from "../lib/duration";
 import { Icon, Emo } from "./Icon";
 import { useNavigate } from "react-router";
 import { telLink } from "../lib/links";
 import { useListSwipe } from "../lib/swipePrefs";
 import { SwipeRow } from "./SwipeRow";
-import { Select } from "./Select";
 
 /** «2026-11-15T16:30» en hora local, para <input type="datetime-local"> */
 export const localInput = (d: Date) => {
@@ -34,7 +35,7 @@ const fmt = (iso: string) =>
 export type InteractionPrefill = { kind: InteractionKind; channel?: string; durationMin?: number | null; at?: Date };
 
 export type Draft = { kind: InteractionKind; at: string; durationMin: string; channel: string; notes: string; projectId?: string | null };
-const emptyDraft = (p?: InteractionPrefill): Draft => ({
+export const emptyDraft = (p?: InteractionPrefill): Draft => ({
   kind: p?.kind ?? "note",
   at: localInput(p?.at ?? new Date()),
   durationMin: p?.durationMin != null ? String(p.durationMin) : "",
@@ -42,14 +43,16 @@ const emptyDraft = (p?: InteractionPrefill): Draft => ({
   notes: "",
 });
 
-export function InteractionForm({ c, initial, onDone, onCancel, editing, attachments, onAttachmentsChanged }: {
+export function InteractionForm({ c, initial, onDone, onCancel, editing, attachments, onAttachmentsChanged, privateLevel }: {
   c: Pick<ContactDetail, "id" | "phones"> & { displayName: string }; initial: Draft; onDone: () => void; onCancel: () => void; editing?: string;
-  attachments?: Interaction["attachments"]; onAttachmentsChanged?: () => void;
+  attachments?: Interaction["attachments"]; onAttachmentsChanged?: () => void; privateLevel?: number;
 }) {
   const showAlert = useAlert();
   const [d, setD] = useState(initial);
   // Archivos elegidos: se suben al guardar (la llamada nueva aún no existe en el servidor)
   const [files, setFiles] = useState<File[]>([]);
+  // En un contacto privado, lo nuevo nace privado como él (se puede cambiar)
+  const [priv, setPriv] = useState<0 | 1 | 2>(((c as { privateLevel?: number }).privateLevel ?? 0) as 0 | 1 | 2);
   const isCall = d.kind.startsWith("call");
   const projectId = d.projectId ?? null;
   const projectChanged = projectId !== (initial.projectId ?? null);
@@ -68,6 +71,7 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
       };
       const saved = editing ? await api.patch<Interaction>(`/interactions/${editing}`, body) : await api.post<Interaction>(`/contacts/${c.id}/interactions`, body);
       const id = editing ?? saved?.id;
+      if (!editing && priv > 0 && id) await markPrivate("note", id, priv);
       if (files.length && id) {
         try { await uploadAttachments(`/interactions/${id}/attachments`, files); }
         catch (e) { if (e instanceof OfflineError) return "sin-adjuntos" as const; throw e; }
@@ -117,6 +121,8 @@ export function InteractionForm({ c, initial, onDone, onCancel, editing, attachm
         </div>
       )}
       <textarea className="input min-h-24" placeholder="¿De qué habéis hablado? Acuerdos, pendientes…" value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} aria-label="Apuntes" />
+      {editing && <PrivacySelect kind="note" id={editing} current={privateLevel} onChanged={onDone} />}
+      {!editing && <PrivacyChoice value={priv} onChange={setPriv} />}
       <ProjectSelect value={projectId} onChange={(v) => setD({ ...d, projectId: v })} contactIds={[c.id]} />
       {attachments && attachments.length > 0 && <AttachmentList items={attachments} onChanged={onAttachmentsChanged} />}
       <PendingFiles files={files} onRemove={(i) => setFiles(files.filter((_, k) => k !== i))} />
@@ -139,6 +145,10 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
   // Desde el aviso «¿Quieres apuntar algo?» se abre directamente esa llamada para escribir la nota
   const [editing, setEditing] = useState<string | null>(openId ?? null);
   const [showAll, setShowAll] = useState(false);
+  const [soloNotas, setSoloNotas] = useState(false);
+  const [proyecto, setProyecto] = useState("");
+  const { data: proyectos = [] } = useProjects();
+  const proyectosUsados = proyectos.filter((p) => c.interactions.some((i: Interaction) => i.projectId === p.id));
   const swipeProps = useListSwipe("llamadas");
   const nav = useNavigate();
   // Deslizar una llamada: devolverla, o anotarla y crear un recordatorio
@@ -160,15 +170,29 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
   }, [prefill, onPrefillUsed]);
 
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/interactions/${id}`), onSuccess: refresh });
-  const list = showAll ? c.interactions : c.interactions.slice(0, 5);
+  const filtradas = c.interactions.filter((i: Interaction) => (!soloNotas || i.notes.trim()) && (!proyecto || i.projectId === proyecto));
+  const entries: { k: string; it: Interaction }[] = filtradas.map((it: Interaction) => ({ k: it.occurredAt, it })).sort((a, b) => b.k.localeCompare(a.k));
+  const list = showAll ? entries : entries.slice(0, 5);
 
   const Wrap = embedded ? "div" : "section";
   return (
     <Wrap className={embedded ? "" : "card"}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        {embedded ? <span /> : <h2 className="section-title mb-0">{isLite ? "Apuntes" : "Llamadas y apuntes"}</h2>}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {embedded ? null : <h2 className="section-title mb-0">{isLite ? "Apuntes" : "Llamadas y apuntes"}</h2>}
+        {c.interactions.length > 1 && !adding ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" aria-pressed={soloNotas} className={`glass glass-btn gb ${soloNotas ? "gb-primary" : ""}`} onClick={() => setSoloNotas(!soloNotas)}>{soloNotas ? "✓ " : ""}📝 Solo con anotaciones</button>
+            {proyectosUsados.length > 0 && (
+              <Select className="input !w-auto min-w-40" value={proyecto} onChange={(e) => setProyecto(e.target.value)} aria-label="Filtrar por proyecto">
+                <option value="">Todos los proyectos</option>
+                {proyectosUsados.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Select>
+            )}
+            {(soloNotas || proyecto) && <span className="text-sm text-slate-500" aria-live="polite">{filtradas.length} de {c.interactions.length}</span>}
+          </div>
+        ) : <span />}
         {!adding && (
-          <div className="flex flex-wrap gap-2">
+          <div className="ml-auto flex flex-wrap gap-2">
             {!isLite && <button className="glass glass-btn add-btn" onClick={() => setAdding(emptyDraft({ kind: "call_out", channel: c.phones[0]?.value }))}><Icon name="plus" size={16} /> Añadir llamada</button>}
             <button className="glass glass-btn add-btn" onClick={() => setAdding(emptyDraft({ kind: "note" }))}><Icon name="plus" size={16} /> Añadir apunte</button>
           </div>
@@ -179,16 +203,19 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
           <InteractionForm c={c} initial={adding} onCancel={() => setAdding(null)} onDone={() => { setAdding(null); refresh(); }} />
         </div>
       )}
+      {c.interactions.length > 0 && filtradas.length === 0 && <p className="text-sm text-slate-500">Nada con esos filtros.</p>}
       {!c.interactions.length && !adding && <p className="text-sm text-slate-500">{isLite ? "Aún no hay nada. Apunta de qué habláis, lo que quedó pendiente…" : "Aún no hay nada. Apunta las llamadas y de qué habláis: solo lo ves tú."}</p>}
       <ol className="relative space-y-3 border-l-2 border-indigo-100 pl-4">
-        {list.map((it: Interaction) =>
-          editing === it.id ? (
+        {list.map((e) => {
+          const it = e.it;
+          return editing === it.id ? (
             <li key={it.id}>
               <InteractionForm
                 c={c}
                 editing={it.id}
                 initial={{ kind: it.kind, at: localInput(new Date(it.occurredAt)), durationMin: it.durationMin != null ? String(it.durationMin) : "", channel: it.channel, notes: it.notes, projectId: it.projectId }}
                 attachments={it.attachments}
+                privateLevel={it.privateLevel}
                 onAttachmentsChanged={refresh}
                 onCancel={() => setEditing(null)}
                 onDone={() => { setEditing(null); refresh(); }}
@@ -200,7 +227,7 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
               <SwipeRow {...callSwipe(it)}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <span className="text-sm font-medium text-slate-800">
-                  {interactionKindLabels[it.kind]}
+                  {interactionKindLabels[it.kind]} <PrivacyMark level={it.privateLevel} />
                   {it.durationMin != null && <span className="font-normal text-slate-500"> · {fmtDuration(it.durationMin)}</span>}
                   {it.channel && <span className="font-normal text-slate-500"> · {it.channel}</span>}
                   {c.reminders?.some((r) => r.interactionId === it.id) && <span className="font-normal text-indigo-700" title="Tiene un aviso"> · <Icon name="alarm" size={13} /></span>}
@@ -222,12 +249,12 @@ export function Interactions({ c, prefill, onPrefillUsed, embedded, openId }: { 
               </div>
               </SwipeRow>
             </li>
-          ),
-        )}
+          );
+        })}
       </ol>
-      {c.interactions.length > 5 && (
+      {entries.length > 5 && (
         <button className="mt-3 text-sm text-indigo-700 hover:underline" onClick={() => setShowAll(!showAll)}>
-          {showAll ? "Ver menos" : `Ver las ${c.interactions.length}`}
+          {showAll ? "Ver menos" : `Ver las ${entries.length}`}
         </button>
       )}
     </Wrap>

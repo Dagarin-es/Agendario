@@ -5,12 +5,13 @@ export interface GiftAlerts {
   regalos: boolean;
   plazos: number[]; // días antes: 30, 15 y 7
   semana: boolean; // cada día de la semana del cumpleaños, si falta el regalo
+  felicitar: boolean; // el mismo día, a las 9:00, con botones para felicitar
 }
 
 const KEY = "agendario-avisos-regalos";
 
 export function giftAlerts(): GiftAlerts {
-  const base: GiftAlerts = { regalos: true, plazos: [30, 15, 7], semana: true };
+  const base: GiftAlerts = { regalos: true, plazos: [30, 15, 7], semana: true, felicitar: true };
   try {
     return { ...base, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<GiftAlerts>) };
   } catch {

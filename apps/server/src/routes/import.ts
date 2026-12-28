@@ -107,7 +107,6 @@ export const importRoutes = new Hono<AppEnv>()
     const file = form["file"];
     const password = String(form["password"] ?? "");
     if (!(file instanceof File)) throw new HTTPException(400, { message: "Elige el fichero de la copia" });
-    if (!password) throw new HTTPException(400, { message: "Escribe la contraseña de la copia" });
     const userId = ctx.get("user").id;
     return ctx.json(await oneAtATime(userId, async () => openLiteCopy(userId, Buffer.from(await file.arrayBuffer()), password)));
   })

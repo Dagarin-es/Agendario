@@ -14,10 +14,10 @@ export function patchOf<T extends z.ZodRawShape>(schema: z.ZodObject<T>): z.ZodO
 export { saintDateFor } from "./santoral";
 
 // ---------- Versión ----------
-// IS_BETA = true muestra la etiqueta «Beta» (desde la 1.0, false).
+// IS_BETA = true muestra la etiqueta «Beta» (desde la 3.0.0, false).
 export * from "./themes";
 
-export const APP_VERSION = "2.6.1";
+export const APP_VERSION = "3.6.1";
 export const IS_BETA = false;
 
 // ---------- Enumeraciones ----------
@@ -277,6 +277,8 @@ export const mobileNameLabels: Record<ContactInput["mobileName"], string> = {
 export const contactPatchSchema = patchOf(contactInputSchema);
 
 export interface ContactSummary {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
   displayName: string;
   givenName: string;
@@ -291,6 +293,8 @@ export interface ContactSummary {
   isMine: boolean;
   canEdit: boolean;
   updatedAt: string;
+  /** Fecha de alta (3.0.1: para ordenar la lista por «Fecha de creación»). */
+  createdAt?: string;
   /** Tus etiquetas en este contacto (personales). */
   tags: TagLite[];
   /** Teléfono y email a mostrar en la lista (si se filtra por etiqueta, los de esa etiqueta). */
@@ -502,6 +506,8 @@ export type GiftIdeaInput = z.infer<typeof giftIdeaInputSchema>;
 export const giftIdeaPatchSchema = patchOf(giftIdeaInputSchema);
 
 export interface GiftIdea extends GiftIdeaInput {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
   /** Nulo = idea sin asignar */
   contactId: string | null;
@@ -670,8 +676,17 @@ export const appointmentInputSchema = z.object({
 });
 export const appointmentPatchSchema = patchOf(appointmentInputSchema);
 export type AppointmentInput = z.infer<typeof appointmentInputSchema>;
+/** Cómo fue una cita, de un toque (3.3.1) */
+export const appointmentThumbs = ["up", "neutral", "down"] as const;
+export type AppointmentThumb = (typeof appointmentThumbs)[number];
 export interface Appointment extends Omit<AppointmentInput, "contactIds" | "calendar"> {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
+  thumb?: AppointmentThumb | null;
+  /** 3.5.0 · cancelada, con su motivo (no avisa) */
+  cancelled: boolean;
+  cancelReason: string;
   contacts: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string }[];
   calendar: { accountId: string; accountName: string; url: string; name: string } | null;
   /** none: solo en Agendario · ok · pending: por enviar · error */
@@ -695,6 +710,8 @@ export const calendarAccountInputSchema = z.object({
   syncAccountId: z.string().uuid().nullable().default(null),
   /** Google Calendar: cuenta de Gmail de Sincronización (id de la cuenta) */
   googleAccountId: z.string().max(40).nullable().default(null),
+  /** Calendarios de la cuenta que no se usan (2.10.2) */
+  hiddenUrls: z.array(z.string().max(2000)).max(200).default([]),
 });
 export const calendarAccountPatchSchema = patchOf(calendarAccountInputSchema).extend({ enabled: z.boolean().optional() });
 export type CalendarAccountInput = z.infer<typeof calendarAccountInputSchema>;
@@ -706,14 +723,80 @@ export interface CalendarAccount {
   username: string;
   syncAccountId: string | null;
   googleAccountId: string | null;
+  /** Calendarios de los que se traen los eventos solos (2.9.0) */
+  importUrls: string[];
+  /** Calendarios que no se usan (2.10.2) */
+  hiddenUrls: string[];
   enabled: boolean;
   lastSyncAt: string | null;
   lastStatus: string;
   lastError: string;
 }
+
+/** Un evento de un calendario que se puede traer a Agendario (2.9.0). */
+export interface ImportCandidate {
+  href: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  location: string;
+  /** Contactos encontrados por el correo de los invitados */
+  matched: { id: string; displayName: string }[];
+  /** Contactos que se parecen a lo escrito en el título (hay que confirmarlos) */
+  suggested: { id: string; displayName: string }[];
+  /** Invitados sin contacto */
+  unknownGuests: string[];
+}
+export interface ImportPreview {
+  candidates: ImportCandidate[];
+  /** Eventos que no se traen por repetirse cada cierto tiempo */
+  skippedRecurring: number;
+  /** Eventos que ya están en Agendario */
+  alreadyHere: number;
+}
 export interface CalendarInfo {
   url: string;
   name: string;
+  /** Solo en la lista completa (`?all=1`): el usuario lo ha dejado fuera */
+  hidden?: boolean;
+  /** Color del calendario en el servidor (#rrggbb), si lo da */
+  color?: string;
+}
+/** Vista de calendario (3.1): un calendario de los conectados, con lo que el usuario ha elegido para él. */
+export interface CalendarViewCalendar {
+  /** `<cuenta>|<url>` */
+  key: string;
+  accountId: string;
+  accountName: string;
+  provider: CalendarAccount["provider"];
+  url: string;
+  name: string;
+  /** Nombre que trae del servidor (el de «name» puede estar cambiado a mano) */
+  serverName: string;
+  /** Color que se pinta (el del servidor o el elegido a mano) */
+  color: string;
+  /** Color que viene del servidor, para poder volver a él */
+  serverColor: string | null;
+  show: boolean;
+  /** Solo «Ocupado», sin título ni lugar */
+  busyOnly: boolean;
+}
+export interface CalendarViewPref { show?: boolean; busyOnly?: boolean; color?: string; name?: string }
+export interface CalendarViewEvent {
+  id: string;
+  calendarKey: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  location: string;
+  /** El calendario lo marca como «disponible» (no ocupa) */
+  free: boolean;
+}
+export interface CalendarViewEvents {
+  events: CalendarViewEvent[];
+  errors: { calendarKey: string; name: string; message: string }[];
 }
 export interface AppointmentAlarm {
   id: string;
@@ -761,6 +844,8 @@ export interface GmailAccountStatus {
   email: string | null;
   /** Tiene permiso de Google; si no, hay que volver a conectarla */
   connected: boolean;
+  /** (2.10.1) Google ha retirado el permiso (token caducado o revocado): hay que volver a conectarla aunque conserve el token */
+  needsReconnect?: boolean;
   /** Etiquetas que van a esta cuenta (sin contar las subetiquetas, que entran solas) */
   tagIds: string[];
   /** Contactos que están ahora en esta cuenta */
@@ -849,6 +934,8 @@ export const importantDateInputSchema = z.object({
 export type ImportantDateInput = z.infer<typeof importantDateInputSchema>;
 
 export interface ImportantDate extends ImportantDateInput {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
   contactId: string;
 }
@@ -902,6 +989,7 @@ export const personalEventInputSchema = z.object({
   description: z.string().max(500).nullable().optional(),
   /** Comentario personal extenso */
   comment: z.string().max(20000).nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
   /** Contactos relacionados */
   contactIds: z.array(z.string().uuid()).max(50).default([]),
 });
@@ -915,7 +1003,10 @@ export interface PersonalEvent {
   yearly: boolean;
   description: string | null;
   comment: string | null;
+  url?: string | null;
   hasPhoto: boolean;
+  /** Galería: fotos, PDF y otros archivos (2.9.0) */
+  attachments: InteractionAttachment[];
   /** Contactos relacionados (solo los que el usuario puede ver) */
   contacts: { id: string; displayName: string; hasPhoto: boolean; updatedAt: string }[];
   createdAt: string;
@@ -967,7 +1058,7 @@ export interface UpcomingEvent {
   emoji?: string;
   /** Ideas compradas o regaladas para esta ocurrencia */
   gifts?: { id: string; title: string; status: GiftStatus }[];
-  /** Se avisa a las 9:00 del mismo día para felicitar (cumpleaños y aniversarios por defecto) */
+  /** Se avisa a las 9:00 del mismo día para felicitar (cumpleaños y aniversarios por defecto; cualquier fecha si se marca) */
   felicitar?: boolean;
 }
 
@@ -1117,6 +1208,8 @@ export interface InteractionAttachment {
   createdAt: string;
 }
 export interface Interaction extends InteractionInput {
+  /** Espacio privado (3.0): 0 normal · 1 privado · 2 más privado (solo llega con el espacio abierto) */
+  privateLevel?: number;
   id: string;
   contactId: string;
   createdAt: string;
@@ -1193,14 +1286,22 @@ export const userPrefsSchema = z.object({
 export type UserPrefs = z.infer<typeof userPrefsSchema>;
 
 /** Preferencias de un usuario para un contacto concreto (ids de los datos elegidos). */
+/** 3.4 · Secciones de la ficha que se pueden reordenar (las de debajo de Direcciones). */
+export const fichaSections = ["employees", "gifts", "relationships", "reminders", "dates", "events"] as const;
+export type FichaSection = (typeof fichaSections)[number];
+export const fichaLayoutSchema = z.array(z.object({ id: z.enum(fichaSections), full: z.boolean().default(false), col: z.number().int().min(0).max(1).default(0) })).max(fichaSections.length);
+export type FichaLayout = z.infer<typeof fichaLayoutSchema>;
+
 export const contactPrefsSchema = z.object({
+  /** Distribución propia de la ficha de este contacto; sin ella, la de siempre */
+  layout: fichaLayoutSchema.optional(),
   callPhoneId: z.string().max(64).nullable().default(null),
   messagePhoneId: z.string().max(64).nullable().default(null),
   emailId: z.string().max(64).nullable().default(null),
   messagingApp: z.enum(messagingApps).nullable().default(null),
   /** false = sin santo automático para este contacto */
   autoSaint: z.boolean().default(true),
-  /** Ajustes de cada fecha (birthday · saint · date:<id>): si lleva regalo y su emoji en el calendario */
+  /** Ajustes de cada fecha (birthday · saint · date:<id>): si lleva regalo, su emoji en el calendario y si se avisa a las 9:00 para felicitar */
   events: z.record(z.string().max(80), z.object({ gift: z.boolean().optional(), emoji: z.string().max(16).optional(), felicitar: z.boolean().optional() })).prefault({}),
 });
 export type ContactPrefs = z.infer<typeof contactPrefsSchema>;
@@ -1587,9 +1688,14 @@ export const tastesSchema = z.object({
   likes: z.string().max(5000).default(""),
   dislikes: z.string().max(5000).default(""),
   notes: z.string().max(5000).default(""),
+  /** 3.4 · opcionales para que las apps anteriores, que no los envían, no los borren */
+  color: z.string().max(100).optional(),
+  sizes: z.array(z.object({ what: z.string().max(60), size: z.string().max(30) })).max(30).optional(),
 });
-export type Tastes = z.infer<typeof tastesSchema>;
-export const emptyTastes: Tastes = { likes: "", dislikes: "", notes: "" };
+export type TasteSize = { what: string; size: string };
+export interface Tastes { likes: string; dislikes: string; notes: string; color: string; sizes: TasteSize[] }
+export const emptyTastes: Tastes = { likes: "", dislikes: "", notes: "", color: "", sizes: [] };
+export const tasteSizeSuggestions = ["Zapatos", "Pantalones", "Camisetas", "Camisas"];
 
 // ---------- Compartir un contacto eligiendo los datos ----------
 
@@ -1633,7 +1739,8 @@ function giftsText(c: ContactDetail) {
 
 function tastesText(t: Tastes | undefined) {
   if (!t) return "";
-  return [t.likes.trim() && `Le gusta: ${t.likes.trim()}`, t.dislikes.trim() && `No le gusta: ${t.dislikes.trim()}`, t.notes.trim() && t.notes.trim()]
+  const sizes = (t.sizes ?? []).filter((x) => x.size.trim()).map((x) => `${x.what.trim() || "Talla"} ${x.size.trim()}`).join(" · ");
+  return [t.likes.trim() && `Le gusta: ${t.likes.trim()}`, t.dislikes.trim() && `No le gusta: ${t.dislikes.trim()}`, t.color?.trim() && `Color favorito: ${t.color.trim()}`, sizes && `Tallas: ${sizes}`, t.notes.trim() && t.notes.trim()]
     .filter(Boolean)
     .join("\n");
 }
@@ -1925,6 +2032,8 @@ export interface ProjectDetail extends Project {
 /** «Traer de Agendario Lite»: lo que hay en la copia, antes de importarla. */
 export interface LiteImportSummary extends LiteImportResult {
   createdAt: string;
+  /** De dónde viene: copia de la Lite o fichero de «Exportar mis datos» (2.10.0) */
+  source?: "lite" | "datos";
   /** Contactos de la copia que ya se trajeron antes */
   alreadyHere: number;
 }
@@ -1939,3 +2048,15 @@ export interface LiteImportResult {
   events: number;
   projects: number;
 }
+
+// ---------- Sincronizar todo ahora (2.7.0) ----------
+
+/** Resultado de una vía en «Sincronizar todo ahora». */
+export interface SyncAllResult {
+  channel: "contacts" | "gmail" | "calendar" | "todoist";
+  name: string;
+  ok: boolean;
+  /** Qué ha pasado (o el motivo del fallo) */
+  detail: string;
+}
+export * from "./citaTexto";

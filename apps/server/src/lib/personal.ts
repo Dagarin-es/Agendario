@@ -1,7 +1,9 @@
+import type { z } from "zod";
 import { and, desc, eq } from "drizzle-orm";
-import { contactPrefsSchema, emptyTastes, type Tastes, userPrefsSchema, type ContactPrefs, type Interaction, type InteractionAttachment, type UserPrefs } from "@agendario/shared";
+import { contactPrefsSchema, tastesSchema, emptyTastes, type Tastes, userPrefsSchema, type ContactPrefs, type Interaction, type InteractionAttachment, type UserPrefs } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { attachmentsFor } from "./attachments.js";
+import { visibleLevel } from "./privacy.js";
 
 const i = schema.interactions;
 
@@ -17,6 +19,7 @@ export function toInteraction(r: typeof i.$inferSelect, attachments: Interaction
     projectId: r.projectId ?? null,
     createdAt: r.createdAt.toISOString(),
     attachments,
+    privateLevel: r.privateLevel,
   };
 }
 
@@ -25,7 +28,7 @@ export async function interactionsOf(userId: string, contactId: string) {
   const rows = await db
     .select()
     .from(i)
-    .where(and(eq(i.userId, userId), eq(i.contactId, contactId)))
+    .where(and(eq(i.userId, userId), eq(i.contactId, contactId), visibleLevel(i.privateLevel)))
     .orderBy(desc(i.occurredAt))
     .limit(500);
   const atts = await attachmentsFor(rows.map((r) => r.id));
@@ -48,13 +51,16 @@ export async function userPrefsOf(userId: string): Promise<UserPrefs> {
 
 export async function tastesOf(userId: string, contactId: string): Promise<Tastes> {
   const t = schema.contactTastes;
-  const [r] = await db.select({ likes: t.likes, dislikes: t.dislikes, notes: t.notes }).from(t).where(and(eq(t.userId, userId), eq(t.contactId, contactId)));
+  const [r] = await db.select({ likes: t.likes, dislikes: t.dislikes, notes: t.notes, color: t.color, sizes: t.sizes }).from(t).where(and(eq(t.userId, userId), eq(t.contactId, contactId)));
   return r ?? emptyTastes;
 }
 
-export async function saveTastes(userId: string, contactId: string, v: Tastes) {
+export async function saveTastes(userId: string, contactId: string, input: z.infer<typeof tastesSchema>) {
   const t = schema.contactTastes;
-  if (!v.likes.trim() && !v.dislikes.trim() && !v.notes.trim()) {
+  // Lo que no venga (apps anteriores a la 3.4) se queda como estaba
+  const before = await tastesOf(userId, contactId);
+  const v: Tastes = { likes: input.likes, dislikes: input.dislikes, notes: input.notes, color: input.color ?? before.color, sizes: (input.sizes ?? before.sizes).filter((x) => x.what.trim() || x.size.trim()) };
+  if (!v.likes.trim() && !v.dislikes.trim() && !v.notes.trim() && !v.color.trim() && !v.sizes.length) {
     await db.delete(t).where(and(eq(t.userId, userId), eq(t.contactId, contactId)));
     return;
   }

@@ -45,6 +45,33 @@ public class AvisosPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Datos y fotos para los widgets de la pantalla de inicio: la app los entrega y ellos solo pintan. */
+    @PluginMethod
+    public void widgets(PluginCall call) {
+        Context ctx = getContext();
+        guardar(new File(ctx.getFilesDir(), "contact-photos"), call.getObject("caras", new JSObject()));
+        guardar(new File(ctx.getFilesDir(), "contact-photos-big"), call.getObject("grandes", new JSObject()));
+        guardar(new File(ctx.getFilesDir(), "efem-photos"), call.getObject("efemerides", new JSObject()));
+        WidgetStore.saveAsync(ctx, call.getString("datos", "{}"));
+        call.resolve();
+    }
+
+    /** Deja en la carpeta solo las fotos recibidas ({id: dataURL}). */
+    private static void guardar(File dir, JSObject fotos) {
+        if (!dir.exists()) dir.mkdirs();
+        File[] viejas = dir.listFiles();
+        if (viejas != null) for (File f : viejas) f.delete();
+        for (Iterator<String> it = fotos.keys(); it.hasNext(); ) {
+            String id = it.next();
+            String data = fotos.getString(id, "");
+            try (FileOutputStream out = new FileOutputStream(new File(dir, id.replaceAll("[^A-Za-z0-9-]", "") + ".img"))) {
+                out.write(Base64.decode(data.substring(data.indexOf(',') + 1), Base64.DEFAULT));
+            } catch (Exception ignored) {
+                // saldrán las iniciales
+            }
+        }
+    }
+
     @PluginMethod
     public void acciones(PluginCall call) {
         JSObject r = new JSObject();

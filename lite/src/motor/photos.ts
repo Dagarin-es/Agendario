@@ -7,7 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import { createStore, delMany, entries, get, setMany } from "idb-keyval";
 import { canvasBlob } from "../../../apps/web/src/lib/canvasBlob";
 
-export type PhotoSize = "full" | "thumb";
+export type PhotoSize = "full" | "thumb" | "original";
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 export const photoType = (key: string) => (key.endsWith("-png") ? "image/png" : "image/jpeg");
 export const vcardPhotoType = (data: Uint8Array) => (data[0] === 0x89 && data[1] === 0x50 ? "PNG" : "JPEG");
@@ -50,6 +50,14 @@ function dentro(img: ImageBitmap, max: number, calidad: number) {
   return canvasBlob(c, "image/jpeg", calidad);
 }
 
+/** Sin recortar ni fondo (para los originales con transparencia). */
+function canvasEntero(img: ImageBitmap, max: number, tipo: "image/png") {
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const { c, g } = lienzo(img.width * k, img.height * k);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return canvasBlob(c, tipo);
+}
+
 /** Cuadrada y recortada por el centro (miniatura de las listas). */
 function cuadrada(img: ImageBitmap, lado: number, calidad: number) {
   const s = Math.min(img.width, img.height);
@@ -75,7 +83,9 @@ export async function savePhoto(input: Uint8Array): Promise<string> {
     const key = nuevaClave() + (png ? "-png" : "");
     const full = await (png ? logo(img, 512) : dentro(img, 1024, 0.85));
     const thumb = await (png ? logo(img, 256) : cuadrada(img, 256, 0.8));
-    await setMany([[clave(key, "full"), full], [clave(key, "thumb"), thumb]], almacen);
+    // Original (hasta 4096 px) solo para «Descargar foto» y para reutilizarla en otro contacto
+    const original = await (png ? canvasEntero(img, 4096, "image/png") : dentro(img, 4096, 0.92));
+    await setMany([[clave(key, "full"), full], [clave(key, "thumb"), thumb], [clave(key, "original"), original]], almacen);
     return key;
   } finally {
     img.close();
@@ -106,13 +116,24 @@ export async function storeUpload(ctx: Context, save: (b: Buffer) => Promise<str
 }
 
 export async function readPhoto(key: string, size: PhotoSize): Promise<Buffer> {
-  const blob = await get<Blob>(clave(key, size), almacen);
+  // Las fotos guardadas antes de la 2.0 no tienen original: se sirve la grande
+  const blob = (await get<Blob>(clave(key, size), almacen)) ?? (size === "original" ? await get<Blob>(clave(key, "full"), almacen) : undefined);
   if (!blob) throw new HTTPException(404, { message: "Sin foto" });
   return Buffer.from(await blob.arrayBuffer());
 }
 
 export async function deletePhoto(key: string) {
-  await delMany([clave(key, "full"), clave(key, "thumb")], almacen);
+  await delMany([clave(key, "full"), clave(key, "thumb"), clave(key, "original")], almacen);
+}
+
+/** Copia independiente de una foto o portada (otra clave): para reutilizarla en otro contacto. */
+export async function copyPhoto(key: string): Promise<string> {
+  const next = (key.startsWith("cv") ? "cv" : "") + nuevaClave() + (key.endsWith("-png") ? "-png" : "");
+  const sizes = ["full", "thumb", "original"] as const;
+  const blobs = await Promise.all(sizes.map((s) => get<Blob>(clave(key, s), almacen)));
+  if (!blobs[0]) throw new Error("Sin foto");
+  await setMany(sizes.flatMap((s, i) => (blobs[i] ? [[clave(next, s), blobs[i]] as [string, Blob]] : [])), almacen);
+  return next;
 }
 
 /** JPEG de hasta `max` px (vista previa de un enlace, sin guardarlo). */

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AFTER_OPTIONS, biometricsPossible, checkPin, getLock, lockSupported, removeLock, setPin, updateLock, useLockConfig, validPin } from "../lib/lock";
 import { nativeApi } from "../lib/native";
-import { isApp } from "../lib/platform";
+import { isApp, isLite } from "../lib/platform";
 import { showToast } from "../lib/toast";
 import { Section } from "./Section";
 import { Select } from "./Select";
@@ -118,7 +118,7 @@ export function PrivacySettings() {
         )
       )}
       <p className="text-xs text-slate-500">
-        Es un bloqueo de pantalla: no cifra tus datos, y las notificaciones no piden el PIN. No hay forma de recuperarlo: si lo olvidas tendrás que borrar los datos de la app y restaurar tu copia de seguridad. Antes de ponerlo, comprueba en Copias que tienes una reciente.
+        Es un bloqueo de pantalla: no cifra tus datos, y las notificaciones no piden el PIN. No hay forma de recuperarlo: si lo olvidas tendrás que borrar los datos de la app y restaurar tu copia de seguridad. Antes de ponerlo, comprueba en {isLite ? "Ajustes › Datos" : "Copias"} que tienes una reciente.
       </p>
     </Section>
   );

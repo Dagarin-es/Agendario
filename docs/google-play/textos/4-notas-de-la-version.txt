@@ -1,8 +1,9 @@
 <es-ES>
-Novedades pedidas durante la prueba:
-• El cumpleaños está ahora en «Fechas importantes».
-• A las 9:00, aviso para felicitar: escribir, llamar, correo o más tarde.
-• Avisos: Hecho, posponer, ver los hechos, reabrir y varias personas.
-• PIN y huella (opcional).
-• Mejor ficha en móviles estrechos y arreglo de la ✕ del buscador.
+Llega Agendario Lite 2.0:
+• Widgets: próximas fechas, efemérides, favoritos e idea de regalo.
+• Llamar directamente y elegir SIM.
+• Escribir a toda una etiqueta, uno a uno.
+• Calendario con vista Agenda y citas cancelables.
+• Efemérides con enlace web e imagen.
+• Fotos en tamaño original y muchas mejoras más.
 </es-ES>

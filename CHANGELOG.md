@@ -1,5 +1,410 @@
 # Historial de cambios
 
+## Agendario Lite 2.0.0 — Al día con Agendario
+Se instala encima de la 1.1.0 sin perder nada.
+
+- **Widgets** en la pantalla de inicio: próximas fechas, efemérides, favoritos y nueva idea de regalo.
+- **Llamar directamente** (opcional), con elección de SIM si hay dos; botones de llamar y de correo en la ficha.
+- **Escribir a una etiqueta**: el mensaje se escribe una vez y se abre el chat de cada persona, de una en una.
+- **Calendario**: vista Agenda, número de semana y «Hoy»; se pueden **cancelar citas** con su motivo.
+- **Efemérides** con enlace a una web, con su imagen e icono.
+- **Ficha**: botón de notas, duplicar y el resto de mejoras de Agendario hasta la 3.6.1.
+- Las fotos se pueden guardar en tamaño original y entran en la copia de seguridad.
+- Permisos explicados en Ajustes → Contactos.
+
+## 3.6.1 — Retoques
+Sin cambios en la base de datos. Instala también la APK.
+
+- **Calendario**: «Hoy» vuelve a hoy y sube al principio de la lista; los tres botones de la cabecera llegan hasta el borde (app).
+- **Efemérides**: el enlace se enseña con la imagen destacada de la web, si la tiene, y con su icono.
+
+## 3.6.0 — Llamar y escribir desde la ficha
+Cambia la base de datos (un campo nuevo; se hace solo). Instala también la APK.
+
+- **Ficha**: en cada teléfono, botón de **Llamar**; en cada email, botón de **correo**. «Borrar» pasa dentro del lápiz. Las direcciones de correo largas ocupan dos líneas.
+- **Cancelar una cita**: botón **Guardar** justo debajo del motivo.
+- **Calendario**: actualizar, filtro y «Hoy» van en la cabecera; el selector Agenda · Semana · Mes ya no se mueve al desplazar.
+- **Efemérides**: se les puede poner el **enlace a una web** y abrirlo desde su ficha.
+- Dependencias al día.
+
+## 3.5.0 — Agenda y citas canceladas
+Cambia la base de datos (dos campos nuevos; se hace solo). Instala también la APK.
+
+- **Cancelar citas**: con su motivo. Se ven tachadas y con el icono de cancelada en todos los sitios, no avisan y se pueden reactivar. En Google o Fastmail el título gana « - CANCELADA».
+- **Calendario**: vista nueva **Agenda** (la de entrada), con todo seguido por días; botón de **sincronizar**; la semana lleva su **número del año**; a cada calendario se le puede **cambiar el nombre** en Agendario.
+- **Ficha**: botón **Notas** para cambiarlas sin entrar en Editar; en el móvil los botones son solo iconos y caben en una línea; icono nuevo para Duplicar; sombras sin recortes en la web.
+- **Fechas › Eventos**: «Hoy» sale a la izquierda de la flecha, que ya no se mueve de sitio.
+- **Arreglo**: una contraseña de calendario equivocada ya no cierra la sesión.
+- Dependencias al día; sin avisos de seguridad.
+
+## 3.4.0 — La ficha a tu gusto
+Cambia la base de datos (dos campos nuevos; se hace solo). Instala también la APK.
+
+- **Ordena la ficha**: cada sección de debajo de Direcciones tiene un asa para moverla. En la web, con el botón derecho sobre ella, a media pantalla o a ancho completo. Se guarda por contacto y se puede restablecer.
+- **Redes y webs** es ahora una pestaña junto a Teléfonos y Emails (sustituye a «Otros»). El **apodo** sale bajo el nombre.
+- **Gustos**: **color favorito** y **tallas**, que también se pueden compartir.
+- Las pestañas de Regalos caben en una línea.
+- La **sesión se renueva** al usar Agendario: solo caduca tras 30 días sin abrirlo, y entonces vuelve a la pantalla de entrada diciendo por qué.
+- Junto a los avisos de error más habituales, una **(i)** explica qué pasa y cómo arreglarlo.
+- Al **traer una copia de Agendario Lite** ya no se pierden las demás personas de un aviso.
+- Dependencias al día; sin avisos de seguridad.
+
+## 3.3.3 — Buscador y listas de otras personas
+Sin cambios en la base de datos. Instala también la APK.
+
+- **Buscador de contactos (app):** la **✕** borra lo escrito y deja el cursor en el buscador; con el cuadro vacío, lo cierra.
+- Al buscar o cambiar de etiqueta, la lista **vuelve arriba**: el primer resultado ya no queda tapado por el buscador.
+- **Listas de otras personas** (Regalos → Mis deseos): cada una se puede **quitar** desde su fila, con confirmación, aunque su enlace ya no funcione. Lo que tengas elegido en ella sigue elegido.
+- En GitHub, las compilaciones se llaman como su versión.
+- Dependencias: tar 8.2.1; sin avisos de seguridad.
+
+## 3.3.2 — Retoques en Citas
+Sin cambios en la base de datos. Instala también la APK.
+
+- **Hoy** y **Nueva cita** pasan a la cabecera. En la app (y en ventanas estrechas) son dos iconos.
+- Los botones de los **pulgares** son más pequeños.
+- El pulgar de una cita en la ficha del contacto queda alineado con el título.
+- El script de actualización **ya no pregunta nada** ni sube el código a GitHub. Tampoco copia ya los datos de la antigua «Contactos».
+
+## 3.3.1 — Valorar citas con un pulgar y Citas más limpia
+**Con una migración** (automática al arrancar). Instala también la APK de la versión para tener los cambios en el móvil.
+
+- **Pulgar arriba, neutro o abajo** en las citas pasadas sin resultado, desde la línea de tiempo (Fechas → Citas y la bitácora de un proyecto), sin abrir la cita. Tocando el icono se cambia o se quita. No se envía al calendario.
+- **Fechas → Citas**: fuera el título «Citas»; en la web, **Hoy** y **Nueva cita** van a la altura de las pestañas cuando caben.
+- Se quita el botón **Cita rápida**: hacía lo mismo que **Nueva cita**.
+- **Manual**: recuperadas las capturas de calendario, «Escribe la cita», elegir SIM y permisos.
+- Dependencias: @hono/node-server 2.2.0; sin avisos de seguridad.
+
+## 3.3.0 — Citas y bitácora de proyectos en línea de tiempo
+**Sin migraciones.** Los cambios son de pantalla (web y app): instala también la APK de la versión para tenerlos en el móvil.
+
+- **Fechas → Citas** es ahora una sola **línea de tiempo** que se abre en **hoy**: hacia abajo las citas que vienen y, subiendo, las pasadas. Botón **Hoy** para volver. Sustituye a las dos columnas y a «Ver más».
+- **Cada cita se lee mejor**: en las próximas las notas se destacan como **«Para llevar»**; en las pasadas se destaca el **resultado** (o «Falta anotar el resultado») y las notas previas quedan en pequeño; los adjuntos, en una línea.
+- **Proyectos**: la bitácora usa la misma línea de tiempo, con un **icono** a la izquierda según sea cita, llamada, mensaje, reunión o nota.
+- Los iconos siguen el estilo elegido (**minimalista** o **colorido**), también en «Abrir en mapa» y en el estado del calendario.
+- Dependencias al día (parches y versiones menores: Hono 4.13.28, tar 8.2.0, Capacitor 8.7.2, nodemailer 10.6.11, TanStack Query 5.108.9, lucide-react 1.96); sin avisos de seguridad.
+
+## 3.2.1 — Widgets más cómodos, elegir SIM al llamar y asistente de permisos
+**Sin migraciones.** Todo lo nuevo de esta versión es de la **APK** (la compila GitHub Actions con la etiqueta `v3.2.1`): instálala para tener los widgets arreglados, la elección de SIM y el asistente de permisos.
+
+- **Widget de Agenda arreglado:** Android decía «No se ha podido añadir el widget». La barra de color de cada evento usaba una pieza de pantalla que los widgets no admiten.
+- **Cabecera de los widgets Calendario y Agenda rehecha:** el **icono de Agendario** arriba a la izquierda abre la página principal; el **título es más grande** (y en el Calendario sigue llevando a hoy, ahora con un área mucho mayor para pulsar); las flechas ‹ › y el «+» son botones redondos más grandes, con **efecto cristal**. En widgets muy estrechos se quita el icono para dejar sitio al título. Un widget de Android no puede reconocer el deslizar de lado a lado (solo toques), por eso se refuerzan las flechas.
+- **Elegir SIM al llamar (solo app):** si el móvil tiene **más de una SIM o eSIM activa**, antes de marcar sale una ventana con la lista para pulsar con cuál se llama. La **última SIM usada con ese número sale marcada**, pero nunca se usa sola. Si esa SIM ya no existe (otro móvil, SIM dada de baja), no sale nada marcado. Con una sola SIM, o si Android no deja elegir, se marca como siempre. Lo que se recuerda vive **solo en el móvil**, no en el servidor ni en las copias.
+- **Asistente de permisos (solo app):** el asistente de la primera instalación tiene un paso nuevo, **«Permisos»** (*«Ahora vamos a pedirte algunos permisos»*). Por cada permiso sale **una ventana propia que explica para qué sirve y qué pasa si no se da**, con «Dar permiso» o «Ahora no», y después la de Android. Cubre notificaciones, alarmas exactas, registro de llamadas y estado del teléfono, mostrar sobre otras apps, llamar directamente, ubicación y batería. Si Android ya no vuelve a preguntar un permiso, el botón lleva a los ajustes del móvil.
+- **Ajustes › Cuenta › Permisos de la app (solo app):** el estado de cada permiso y cómo darlo en cualquier momento. «Llamar directamente» ya no lanza la ventana de Android por sorpresa: primero se explica.
+- Dependencias: lucide-react 1.93 y react-router 7.18.8. `npm audit` limpio.
+
+## 3.2.0 — Widgets de calendario, llamar directo y escribir mensajes
+**Sin migraciones.** Para los widgets, la llamada directa y el aviso de «¿Lo enviaste?» hace falta la **APK nueva** (la compila GitHub Actions con la etiqueta `v3.2.0`); el resto funciona también en la web.
+
+- **Calendario: deslizar con el dedo.** En la vista de mes y en la de semana, deslizar a izquierda o derecha pasa al mes o a la semana siguiente o anterior (solo táctil; no estorba al desplazamiento vertical).
+- **Dos widgets nuevos (Android), con el toque de cristal:** **Calendario** (semana o mes) y **Agenda** (próximos eventos agrupados por día). Al colocarlos se elige **qué calendarios se ven**; los eventos llevan el color de su calendario. Pulsar un día abre la app en ese día; el botón «+» abre «Nueva cita». Las flechas del widget cambian de mes o semana y pulsar el título vuelve a hoy.
+- **Enlace al día en el calendario:** `Fechas › Calendario` acepta `?d=AAAA-MM-DD`, `?v=month|week` y `?nueva=1`.
+- **Llamar directamente (solo app).** «Llamar» marca sin pasar por el marcador. La primera vez pide el permiso de llamadas; si se rechaza, se abre el marcador como antes. Se puede desactivar en **Ajustes › Contactos › Llamadas**.
+- **Escribir mensaje desde la ficha.** En la línea de tiempo, **Añadir › Escribir mensaje**: eliges WhatsApp/Telegram/SMS o correo, escribes el texto y se abre la app con él puesto. Después pregunta **«¿Lo has enviado?»** y, si sí, lo guarda en la línea de tiempo con el texto. Los mensajes de chat llevan un enlace **«Abrir el chat»**.
+- **Servidor:** `/api/upcoming/widgets` incluye ahora los eventos del calendario (respeta «Solo Ocupado» y el espacio privado: nunca manda lo privado).
+- Dependencias: lucide-react 1.92 y tar 8.1.9. `npm audit` limpio.
+
+## 3.1.2 — El calendario, integrado en Fechas y más pulido
+**Sin migraciones** y sin cambios nativos; se recomienda la APK nueva para tener la pestaña en el móvil. Retoca la 3.1.0 (la vista de calendario).
+
+- **Calendario como pestaña de Fechas**, junto a Eventos, Citas y Efemérides, integrada en la página (sin ventana encima). La ventana «Ver más» de Citas vuelve a ser solo la lista de todas las citas y el botón «Calendario» de Citas desaparece. La pestaña ya tiene su icono de líneas en el modo Minimalista.
+- **Barra superior única**: **Semana | Mes**, **Hoy** y **Filtros** van en la misma fila.
+- **Solo los calendarios marcados para mostrar** salen en la fila de calendarios. Para ocultar o mostrar uno se usa el engranaje.
+- **Filtrar por un calendario**: al pulsar uno en la barra se ven solo sus eventos y aparece un embudo en su botón; al pulsarlo de nuevo se quita el filtro.
+- **Mes con más sitio para los eventos**: el número del día es más pequeño y, en pantallas anchas, cada día enseña los títulos de sus eventos con el color de su calendario (hasta tres y «+N más»); en el móvil, puntos de color.
+- **Los puntos de color** ya no se ven grises ni vacíos: siempre llevan el color de su calendario (con un aro blanco sobre el día marcado).
+- **Flechas de mes y de semana** más proporcionadas a la letra del título.
+- **Vista Semana**: ahora indica el **número de semana del mes** («Semana 3 de diciembre»).
+- **Menú «Añadir»** de la línea de tiempo de la ficha: ya no se corta dentro de la tarjeta ni queda tras la barra inferior.
+- **Dependencias:** `@hono/node-server` 2.1.13; `npm audit` sin avisos.
+
+## 3.1.0 — Calendario con todos tus calendarios
+**Sin migraciones** y sin cambios nativos: la APK 3.0.0 sigue valiendo (la vista nueva es de la web, que la app ya incluye al actualizar el servidor y la APK; con la APK 3.1.0 también en el móvil).
+
+- **Vista de calendario con todos los calendarios.** En **Fechas › Citas** hay un botón nuevo, **Calendario**, que abre las vistas **Semana** y **Mes** con los eventos de **todos** los calendarios conectados (Fastmail, CalDAV y Google) superpuestos a tus citas, **con los mismos colores que tienes en cada calendario**. Los de otros calendarios son de solo lectura, se leen en el momento y **no se guardan** en Agendario; los que Agendario ya había escrito en un calendario no salen dos veces. Las repeticiones (semanales, mensuales…) salen en cada día que toca.
+- **Al pulsar un día, su agenda completa.** Franja con la fecha y un conmutador **Agenda | Horas**. En **Agenda**, una lista con tus citas y los eventos de todos los calendarios por hora, cada uno con la barra y la etiqueta del color de su calendario. En **Horas**, bloques por horas con el color de cada calendario y **un toque en un hueco libre crea una cita a esa hora** (se anota en la ficha del contacto y se guarda en el calendario que elijas).
+- **Nueva cita desde el propio día**, con el botón **Nueva cita** de cada día (a las 9:00, o a la próxima hora si es hoy).
+- **Tú decides qué se ve.** Tocando el nombre de un calendario lo muestras u ocultas; en el engranaje eliges su **color propio** (o vuelves al del calendario) y la opción **«Solo Ocupado»**, que enseña esos eventos sin título ni lugar (pensada para los calendarios de empresa).
+- **Puntos de color** en cada día de la semana y del mes, uno por calendario.
+- **Citas: el menú «Añadir» de la línea de tiempo** (en la ficha de un contacto) ya no se corta dentro de la tarjeta ni queda detrás de la barra inferior: sale por encima de todo, con el estilo de cristal, y se abre hacia arriba si abajo no cabe.
+- **Dependencias al día:** `@hono/node-server` 2.1.13 (corrección menor); `npm audit` sin avisos; siguen pendientes solo las versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7).
+- Importante: las repeticiones se piden ya expandidas al servidor de calendario; si no las admite, Agendario expande las sencillas (diaria, semanal, mensual y anual). Las muy raras pueden verse solo en su primer día.
+
+## 3.0.1 — Ficha web más fluida, orden por fecha de creación y Duplicar más completo
+Es una versión de pulido sobre la 3.0.0. **Sin migraciones** y sin cambios nativos: la APK 3.0.0 sigue valiendo (el orden por fecha de creación en la app necesita la 3.0.1).
+
+- **Ficha en la web: adiós al «temblor».** Al desplazar la ficha, la fila **Editar · Duplicar · Historial · Borrar** se pliega igual que la portada y los botones grandes, y vuelve al subir. La causa del temblor eran dos cosas del navegador (recolocar el desplazamiento al cambiar la altura de la banda y acortarse la página al plegarla): se han atajado las dos, y se ha probado bajando y subiendo a pasos de rueda sin ningún salto.
+- **Botones Llamar / WhatsApp / Correo / Compartir más suaves.** Ya no se estrechan de golpe: la fila entera, la altura y el ancho de los botones se encogen a la vez con una curva suave, y el texto se desvanece mientras se pliega.
+- **Ordenar la lista por «Fecha de creación».** Nueva opción en «Ordenar por» (los más recientes primero). En ese orden cada contacto muestra bajo el nombre «Creado el…», y no hay abecedario lateral.
+- **Duplicar contacto copia ahora también las etiquetas, la foto y la portada.** Las etiquetas son las mismas que ya tenías (no se crean nuevas) y la foto y la portada se copian como ficheros propios: borrar o cambiar la foto de uno no afecta al otro. Sigue sin copiar historial, apuntes, citas, avisos, regalos ni enlaces de sincronización.
+- **Dependencias al día:** sin cambios necesarios (Hono 4.13.27 ya incluye el último parche, 4.13.26; `npm audit` sin avisos). Siguen pendientes solo versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7), que se prueban aparte.
+
+## 3.0.0 — Contactos privados, citas y ficha renovadas, correo de avisos y asistente inicial
+La 3.0.0 es la versión definitiva de lo que se probó en la beta privada. Incluye todo lo de la 2.10.2.
+
+- **Contactos y cosas privadas.** Puedes marcar como **privado** (o **más privado**) un contacto entero o cosas sueltas: fechas importantes, ideas de regalo, apuntes, llamadas y citas. Con el espacio privado cerrado, Agendario **no entrega** nada de eso: ni en la lista, ni en el buscador, ni en fechas, regalos, citas, widgets, avisos del móvil o exportaciones. Con el espacio abierto salen igual que lo demás, con su candado. Se abre con tu clave (la web con un atajo de teclado o 5 toques en la cabecera; la app con 5 toques) y se bloquea solo al salir de la app, apagar la pantalla, cambiar de pestaña o tras unos minutos sin actividad (1 a 30, a tu gusto). **Una clave adicional opcional** abre también lo «más privado», y quien solo conoce la primera clave no ve que existe. Lo privado **no se sincroniza** con Gmail, Fastmail, CardDAV, calendarios ni Todoist, y con el espacio abierto no se guarda nada en el dispositivo. Ajustes › Cuenta.
+- **Todas las citas, rehecha.** Tres vistas: **Lista** (una banda por día con la fecha grande, hora de inicio y fin, barra con el color del proyecto, lugar y personas), **Semana** (tira de siete días y agenda por horas) y **Mes** (cuadrícula con puntos y las citas del día elegido). Arriba a la derecha, **Hoy** y **Filtros** (desde cuándo, solo futuras y proyecto).
+- **Ficha del contacto con «Línea de tiempo».** Citas, llamadas y apuntes juntos en un recuadro con desplazamiento: lo anterior arriba (en otro tono), una línea **HOY** y lo próximo debajo. Filtros Todo · Citas · Llamadas · Apuntes, filtro por proyecto, botón **Añadir** (nueva cita, anotar llamada, nuevo apunte) y botón **Hoy** para volver al punto de partida.
+- **Ficha más cuidada.** Sin portada, la foto sube y no deja hueco. Al desplazar en la web, la portada se desvanece y Llamar / WhatsApp / Compartir se quedan en iconos pequeños. **Borrar** ya no se cae a otra línea. Las **etiquetas** van en una sola línea con flechas en el móvil, y se pueden seguir añadiendo y quitando.
+- **Duplicar contacto** (en la ficha): crea «Nombre (copia)» con sus datos, fechas importantes y direcciones, sin historial, citas, avisos, regalos, etiquetas ni foto.
+- **Correo de avisos** (Ajustes › Cuenta): cada usuario elige Fastmail, Gmail u otro servidor SMTP y puede enviarse un correo de prueba. Sirve, por ejemplo, para avisarte si alguien falla varias veces con la clave del espacio privado.
+- **Asistente de configuración inicial**: en una cuenta nueva guía por el espacio privado, el correo de avisos, Fastmail/Gmail y Todoist; todos los pasos se pueden saltar y se repite desde Ajustes › Cuenta.
+- **Modo prueba** para servidores de pruebas (sin sincronizar con cuentas externas ni copias programadas): lo ven todos y solo lo cambia el administrador (Ajustes › Servidor).
+- **Docker Hub:** la publicación de la imagen ya no se queda colgada.
+- **Dependencias al día:** `nodemailer` 10 (corrige varios avisos de seguridad de la 7), Hono 4.13.27, `@hono/node-server` 2.1.12. `npm audit` sin avisos.
+- **Migraciones** 0045 a 0049 (espacio privado y marcas de privacidad; se aplican solas al actualizar y las copias anteriores se restauran igual). **Se recomienda instalar la APK nueva** (la compila GitHub Actions al subir la etiqueta). La app «Agendario β» de las pruebas es otra aplicación: se puede desinstalar.
+
+## 3.0.0-beta.16 — Beta privada: línea de tiempo con lo pasado por delante
+- **Línea de tiempo de la ficha, en un solo recuadro con desplazamiento.** Arriba están las **anteriores** (la más antigua arriba, sobre un fondo de otro tono para que se vea que ya pasaron), luego una línea **«HOY»** y debajo las **próximas**, la más cercana primero. Al abrir la ficha el recuadro queda colocado en «Hoy»; para ver lo pasado, basta con subir. Ya no hay botón «Ver las N anteriores»: sale todo.
+- **Filtro por proyecto** en la misma fila que Todo · Citas · Llamadas · Apuntes (solo aparece si hay algún proyecto en la ficha) y un botón **«Hoy»** que te devuelve a la línea de hoy si te has desplazado.
+- Incluye todo lo de la beta.15 (citas en Lista · Semana · Mes con «Hoy» y «Filtros», y el arreglo de `docker.yml`). Sin migraciones.
+
+## 3.0.0-beta.15 — Beta privada: citas y ficha rehechas
+- **«Todas las citas» rediseñado.** Tres vistas con un selector arriba: **Lista**, **Semana** y **Mes**. Cada día lleva su banda con la fecha bien grande y el número de citas («Martes 22 diciembre · 2 citas»), la hora de inicio y fin en su propia columna, una barra con el color del proyecto y el lugar y las personas debajo del título, de modo que se ve claramente dónde empieza y acaba cada cita.
+- **Semana:** flechas para pasar de semana, tira con los siete días (con puntos donde hay citas) y la agenda del día con las horas. **Mes:** cuadrícula con el día de hoy marcado y los puntos de cada día; debajo salen las citas del día elegido.
+- **Botones «Hoy» y «Filtros»** arriba a la derecha. El selector de proyecto desaparece de la cabecera y pasa dentro de «Filtros» (desde qué fecha, solo citas futuras, proyecto y «Quitar filtros»). Un puntito avisa de que hay filtros puestos.
+- **Ficha del contacto: una sola «Línea de tiempo»** en lugar de las pestañas «Llamadas y apuntes» y «Citas». Arriba, **«Añadir»** (nueva cita, anotar llamada, nuevo apunte) y los filtros Todo · Citas · Llamadas · Apuntes con su cuenta. Primero **PRÓXIMAS** (la más cercana arriba) y luego **ANTERIORES** (la más reciente arriba), con sello de fecha y etiquetas de color por tipo (cita, llamada, perdida, apunte). Se pueden seguir editando, borrando y deslizando las llamadas como antes.
+- **Docker Hub:** la publicación de la imagen ya no se queda colgada (QEMU fijado a una versión estable, límite de 30 minutos y las betas se compilan solo para amd64; las estables siguen siendo amd64 y arm64).
+- Sin migraciones.
+
+## 3.0.0-beta.14 — Beta privada: clave adicional protegida
+- **Cambiar la clave adicional ahora exige la propia clave adicional.** Antes, quien solo conocía la clave 1 podía poner una clave 2 nueva y ver lo «más privado». Ahora, si ya hay clave 2 y se intenta cambiar con la clave 1, la app responde con un **error de servidor genérico** (para que no delate que existe otra clave) y, si tienes el correo de avisos configurado, **te llega un correo** avisando del intento (como mucho uno cada 10 minutos; sin aviso dentro de la app). Si no hay clave 2, se pone con la clave 1 como siempre. **Ojo:** si se olvida la clave 2, lo «más privado» no se puede reabrir ni reasignar. Las claves adicionales creadas con versiones anteriores no quedan protegidas hasta que se vuelvan a poner una vez.
+- **Asistente:** el título del paso del espacio privado pasa a «Tu espacio aún más personal» y el del paso de cuentas, «Tus contactos, donde tú los quieras».
+- Sin migraciones (la marca va en los ajustes).
+
+## 3.0.0-beta.13 — Beta privada: asistente de configuración rehecho
+- **El asistente de configuración inicial, más cuidado:** barra de título con el logo de Agendario y «Asistente de configuración de Agendario», diseño de cristal como el resto de la app, todo centrado y con más margen, y una **barra de progreso** de seis pasos (hecho ✓ · saltado – · paso actual).
+- Cada paso abre con su frase: «Ten tu espacio solo para ti…», «No solo de notificaciones se vive.», «Tus contactos son tuyos, pero puede que desees tenerlos a mano en otros servicios.» y «Que no se te pase nada, apúntalo en tu lista de tareas.» (con aviso de que pronto habrá más servicios).
+- En el paso del espacio privado solo se ofrece **«Crear espacio privado»** (sin hablar de la segunda clave) y el texto del correo de avisos ya no menciona los fallos de clave.
+- Sin cambios en el servidor ni migraciones.
+
+## 3.0.0-beta.12 — Beta privada: correo de avisos y asistente inicial
+- **Correo de avisos** (Ajustes › Cuenta). Cada usuario elige su servicio —Fastmail, Gmail u otro servidor SMTP— y la app le pide solo los datos de ese. Fastmail y Gmail usan una contraseña de aplicación. Hay botón de correo de prueba. Si alguien falla 5 veces seguidas con la clave del espacio privado (y cada 5 más), Agendario avisa al correo de la cuenta; el mensaje no lleva claves ni datos privados. Sin migraciones (se guarda por usuario en los ajustes).
+- **Asistente de configuración inicial.** En una cuenta nueva (sin contactos) sale solo la primera vez y guía por: espacio privado, correo de avisos, Fastmail/Gmail y Todoist. Todos los pasos se pueden saltar y se repite desde Ajustes › Cuenta › «Abrir el asistente».
+- **5 toques en la cabecera:** ahora han de ser seguidos. Un toque en cualquier otra parte (o en un botón de la cabecera) reinicia la cuenta.
+- Incluye los arreglos de las betas 10 y 11: ya no sale «sin conexión» al meter la clave en la app, y la banda «BETA» del icono va abajo, a lo ancho. **Hay que instalar la APK nueva** (la compila GitHub Actions al subir la etiqueta).
+- Nueva dependencia del servidor: `nodemailer`.
+
+## 3.0.0-beta.11 — Beta privada: banda «BETA» abajo
+- **El icono de la beta lleva ahora una banda amarilla «BETA» en la parte inferior**, a lo ancho de todo el icono (antes era una cinta en diagonal arriba a la izquierda que apenas se veía). Se aplica a todos los iconos, incluidos los de cada tema de color. La pone la compilación de la APK; no cambia nada en el servidor ni en la web.
+
+## 3.0.0-beta.10 — Beta privada: arreglo al meter la clave en la APK
+- **Arreglado el «sin conexión» al meter la clave en la app.** El servidor no permitía la cabecera nueva `X-Privado` entre las de la APK (CORS), así que en cuanto el espacio se abría, las peticiones se bloqueaban y la app creía estar sin conexión. En la web no pasaba. Sin migraciones.
+
+## 3.0.0-beta.9 — Beta privada: nuevo diseño «marcar y ocultar» y botón Duplicar
+- **Giro de diseño del espacio privado: se acabó el cifrado.** Lo privado ahora son tus datos de siempre con una **marca** (privado o más privado). Con el espacio cerrado, el servidor **no los entrega** (ni la lista, ni el buscador, ni las fechas, regalos, apuntes, citas, widgets, avisos del móvil ni exportaciones); con el espacio abierto salen **exactamente igual que los demás, con su candadito**. La ficha de un contacto privado es la ficha normal, con todas sus opciones, su foto y su diseño.
+- **Se puede marcar un contacto entero o cosas sueltas**: botón «Hacer privado» en la ficha (arrastra sus fechas, ideas, apuntes y las citas que son solo suyas) y selector «Privacidad» en cada fecha, idea de regalo, apunte o cita (al crearla y al editarla). Lo nuevo de un contacto privado nace privado (se puede cambiar).
+- **Lo privado no se sincroniza**: un contacto privado no va a Gmail, Fastmail ni CardDAV, y sus citas privadas no van a ningún calendario ni sus avisos a Todoist. Una cita privada de un contacto normal no se envía al calendario, pero las demás citas del mismo contacto sí. **Lo que ya estaba copiado fuera se queda como está**: Agendario deja de tocarlo y no borra nada de fuera (si quieres quitarlo, lo borras tú allí). Al volver a hacerlo normal se reanuda la sincronización sin duplicar.
+- **Claves**: la clave 1 abre «privado»; la clave adicional (opcional) abre también «más privado». Mínimo 4 caracteres; tras 5 fallos hay esperas cada vez más largas. Las claves se guardan solo como huella (argon2). Cambiar la clave adicional ya **no pierde nada** (lo marcado como «más privado» se abre con la nueva). Sin recuperación por correo: si olvidas las claves, lo marcado sigue en el servidor y se podría desmarcar entrando en la base de datos.
+- **Con el espacio abierto, nada se guarda en el dispositivo** (ni copia sin conexión, ni cola de cambios, ni caché de pantallas), y al bloquear se vacían las pantallas abiertas y se recalculan los avisos del móvil sin lo privado. Exportar datos y descargar copias de seguridad exigen tener el espacio abierto (llevan todo).
+- **Lo cifrado en las betas 3 a 8 deja de poder abrirse** (eran pruebas): si algo importa, vuelve a crearlo y márcalo.
+- **Nuevo, para todos: «Duplicar» contacto** (en la ficha): crea «Nombre (copia)» con nombre, empresa, cargo, cumpleaños, teléfonos, correos, webs, direcciones, notas y fechas importantes. No copia historial, apuntes, citas, avisos, regalos, etiquetas ni la foto. Abre la ficha de la copia.
+- **Migración 0049** (columnas `private_level` y tabla `private_keys`; valores por defecto, las copias anteriores restauran igual). Sin cambios en la APK aparte de lo de la web.
+- Aún no se pueden marcar teléfonos o correos sueltos de un contacto (solo contacto entero, fechas, ideas, apuntes y citas).
+
+## 3.0.0-beta.8 — Beta privada: el contacto privado es uno más de la lista, con su ficha completa, y se arregla el cierre de la app
+- **El contacto privado ya no sale aparte.** Con el espacio abierto aparece **en la lista de contactos, en su sitio por orden y con su candado** (azul: privado; rojo: más privado), y con el buscador se encuentra por nombre, empresa, teléfono o correo. Con el espacio cerrado, o con la clave del otro nivel, no hay ni rastro ni hueco. Con una etiqueta elegida o en «Favoritos» no entran.
+- **Su ficha completa, que se edita ahí mismo**: teléfonos, correos, webs, direcciones, cumpleaños, notas, fechas importantes, ideas y regalos, apuntes y llamadas. Se puede cambiar el contacto, añadir, editar y borrar fechas, ideas y apuntes; todo se vuelve a cifrar al guardar y el servidor solo ve texto ilegible. Las citas, avisos, relaciones, etiquetas, fotos y adjuntos se conservan cifrados y se cambian al «Hacer normal», que devuelve todo (con los cambios hechos) con las mismas ids. Nuevo en el servidor: `PUT /api/vault/blobs/:id`.
+- **Lo privado, mezclado con lo normal en la ficha de un contacto normal**: las fechas privadas entran en «Fechas importantes» ordenadas por cercanía junto a las demás; los apuntes privados, en «Apuntes y llamadas» por fecha; las ideas y los regalados privados, dentro de la misma lista de Ideas / Regalados. Cada uno con su candado. Citas y las listas generales (Regalos, Fechas, Citas) siguen con lo privado debajo; pasan a mezclarse en una próxima beta.
+- **Icono beta con una banda «BETA» abajo, a todo lo ancho** (se veía poco en la esquina). También en los iconos por tema y en el monocromo.
+- **Arreglado el cierre de la app beta** («Se ha producido un error con Agendario β») al conectar o al ir a inicio: al cambiar el icono del lanzador se buscaba un componente con el nombre del paquete de la beta, que no existe. Ahora usa el nombre correcto y un fallo ahí ya no puede cerrar la app. La versión normal no se veía afectada.
+- **Número de versión de la APK beta**: el `versionCode` suma el número de beta (3000008), para que Android ofrezca actualizar de una beta a la siguiente sin desinstalar.
+- Sin migraciones nuevas.
+
+## 3.0.0-beta.7 — Beta privada: al día con la 2.10.2 y cinta «BETA» en el icono
+- **La beta incorpora todo lo de la versión normal hasta la 2.10.2** (2.9.1, 2.9.2, 2.10.0, 2.10.1 y 2.10.2: widgets nuevos, «Felicitar» en cada fecha, citas más cómodas, bloqueo con PIN, ajustes reorganizados, calendarios que no quieres usar, etc.). Lo de la beta sigue donde estaba: el espacio privado va en Ajustes › Cuenta, justo bajo la privacidad del PIN, y el interruptor del modo prueba ahora está en **Ajustes › Servidor** (solo administrador).
+- **Icono de la app beta con una cinta amarilla «BETA»** en diagonal, como la de Agendario Lite (también en los iconos de cada tema de color, y en el monocromo de Android 13+). Solo la lleva la APK beta que compila GitHub Actions; la APK normal no cambia.
+- **Migraciones**: se añade la 0048, que repite la de «calendarios ocultos» de la 2.10.2 (con una fecha posterior) para que una base de la beta que ya tenía aplicadas las del espacio privado no se la salte. Sin efecto si la columna ya existe.
+- **Bloqueo más a prueba de fallos**: al pasar a segundo plano, si algo falla limpiando lo descifrado, la app ya no se cae por eso. *Si la app vuelve a darte un error al ir a inicio con el espacio abierto, hace falta el registro de Android o una captura.*
+
+## 3.0.0-beta.6 — Beta privada: modo prueba visible, tiempo de desbloqueo y ajustes con la clave adicional
+- **Modo prueba visible y con interruptor**: cuando el servidor está en modo prueba (sin sincronizar con Gmail, Fastmail, CardDAV, calendarios ni Todoist, ni copias programadas), se ve una franja ámbar en la cabecera y un aviso en «Acerca de». El administrador lo activa o apaga en **Ajustes › Servidor** sin tocar ficheros ni reiniciar: los programadores lo miran en cada vuelta. Lo que se elige ahí manda sobre la variable `MODO_PRUEBA` del servidor. Al apagarlo, avisa de que se retoman las sincronizaciones externas.
+- **Tiempo de desbloqueo configurable** (Ajustes › Espacio privado): se bloquea tras 1, 2, 5 (por defecto), 10, 15 o 30 minutos sin actividad. Se guarda en cada dispositivo. Siempre se bloquea, sin poder desactivarlo, al salir de la app, apagar la pantalla, cambiar de pestaña, cerrar sesión o pulsar el candado.
+- **Ajustes con la clave adicional**: al entrar con la clave adicional, Ajustes › Espacio privado solo muestra «Cambiar clave adicional»; quien solo conoce la clave 1 nunca ve que hay dos. Con la clave 1, «Clave adicional» se ve siempre (no hay ninguna marca que delate si existe) y avisa de que **sustituye la que hubiera y se perdería lo suyo**, pidiendo escribir «sustituir» para confirmar. Cambiarla sin perder nada solo se puede entrando con ella.
+- **Los 5 toques son en la cabecera** (la barra de arriba): el título, el nombre o la foto del usuario y los huecos cuentan; los botones siguen haciendo lo suyo. Textos corregidos.
+- **Nueva cita**: el foco empieza en «Privacidad» (si el espacio está abierto), después «Escribe la cita» y por último el título.
+- Sin migraciones nuevas. La APK beta sigue siendo `es.dagarin.agendario.beta`.
+
+## 3.0.0-beta.5 — Beta privada: hacer privado sin perder nada, y lo privado en su sitio
+- **«Hacer privado» ya no pierde nada.** Antes de confirmar, Agendario te cuenta lo que tiene el contacto (fechas, ideas y regalos, apuntes y llamadas, citas, avisos, relaciones, etiquetas, historial, fotos y archivos). Todo se guarda cifrado en un solo paquete y solo después se borra de Agendario (sin papelera). **No se toca nada fuera**: Gmail, Fastmail, CardDAV, calendarios y Todoist se quedan como están; Agendario ignora esas copias mientras el contacto es privado (así no vuelven a entrar) y las retoma al volverlo normal, sin duplicar. Al volverlo normal, **vuelve todo como estaba, con las mismas ids**, el historial incluido: lo que se anotó mientras era privado en la ficha cifrada vuelve también.
+- **Lo compartido con otras personas** (citas, regalos recibidos, avisos con varias personas) **sigue existiendo para ellas**; del contacto privado solo se guarda y se recompone su parte. Lo que era solo suyo se guarda entero. Si al volver algo ya no se puede recomponer (por ejemplo una cita compartida que se borró), te lo dice.
+- **Lo privado se ve en su sitio**, con un candado azul y un borde azul tenue: ideas y regalos, fechas (ficha y calendario de Fechas), citas, apuntes y llamadas, y las listas generales de Regalos y de Citas. Con el espacio bloqueado desaparece sin dejar hueco y no cuenta en los contadores. El recuadro «Privado» de la ficha queda para añadir.
+- **«Lo nuevo de este contacto es privado»**: interruptor en el recuadro «Privado» de la ficha. Los apuntes, regalos, citas y fechas nuevos de ese contacto nacen cifrados (se puede cambiar al crearlos).
+- **Menos fugas**: al pasar un contacto a privado se retiran sus avisos y citas de las notificaciones del móvil y de la caché de la app; al irse la app a segundo plano se bloquea el espacio.
+- **APK beta**: la versión beta de la app es otra aplicación (`es.dagarin.agendario.beta`, «Agendario β») que convive con la normal, sin capturas ni miniatura en «recientes».
+- Nuevo: migraciones 0046 (tabla `vault_blobs`, solo texto cifrado) y 0047 (`sync_ignored`, fichas externas que se ignoran).
+
+## 3.0.0-beta.4 — Beta privada: el número de beta se ve
+- La versión pasa a llevar el número de beta (`3.0.0-beta.4`) y se muestra completa en el pie de la pantalla, en «Acerca de», en el inicio de sesión y en el título del Changelog, para saber siempre qué entrega estás usando.
+
+## 3.0.0-beta.3 — Beta privada: abrir el espacio privado desde la web del móvil
+- En la web del móvil (pantallas estrechas) el espacio privado se abre con **5 toques seguidos, en menos de 3 segundos, sobre el logo** de la cabecera; el título también sigue valiendo. Del segundo toque en adelante el logo no vuelve a navegar. En el ordenador el logo sigue siendo un enlace normal y se usa el atajo de teclado.
+- Ajustes › Cuentas › Espacio privado explica el gesto del móvil junto al atajo de teclado.
+
+## 3.0.0-beta.2 — Beta privada: lo privado se ve y se edita completo
+- **Elementos privados con todos sus campos.** Un regalo privado muestra su enlace (clicable), precio, estado, ocasión, evento, valoración y notas; una cita, su día, hora, lugar, notas y cómo fue; una fecha, su tipo y día; un apunte o llamada, su tipo, hora, duración, canal y texto. Se editan con el mismo tipo de formulario que los normales, y al devolverlos a «Normal» vuelven con todo.
+- **«Privacidad» al crear**, no solo al editar: ideas de regalo, citas, fechas importantes y apuntes o llamadas llevan un selector Normal / Privado / Más privado. Si eliges privado, se guarda directamente cifrado y nunca en claro. Los regalos ya marcados como «Regalado» también pueden pasarse a privado.
+- **Nuevo elemento privado** desde el recuadro «Privado» de la ficha: eliges el tipo (regalo, cita, fecha o apunte) y rellenas sus campos de verdad.
+- **Diálogos con margen**: cuadros de clave, cambio de clave, creación y ficha de contacto privado ya no quedan pegados a los bordes.
+- **Aviso claro sin HTTPS**: el cifrado del navegador solo funciona con `https://` o `localhost`; si no está disponible, se explica en lugar de dar un error genérico.
+- Los campos de clave piden a los gestores de contraseñas (Bitwarden, 1Password, LastPass) que no los rellenen ni ofrezcan guardarlos.
+- Lo privado nuevo no admite fotos ni archivos adjuntos; las citas privadas no llevan calendario ni avisos del móvil (se pierde también si se pasa una existente).
+
+## 3.0.0-beta.1 — Beta privada: espacio privado cifrado (rama `beta-privado`)
+- **Espacio privado opcional**: lo que guardes dentro se cifra en tu navegador o app con tu clave (AES-256-GCM, llave derivada con PBKDF2-SHA256 de 600 000 vueltas). **El servidor nunca ve la clave ni el contenido**: solo guarda texto cifrado. Funciona igual en la web y en la app, y al cambiar de móvil basta con la clave. **Sin recuperación**: si olvidas la clave, lo privado se pierde.
+- **Cómo se abre**: en el móvil, **5 toques seguidos** (en menos de 3 segundos) en el título de la cabecera; en la web, un **atajo de teclado** (por defecto Ctrl+Alt+P, Cmd+Opción+P en Mac) que se puede cambiar en Ajustes. Con el espacio abierto aparece un **candado azul** en la cabecera; al pulsarlo se bloquea. Se bloquea solo al salir de la app, al apagar la pantalla, al cerrar sesión o a los 5 minutos sin tocar nada.
+- **Crear y cambiar claves**: Ajustes › Cuentas › Espacio privado. Al cambiar una clave se bloquea y hay que volver a entrar con la nueva.
+- **Dos niveles (clave adicional, opcional)**: la clave 1 abre el nivel 1; una clave adicional abre los dos niveles. El baúl de claves mide siempre lo mismo y tiene una casilla reservada, tenga o no clave adicional, para que desde fuera no se note si se usa. «Clave adicional» solo aparece tras entrar a mano con la clave 1. Con la clave 1, lo «Más privado» no aparece en ningún sitio.
+- **Pasar a privado lo que ya existe**: en regalos (ideas), citas, fechas importantes y apuntes/llamadas, el diálogo de editar lleva un selector **Normal / Privado / Más privado**. Se guarda cifrado y se borra el original (también del calendario si estaba sincronizado). Las fotos y los adjuntos no se pasan. Desde el recuadro «Privado» de la ficha se puede devolver a normal.
+- **Contactos enteros privados**: botón «Hacer privado» en la ficha. Se pasan los datos del contacto, sus fechas, ideas de regalo y apuntes; se borra del servidor sin pasar por la papelera (y de Gmail, Fastmail y calendarios en la siguiente sincronización). No se pasan: foto, etiquetas, citas, avisos, regalos recibidos ni relaciones. Se ven en «Contactos privados» (arriba de la lista) con el espacio abierto, y se pueden devolver a normal.
+- **Elementos privados nuevos**: recuadro «Privado» en la ficha (notas, regalos, citas y fechas) que solo existe con el espacio abierto.
+- **`MODO_PRUEBA=1`** (variable del servidor): no sincroniza con cuentas externas ni lanza copias programadas. La beta se instala con `docker-compose.beta.yml` en una carpeta y puerto aparte (ver `docs/BETA-INSTALAR.md`).
+- **Migración 0045** (tablas `vaults` y `vault_items`, también en las copias de seguridad, siempre cifradas).
+- Pendiente: ocultar lo privado en avisos, widgets, buscador y sincronizaciones activas, la APK beta y retirar de las copias lo que ya estuviera en claro antes de pasarlo a privado.
+## 2.10.2 — Widgets con aspecto de cristal, calendarios de Google a tu medida y avisos más claros al subir ficheros
+- **Widgets de Android** (hace falta la APK 2.10.2):
+  - **Las fotos de las fichas tienen efecto cristal**: reborde luminoso, reflejo en la esquina y brillo arriba, como un cristal, en Próximas fechas y en Efemérides.
+  - **El semáforo destaca más**: punto más grande con aro blanco y resplandor; el rojo (falta regalo) y el ámbar (se acerca) son los más llamativos.
+- **Calendarios**:
+  - **Reconectar sin borrar**: si una cuenta falla, la fila sale en rojo con un botón **Reconectar**. En **Ajustes** de la cuenta puedes elegir otra vez la cuenta de Google (por ejemplo, tras volver a conectar Gmail) y pulsar **Revisar conexión**, sin perder las citas enlazadas.
+  - **El botón «Añadir cuenta» pasa a llamarse «Conectar calendario»** (lo que hace es usar una cuenta que ya tienes enlazada) y se explica en el diálogo.
+  - **Elige qué calendarios quieres usar**: al conectar una cuenta (y luego en **Ajustes**) marcas los que te interesan. Los demás no salen al elegir calendario de una cita ni al traer eventos.
+- **Subir ficheros grandes**: si Nginx Proxy Manager corta una subida por tamaño, ahora se dice «El fichero es demasiado grande para el servidor…» (y, si tarda demasiado, «El servidor ha tardado demasiado…») en vez de «Error 413». Si lo rechaza Agendario, dice su límite (600 MB las copias, 32 MB lo demás). **Manual y README**: en la configuración de Nginx Proxy Manager se indica el bloque completo de **Advanced** (`client_max_body_size 700m;`, `proxy_request_buffering off;`, `proxy_read_timeout 600s;`, `proxy_send_timeout 600s;`), necesario para importar o restaurar copias.
+- Base de datos: columna nueva en las cuentas de calendario (migración 0045; las copias anteriores se restauran igual).
+
+## 2.10.1 — Widgets de fechas con la foto de fondo, reconectar Gmail y enlaces de Maps de la app
+- **Widgets de Android** (hace falta la APK 2.10.1):
+  - **Próximas fechas con la foto del contacto de fondo** (si la tiene), con el texto abajo sobre un degradado; sin foto, la ficha lisa con sus iniciales.
+  - **Letra más grande** en Próximas fechas y en Efemérides.
+  - **Una sola columna con menos de 3 casillas de ancho**: una ficha grande por fila, con **un solo evento** si el widget es bajo y **varios apilados** si es alto. Desde 3 casillas de ancho, dos columnas como antes.
+  - **Modo lista**: en los ajustes de Próximas fechas y de Efemérides (al colocarlos o con «Reconfigurar») eliges **Fichas** o **Lista** (filas compactas, tantas como quepan).
+- **Gmail: reconectar una cuenta cuando Google retira el permiso**: antes la cuenta seguía poniendo «✓ Conectada» y no había botón para arreglarlo. Ahora sale un aviso ámbar con el botón **Volver a conectar**, y cada cuenta tiene un botón **Revisar conexión** que comprueba el permiso en el momento. En la ayuda se explica que, si el permiso caduca a los 7 días, la app de Google estaba «en pruebas».
+- **Enlaces de Google Maps copiados desde la app** (`maps.app.goo.gl/…`): ya se reconocen. Esos enlaces traen solo el nombre del lugar, sin coordenadas; ahora Agendario las lee de la página del lugar y, si hace falta, prueba varias formas de buscar la dirección («C.» → «Calle», sin barrio ni código postal).
+- **Efemérides**: los botones de las ventanas de editar y de lectura tienen el **efecto cristal** como el resto de diálogos.
+- **Importar un fichero cifrado con la contraseña equivocada** ahora dice claramente «Contraseña incorrecta».
+- Sin migraciones. Dependencias: sin cambios (`npm audit --omit=dev` limpio; solo quedan versiones mayores).
+- **Es necesaria la APK 2.10.1** para los widgets nuevos; el resto funciona en la web y con la APK anterior.
+
+## 2.10.0 — Widgets en fichas con efemérides y fondo de cristal, PIN y huella, «Exportar mis datos» y ajustes reorganizados
+- **Widgets de Android** (hace falta la APK 2.10.0):
+  - **Próximas fechas** pasa a **fichas** con la **foto del contacto** (o sus iniciales), cuánto falta y el semáforo del regalo, **de la fecha más cercana a la más lejana desde hoy**. Según el tamaño: 2×2 → 1 ficha, 4×2 y 2×4 → 2, 2×6 → 3, 4×4 → 4, 4×6 → 6.
+  - **Widget nuevo «Efemérides»**: mismas fichas, con la **foto de la efeméride a toda la ficha** y los años que se cumplen. Se puede quitar la foto en sus ajustes.
+  - **Fondo sólido o cristal**, a elegir en cada widget (también en Favoritos y Nueva idea): al colocarlo sale una pantalla de ajustes (sólido o cristal; con cristal, transparencia suave, media o intensa) y se puede volver a abrir **dejando pulsado el widget y eligiendo «Reconfigurar»** (Android 9 o posterior; depende del lanzador del móvil). Por defecto, sólido. Un widget no puede desenfocar el fondo: el cristal es un velo translúcido con borde.
+- **Privacidad: PIN y huella (opcional)**: en **Ajustes → Cuenta → Privacidad y bloqueo**. Un PIN de 4 a 8 cifras para abrir Agendario en ese dispositivo y, en la app, **huella o cara**; eliges cuándo se vuelve a pedir (al abrir o tras 1, 5 o 15 minutos) y si se oculta el contenido en «apps recientes» y capturas. Es un bloqueo de pantalla por dispositivo: el PIN no es tu contraseña, no viaja al servidor y no cifra datos. Tras 5 fallos hay que esperar; si lo olvidas, se cierra la sesión y se vuelve a entrar con la contraseña. Llamadas, notificaciones y widgets no piden el PIN.
+- **Exportar mis datos** (Ajustes → Datos): fichero `.agendario` con toda tu agenda (contactos y fotos, etiquetas, favoritos, fechas, y a elegir efemérides, regalos, apuntes y citas, avisos y proyectos, deseos), **sin usuarios, ajustes ni sincronización**, con cifrado opcional. Se **importa** en el mismo sitio que la copia de la Lite («Importar un fichero .agendario…»); importarlo dos veces no duplica.
+- **Ajustes reorganizados por función**: Cuenta · Contactos (sincronización, Gmail, Fastmail, CardDAV, mensajería) · Fechas (calendarios, calendario para suscribirse, santos) · Avisos y tareas (Todoist, avisos de regalos y gestos) · Datos (exportar e importar) · Apariencia · Servidor (solo admin: usuarios, disco, copias, dirección de las listas de deseos). Los enlaces antiguos siguen llevando a su sitio.
+- **Posponer un aviso «Dentro de…»**: un número de minutos, horas, días o semanas; recuerda el último que usaste. Vale en todos los sitios que posponen (también desde la notificación del móvil).
+- **Efemérides**: botón **Borrar** también al editar (abajo a la izquierda) y en la vista de lectura, en el mismo sitio.
+- **Ficha**: las fechas importantes (cumpleaños, santo y demás) salen **de la más próxima a la más lejana desde hoy**.
+- Sin migraciones. Dependencias: sin cambios (`npm audit --omit=dev` limpio; solo quedan versiones mayores). Nuevo en la APK: `androidx.biometric` 1.1.0.
+- **Es necesaria la APK 2.10.0** para los widgets nuevos y la huella; el resto funciona en la web y con la APK anterior.
+
+## 2.9.2 — Retoques de las citas, la cabecera web y el widget de fechas
+- **«Todas las citas» (Ver más)**: se abre con la **Lista** a la izquierda y como vista inicial; el **Calendario** queda a su derecha.
+- **«Escribe la cita»**:
+  - El **calendario elegido** se ve más: el trozo del texto se marca con más fuerza y debajo aparece una etiqueta «Calendario: cuenta · nombre ✓». Al escogerlo, la lista se cierra.
+  - **Ctrl+Intro** (**⌘+Intro** en Mac) guarda la cita **solo desde este cuadro** (ya no desde el resto de campos); la pista del atajo está justo debajo del cuadro.
+- **Web**: se quita el cuadro «Buscar contacto…» de la cabecera. En su lugar, **al pulsar la pestaña Contactos se va siempre directo al cuadro de búsqueda** (también estando ya en Contactos).
+- **Widget Próximas fechas (APK 2.9.2)**: la **letra es algo más grande** en todos los tamaños (de 15 a 22 sp); con poca altura caben menos filas, pero se leen mejor.
+- Dependencias: sin cambios (`npm audit` limpio; solo quedan versiones mayores sin tocar).
+
+## 2.9.1 — Widgets que se adaptan al tamaño, «Felicitar» en cada fecha, citas más cómodas y buscador en la cabecera web
+- **Widgets de Android** (hace falta la APK 2.9.1):
+  - **Próximas fechas** se puede **redimensionar**: según el alto que le des caben **2, 4, 6, 8 o 10 fechas** y **la letra crece** con el tamaño.
+  - **Favoritos** se reparte en filas y columnas según el tamaño y las **fotos son más grandes** (hasta 112 dp), ajustadas al hueco.
+  - Se **quita el widget «Regalo comprado»** (no aportaba nada). Quien lo tuviera puesto lo verá desaparecer; quedan Próximas fechas, Favoritos y Nueva idea de regalo.
+- **«Felicitar» en cada fecha importante**: junto a «Regalar» hay ahora un interruptor **«Felicitar»**: si está marcado, a las 9:00 del día llega el aviso con los botones de escribir, llamar o correo (y «Más tarde»). Viene marcado en **cumpleaños y aniversarios** y se puede marcar en cualquier otra fecha (santos, recuerdos…). Es personal de cada usuario. Ya no se limita al cumpleaños.
+- **Citas**:
+  - El **calendario elegido** se ve claro justo debajo del desplegable (con su cuenta y nombre), o un aviso si la cita se queda solo en Agendario.
+  - **Al elegir con Intro, Tab o un clic** (persona, proyecto, calendario o lugar) ese trozo queda **cerrado**: lo que escribas después no vuelve a abrir la lista ni a buscar.
+  - **Ctrl+Intro** (**⌘+Intro** en Mac) guarda la cita desde cualquier campo.
+- **Efemérides**: el lápiz de «Editar» va ahora **arriba a la derecha** de cada recuadro (se descuadraba en algunas fichas).
+- **Web**: la cabecera lleva un **cuadro de búsqueda de contactos** en el centro, siempre que haya sitio. Al entrar en él te lleva a Contactos con el cursor en su buscador.
+- **Ficha**: en pantallas estrechas, los botones de las fechas importantes pasan a una segunda línea en vez de salirse.
+- Sin migraciones. Dependencias al día (`npm audit` sin avisos; solo quedan versiones mayores por probar).
+- **Es necesaria la APK 2.9.1** para los widgets y la felicitación de fechas marcadas; la web y el servidor funcionan con la APK anterior.
+
+## 2.9.0 — Traer eventos del calendario, widgets y felicitación del día en Android, avisos con varias personas y más
+- **Traer eventos de un calendario a Agendario** (Ajustes › Calendarios › «📥 Traer eventos»): eliges las fechas y los eventos que quieres (de Fastmail, Google Calendar o CalDAV) y se convierten en citas con su título, hora, lugar, notas y aviso. Los **invitados se emparejan por email con tus contactos**; si no hay invitados, Agendario **sugiere** un contacto según el título y tú lo confirmas. Además, cada calendario puede traer **automáticamente** lo próximo (hoy y los 6 meses siguientes). Las citas traídas quedan **sincronizadas en las dos direcciones**. Los eventos repetidos se omiten (Agendario no tiene repetición) y no se duplican los que ya son citas. *Google Calendar está hecho pero aún sin probar con una cuenta real; Fastmail/CalDAV, probado.*
+- **Widgets de Android** (hace falta la APK 2.9.0): **Próximas fechas** (con semáforo: gris si falta mucho, ámbar a ≤30 días sin regalo, rojo a ≤15 sin regalo y verde con el regalo comprado), **Regalo comprado** (con su foto y botón al enlace de la tienda), **Favoritos** y **Nueva idea de regalo**.
+- **Felicitar el mismo día** (APK 2.9.0): a las 9:00, «Hoy es el cumpleaños de…», con botones para **escribir** (con la app de mensajería de ese contacto), **llamar** o **mandar un correo**, y **«Más tarde»** (vuelve a avisar a las 3 horas). No envía nada solo. Se activa o apaga en Ajustes › Avisos.
+- **Avisos con varias personas**: un aviso puede ir con varios contactos («llamar a Ana y a Luis») y sale en la ficha de todos.
+- **Efemérides**: **galería de fotos y archivos** (también PDF) en cada una y botón **«Editar»** directo en cada recuadro.
+- **Cumpleaños dentro de «Fechas importantes»** de la ficha: se ve y se edita junto a las demás fechas (con su regalo, emoji y aviso), y se puede quitar. Al editar un contacto ya no aparece en el formulario.
+- **Citas**: en las listas de direcciones se ve **si cada una viene de un contacto o del buscador**.
+- Los botones de filtro activados («Solo con anotaciones», «Hechos») se ven claramente marcados, en claro y en oscuro.
+- Migraciones 0042–0044 (se aplican solas). Dependencias: tar 8.1.8; `npm audit` sin avisos.
+- **Es necesaria la APK 2.9.0** para los widgets y la felicitación; la web y el servidor funcionan con la APK anterior.
+
+## 2.8.1 — «Escribe la cita»: el lugar elegido queda escrito con su nombre y ya no se come lo que sigue
+- **Al elegir un lugar de la lista** (contacto o dirección del buscador), en la línea queda escrito **su nombre** en vez de lo que habías tecleado a medias («Tecnovis» → «Tecnovisión»).
+- **Arreglo**: después de un lugar, lo que escribías a continuación («con Mar…») se marcaba en rojo como parte del lugar y no salía la lista de personas. Ahora el lugar termina donde debe, la persona se marca aparte y su lista sale bien.
+- **Citas**: el botón **«Borrar»** de la ventana de editar cita va ahora a la **izquierda**, separado de Cancelar y Guardar.
+- **Citas**: en «Un contacto» del lugar, el grupo de delante se llama **«Participantes de la cita»** (antes decía «del proyecto»).
+- **Llamadas y apuntes** (ficha): «Solo con anotaciones» y el desplegable de proyectos van **en la misma fila que «Añadir llamada» y «Añadir apunte»**, y al filtrar sale cuántas quedan («6 de 18»).
+- Sin migraciones. Solo cambia la web (y el lector compartido); la APK 2.8.0 funciona igual.
+
+## 2.8.0 — Fotos (descargar y reutilizar), citas con «Ver más» y calendario, y «Escribe la cita» más fino
+- **Descargar la foto de un contacto en la mayor resolución**: en el visor de la foto (toca la foto en la ficha), botón **«Descargar foto»**. Desde ahora Agendario guarda además la imagen original (hasta 4096 px) para esto; las fotos subidas antes se descargan con el tamaño que ya tenían guardado. En la app se abre con el visor del móvil para guardarla. La foto que se envía a Gmail, Fastmail o CardDAV no cambia.
+- **Reutilizar la foto de otro contacto**: **«Usar la de otro contacto»** en el visor de la foto, y un botón **«Foto de otro contacto»** en la ficha cuando aún no tiene foto. Eliges el contacto, encuadras la foto y queda como copia independiente (si luego cambias la de uno, la otra no se toca). El recorte de fotos ahora conserva más resolución.
+- **Foto de la empresa por defecto**: al **crear** un contacto sin foto cuya empresa es otro contacto de Agendario, se le pone una copia de la foto de la empresa. Después puedes cambiarla o quitarla.
+- **«Escribe la cita»**:
+  - Los **nombres largos** se leen enteros («con Josep Salada y Fernando Flores», con comas o sin espacios).
+  - El **título queda limpio**: ya no se cuelan palabras de enlace («dentro», «a», «el día»…) y «el día 23 de diciembre» se entiende entero.
+  - **Calendario por texto**: «en el calendario Trabajo», «al calendario Familia» o «calendario Trabajo». Se marca en la línea, sale la lista de calendarios al escribirlo y se rellena «¿En qué calendario se guarda?» con ✓. Si no existe, te avisa; si hay dos con el mismo nombre, eliges.
+  - **✓ en «Empieza» y «Acaba»** (en «Desde» y «Hasta» si es todo el día).
+  - La lista de **direcciones de las personas de la cita** solo sale mientras no hay un lugar escrito, y el botón **«Un contacto»** enseña primero los contactos de la cita.
+  - El botón **«Borrar»** pasa a la izquierda del cuadro, separado.
+- **Citas: 4 en pantalla y «Ver más»**, tanto en Fechas como en la ficha del contacto (solo las de esa persona), en próximas y pasadas (las próximas, las más cercanas primero). La ventana «Todas las citas» tiene dos vistas: **Calendario** (los días con cita llevan un punto, azul las futuras y gris las pasadas; con varias, su número entre paréntesis; al pulsar un día salen sus citas) y **Lista** (empieza en hoy, con fecha de inicio a elegir, botones **Hoy** y **Solo futuras** y desplegable de **Proyecto**).
+- **Llamadas y apuntes**: botón **«Solo con anotaciones»** y desplegable para filtrar **por proyecto**.
+- **Arreglo**: al pulsar fuera de una ventana (p. ej. «Nueva cita») la ficha podía quedarse sin desplazarse. El bloqueo del fondo ahora se cuenta y se libera siempre.
+- Dependencias: sin cambios (`npm audit --omit=dev` limpio; las versiones mayores —Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7…— siguen pendientes de probar aparte).
+- Sin migraciones. Cambian el servidor y la web; la APK de la 2.7.x funciona igual (instala la nueva para tener las mismas pantallas en el móvil).
+
+## 2.7.2 — «Escribe la cita» sin tarjeta: lo entendido se marca en la línea y se rellena el formulario con ✓
+- **Se acabó la tarjeta «Así va quedando la cita».** Ahora todo ocurre en dos sitios: **en la propia línea que escribes** y **en los campos del formulario**.
+- **Lo entendido se marca en la línea**, con un color por tipo: el **día y la hora** (azul), los **nombres de las personas** (índigo; ámbar si no encuentra a esa persona o hay que elegir entre varias), el **proyecto** (violeta) y el **lugar** (rosa; ámbar si falta elegirlo).
+- **Cada campo del formulario lleva una ✓** cuando se ha rellenado con lo que escribiste: el título, **Cuándo** (✓ día, ✓ hora, ✓ duración), **Proyecto**, **Con quién** y **Dónde**. Si cambias un campo a mano, la ✓ desaparece y el texto deja de tocarlo.
+- **Varias personas en la misma línea**: «con Josep y Marta», «con Josep, Marta y Ana» o «con josep y marta». Cada nombre se reconoce, se marca y se busca por separado, y cada uno tiene su lista al escribirlo.
+- **Lista de sugerencias debajo de lo que escribes** (nombres, proyecto y lugar) y **manejable con el teclado en el ordenador**: **↑ ↓** para moverte, **Tab** (o Intro) para elegir y **Esc** para cerrarla (sin cerrar la ventana). El nombre elegido queda escrito completo y marcado en la línea. En el móvil, toca la sugerencia.
+- Los avisos que antes ocupaban la tarjeta (día que no cuadra, fecha pasada, «¿Qué “Josep”?», «no encuentro a…», dónde exactamente) salen ahora como **líneas cortas bajo el cuadro**, solo cuando hay algo que decidir.
+- El cuadro de texto crece con lo que escribes (ya no se corta una frase larga).
+- Dependencias: Hono 4.13.26 (parche); `npm audit --omit=dev` limpio. Las versiones mayores (Capacitor 9, react-router 8, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Sin migraciones. **Solo cambia la web**: la APK de la 2.7.0 funciona igual; instala la de esta versión para tener la misma pantalla en el móvil.
+
+## 2.7.1 — «Escribe la cita» se va montando a la vista, y la empresa va antes que sus trabajadores
+- **La cita se compone a la vista mientras escribes.** Debajo del cuadro «Escribe la cita» aparece una tarjeta «Así va quedando la cita» con **Título, Día, Hora, Duración, Personas, Proyecto y Lugar**, cada uno con su etiqueta. Lo entendido sale con una ✓; lo que aún no, en gris y con una pista de qué decir («di la hora: “a las 10:30”…»). Se actualiza letra a letra; no hay que pulsar «Entender».
+- **Personas como fichas** con su foto (o iniciales): «con Josep y Marta» da **dos fichas**, cada una con su ✕ para quitarla. Si un nombre sirve para varios contactos, pregunta «¿Qué “Josep”?» allí mismo y eliges con un toque.
+- **El formulario de debajo se rellena solo**, a la vez que la tarjeta: título, día y hora, personas, proyecto y lugar. **Lo que cambies a mano ya no se toca** desde el texto (si cambias la hora en el formulario, el texto deja de moverla). Si quitas en el formulario a una persona que salió del texto, no vuelve. El botón «Rellenar la cita» ya no existe; hay un «Borrar» para vaciar el texto.
+- **El lugar es un campo más y se busca mejor**: desde que escribes «en …», la tarjeta busca en tus contactos **y en el buscador de direcciones** a la vez y te enseña dos listas, «En tus contactos» y «Direcciones del buscador», para elegir al momento (antes solo miraba contactos, y el resultado salía al final).
+- **La empresa va antes que sus trabajadores.** Al buscar un lugar (en «Escribe la cita», en «Cita rápida» y en el botón «Un contacto»), si hay un contacto que es esa empresa, sale el primero; después, las personas que la tienen como empresa. El mismo orden (nombre igual → empieza por → contiene → el resto) vale ya para el buscador de contactos de toda la app (el que se abre para elegir una persona).
+- Dependencias: sin cambios (`npm audit --omit=dev` limpio); las versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Sin migraciones. **Solo cambia la web**: la APK de la 2.7.0 funciona igual; instala la de esta versión para tener la misma pantalla en el móvil.
+
+## 2.7.0 — citas escritas con tus palabras, avisos que se pueden terminar y «Sincronizar todo ahora»
+- **Escribe la cita** (arriba del formulario de cita nueva): escribe, por ejemplo, «El martes 23 a las 10:30 cita de 1 hora con Josep para el proyecto Integración en Tecnovisión» y Agendario lo entiende: **día y hora, duración, personas, proyecto y lugar**. Te enseña lo entendido para que lo revises y, al pulsar **Rellenar la cita**, pasa al formulario (todo se puede retocar). Se lee en tu propio aparato: **sin IA y sin enviar nada fuera**.
+  - Entiende «hoy», «mañana», «pasado mañana», «el martes», «el próximo viernes», «el 23», «23 de diciembre», «23/12», «dentro de 3 días»; horas como «a las 10:30», «a las 5 de la tarde», «a las 10 y media», «de 10 a 11»; duraciones como «de 1 hora», «hora y media», «45 minutos»; y «todo el día».
+  - Si dices un día de la semana que no cuadra con el número (el 23 de diciembre de 2026 es miércoles, no martes), **te pregunta cuál querías**.
+  - **Personas**: al escribir «con…» salen los contactos que coinciden y los eliges con un toque; si hay varios «Josep», te los enseña. Se pueden poner varios («con Ana y Luis»).
+  - **Proyecto**: al escribir «proyecto…» salen los que coinciden; si no existe, te avisa.
+  - **Lugar** con «en…»: busca también entre tus contactos (un restaurante, un local). «**en su casa / su oficina**» usa la dirección de la persona de la cita; «**en casa de Josep**», la de ese contacto; «**en mi casa / mi oficina**», la de tu propio contacto; «**en el trabajo / en la oficina**» mira entre todos los de la cita y, si hay varias, te deja elegir. Si falta la dirección, te lo dice en vez de inventarla.
+- **Cita rápida** (pestaña Citas de Fechas): abre la cita ya con el cuadro «Escribe la cita» activo, sin elegir antes ningún contacto.
+- **Elegir varias personas a la vez** (citas, proyectos, regalos recibidos y efemérides): buscas, filtras por **etiqueta** si quieres, **marcas** y suben a la lista de «Elegidos»; puedes quitar uno por error y confirmas con **Añadir seleccionados** (o Cancelar).
+- **Citas**: lo primero que se pregunta es el **proyecto**, así que al elegir personas salen antes las de ese proyecto. El **lugar** también se puede elegir **entre tus contactos** («Un contacto»): se pone su nombre y su dirección (con coordenadas si las tiene) y te ofrece añadirlo a la cita.
+- **Avisos**: al abrir un aviso para editarlo ya están **Hecho**, **Posponer…** (en 1 hora, mañana, en una semana u **otro día y hora**) y **Reabrir**; se reflejan en Todoist si el aviso está enlazado. Nueva pestaña **✓ Hechos** en Avisos y botón **Hechos** en la ficha de cada contacto, con **Reabrir**. Los hechos **se guardan para siempre** (más adelante habrá forma de purgarlos).
+- **Notificación de aviso (app)**: botón nuevo **Otro día…**, que abre la ventana de posponer de ese aviso.
+- **Sincronizar todo ahora** (Ajustes → Sincronización): un botón que lanza de una vez los contactos con Fastmail/CardDAV, Gmail, los calendarios y Todoist, y te dice cómo ha ido **cada vía** (con el error concreto si alguna falla). Ojo: lo que tarda después en llegar al móvil (los contactos en WhatsApp, por ejemplo) depende de la sincronización propia de Google o de DAVx5, que Agendario no puede forzar.
+- Dependencias: tar 8.1.7, lucide-react 1.91 y Capacitor 8.7; `npm audit --omit=dev` limpio. Las versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Sin migraciones. **Instala la APK de esta versión** para el botón «Otro día…» de las notificaciones; el servidor funciona igual con la anterior.
+
+## 2.6.2 — aviso claro cuando falla el buscador de direcciones y arreglos de pantalla
+- **Buscador de direcciones**: si el servicio de búsqueda (Photon) no responde, sale una **ventana con un icono de error** que explica que no es culpa tuya, que lo intentes de nuevo dentro de unos minutos o que busques el sitio directamente en el mapa. Sale una vez; si sigues escribiendo, queda solo el aviso pequeño. No hay buscador de respaldo.
+- **Ficha en plegables y tablets en vertical** (app, de 600 a 720 px de ancho): la lista y la ficha ya no salen a la vez cuando la ficha no cabe; las dos columnas empiezan en 720 px.
+- **Ficha en móviles estrechos**: con el distintivo de avisos, el nombre ya no se corta (en pantallas estrechas el distintivo muestra solo el número), y las direcciones de webs, redes y correos pasan entera a la línea siguiente en vez de partirse a media palabra.
+- Dependencias: postgres 3.4.11 y tar 8.1.6; `npm audit --omit=dev` limpio. Las versiones mayores (Capacitor 9, react-router 8, Hono 5, Vite 8, TypeScript 7…) siguen pendientes de probar aparte.
+- Sin migraciones. **Instala la APK de esta versión** para el arreglo de plegables; el servidor funciona igual con la anterior.
+
 ## 2.6.1 — traer los datos de Agendario Lite y desplegables nuevos
 - **Traer de Agendario Lite** (Ajustes → Sincronización, en la web y en la app): eliges el fichero de copia de la Lite, escribes su contraseña, ves lo que trae y confirmas. **Solo añade datos a tu usuario**: no borra ni cambia nada de lo que ya tenías. Importar dos veces el mismo fichero no repite nada. Las personas que ya estuvieran en tu agenda se juntan en **Duplicados**.
 - **Desplegables nuevos**: todos los de la web y la app (tipo de llamada, mes, avisos, calendario, ordenar, Ajustes…) tienen ya el mismo estilo, en claro y oscuro.

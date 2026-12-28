@@ -2,13 +2,13 @@
 
 <img src="design/icons/agendario-libreta.svg" alt="" width="72">
 
-> **Tus contactos, tu servidor.** Versión estable 2.6.1 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
+> **Tus contactos, tu servidor.** Versión estable 3.6.1 · Software libre (licencia **GNU AGPL v3** o posterior, ver `LICENSE`).
 >
-> **[English summary below](#english)** · [Capturas y presentación](https://dagarin.es/agendario) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
+> **[English summary below](#english)** · [Capturas y presentación](https://dagalab.es/agendario/) · [Descargas (APK y manual)](https://github.com/Dagarin-es/agendario/releases/latest)
 
 Agenda de contactos autoalojada que además es un diario: recuerda qué ha pasado con cada persona. **Historial de cambios**, **llamadas y apuntes**, **citas** sincronizadas con tu calendario, **avisos**, **proyectos**, **ideas para regalos**, **efemérides**, **listas de deseos**, **copias de seguridad cifradas**, servidor **CardDAV** para el móvil y calendario **.ics**. Servidor y web en Docker, y **app Android**.
 
-![Agendario en la web](docs/web/img/hero_web-v242.webp)
+![Agendario en la web](docs/web/img/hero_web-v350.webp)
 
 Es un proyecto joven, hecho para uso propio y desarrollado con ayuda de IA (Claude). De momento la interfaz está **solo en castellano**; **si hay interés, se traducirá al inglés**.
 
@@ -97,6 +97,7 @@ Abre `http://IP_DEL_SERVIDOR:3002` y crea la cuenta de administrador. Para actua
 - **Compartir desde una tienda** (1.7): «Compartir → Agendario» rellena el regalo con nombre, foto y precio; Idea, Comprado o Ya regalado, con su ocasión.
 - **Compartir un contacto** (1.9) eligiendo los datos, como texto, PDF, correo o tarjeta .vcf.
 - **Iconos en webs y redes** de cada ficha (1.10), descargados por tu propio servidor.
+- **Ficha a tu gusto**: secciones que se ordenan arrastrando, por contacto, y gustos con color favorito y tallas (3.4).
 - **Gustos para regalar** en cada ficha, **copiar datos** manteniendo pulsado, **dirección de la empresa enlazada** y **gestos** configurables en todas las listas de la app (1.9).
 - **Mis deseos y listas para regalarte** (1.6; nota privada y foto en grande en la 1.7): tu lista de deseos, ocasiones («Navidad 2026») y lista siempre abierta, con un **enlace personal para cada invitado** que se abre en el navegador sin cuenta. Los invitados marcan «Lo regalo yo» o «entre varios» y ven quién regala cada cosa; tú no, hasta la revelación, que pasa lo regalado a **Recibidos**. Ver *Mis deseos y listas para regalarte*.
 - **Etiquetas** en 20 colores, con subetiquetas que se ordenan **arrastrando**, para clasificar contactos y **filtrar** la lista. Son **personales**.
@@ -156,7 +157,7 @@ bash /opt/actualizar-agendario.sh
 Qué hace:
 
 1. Busca el **único** `agendario-*.zip` de `/opt`; los zips de otras apps, como los de PVEMon, los ignora. Si hay cero o varios de Contactos, se para y te lo dice.
-2. Si tienes configurado GitHub, te pregunta al empezar si quieres subir también el código.
+2. No pregunta nada: instala y ya está.
 3. Lo descomprime en `/var/tmp/agendario-build`, fuera de `/opt` para que Arcane no lo vea como proyecto.
 4. Construye la imagen `agendario-local` y recrea los contenedores en `/opt/agendario`, sin tocar el `.env` ni la carpeta `data`. La primera vez crea `/opt/agendario` con su `docker-compose.yml` y un `.env` con una contraseña aleatoria. El `docker-compose.yml` se sincroniza **siempre** con el de la versión: si el tuyo es distinto, guarda una copia fechada y te enseña los cambios. Tus ajustes van en el `.env`, que nunca se toca.
 5. Comprueba que la app responde y que Docker publica el puerto de tu `.env` (3002 por defecto) hacia el 3002 del contenedor.
@@ -216,48 +217,9 @@ Abre `http://IP_DEL_SERVIDOR:3002`. La primera pantalla te pedirá **crear la cu
 
 ---
 
-## Pasar de Contactos a Agendario
+## Venir de «Contactos» (anterior a la 0.8.0)
 
-*Agendario se llamaba «Contactos» antes de la 0.8.0. Si no tienes aquella instalación, sáltate este apartado.*
-
-Desde la 0.8.0 todo se llama Agendario: carpeta `/opt/agendario`, script `actualizar-agendario.sh`, zip `agendario-*.zip`, imagen `agendario-local` y base de datos `agendario`. El script nuevo copia los datos de la instalación antigua por ti.
-
-1. Sube el zip y saca el script nuevo:
-   ```bash
-   scp agendario-X.Y.Z.zip root@IP_DEL_SERVIDOR:/opt/
-   # en el servidor:
-   unzip -j -o /opt/agendario-*.zip agendario/scripts/actualizar-agendario.sh -d /opt
-   bash /opt/actualizar-agendario.sh
-   ```
-2. Al ver que no existe `/opt/agendario` pero sí `/opt/contactos`, pregunta: **«¿Copio sus datos a Agendario?»** → **s**. Entonces:
-   - copia tu `.env` (puerto, registro, cookies…) con una contraseña nueva para la base de datos, y tu `actualizar.conf`;
-   - exporta la base de datos de Contactos (`pg_dump`), **para** la instalación antigua (libera el puerto 3002) y copia las fotos y las copias locales (`data/app`);
-   - carga los datos en la base nueva y arranca Agendario: usuarios, contactos, historial, papelera, ajustes de copias… todo igual.
-3. Entra en la web (la misma dirección y puerto; en Nginx Proxy Manager no hay que tocar nada). Como cambia el nombre de la cookie, tendrás que **volver a iniciar sesión**.
-4. Cuando compruebes que está todo, borra lo antiguo:
-   ```bash
-   rm -rf /opt/contactos /opt/actualizar-contactos.sh && docker image rm contactos-local
-   ```
-
-Si algo fallara a mitad, la instalación antigua queda intacta: vuelve a arrancarla con `cd /opt/contactos && docker compose up -d`.
-
-<details><summary>Hacerlo a mano (sin el script)</summary>
-
-```bash
-# 1. Exportar la base de datos antigua y pararla
-cd /opt/contactos
-docker compose exec -T db pg_dump -U contactos --no-owner --no-privileges contactos > /root/contactos.sql
-docker compose down
-# 2. Instalar Agendario sin arrancar la app y copiar fotos y copias
-#    (instala con el script contestando «n» a copiar datos, y luego:)
-cd /opt/agendario && docker compose stop app
-cp -a /opt/contactos/data/app/. /opt/agendario/data/app/
-# 3. Vaciar la base nueva y cargar la antigua
-docker compose exec -T db psql -U agendario agendario -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS drizzle CASCADE;'
-docker compose exec -T db psql -q -U agendario agendario < /root/contactos.sql
-docker compose up -d
-```
-</details>
+Desde la 3.3.2 el script ya no copia los datos de una instalación antigua de Contactos. Si aún la tienes, instala antes la 3.3.2 con su script y actualiza después.
 
 ---
 
@@ -270,9 +232,12 @@ Para usar Agendario fuera de casa y la agenda del móvil (CardDAV) **hace falta 
    - *Scheme*: `http` · *Forward Hostname/IP*: la IP del host Docker · *Forward Port*: `3002`
    - Activa *Block Common Exploits*
 2. Pestaña **SSL**: pide un certificado de Let's Encrypt y activa *Force SSL* y *HTTP/2*.
-3. Si al subir fotos grandes te aparece un error 413, añade esto en la pestaña **Advanced**:
+3. En la pestaña **Advanced** pon esto (hace falta para subir fotos, adjuntos y, sobre todo, **copias de seguridad y ficheros que importes**; sin ello sale un error 413 o de tiempo agotado):
    ```nginx
-   client_max_body_size 30m;
+   client_max_body_size 700m;
+   proxy_request_buffering off;
+   proxy_read_timeout 600s;
+   proxy_send_timeout 600s;
    ```
 4. En el `.env`, pon `SECURE_COOKIES=true` y reinicia:
    ```bash
@@ -566,28 +531,11 @@ Sube el zip nuevo a `/opt` y ejecuta `bash /opt/actualizar-agendario.sh` (ver *O
 
 ---
 
-## Subir el código a GitHub y publicar en Docker Hub
+## Publicar en GitHub y Docker Hub
 
-La configuración de GitHub va aparte, en **`/opt/agendario/actualizar.conf`**. A su lado tienes siempre un ejemplo, `actualizar.conf.example`, que el script mantiene al día. Mientras no exista `actualizar.conf`, el script te lo indica al arrancar y actualiza solo en local.
+El script no sube código: se sube al repositorio al generar cada versión, con su etiqueta `vX.Y.Z`.
 
-1. **Crea el repositorio vacío** en GitHub (por ejemplo `Dagarin-es/Agendario`), sin README ni licencia.
-2. **Crea un token** (Settings → Developer settings → Fine-grained tokens) con acceso solo a ese repositorio y permiso **Contents: Read and write**.
-3. **Crea la configuración:**
-   ```bash
-   cp /opt/agendario/actualizar.conf.example /opt/agendario/actualizar.conf
-   chmod 600 /opt/agendario/actualizar.conf
-   nano /opt/agendario/actualizar.conf
-   ```
-   Rellena `GITHUB_URL` (`https://github.com/Dagarin-es/Agendario.git`), `GITHUB_TOKEN` (el token: el script lo usa sin mostrarlo ni guardarlo en otro sitio), `GIT_NAME` y `GIT_EMAIL`. `REPO` es el clon local, `/root/agendario-repo` por defecto. Si dejas `GITHUB_TOKEN` vacío, git usa tus credenciales guardadas o tu clave SSH.
-4. La próxima vez que ejecutes `actualizar-agendario.sh` te preguntará: **«¿Subir también el código a GitHub al terminar?»**.
-
-Cómo sube:
-
-- **Betas** (versión con guion, como `0.11.0-beta`): a la rama **`beta`**, con la etiqueta `v0.11.0-beta`. Te recuerda crear la *Release* y marcarla como *pre-release*.
-- **Estables** (como `1.0.0`): a **`main`**. Te pregunta qué etiqueta anterior quieres borrar (Enter = ninguna).
-- Al repositorio nunca se suben el `.env`, la carpeta `data/` ni `actualizar.conf`: se copia solo el contenido del zip.
-
-**Docker Hub**: cada etiqueta que sube el script activa **GitHub Actions** (`.github/workflows/docker.yml`), que compila la imagen para Intel/AMD y ARM y la publica en `dagarines/agendario`: las betas como `0.11.0-beta` y `beta`, las estables como `1.0.0` y `latest`. Solo hay que crear dos secretos en el repositorio (Settings → Secrets and variables → Actions): `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (token de Docker Hub con permiso *Read & Write*).
+**Docker Hub**: cada etiqueta activa **GitHub Actions** (`.github/workflows/docker.yml`), que compila la imagen para Intel/AMD y ARM y la publica en `dagarines/agendario`: las betas como `0.11.0-beta` y `beta`, las estables como `1.0.0` y `latest`. Solo hay que crear dos secretos en el repositorio (Settings → Secrets and variables → Actions): `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` (token de Docker Hub con permiso *Read & Write*).
 
 ---
 
@@ -737,7 +685,8 @@ Desde la 1.0 `IS_BETA = false` (sin etiqueta «Beta»). La versión está en `AP
    - ✅ 1.7: pantalla para anotar llamadas con aviso enlazado, foto del contacto en los avisos, compartir desde tiendas con precio y ocasión, nota privada en los deseos, conflictos de sincronización guardados para revisarlos, iconos de línea, descartar llamadas de desconocidos y dependencias de seguridad al día.
    - ✅ 1.6: Mis deseos, ocasiones y lista siempre abierta con enlaces personales para los invitados (subdominio propio), revelación a Recibidos, «¿Falta alguien?» y «Añadir a mi Agendario»; fuera compartir contactos y grupos.
    - ✅ 2.5: Proyectos (bitácora con participantes, pendientes y PDF), avisos puntuales en Android, avisos de regalos sin comprar y aviso de cita personalizado.
-   - ✅ 2.6: avisos de regalos por persona y con foto, configurables en la app; proyectos con emoji y color; portada en la ficha en PDF y subetiquetas en el .vcf. En la 2.6.1, traer los datos de Agendario Lite y desplegables propios.
+   - ✅ 2.6: avisos de regalos por persona y con foto, configurables en la app; proyectos con emoji y color; portada en la ficha en PDF y subetiquetas en el .vcf. En la 2.6.1, traer los datos de Agendario Lite y desplegables propios. En la 2.6.2, aviso claro si falla el buscador de direcciones y arreglos de la ficha en plegables y móviles estrechos. En la 2.7: citas escritas con tus palabras, cita rápida, elegir varias personas a la vez, avisos hechos y reabrir, y «Sincronizar todo ahora». En la 2.8: «Escribe la cita» con calendario y nombres largos, «Ver más» con calendario y lista en las citas, filtros en Llamadas y apuntes, y descargar o reutilizar la foto de un contacto. En la 2.9: traer eventos de tus calendarios a Agendario, widgets y felicitación del día en Android, avisos con varias personas, galería en las efemérides y cumpleaños en «Fechas importantes». En la 2.9.1: widgets que se adaptan al tamaño, «Felicitar» en cualquier fecha importante, Ctrl+Intro para guardar la cita. En la 2.9.2: «Ver más» de las citas con la lista primero, calendario elegido más visible al escribir la cita y letra mayor en el widget de próximas fechas. En la 2.10: widgets en fichas con foto, widget de efemérides y fondo sólido o de cristal, PIN y huella opcionales, «Exportar mis datos», ajustes reorganizados por función y posponer avisos «dentro de…».
+   - ✅ 3.3: citas y bitácora de proyectos en una línea de tiempo que se abre por hoy, con valoración de un toque en las pasadas.
    - En marcha: **Agendario Lite** (sin servidor, solo app Android, para Google Play).
    - ✅ 1.2.1: editar ideas de regalo, avisos con bola en el icono (vencidos y cumpleaños sin regalo) y correcciones de la app.
    - ✅ 1.2: adjuntos en las llamadas, «Últimas notas», avisos con pestaña propia y Todoist, selección por pulsación larga y avisos en Android Auto.

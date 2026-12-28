@@ -1,6 +1,9 @@
+import { ErrorText } from "../components/ErrorText";
+import { FichaSections } from "../components/FichaSections";
+import { showToast } from "../lib/toast";
+import { ContactPrivacyButton, PrivacyChoice, PrivacyMark, PrivacySelect, markPrivate } from "../components/Vault";
 import { useLeaveTo } from "../lib/nav";
 import { capLabel } from "../lib/text";
-import { Chevron } from "../components/Chevron";
 import { ReminderMark } from "../components/ReminderMark";
 import { keepInView } from "../lib/keepInView";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,9 +17,9 @@ import {
   longDate,
   oneLineAddress,
   emptyTastes,
+  type FichaLayout,
   type Address,
   type LabeledValue,
-  mobileNameLabels,
   dateTypes,
   relationshipLabels,
   relationshipTypes,
@@ -37,21 +40,21 @@ import { UseCompanyAddress } from "../components/CompanyAddress";
 import { Copyable } from "../components/Copyable";
 import { ShareContact } from "../components/ShareContact";
 import { openExternal, webHref } from "../lib/open";
+import { nativeApi } from "../lib/native";
 import { ContactPicker } from "../components/ContactPicker";
-import { byNextAnniversary, usePersonalEvents } from "../components/PersonalEvents";
+import { byNextAnniversary, nextAnniversary, usePersonalEvents } from "../components/PersonalEvents";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { PhotoViewer, viewerBtn } from "../components/PhotoViewer";
 import { apiUrl, isApp, isLite } from "../lib/platform";
 import { EmojiPicker } from "../components/EmojiPicker";
 import { QuickActions, useEmailHref, useUserPrefs } from "../components/QuickActions";
-import { Interactions, type InteractionPrefill } from "../components/Interactions";
+import type { InteractionPrefill } from "../components/Interactions";
 import { HistoryIcon } from "../components/HistoryIcon";
 import { telLink } from "../lib/links";
 import { api, photoUrl } from "../lib/api";
 import { Modal, useAlert, useConfirm } from "../components/Dialogs";
-import { nextAnniversary } from "../components/PersonalEvents";
 import { ContactReminders } from "../components/Reminders";
-import { ContactAppointments, useAppointments } from "../components/Appointments";
+import { ContactTimeline } from "../components/ContactTimeline";
 import { noteDial } from "../lib/native";
 import { formatPartialDate } from "../lib/format";
 import { StarIcon } from "../components/StarIcon";
@@ -106,12 +109,43 @@ function Employees({ c }: { c: ContactDetail }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, stack, children }: { label: string; /** En pantallas estrechas, la etiqueta encima del dato */ stack?: boolean; children: ReactNode }) {
   return (
-    <div className="flex gap-3 py-2.5 text-[16px] leading-snug">
-      <span className="w-24 shrink-0 pt-0.5 text-slate-500">{capLabel(label) || "—"}</span>
+    <div className={`flex py-2.5 text-[16px] leading-snug ${stack ? "flex-col gap-0.5 sm:flex-row sm:gap-3" : "gap-3"}`}>
+      <span className={`shrink-0 pt-0.5 text-slate-500 ${stack ? "text-sm sm:w-24 sm:text-[16px]" : "w-24"}`}>{capLabel(label) || "—"}</span>
       <div className="min-w-0 flex-1 break-words">{children}</div>
     </div>
+  );
+}
+
+/** 3.5.0 · Las notas del contacto se cambian desde la ficha, sin entrar en «Editar». */
+function NotesDialog({ c, onClose, onSaved }: { c: ContactDetail; onClose: () => void; onSaved: () => void }) {
+  const showAlert = useAlert();
+  const confirm = useConfirm();
+  const [notes, setNotes] = useState(c.notes);
+  const save = useMutation({
+    mutationFn: () => api.patch(`/contacts/${c.id}`, { notes }),
+    onSuccess: () => { onSaved(); onClose(); },
+    onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
+  });
+  // Cerrar sin querer no debe perder lo escrito
+  const close = async () => { if (notes === c.notes || (await confirm({ title: "¿Descartar los cambios?", message: "Lo que has escrito en las notas no se ha guardado.", confirmText: "Descartar", danger: true }))) onClose(); };
+  return (
+    <Modal
+      title={`Notas de ${c.displayName}`}
+      size="md"
+      onClose={() => void close()}
+      footer={
+        <>
+          <button type="button" className="glass glass-btn gb" onClick={() => void close()}>Cancelar</button>
+          <button type="button" className="glass glass-btn gb gb-primary" disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Guardando…" : "Guardar"}</button>
+        </>
+      }
+    >
+      <div className="px-4 py-3">
+        <textarea className="input min-h-56" autoFocus value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="Notas" />
+      </div>
+    </Modal>
   );
 }
 
@@ -137,11 +171,11 @@ function WebRow({ label, value }: { label: string; value: string }) {
   };
   return (
     // Icono, etiqueta encima del enlace (así cabe en móviles estrechos) y botón para abrir
-    <div className="flex items-center gap-3 py-2 text-[16px] leading-snug">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[16px] leading-snug">
       <SiteIcon href={href} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-32">
         <div className="text-sm text-slate-500">{capLabel(label) || "Web"}</div>
-        <Copyable block value={value}>
+        <Copyable value={value} block>
           {href ? <a className="break-words text-indigo-700" href={href} target="_blank" rel="noopener noreferrer" onClick={open}>{value}</a> : <span className="break-words">{value}</span>}
         </Copyable>
       </div>
@@ -155,8 +189,8 @@ function WebRow({ label, value }: { label: string; value: string }) {
 }
 
 /** Ventana para poner o cambiar un teléfono, email o web/red (con su etiqueta). */
-function ItemDialog({ kind, initial, title, saving, onSave, onClose }: {
-  kind: LabelKind; initial: LabeledValue; title: string; saving?: boolean; onSave: (v: LabeledValue) => void; onClose: () => void;
+function ItemDialog({ kind, initial, title, saving, onSave, onClose, onDelete }: {
+  kind: LabelKind; initial: LabeledValue; title: string; saving?: boolean; onSave: (v: LabeledValue) => void; onClose: () => void; onDelete?: () => void;
 }) {
   const { labels } = useItemLabels(kind);
   const [d, setD] = useState<LabeledValue>(initial);
@@ -168,6 +202,7 @@ function ItemDialog({ kind, initial, title, saving, onSave, onClose }: {
       onClose={onClose}
       footer={
         <>
+          {onDelete && <button type="button" className="glass glass-btn gb gb-danger mr-auto" disabled={saving} onClick={onDelete}><Icon name="trash" size={16} /> Borrar</button>}
           <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
           <button type="button" className="glass glass-btn gb gb-primary" disabled={!ok || saving} onClick={() => onSave({ ...d, label: d.label || labels[0] || "", value: d.value.trim() })}>{saving ? "Guardando…" : "Guardar"}</button>
         </>
@@ -191,8 +226,10 @@ function ItemDialog({ kind, initial, title, saving, onSave, onClose }: {
  * Lista de teléfonos, emails o webs de la ficha: cada dato con su asa (arrastrar para ordenar), Editar y Borrar,
  * y un botón «Añadir» siempre visible (también cuando no hay ninguno).
  */
-function DataList({ c, kind, noun, emptyText, onChange, children }: {
+function DataList({ c, kind, noun, emptyText, onChange, action, children }: {
   c: ContactDetail; kind: LabelKind; noun: string; emptyText: string; onChange: () => void;
+  /** Botón propio de cada dato (llamar, correo); con él, «Borrar» pasa a la ventana del lápiz */
+  action?: (it: LabeledValue) => ReactNode;
   children: (it: LabeledValue, i: number) => ReactNode;
 }) {
   const alert = useAlert();
@@ -211,6 +248,9 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
     next.splice(to, 0, next.splice(from, 1)[0]!);
     save.mutate(next);
   });
+  const del = async (i: number) => {
+    if (await confirm({ title: `¿Borrar este ${noun}?`, message: items[i]!.value, confirmText: "Borrar", danger: true })) save.mutate(items.filter((_, j) => j !== i));
+  };
   const edit = c.canEdit;
   const iconBtn = "glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0";
   return (
@@ -226,13 +266,9 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
               {edit && (
                 <div className="flex shrink-0 items-center gap-2">
                   <button type="button" className={iconBtn} title="Editar" aria-label={`Editar ${noun}`} onClick={() => setOpen(i)}><Icon name="edit" size={14} /></button>
-                  <button
-                    type="button"
-                    className={`${iconBtn} gb-danger`}
-                    title="Borrar"
-                    aria-label={`Borrar ${noun}`}
-                    onClick={async () => (await confirm({ title: `¿Borrar este ${noun}?`, message: it.value, confirmText: "Borrar", danger: true })) && save.mutate(items.filter((_, j) => j !== i))}
-                  ><Icon name="trash" size={14} /></button>
+                  {action ? action(it) : (
+                    <button type="button" className={`${iconBtn} gb-danger`} title="Borrar" aria-label={`Borrar ${noun}`} onClick={() => void del(i)}><Icon name="trash" size={14} /></button>
+                  )}
                 </div>
               )}
             </div>
@@ -251,84 +287,9 @@ function DataList({ c, kind, noun, emptyText, onChange, children }: {
           initial={open === "new" ? { label: "", value: "" } : { ...items[open]! }}
           saving={save.isPending}
           onClose={() => setOpen(null)}
+          onDelete={action && open !== "new" ? () => void del(open) : undefined}
           onSave={(v) => save.mutate(open === "new" ? [...items, v] : items.map((x, j) => (j === open ? v : x)))}
         />
-      )}
-    </>
-  );
-}
-
-/** Ventana para cambiar un solo dato suelto (apodo). */
-function TextDialog({ title, label, initial, placeholder, saving, onSave, onClose }: { title: string; label: string; initial: string; placeholder?: string; saving?: boolean; onSave: (v: string) => void; onClose: () => void }) {
-  const [v, setV] = useState(initial);
-  return (
-    <Modal
-      title={title}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="glass glass-btn gb" onClick={onClose}>Cancelar</button>
-          <button type="button" className="glass glass-btn gb gb-primary" disabled={saving} onClick={() => onSave(v.trim())}>{saving ? "Guardando…" : "Guardar"}</button>
-        </>
-      }
-    >
-      <form className="px-4 py-3" onSubmit={(e) => { e.preventDefault(); if (!saving) onSave(v.trim()); }}>
-        <label className="label">{label}</label>
-        <input className="input" autoFocus value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} />
-      </form>
-    </Modal>
-  );
-}
-
-/** Pestaña «Otros»: apodo y nombre en el móvil, editables en el sitio. */
-function OtherData({ c, onChange }: { c: ContactDetail; onChange: () => void }) {
-  const alert = useAlert();
-  const [open, setOpen] = useState<"nick" | "mobile" | null>(null);
-  const [mobile, setMobile] = useState(c.mobileName ?? "full");
-  const save = useMutation({
-    mutationFn: (patch: Record<string, string>) => api.patch(`/contacts/${c.id}`, patch),
-    onSuccess: () => { setOpen(null); onChange(); },
-    onError: (e) => alert("No se ha podido guardar", (e as Error).message),
-  });
-  const mobileAlias = c.mobileName === "nickname" ? c.nickname.trim() : c.mobileName === "display" ? c.displayName : "";
-  const iconBtn = "glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0";
-  return (
-    <>
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <Row label="Apodo">{c.nickname ? <Copyable value={c.nickname}>{c.nickname}</Copyable> : <span className="text-slate-400">Sin apodo</span>}</Row>
-        </div>
-        {c.canEdit && <button type="button" className={iconBtn} title="Editar" aria-label="Editar apodo" onClick={() => setOpen("nick")}><Icon name="edit" size={14} /></button>}
-      </div>
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <Row label="En el móvil">
-            {mobileAlias ? <Copyable value={mobileAlias}>{mobileAlias}</Copyable> : <span className="text-slate-500">Nombre y apellidos</span>}{" "}
-            <span className="text-sm text-slate-400">(nombre que ven la agenda del móvil y WhatsApp)</span>
-          </Row>
-        </div>
-        {c.canEdit && <button type="button" className={iconBtn} title="Editar" aria-label="Editar nombre en el móvil" onClick={() => { setMobile(c.mobileName ?? "full"); setOpen("mobile"); }}><Icon name="edit" size={14} /></button>}
-      </div>
-      {open === "nick" && <TextDialog title="Apodo" label="Apodo" initial={c.nickname} saving={save.isPending} onClose={() => setOpen(null)} onSave={(v) => save.mutate({ nickname: v })} />}
-      {open === "mobile" && (
-        <Modal
-          title="Nombre en el móvil"
-          onClose={() => setOpen(null)}
-          footer={
-            <>
-              <button type="button" className="glass glass-btn gb" onClick={() => setOpen(null)}>Cancelar</button>
-              <button type="button" className="glass glass-btn gb gb-primary" disabled={save.isPending} onClick={() => save.mutate({ mobileName: mobile })}>{save.isPending ? "Guardando…" : "Guardar"}</button>
-            </>
-          }
-        >
-          <div className="px-4 py-3">
-            <label className="label">Nombre en el móvil <span className="font-normal text-slate-400">(el que verán la agenda del móvil y WhatsApp)</span></label>
-            <Select className="input" value={mobile} onChange={(e) => setMobile(e.target.value as ContactDetail["mobileName"])}>
-              {(Object.keys(mobileNameLabels) as ContactDetail["mobileName"][]).map((k) => <option key={k} value={k}>{mobileNameLabels[k]}{k === "full" ? " (por defecto)" : ""}</option>)}
-            </Select>
-            {mobile === "nickname" && !c.nickname.trim() && <p className="mt-1 text-xs text-amber-700">Sin apodo: el móvil seguirá mostrando el nombre y apellidos.</p>}
-          </div>
-        </Modal>
       )}
     </>
   );
@@ -437,10 +398,9 @@ export function ContactDetailPage() {
   // Antes de llamar desde aquí: tus últimas notas y recordatorios con este contacto
   const [preCall, setPreCall] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(!!openCall || false);
-  // Pestañas del recuadro de abajo del contacto: Llamadas y apuntes · Citas
-  const [logTab, setLogTab] = useState<"apuntes" | "citas">("apuntes");
+  const [editNotes, setEditNotes] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [ctab, setCtab] = useState<"tel" | "mail" | "otros">("tel");
+  const [ctab, setCtab] = useState<"tel" | "mail" | "webs">("tel");
   useEffect(() => {
     if (!lastCall) return;
     const onVis = () => document.visibilityState === "visible" && Date.now() - lastCall.at > 3000 && setAskCall(true);
@@ -451,7 +411,6 @@ export function ContactDetailPage() {
     queryKey: ["contact", id],
     queryFn: () => api.get<ContactDetail>(`/contacts/${id}`),
   });
-  const nextAppointments = useAppointments("upcoming", id);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["contact", id] });
     qc.invalidateQueries({ queryKey: ["contacts"] });
@@ -468,6 +427,26 @@ export function ContactDetailPage() {
     onSuccess: refresh,
     onError: (e) => showAlert("No se ha podido subir la foto", (e as Error).message),
   });
+  // 2.8 · Descargar la foto en la mayor resolución guardada, y reutilizar la de otro contacto
+  const [pickPhotoFrom, setPickPhotoFrom] = useState(false);
+  const downloadPhoto = () => {
+    const url = apiUrl(`/contacts/${id}/photo?size=original&download=1`);
+    const name = "foto.jpg";
+    if (isApp && nativeApi.openFile) { void nativeApi.openFile(url, name, "image/*").catch((e) => showAlert("No se ha podido descargar la foto", (e as Error).message)); return; }
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  };
+  const copyPhotoFrom = async (from: { id: string; displayName: string; hasPhoto: boolean }) => {
+    setPickPhotoFrom(false);
+    if (!from.hasPhoto) { showAlert("Sin foto", `${from.displayName} no tiene foto.`); return; }
+    try {
+      const res = await fetch(apiUrl(`/contacts/${from.id}/photo?size=original`), { credentials: "include" });
+      if (!res.ok) throw new Error(`el servidor responde ${res.status}`);
+      const blob = await res.blob();
+      setViewer(null);
+      setCropFile(new File([blob], "foto", { type: blob.type || "image/jpeg" }));
+    } catch (e) { showAlert("No se ha podido copiar la foto", (e as Error).message); }
+  };
   const removePhoto = useMutation({ mutationFn: () => api.del(`/contacts/${id}/photo`), onSuccess: () => { setViewer(null); refresh(); } });
   // Visor de la foto y de la portada; la portada se recorta apaisada (3:1)
   const [viewer, setViewer] = useState<"photo" | "cover" | null>(null);
@@ -488,15 +467,24 @@ export function ContactDetailPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["contacts"] }); qc.invalidateQueries({ queryKey: ["trash"] }); qc.invalidateQueries({ queryKey: ["duplicates"] }); leaveTo("/"); },
   });
 
+  const duplicate = useMutation({
+    mutationFn: () => api.post<{ id: string }>(`/contacts/${id}/duplicate`),
+    onSuccess: (d) => { qc.invalidateQueries({ queryKey: ["contacts"] }); showToast("Contacto duplicado"); nav(`/contacts/${d.id}`); },
+    onError: (e) => showAlert("No se ha podido duplicar", (e as Error).message),
+  });
+
   const rootRef = useFichaScroll(c?.id, !!c?.hasCover);
 
   if (isLoading) return <p className="text-slate-500">Cargando…</p>;
-  if (error || !c) return <p className="text-red-600">{(error as Error)?.message ?? "No encontrado"}</p>;
+  if (error || !c) return <ErrorText className="text-red-600">{(error as Error)?.message ?? "No encontrado"}</ErrorText>;
 
+  const saveLayout = (layout: FichaLayout | undefined) => {
+    const prefs = { ...c.prefs, layout };
+    qc.setQueryData<ContactDetail>(["contact", c.id], (d) => (d ? { ...d, prefs } : d));
+    api.put(`/contacts/${c.id}/prefs`, prefs).then(refresh).catch((e) => { refresh(); void showAlert("No se ha podido guardar el orden", (e as Error).message); });
+  };
   const tag = (itemId?: string) => <ItemTag contactId={c.id} itemId={itemId} current={itemId ? c.itemTags[itemId] : undefined} contactTags={c.tags} />;
-  const mobileAlias = c.mobileName === "nickname" ? c.nickname.trim() : c.mobileName === "display" ? c.displayName : "";
-  const hasOther = !!c.nickname || !!mobileAlias; // el cumpleaños se ve en Celebraciones → Fechas importantes
-  const contactTabs = [["tel", <><Icon name="phone" /> Teléfonos</>, c.phones.length], ["mail", <><Icon name="mail" /> Emails</>, c.emails.length], ["otros", <><Emo e="🗂️" /> Otros</>, (c.nickname ? 1 : 0) + (mobileAlias ? 1 : 0)]] as const;
+  const contactTabs = [["tel", <><Icon name="phone" /> Teléfonos</>, c.phones.length], ["mail", <><Icon name="mail" /> Emails</>, c.emails.length], ["webs", <><Emo e="🌐" /> Redes y webs</>, c.urls.length]] as const;
   const dueNow = c.reminders.some((r) => new Date(r.dueAt).getTime() <= Date.now());
   // Notas y recordatorios que se enseñan antes de llamar
   const lastNotes = c.interactions.filter((x) => x.notes.trim()).slice(0, 3);
@@ -548,6 +536,7 @@ export function ContactDetailPage() {
           )}
         </button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setViewer(null); setCropFile(f); } e.target.value = ""; }} />
+        {pickPhotoFrom && <ContactPicker title="¿De qué contacto copias la foto?" excludeId={c.id} onClose={() => setPickPhotoFrom(false)} onPick={(p) => void copyPhotoFrom(p)} />}
         {cropFile && <PhotoCropper file={cropFile} onCancel={() => setCropFile(null)} onDone={(f) => { setCropFile(null); setViewer(null); uploadPhoto.mutate(f); }} />}
         <input ref={coverRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setViewer(null); setCoverFile(f); } e.target.value = ""; }} />
         {coverFile && <PhotoCropper file={coverFile} aspect={3} title="Encuadrar la portada" onCancel={() => setCoverFile(null)} onDone={(f) => { setCoverFile(null); setViewer(null); uploadCover.mutate(f); }} />}
@@ -557,10 +546,14 @@ export function ContactDetailPage() {
             alt={c.displayName}
             round
             onClose={() => setViewer(null)}
-            actions={c.canEdit && (
+            actions={(
               <>
+                <button className={viewerBtn} onClick={downloadPhoto}><Emo e="⬇️" /> Descargar foto</button>
+                {c.canEdit && <>
                 <button className={viewerBtn} onClick={() => fileRef.current?.click()}><Icon name="camera" /> Cambiar foto</button>
+                <button className={viewerBtn} onClick={() => { setViewer(null); setPickPhotoFrom(true); }}><Emo e="👤" /> Usar la de otro contacto</button>
                 <button className={viewerBtn} onClick={() => removePhoto.mutate()}><Icon name="trash" /> Quitar foto</button>
+                </>}
               </>
             )}
           />
@@ -586,11 +579,15 @@ export function ContactDetailPage() {
                 {c.reminders.length > 0 && (
                   <a href="#recordatorios" className={`reminder-chip ${dueNow ? "is-due" : ""}`} onClick={(e) => { e.preventDefault(); document.getElementById("recordatorios")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
                     <ReminderMark count={c.reminders.length} overdue={dueNow} className="h-4 w-4" />
-                    {c.reminders.length} <span className="max-[430px]:sr-only">{c.reminders.length === 1 ? "aviso" : "avisos"}</span>
+                    {/* En móviles estrechos solo el número, para que el nombre no se corte */}
+                    {c.reminders.length}<span className="max-[430px]:sr-only">{c.reminders.length === 1 ? " aviso" : " avisos"}</span>
                   </a>
                 )}
               </span>
             </h1>
+            {c.nickname.trim() && (
+              <p className="mt-0.5 truncate text-sm text-slate-600"><Copyable value={c.nickname}>«{c.nickname}»</Copyable></p>
+            )}
             {(c.jobTitle || (c.organization && c.organization !== c.displayName)) && (
               <p className="mt-0.5 truncate text-sm text-slate-600">
                 {c.jobTitle && <Copyable value={c.jobTitle}>{c.jobTitle}</Copyable>}
@@ -614,7 +611,7 @@ export function ContactDetailPage() {
         </div>
         </div>
         <div className="relative min-w-0 space-y-3">
-          <ContactTags contactId={c.id} tags={c.tags} align="start" />
+          <ContactTags contactId={c.id} tags={c.tags} align="start" oneLine />
           <QuickActions c={c} onCall={startCall} extra={
             <span className="ficha-tile-wrap">
               <button type="button" className="ficha-tile glass glass-btn" onClick={() => setSharing(true)}>
@@ -677,34 +674,52 @@ export function ContactDetailPage() {
             </Modal>
           )}
           {sharing && <ShareContact c={c} onClose={() => setSharing(false)} />}
+          {editNotes && <NotesDialog c={c} onClose={() => setEditNotes(false)} onSaved={refresh} />}
         </div>
       </section>
 
       {/* Historial, portada y borrar: entre los botones de acción y los datos. «Borrar» va aparte, a la derecha; la fila mide lo mismo que la de Llamar…Compartir */}
-      <div className="ficha-subactions flex items-center gap-2">
+      <div className="ficha-subwrap"><div className="ficha-subclip"><div className="ficha-subactions flex items-center gap-2">
         {c.canEdit && (
-          <Link to={`/contacts/${c.id}/edit`} className="chip-btn glass glass-btn !flex-none" title="Editar nombre, empresa, cumpleaños y notas">
-            <Icon name="edit" size={16} /> Editar
+          <Link to={`/contacts/${c.id}/edit`} className="chip-btn glass glass-btn !flex-none" title="Editar nombre, empresa y cumpleaños" aria-label="Editar">
+            <Icon name="edit" size={16} /> <span className="max-sm:sr-only">Editar</span>
           </Link>
         )}
-        <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios">
-          <HistoryIcon className="h-4 w-4" /> Historial{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
+        {c.canEdit && (
+          <button type="button" className="chip-btn glass glass-btn !flex-none" title="Notas del contacto" aria-label="Notas" onClick={() => setEditNotes(true)}>
+            <Icon name="note" size={16} /> <span className="max-sm:sr-only">Notas</span>
+          </button>
+        )}
+        {c.canEdit && (
+          <button type="button" className="chip-btn glass glass-btn !flex-none" aria-label="Duplicar" title="Crea una copia con sus datos, fechas importantes, etiquetas, foto y portada" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
+            <Icon name="copy" size={16} /> <span className="max-sm:sr-only">Duplicar</span>
+          </button>
+        )}
+        {c.canEdit && <ContactPrivacyButton contactId={c.id} name={c.displayName} current={c.privateLevel} />}
+        <Link to={`/contacts/${c.id}/history`} className="chip-btn glass glass-btn !flex-none" title="Historial de cambios" aria-label="Historial">
+          <HistoryIcon className="h-4 w-4" /> <span className="max-sm:sr-only">Historial</span>{c.historyCount > 0 && <span className="opacity-60">({c.historyCount})</span>}
         </Link>
+        {c.canEdit && !c.hasPhoto && (
+          <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => setPickPhotoFrom(true)} aria-label="Foto de otro contacto" title="Copiar la foto de otro contacto (p. ej. de su empresa)">
+            <Emo e="👤" /> <span className="max-sm:sr-only">Foto de otro contacto</span>
+          </button>
+        )}
         {c.canEdit && !c.hasCover && (
-          <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => coverRef.current?.click()} title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
-            <Icon name="image" size={16} /> {uploadCover.isPending ? "Subiendo…" : "Portada"}
+          <button type="button" className="chip-btn glass glass-btn !flex-none" onClick={() => coverRef.current?.click()} aria-label="Portada" title="Imagen apaisada detrás de la cabecera (solo se ve en Agendario)">
+            <Icon name="image" size={16} /> <span className="max-sm:sr-only">{uploadCover.isPending ? "Subiendo…" : "Portada"}</span>
           </button>
         )}
         {c.isMine && (
           <button
             type="button"
             className="chip-btn glass glass-btn gb-danger !flex-none ml-auto"
+            aria-label="Borrar" title="Borrar el contacto"
             onClick={async () => (await confirm({ title: `¿Borrar a «${c.displayName}»?`, message: "Irá a la papelera: podrás restaurarlo durante 60 días, con su foto, fechas e ideas de regalo.", confirmText: "Borrar", danger: true })) && remove.mutate()}
           >
-            <TrashIcon className="h-4 w-4" /> Borrar
+            <TrashIcon className="h-4 w-4" /> <span className="max-sm:sr-only">Borrar</span>
           </button>
         )}
-      </div>
+      </div></div></div>
       </div>
 
       {/* Contacto: teléfonos, emails y otros datos en pestañas; debajo, llamadas y apuntes */}
@@ -719,7 +734,8 @@ export function ContactDetailPage() {
           </div>
           <div role="tabpanel" className="ficha-join-body min-h-[4.5rem]">
           {ctab === "tel" && (
-            <DataList c={c} kind="phones" noun="teléfono" emptyText="Sin teléfonos." onChange={refresh}>
+            <DataList c={c} kind="phones" noun="teléfono" emptyText="Sin teléfonos." onChange={refresh}
+              action={(p) => <a className="glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0" href={telLink(p.value)} onClick={(e) => startCall(p.value, e)} title={`Llamar al ${p.value}`} aria-label={`Llamar al ${p.value}`}><Icon name="phone" size={14} /></a>}>
               {(p) => (
                 <Row label={p.label}>
                   <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -731,9 +747,10 @@ export function ContactDetailPage() {
             </DataList>
           )}
           {ctab === "mail" && (
-            <DataList c={c} kind="emails" noun="email" emptyText="Sin emails." onChange={refresh}>
+            <DataList c={c} kind="emails" noun="email" emptyText="Sin emails." onChange={refresh}
+              action={(e) => <a className="glass glass-btn !h-9 !w-9 !min-w-0 !rounded-full !p-0" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer" title={`Escribir a ${e.value}`} aria-label={`Escribir a ${e.value}`}><Icon name="mail" size={14} /></a>}>
               {(e) => (
-                <Row label={e.label}>
+                <Row label={e.label} stack>
                   <span className="inline-flex flex-wrap items-center gap-1.5">
                     <Copyable value={e.value}><a className="break-all text-indigo-700" href={mail(e.value)} target={mail(e.value).startsWith("http") ? "_blank" : undefined} rel="noreferrer">{e.value}</a></Copyable>
                     {tag(e.id)}
@@ -742,42 +759,14 @@ export function ContactDetailPage() {
               )}
             </DataList>
           )}
-          {ctab === "otros" && <OtherData c={c} onChange={refresh} />}
+          {ctab === "webs" && (
+            <DataList c={c} kind="urls" noun="web o red" emptyText="Sin webs ni redes." onChange={refresh}>
+              {(u) => <WebRow label={u.label} value={u.value} />}
+            </DataList>
+          )}
           </div>
         </div>
-        {(c.urls.length > 0 || c.canEdit) && (
-          <section className="card">
-            <Block icon="🌐" title="Webs y redes">
-              <DataList c={c} kind="urls" noun="web o red" emptyText="Sin webs ni redes." onChange={refresh}>
-                {(u) => <WebRow label={u.label} value={u.value} />}
-              </DataList>
-            </Block>
-          </section>
-        )}
-        <div className="ficha-join glass">
-          <div className="lg-seg" role="tablist" aria-label="Llamadas, apuntes y citas">
-            {([["apuntes", <><Emo e="📒" /> {isLite ? "Apuntes" : "Llamadas y apuntes"}</>, c.interactions.length], ["citas", <><Emo e="📅" /> Citas</>, nextAppointments.data?.length ?? 0]] as const).map(([k, label, n]) => (
-              <button key={k} type="button" role="tab" aria-selected={showLog && logTab === k}
-                className={`m3-subtab is-compact ${showLog && logTab === k ? "is-on" : ""}`}
-                onClick={() => { if (showLog && logTab === k) setShowLog(false); else { setLogTab(k); setShowLog(true); } }}>
-                <span className="truncate">{label}{n > 0 && <span className="opacity-70"> ({n})</span>}</span>
-              </button>
-            ))}
-            <button type="button" className="glass glass-btn !h-9 !w-9 !min-w-0 shrink-0 !rounded-full !p-0 self-center mr-1" onClick={() => setShowLog(!showLog)} aria-expanded={showLog} aria-label={showLog ? "Plegar" : "Desplegar"}>
-              <Chevron open={showLog} className="h-5 w-5" />
-            </button>
-          </div>
-          {showLog && logTab === "apuntes" && (
-            <div className="ficha-join-body">
-              <Interactions c={c} embedded prefill={prefill} onPrefillUsed={() => setPrefill(null)} openId={openCall} />
-            </div>
-          )}
-          {showLog && logTab === "citas" && (
-            <div className="ficha-join-body">
-              <ContactAppointments contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }} />
-            </div>
-          )}
-        </div>
+        <ContactTimeline c={c} open={showLog} setOpen={setShowLog} prefill={prefill} onPrefillUsed={() => setPrefill(null)} openId={openCall} />
       </div>
 
       {/* Resto de datos */}
@@ -794,30 +783,29 @@ export function ContactDetailPage() {
         </section>
       )}
 
-      {c.employees.length > 0 && <Employees c={c} />}
-
-      {/* Celebraciones */}
-      <div>
-        {/* Mosaico: dos columnas independientes, cada recuadro pegado al de encima (en el móvil, uno tras otro) */}
-        <div className="grid items-start gap-4 md:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-4">
-            <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />
-            <Relationships c={c} onChange={refresh} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-4">
+      {/* 3.4 · Secciones reordenables; la distribución se guarda por contacto */}
+      <FichaSections
+        layout={c.prefs.layout}
+        canEdit={c.canEdit}
+        onSave={saveLayout}
+        parts={{
+          employees: c.employees.length > 0 ? <Employees c={c} /> : undefined,
+          gifts: <GiftsBox contactId={c.id} contactName={c.displayName} ideas={c.giftIdeas} received={c.giftsReceived} tastes={c.tastes ?? emptyTastes} />,
+          relationships: <Relationships c={c} onChange={refresh} />,
+          reminders: (
             <div id="recordatorios" className="scroll-mt-28">
-            <ContactReminders
-              contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }}
-              reminders={c.reminders ?? []}
-              autoOpen={remindNow}
-              onAutoOpened={() => { if (remindNow) { const n = new URLSearchParams(params); n.delete("remind"); setParams(n, { replace: true }); } }}
-            />
+              <ContactReminders
+                contact={{ id: c.id, displayName: c.displayName, hasPhoto: c.hasPhoto, updatedAt: c.updatedAt }}
+                reminders={c.reminders ?? []}
+                autoOpen={remindNow}
+                onAutoOpened={() => { if (remindNow) { const n = new URLSearchParams(params); n.delete("remind"); setParams(n, { replace: true }); } }}
+              />
             </div>
-            <ImportantDates c={c} onChange={refresh} />
-            <LinkedPersonalEvents contactId={c.id} />
-          </div>
-        </div>
-      </div>
+          ),
+          dates: <ImportantDates c={c} onChange={refresh} />,
+          events: <LinkedPersonalEvents contactId={c.id} />,
+        }}
+      />
 
     </div>
   );
@@ -847,7 +835,43 @@ function useFichaScroll(id: string | undefined, cover: boolean) {
       measure();
       const ro = new ResizeObserver(measure);
       ro.observe(el);
-      return () => { ro.disconnect(); el.style.removeProperty("--fixed-off"); };
+      // 3.0.0 · --w (0 ó 1): la banda fija reduce portada y botones al desplazar la ficha
+      const pane = el.closest<HTMLElement>(".two-pane-detail");
+      const scroller: HTMLElement | Window = pane ?? window;
+      // Dos estados con histéresis (entra al pasar de 110 px y sale por debajo de 30 px): así el cambio de altura de la
+      // banda no hace oscilar el desplazamiento («temblor») y la transición la hace el CSS.
+      // 3.0.1 · Dos causas del «temblor» al plegar la banda: (1) el navegador recoloca el desplazamiento para mantener «anclado»
+      // lo que hay debajo (overflow-anchor) y (2) al encoger la banda, la página mide menos y el final de la ficha empuja el desplazamiento.
+      // Se desactiva lo primero y se compensa lo segundo con un relleno al final (--fold) que crece justo lo que encoge la banda.
+      const anchorHost: HTMLElement = pane ?? document.documentElement;
+      const prevAnchor = anchorHost.style.overflowAnchor;
+      anchorHost.style.overflowAnchor = "none";
+      const sub = el.querySelector<HTMLElement>(".ficha-subactions");
+      const measureFold = () => {
+        // 28 px de los botones grandes + lo que mide la fila de Editar·Duplicar·Historial·Borrar (con su separación)
+        el.style.setProperty("--fold", `${28 + (sub ? Math.round(sub.offsetHeight) : 0)}px`);
+      };
+      measureFold();
+      const ro2 = new ResizeObserver(measureFold);
+      if (sub) ro2.observe(sub);
+      let compact = false;
+      const onScroll = () => {
+        const y = pane ? pane.scrollTop : window.scrollY;
+        const next = compact ? y > 30 : y > 110;
+        if (next === compact) return;
+        compact = next;
+        el.style.setProperty("--w", compact ? "1" : "0");
+        el.classList.toggle("is-compact", compact);
+      };
+      onScroll();
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+      return () => {
+        ro.disconnect(); ro2.disconnect();
+        scroller.removeEventListener("scroll", onScroll);
+        anchorHost.style.overflowAnchor = prevAnchor;
+        el.style.removeProperty("--fixed-off"); el.style.removeProperty("--w"); el.style.removeProperty("--fold");
+        el.classList.remove("is-compact");
+      };
     }
     const pane = el.closest<HTMLElement>(".two-pane-detail");
     const target: HTMLElement | Window = pane ?? window;
@@ -987,14 +1011,16 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
     onSuccess: () => { onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); },
   });
   const [adding, setAdding] = useState(false);
+  const [priv, setPriv] = useState<0 | 1 | 2>((c.privateLevel ?? 0) as 0 | 1 | 2);
   const [draft, setDraft] = useState<{ label: string; type: DateType | "birthday"; date: string }>({ label: "", type: c.birthday ? "anniversary" : "birthday", date: "" });
   const add = useMutation({
     // El cumpleaños sigue guardándose en el contacto; aquí solo se elige junto a las demás fechas
     mutationFn: async () => {
       if (draft.type === "birthday") return api.patch(`/contacts/${c.id}`, { birthday: draft.date });
-      return api.post(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] });
+      const created = await api.post<{ id: string }>(`/contacts/${c.id}/dates`, { ...draft, label: draft.label || dateTypeLabels[draft.type] });
+      if (priv > 0 && created?.id) await markPrivate("date", created.id, priv);
     },
-    onSuccess: () => { setAdding(false); setDraft({ label: "", type: "anniversary", date: "" }); onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); qc.invalidateQueries({ queryKey: ["gifts-overview"] }); },
+    onSuccess: () => { setAdding(false); setPriv(0); setDraft({ label: "", type: "anniversary", date: "" }); onChange(); qc.invalidateQueries({ queryKey: ["upcoming"] }); qc.invalidateQueries({ queryKey: ["gifts-overview"] }); },
     onError: (e) => showAlert("No se ha podido guardar", (e as Error).message),
   });
   const remove = useMutation({ mutationFn: (sub: string) => api.del(`/contacts/${c.id}/dates/${sub}`), onSuccess: onChange });
@@ -1025,6 +1051,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           </Select>
           {draft.type === "birthday" ? <span aria-hidden="true" /> : <input className="input" placeholder="Descripción (opcional)" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />}
           <input className="input" type="date" required value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+          {draft.type !== "birthday" && <div className="sm:col-span-3"><PrivacyChoice value={priv} onChange={setPriv} /></div>}
           <div className="flex justify-end gap-2 sm:col-span-3">
             <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancelar</button>
             <button className="btn-primary">Guardar</button>
@@ -1053,10 +1080,10 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => toggleAuto.mutate(!c.prefs.autoSaint)}>{c.prefs.autoSaint ? "Quitar" : "Volver a poner"}</button>
         </div>) }] : []),
           ...c.importantDates.map((d) => ({ key: d.id, date: d.date, node: (editing === d.id ? (
-          <div><DateEditForm label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></div>
+          <div><DateEditForm extra={<PrivacySelect kind="date" id={d.id} current={d.privateLevel} onChanged={() => { setEditing(null); onChange(); }} />} label={d.label} date={d.date} busy={saveDate.isPending} onCancel={() => setEditing(null)} onSave={(label, date) => saveDate.mutate({ id: d.id, label, date })} /></div>
         ) : (
           <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-slate-50">
-            <span className="min-w-[9rem] flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
+            <span className="min-w-[9rem] flex-1">{c.prefs.events?.[`date:${d.id}`]?.emoji ? `${c.prefs.events[`date:${d.id}`]!.emoji} ` : ""}{d.label} <PrivacyMark level={d.privateLevel} /> <span className="text-slate-500">· <Copyable value={longDate(d.date)}>{formatPartialDate(d.date)}</Copyable></span></span>
             <EventControls c={c} eventKey={`date:${d.id}`} defaultGift={["anniversary", "saint_day"].includes(d.type)} defaultFelicitar={d.type === "anniversary"} onChange={onChange} />
             {c.canEdit && <button className="btn-ghost px-1.5 py-1 text-xs" title="Editar" onClick={() => setEditing(d.id)}><Icon name="edit" /></button>}
             {c.canEdit && <button aria-label="Borrar" className="btn-danger text-xs" onClick={() => remove.mutate(d.id)}><Icon name="trash" size={16} /></button>}
@@ -1074,7 +1101,7 @@ function ImportantDates({ c, onChange }: { c: ContactDetail; onChange: () => voi
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /** Editar una fecha: nombre, día, mes y año (opcional; sin año no se calcula la edad). */
-function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel }: { label: string; date: string; fixedLabel?: boolean; busy: boolean; onSave: (label: string, date: string) => void; onCancel: () => void }) {
+function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel, extra }: { extra?: ReactNode; label: string; date: string; fixedLabel?: boolean; busy: boolean; onSave: (label: string, date: string) => void; onCancel: () => void }) {
   const m0 = date.match(/^(\d{4}|-)-?(\d{2})-(\d{2})$/);
   const [name, setName] = useState(label);
   const [year, setYear] = useState(m0 && m0[1] !== "-" ? m0[1]! : "");
@@ -1093,6 +1120,7 @@ function DateEditForm({ label, date, fixedLabel, busy, onSave, onCancel }: { lab
         {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
       </Select>
       <input className="input w-24" inputMode="numeric" maxLength={4} placeholder="Año" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} aria-label="Año (opcional)" />
+      {extra && <div className="col-span-3">{extra}</div>}
       <div className="col-span-3 flex justify-end gap-2">
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
         <button className="btn-primary" disabled={!valid || busy}>{busy ? "Guardando…" : "Guardar"}</button>

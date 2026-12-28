@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { db, schema } from "../db/index.js";
+import { privateLevel } from "./privacy.js";
 
 const c = schema.contacts;
 
@@ -9,7 +10,8 @@ const c = schema.contacts;
  * Se conservan canRead/canEdit para no tocar el resto del código: los dos equivalen a «es mío».
  */
 export function canReadSql(userId: string): SQL {
-  return sql`(${c.ownerId} = ${userId})`;
+  // Espacio privado: con el espacio cerrado (o con un nivel menor) lo privado no existe para nadie
+  return sql`(${c.ownerId} = ${userId} AND ${c.privateLevel} <= ${privateLevel()})`;
 }
 
 export function canEditSql(userId: string): SQL<boolean> {

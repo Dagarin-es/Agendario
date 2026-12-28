@@ -6,6 +6,7 @@
  * etiqueta dentro de otra (soltar encima) o sacarla al nivel principal (zona de abajo).
  */
 import { isLite } from "../lib/platform";
+import { TagMessageDialog } from "../components/TagMessage";
 import { Chevron } from "../components/Chevron";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -320,7 +321,7 @@ export function TagsPage() {
       <h1 className={`page-title text-2xl font-bold tracking-tight ${narrow ? "" : "sr-only"}`}>Etiquetas</h1>
       {model.accounts.some((a) => a.tagIds.length > 0 && !a.connected) && (
         <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Hay etiquetas marcadas para una cuenta de Google que no está conectada: <Link to="/settings?tab=sync" className="font-medium underline">Ajustes → Sincronización</Link>.
+          Hay etiquetas marcadas para una cuenta de Google que no está conectada: <Link to="/settings?tab=contactos" className="font-medium underline">Ajustes → Sincronización</Link>.
         </p>
       )}
       {narrow ? <MobileTags {...props} /> : <PaneTags {...props} />}
@@ -549,7 +550,7 @@ function GmailMultiSelect({ model, tag }: { model: Model; tag: Tag }) {
             </label>
           ))}
           <div className="my-1.5 h-px bg-slate-100" />
-          <Link to="/settings?tab=sync" className="block rounded-xl px-3 py-2.5 text-[15px] font-semibold text-indigo-700 hover:bg-indigo-50"><Emo e="⚙️" /> Gestionar cuentas en Ajustes</Link>
+          <Link to="/settings?tab=contactos" className="block rounded-xl px-3 py-2.5 text-[15px] font-semibold text-indigo-700 hover:bg-indigo-50"><Emo e="⚙️" /> Gestionar cuentas en Ajustes</Link>
         </div>
       )}
     </div>
@@ -626,6 +627,7 @@ function MobileTags({ model, collapsed, toggleCollapsed, drag }: ViewProps) {
 
 /** Hoja inferior con todo lo de una etiqueta (móvil). */
 function TagSheet({ model, tag, onClose, onEdit, onMove }: { model: Model; tag: Tag; onClose: () => void; onEdit: () => void; onMove: () => void }) {
+  const [writing, setWriting] = useState(false);
   const subCount = model.tags?.filter((x) => x.parentId === tag.id).length ?? 0;
   const [dy, setDy] = useState(0);
   const start = useRef<number | null>(null);
@@ -656,6 +658,8 @@ function TagSheet({ model, tag, onClose, onEdit, onMove }: { model: Model; tag: 
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full text-xl active:bg-indigo-100" onClick={onEdit} aria-label="Cambiar nombre y color"><Icon name="edit" /></button>
         </div>
         <Link to={`/?tag=${tag.id}`} className={row} onClick={onClose}><Emo e="👥" /> Ver sus contactos</Link>
+        {isLite && tag.contactCount > 0 && <Item onClick={() => setWriting(true)}><Emo e="💬" /> Escribir a todos, uno a uno</Item>}
+        {writing && <TagMessageDialog tagId={tag.id} tagName={tag.name} onClose={() => setWriting(false)} />}
         <Item onClick={onMove}><Emo e="📂" /> Mover dentro de…</Item>
         {tag.contactCount > 0 && <a className={row} href={apiUrl(`/export/contacts.vcf?tag=${tag.id}`)} onClick={onClose}>⤒ Exportar .vcf</a>}
         {model.accounts.length > 0 && (

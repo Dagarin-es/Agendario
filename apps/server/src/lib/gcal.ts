@@ -32,7 +32,7 @@ function calendarIdOf(calUrl: string): string {
   return decodeURIComponent(m[1]!);
 }
 /** Google exige ids de 5 a 1024 caracteres con letras a-v y cifras: se usa la huella del UID de la cita. */
-const eventId = (uid: string) => createHash("sha1").update(uid).digest("hex");
+const eventId = (uid: string) => (uid.startsWith("gid:") ? uid.slice(4) : createHash("sha1").update(uid).digest("hex"));
 const hrefOf = (calUrl: string, uid: string) => `${calUrl.replace(/\/$/, "")}/${encodeURIComponent(uid)}.ics`;
 /** UID de la cita a partir de la dirección del evento («…/<uid>.ics») */
 function uidOfHref(href: string): string {
@@ -92,6 +92,9 @@ interface GEvent {
   location?: string;
   updated?: string;
   iCalUID?: string;
+  recurrence?: string[];
+  recurringEventId?: string;
+  attendees?: { email?: string; displayName?: string; self?: boolean; resource?: boolean }[];
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
   reminders?: { useDefault?: boolean; overrides?: { method: string; minutes: number }[] };
@@ -119,7 +122,7 @@ function toIcs(ev: GEvent): string | null {
 // ---------- Operaciones (las mismas que tiene caldav.ts) ----------
 
 /** Calendarios donde se puede escribir. */
-export async function discoverCalendars(r: AccountRef): Promise<CalendarInfo[]> {
+export async function discoverCalendars(r: AccountRef, role: "writer" | "reader" = "writer"): Promise<CalendarInfo[]> {
   const caps = (await calendarCapable(r.userId)).find((x) => x.id === r.accId);
   if (!caps) throw new DavError("Esa cuenta de Google ya no está en Agendario.", 404);
   if (!caps.calendar)
@@ -127,10 +130,10 @@ export async function discoverCalendars(r: AccountRef): Promise<CalendarInfo[]> 
   const out: CalendarInfo[] = [];
   let page = "";
   do {
-    const res = await googleRequest(r, "GET", `${API}/users/me/calendarList?minAccessRole=writer&maxResults=100${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`);
+    const res = await googleRequest(r, "GET", `${API}/users/me/calendarList?minAccessRole=${role}&maxResults=100${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`);
     check(res, "No se han podido leer los calendarios de Google");
-    for (const it of (res.json?.items ?? []) as { id: string; summary?: string; summaryOverride?: string; primary?: boolean }[]) {
-      out.push({ url: calUrlOf(it.id), name: (it.summaryOverride || it.summary || it.id) + (it.primary ? " (principal)" : "") });
+    for (const it of (res.json?.items ?? []) as { id: string; summary?: string; summaryOverride?: string; primary?: boolean; backgroundColor?: string }[]) {
+      out.push({ url: calUrlOf(it.id), name: (it.summaryOverride || it.summary || it.id) + (it.primary ? " (principal)" : ""), color: /^#[0-9a-f]{6}$/i.test(it.backgroundColor ?? "") ? it.backgroundColor!.toLowerCase() : undefined });
     }
     page = res.json?.nextPageToken ?? "";
   } while (page);
@@ -213,3 +216,65 @@ export async function deleteEvent(href: string, r: AccountRef): Promise<void> {
 }
 
 export { CALENDAR_SCOPES };
+
+/** Evento de otro calendario que se puede traer a Agendario. */
+export interface ImportableEvent extends RemoteEvent {
+  data: string;
+  attendees: { email: string; name: string }[];
+}
+
+/**
+ * Eventos entre dos fechas que NO creó Agendario. Los repetidos (con «recurrence») no se traen.
+ * La «dirección» del evento lleva el id real de Google tras «gid:», para poder encontrarlo luego.
+ */
+export async function listRange(calUrl: string, r: AccountRef, from: Date, to: Date): Promise<ImportableEvent[]> {
+  const id = encodeURIComponent(calendarIdOf(calUrl));
+  const out: ImportableEvent[] = [];
+  let page = "";
+  do {
+    const res = await googleRequest(r, "GET", `${API}/calendars/${id}/events?timeMin=${encodeURIComponent(from.toISOString())}&timeMax=${encodeURIComponent(to.toISOString())}&singleEvents=false&showDeleted=false&maxResults=250${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`);
+    check(res, "No se han podido leer los eventos de Google");
+    for (const ev of (res.json?.items ?? []) as GEvent[]) {
+      if (ev.status === "cancelled" || ev.extendedProperties?.private?.agendario === "1") continue;
+      if (ev.recurrence?.length || ev.recurringEventId) continue;
+      const data = toIcs(ev);
+      if (!data) continue;
+      const attendees = (ev.attendees ?? []).filter((x) => x.email && !x.self && !x.resource).map((x) => ({ email: x.email!.toLowerCase(), name: x.displayName ?? "" }));
+      out.push({ href: hrefOf(calUrl, `gid:${ev.id}`), etag: ev.etag ?? "", data, attendees });
+    }
+    page = res.json?.nextPageToken ?? "";
+  } while (page);
+  return out;
+}
+
+/** Eventos de un calendario entre dos fechas para la vista de calendario: las repeticiones ya vienen una a una. */
+export async function viewRange(calUrl: string, r: AccountRef, from: Date, to: Date): Promise<{ id: string; uid: string; title: string; startsAt: Date; endsAt: Date; allDay: boolean; location: string; free: boolean }[]> {
+  const id = encodeURIComponent(calendarIdOf(calUrl));
+  const out: { id: string; uid: string; title: string; startsAt: Date; endsAt: Date; allDay: boolean; location: string; free: boolean }[] = [];
+  let page = "";
+  do {
+    const res = await googleRequest(r, "GET", `${API}/calendars/${id}/events?timeMin=${encodeURIComponent(from.toISOString())}&timeMax=${encodeURIComponent(to.toISOString())}&singleEvents=true&orderBy=startTime&showDeleted=false&maxResults=250${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`);
+    check(res, "No se han podido leer los eventos de Google");
+    for (const ev of (res.json?.items ?? []) as GEvent[]) {
+      if (ev.status === "cancelled") continue;
+      const s = ev.start?.dateTime ? new Date(ev.start.dateTime) : ev.start?.date ? new Date(`${ev.start.date}T00:00:00Z`) : null;
+      const e = ev.end?.dateTime ? new Date(ev.end.dateTime) : ev.end?.date ? new Date(`${ev.end.date}T00:00:00Z`) : s;
+      if (!s || !e || Number.isNaN(s.getTime())) continue;
+      out.push({
+        id: ev.id ?? `${s.getTime()}`, uid: ev.extendedProperties?.private?.uid || ev.iCalUID || "", title: ev.summary ?? "", startsAt: s, endsAt: e,
+        allDay: !ev.start?.dateTime, location: ev.location ?? "", free: (ev as { transparency?: string }).transparency === "transparent",
+      });
+    }
+    page = res.json?.nextPageToken ?? "";
+  } while (page);
+  return out;
+}
+
+/** Marca un evento ajeno como enlazado con Agendario (propiedad privada), para que luego se encuentre en el listado. Devuelve el ETag nuevo. */
+export async function claimEvent(href: string, r: AccountRef): Promise<string> {
+  const calUrl = href.replace(/\/[^/]+$/, "");
+  const uid = uidOfHref(href);
+  const res = await googleRequest(r, "PATCH", eventUrl(calUrl, uid), { extendedProperties: { private: { agendario: "1", uid } } });
+  check(res, "No se ha podido enlazar el evento de Google");
+  return (res.json as GEvent).etag ?? "";
+}

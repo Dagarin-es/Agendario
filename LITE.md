@@ -1,5 +1,11 @@
 # Agendario Lite
 
+## 2.0.0 (28-12-2026): al día con Agendario 3.6.1
+
+Unida `main` en `lite`. Widgets (copiados de `apps/mobile` al compilar, `copiarWidgets` en `build.gradle`), llamar directo, escribir a una etiqueta (`components/TagMessage.tsx`; en la completa sigue pendiente), permisos en Ajustes.
+
+**Fuera de la 2.0**: contactos privados (más adelante), sincronización con la agenda del móvil (2.1), listas de deseos con buzón en la nube (más adelante) y widgets de calendario. Las listas de pendientes de más abajo son anteriores.
+
 Plan de la edición **Lite** (decidida por Daniel el 27-11-2026). **No se genera hasta que Daniel diga que toca esta versión.** Es la que se presentará en **Google Play**.
 
 ## Decisiones del 08-12-2026

@@ -6,7 +6,7 @@ export const isApp = import.meta.env.VITE_APP === "1";
 /** Agendario Lite: la misma app, sin servidor ni cuentas (todo vive en el móvil; ver lite/). */
 export const isLite = import.meta.env.VITE_LITE === "1";
 /** Versión que enseña Agendario Lite (en el menú y en «Acerca de»). */
-export const LITE_VERSION = "1.1.0";
+export const LITE_VERSION = "2.0.0";
 
 /** Páginas de Lite en la web (se abren en el navegador). */
 export const LITE_WEB = "https://dagarin.es/agendario-lite";
@@ -52,10 +52,15 @@ export const apiBase = () => (isApp && !isLite ? `${getServer()}/api` : "/api");
  * Dirección de un recurso de la API usable en <img> o enlaces. En la app lleva el token de imágenes
  * (nunca el de la sesión, que no debe ir en direcciones porque queda en registros de proxies).
  */
+let privateTokenOf: () => string | null = () => null;
+/** Lo pone el espacio privado: con él abierto, las imágenes y descargas llevan su token (no pueden llevar cabeceras). */
+export const setPrivateTokenProvider = (f: () => string | null) => { privateTokenOf = f; };
 export function apiUrl(path: string) {
-  if (!isApp) return `/api${path}`;
+  const px = privateTokenOf();
+  const withPx = px ? `${path}${path.includes("?") ? "&" : "?"}px=${encodeURIComponent(px)}` : path;
+  if (!isApp) return `/api${withPx}`;
   const t = getMediaToken();
-  return `${apiBase()}${path}${t ? `${path.includes("?") ? "&" : "?"}mt=${encodeURIComponent(t)}` : ""}`;
+  return `${apiBase()}${withPx}${t ? `${withPx.includes("?") ? "&" : "?"}mt=${encodeURIComponent(t)}` : ""}`;
 }
 
 /** Normaliza lo que escribe el usuario: «agendario.midominio.es» → «https://agendario.midominio.es». */

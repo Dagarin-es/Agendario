@@ -221,7 +221,8 @@ function IdeasList() {
   const nextOf = new Map((overview.data ?? []).map((o) => [o.contactId, o.next]));
   const [filter, setFilter] = useState<IdeaFilter>("all");
   const [q, setQ] = useState("");
-  const [adding, setAdding] = useState(false);
+  // El widget «Nueva idea de regalo» abre esta pantalla con ?nueva=1 y el formulario ya listo
+  const [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).get("nueva") === "1");
   const [editing, setEditing] = useState<IdeaListItem | null>(null);
   const refresh = (contactId?: string | null) => {
     for (const k of [["gifts-ideas"], ["gifts-overview"], ["upcoming"], ["pending-gifts"], ["contact", contactId]]) qc.invalidateQueries({ queryKey: k });

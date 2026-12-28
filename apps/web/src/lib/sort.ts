@@ -9,6 +9,7 @@ export const sortOptions = [
   { id: "family", label: "Apellidos" },
   { id: "company", label: "Empresa" },
   { id: "nickname", label: "Apodo" },
+  { id: "created", label: "Fecha de creación" },
   { id: "geo", label: "📍 Sin geolocalizar" },
 ] as const;
 export type SortId = (typeof sortOptions)[number]["id"];

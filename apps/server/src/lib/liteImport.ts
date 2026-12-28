@@ -54,13 +54,23 @@ async function expireOld() {
 export async function openLiteCopy(userId: string, encrypted: Buffer, password: string): Promise<LiteImportSummary> {
   await expireOld();
   await discard(userId);
-  const d = new Decrypter();
-  d.addPassphrase(password);
+  // Las copias de la Lite van siempre cifradas; el fichero de «Exportar mis datos» puede ir sin cifrar (gzip)
+  const isAge = encrypted.subarray(0, 18).toString("latin1").startsWith("age-encryption.org");
   let plain: Uint8Array;
-  try {
-    plain = await d.decrypt(new Uint8Array(encrypted));
-  } catch {
-    throw new Error("La contraseña no es correcta o el fichero no es una copia de Agendario Lite");
+  if (isAge) {
+    if (!password) throw new Error("Esta copia está cifrada: escribe su contraseña");
+    const d = new Decrypter();
+    d.addPassphrase(password);
+    try {
+      plain = await d.decrypt(new Uint8Array(encrypted));
+    } catch {
+      // El fichero tiene la cabecera de age: lo normal es que la contraseña sea otra (o que el fichero esté dañado)
+      throw new Error("Contraseña incorrecta. Escribe la que pusiste al exportar o hacer la copia (si es la correcta, el fichero puede estar dañado).");
+    }
+  } else if (encrypted[0] === 0x1f && encrypted[1] === 0x8b) {
+    plain = new Uint8Array(encrypted);
+  } else {
+    throw new Error("El fichero no es una copia de Agendario");
   }
   await mkdir(tmpDir(), { recursive: true });
   const work = await mkdtemp(join(tmpDir(), "lt-"));
@@ -74,14 +84,15 @@ export async function openLiteCopy(userId: string, encrypted: Buffer, password: 
     });
     await rm(join(work, "copia.tar.gz"));
     const manifest = JSON.parse(await readFile(join(work, "x", "manifest.json"), "utf8")) as { app?: string; createdAt?: string };
-    if (manifest.app === "agendario") throw new Error("Es una copia de Agendario completo: esas se restauran en Ajustes › Copias de seguridad");
-    if (manifest.app !== "agendario-lite") throw new Error("No es una copia de Agendario Lite");
+    if (manifest.app === "agendario") throw new Error("Es una copia de Agendario completo: esas se restauran en Ajustes › Servidor › Copias de seguridad");
+    if (manifest.app !== "agendario-lite" && manifest.app !== "agendario-datos") throw new Error("No es una copia de Agendario Lite ni un fichero de «Exportar mis datos»");
     pending.set(userId, { work, createdAt: manifest.createdAt ?? "", expires: Date.now() + 60 * 60_000 });
     const plan = await prepare(userId, work);
     const known = await knownContacts(plan.rows["contacts"] ?? []);
     const n = (t: string) => plan.rows[t]?.length ?? 0;
     return {
       createdAt: manifest.createdAt ?? "",
+      source: manifest.app === "agendario-datos" ? "datos" : "lite",
       contacts: n("contacts"),
       alreadyHere: known,
       tags: n("tags"),
@@ -154,7 +165,7 @@ async function prepare(userId: string, work: string) {
     const ext = png ? "png" : "jpg";
     const key = (value.startsWith("cv") ? "cv" : "") + hashOf(userId, value).slice(0, 24) + (png ? "-png" : "");
     let found = false;
-    for (const suffix of ["", "_thumb"]) {
+    for (const suffix of ["", "_thumb", "_orig"]) {
       const name = `${value}${suffix}.${ext}`;
       if (!photoNames.has(name) || !(await regular(join(work, "x", "photos", name)))) continue;
       files.push({ from: join(work, "x", "photos", name), to: join(photosDir(), `${key}${suffix}.${ext}`) });
@@ -248,7 +259,9 @@ async function prepare(userId: string, work: string) {
   });
   await table("reminders", (r) => {
     const x = goesWith(r, "contact_id", "contacts");
-    return x && { ...optional(optional(x, "interaction_id", "interactions"), "project_id", "projects"), todoist_id: null, todoist_synced_at: null, todoist_unlinked: false };
+    // Las demás personas de un aviso: solo las que también vienen en la copia
+    const others = Array.isArray(x?.["other_contact_ids"]) ? (x!["other_contact_ids"] as unknown[]).filter((id) => has("contacts", id)) : x?.["other_contact_ids"];
+    return x && { ...optional(optional(x, "interaction_id", "interactions"), "project_id", "projects"), ...(others === undefined ? {} : { other_contact_ids: others }), todoist_id: null, todoist_synced_at: null, todoist_unlinked: false };
   });
   await table("contact_prefs", (r) => needs(r, ["contact_id", "contacts"]));
   await table("contact_favorites", (r) => needs(r, ["contact_id", "contacts"]));
@@ -266,8 +279,8 @@ async function prepare(userId: string, work: string) {
   );
   await table("appointment_contacts", (r) => needs(r, ["appointment_id", "appointments"], ["contact_id", "contacts"]));
   await table("interaction_attachments", async (r) => {
-    const x: Row = { ...optional(optional(r, "interaction_id", "interactions"), "appointment_id", "appointments"), unknown_call_id: null };
-    if (!x["interaction_id"] && !x["appointment_id"]) return null;
+    const x: Row = { ...optional(optional(optional(r, "interaction_id", "interactions"), "appointment_id", "appointments"), "personal_event_id", "personal_events"), unknown_call_id: null };
+    if (!x["interaction_id"] && !x["appointment_id"] && !x["personal_event_id"]) return null;
     const key = await attachment(x["file_key"]);
     return key ? { ...x, file_key: key } : null;
   });

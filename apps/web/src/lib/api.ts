@@ -1,10 +1,13 @@
 /** Cliente mínimo de la API. En la web usa la cookie de sesión; en la app de Android, un token. */
 import { apiBase, apiUrl, getToken, isApp, isLite } from "./platform";
+import { privateToken } from "./vault";
 import { enqueue, flushQueue, getOfflineState, offlineGet, queueLabel, saveSnapshot, saveTagsCache, setOffline, snapshotAge, upsertDetail, type QueuedChange } from "./offline";
 
 function headers(json: boolean): Record<string, string> {
   const h: Record<string, string> = {};
   if (json) h["Content-Type"] = "application/json";
+  const priv = privateToken();
+  if (priv) h["X-Privado"] = priv; // espacio privado abierto: el servidor entrega también lo privado
   if (isApp) {
     h["X-Agendario-Client"] = "app";
     const t = getToken();
@@ -71,6 +74,9 @@ function errorText(data: unknown, status: number): string {
     const donde = nombres[campo] ? ` (${nombres[campo]})` : "";
     return `Revisa los datos${donde}: ${first.message ?? "hay un valor no válido"}`;
   }
+  // 413 sin mensaje de Agendario: lo ha cortado el proxy (Nginx Proxy Manager, etc.) antes de llegar
+  if (status === 413) return "El fichero es demasiado grande para el servidor: lo corta el proxy (p. ej. Nginx Proxy Manager). Pide a quien administre el servidor que suba «client_max_body_size» (el manual explica cómo).";
+  if (status === 504 || status === 408) return "El servidor ha tardado demasiado en responder. Si es un fichero grande, sube los tiempos del proxy («proxy_read_timeout») y vuelve a probar.";
   return `Error ${status}`;
 }
 
@@ -81,11 +87,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   } catch (e) {
     if (!(e instanceof OfflineError)) throw e;
     if (method === "GET") {
-      const saved = await offlineGet(path);
+      const saved = privateToken() ? undefined : await offlineGet(path);
       if (saved !== undefined) return saved as T;
       throw new OfflineError("Sin conexión: esto no está guardado en el dispositivo");
     }
-    const label = !(body instanceof FormData) ? queueLabel(method, path) : null;
+    // Con el espacio privado abierto nada se guarda en el dispositivo para enviarlo luego
+    const label = !(body instanceof FormData) && !privateToken() ? queueLabel(method, path) : null;
     if (label) {
       return (await enqueue(method, path, body, label)) as T;
     }
@@ -94,11 +101,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    // La sesión ha dejado de valer: se vuelve a la pantalla de entrada explicando el motivo
+    // Solo con los avisos de sesión del servidor: otros 401 (una contraseña de calendario) no cierran la sesión
+    if (res.status === 401 && !path.startsWith("/auth/") && /^(Sesión caducada|Usuario desactivado|No autenticado)$/.test(errorText(data, 401))) window.dispatchEvent(new CustomEvent("agendario-session-expired", { detail: errorText(data, 401) }));
     throw new ApiError(res.status, errorText(data, res.status));
   }
   // Tus etiquetas se guardan para poder elegirlas sin conexión
-  if (method === "GET" && path === "/tags") void saveTagsCache(data);
-  if (method === "GET" && /^\/contacts\/[0-9a-f-]{36}$/.test(path)) void upsertDetail(data as import("@agendario/shared").ContactDetail);
+  if (method === "GET" && path === "/tags" && !privateToken()) void saveTagsCache(data);
+  if (method === "GET" && !privateToken() && /^\/contacts\/[0-9a-f-]{36}$/.test(path)) void upsertDetail(data as import("@agendario/shared").ContactDetail);
   return data as T;
 }
 
@@ -169,6 +179,7 @@ export async function downloadPost(path: string, body: unknown, fallbackName: st
 /** Descarga la copia de todas las fichas si tiene más de 6 horas (o si se pide). */
 export async function refreshOfflineSnapshot(force = false) {
   if (isLite) return; // ya está todo en el móvil
+  if (privateToken()) return; // con el espacio privado abierto no se guarda copia en el dispositivo
   if (!force && (await snapshotAge()) < 6 * 3600_000) return;
   const snap = await request<{ at: string; details: import("@agendario/shared").ContactDetail[] }>("GET", "/contacts/offline-snapshot");
   if (snap?.details) await saveSnapshot(snap);
@@ -181,6 +192,7 @@ export async function flushOfflineQueue() {
     try {
       const res = await send(c.method, c.path, c.body);
       if (res.ok || res.status === 404) return "ok";
+      if (res.status === 401) return "network"; // sin sesión: se envían al volver a entrar
       // 404: lo que se cambió ya no existe (se da por hecho). Otros códigos: se guarda con su motivo
       const data = await res.json().catch(() => ({}));
       const why = res.status === 409 ? "alguien lo cambió mientras tanto" : res.status === 403 ? "ya no tienes permiso para ese cambio" : res.status === 400 || res.status === 422 ? "los datos ya no eran válidos" : `el servidor lo rechazó (código ${res.status})`;

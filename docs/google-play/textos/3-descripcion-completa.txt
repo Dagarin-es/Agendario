@@ -6,12 +6,14 @@ TUS CONTACTOS, ORDENADOS
 • Fichas con teléfonos, correos, direcciones, webs, foto y portada
 • Etiquetas con colores y subetiquetas, favoritos y relaciones entre personas
 • Llama, escribe por WhatsApp o manda un correo desde la ficha
+• Escribe a todos los de una etiqueta, uno a uno y con el texto ya puesto
 • Detecta duplicados y combínalos
 • Historial de cambios y papelera, para recuperar lo borrado
 
 QUE NO SE TE PASE NADA
 • Cumpleaños, aniversarios y efemérides en un calendario
-• Citas con aviso en el móvil
+• Widgets en la pantalla de inicio: fechas, efemérides, favoritos e ideas de regalo
+• Citas con aviso en el móvil, que puedes cancelar con su motivo
 • Avisos para llamar o escribir a alguien
 
 REGALOS

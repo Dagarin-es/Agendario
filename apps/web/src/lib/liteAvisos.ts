@@ -22,6 +22,7 @@ interface PluginAvisos {
   ajustes(): Promise<void>;
   ajustesAlarmas(): Promise<void>;
   probar(o?: { felicitar?: boolean }): Promise<{ hay: boolean }>;
+  widgets(o: { datos: string; caras: Record<string, string>; grandes: Record<string, string>; efemerides: Record<string, string> }): Promise<void>;
 }
 
 export const avisosNativos = registerPlugin<PluginAvisos>("Avisos");
@@ -108,9 +109,38 @@ async function sincronizar() {
     try { fotos[id] = await aTexto((await getFile(`/contacts/${id}/photo?size=thumb`, "foto")).blob); } catch { /* sin foto: iniciales */ }
   }
   await avisosNativos.programar({ avisos: JSON.stringify(avisos), fechas: JSON.stringify(conBotones), config: JSON.stringify(configAvisos()), fotos });
+  await widgets(api, getFile, fechas).catch((e) => console.error("widgets", e));
   // 4) Permiso: se pide la primera vez que hay un aviso con hora (si no, desde la pantalla Avisos)
   if (avisos.some((a) => (a.dueAt as number) > Date.now()) && !localStorage.getItem("agendario-lite-permiso")) {
     localStorage.setItem("agendario-lite-permiso", "1");
     await avisosNativos.pedirPermiso().catch(() => undefined);
   }
+}
+
+/** Lo que responde /upcoming/widgets (lo que aquí se usa). */
+interface WidgetData {
+  next: object[];
+  favorites: { contactId: string }[];
+  efemerides?: { id: string; hasPhoto: boolean }[];
+}
+
+/** Widgets de la pantalla de inicio: Android solo pinta lo que se le entrega aquí (no puede leer la base de datos). */
+async function widgets(api: typeof import("./api").api, getFile: typeof import("./api").getFile, fechas: UpcomingEvent[]) {
+  const datos = await api.get<WidgetData>("/upcoming/widgets");
+  // Sin servidor no se renuevan solos: van las fechas de todo el año, no solo las próximas
+  const proximas = [...fechas].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 40);
+  datos.next = proximas.map((e) => ({
+    contactId: e.contactId, name: e.contactName, label: e.label, kind: e.kind, date: e.date, daysLeft: e.daysLeft,
+    emoji: e.emoji ?? (e.kind === "birthday" ? "🎂" : "📅"), gift: e.gift, hasPhoto: e.hasPhoto,
+  }));
+  const foto = async (ruta: string, donde: Record<string, string>, id: string) => {
+    try { donde[id] = await aTexto((await getFile(ruta, "foto")).blob); } catch { /* sin foto */ }
+  };
+  const caras: Record<string, string> = {}, grandes: Record<string, string> = {}, efemerides: Record<string, string> = {};
+  for (const id of new Set([...proximas.filter((e) => e.hasPhoto).slice(0, 12).map((e) => e.contactId), ...datos.favorites.slice(0, 12).map((f) => f.contactId)])) {
+    await foto(`/contacts/${id}/photo?size=thumb`, caras, id);
+  }
+  for (const id of new Set(proximas.slice(0, 6).filter((e) => e.hasPhoto).map((e) => e.contactId))) await foto(`/contacts/${id}/photo?size=full`, grandes, id);
+  for (const e of (datos.efemerides ?? []).filter((x) => x.hasPhoto)) await foto(`/personal-events/${e.id}/photo?size=full`, efemerides, e.id);
+  await avisosNativos.widgets({ datos: JSON.stringify(datos), caras, grandes, efemerides });
 }

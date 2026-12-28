@@ -68,6 +68,27 @@
             </intent-filter>
         </receiver>
 
+        <!-- Widgets de la pantalla de inicio (el mismo código que Agendario; ver build.gradle) -->
+        <receiver android:name="es.dagarin.agendario.Widgets$NextWidget" android:exported="true" android:label="Próximas fechas">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next_info" />
+        </receiver>
+        <receiver android:name="es.dagarin.agendario.Widgets$EfemWidget" android:exported="true" android:label="Efemérides">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_efem_info" />
+        </receiver>
+        <receiver android:name="es.dagarin.agendario.Widgets$FavsWidget" android:exported="true" android:label="Favoritos">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_favs_info" />
+        </receiver>
+        <receiver android:name="es.dagarin.agendario.Widgets$IdeaWidget" android:exported="true" android:label="Nueva idea de regalo">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_idea_info" />
+        </receiver>
+        <activity android:name="es.dagarin.agendario.WidgetConfigActivity" android:exported="true" android:theme="@style/AppTheme.NoActionBar" android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -92,6 +113,11 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- «Llamar» sin pasar por el marcador (opcional) y, con dos SIM, preguntar con cuál -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <queries>
         <package android:name="com.whatsapp" />

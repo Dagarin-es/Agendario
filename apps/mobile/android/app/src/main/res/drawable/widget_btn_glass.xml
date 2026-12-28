@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Botón redondo de cristal: velo con degradado, canto y brillo interior -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient android:angle="270" android:startColor="@color/widget_gb_top" android:endColor="@color/widget_gb_bot" />
+            <stroke android:width="1dp" android:color="@color/widget_gb_edge" />
+        </shape>
+    </item>
+    <item android:top="2dp" android:left="2dp" android:right="2dp" android:bottom="2dp">
+        <shape android:shape="oval">
+            <stroke android:width="1dp" android:color="@color/widget_gb_shine" />
+        </shape>
+    </item>
+</layer-list>

@@ -20,9 +20,11 @@
  * que se convierte sola en la cuenta «main»). Ni el secreto ni los tokens se devuelven nunca a la web.
  * Se autoriza con redirección (la People API no admite el flujo de «código de dispositivo» que usamos con Drive).
  */
+import { onlyNormal } from "./privacy.js";
+import { config } from "../config.js";
 import { createHash, randomBytes } from "node:crypto";
 import { favoritesOf } from "./favorites.js";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Address, GmailAccountStatus, GmailStatus, LabeledValue, TagLite } from "@agendario/shared";
 import { db, schema } from "../db/index.js";
 import { canEditSql, canReadSql, touchContact } from "./access.js";
@@ -129,6 +131,10 @@ async function updateAccount(r: AccountRef, fn: (a: GmailAccount) => void) {
   await saveAccounts(r.userId, list);
 }
 
+/** Texto con el que se avisa de que Google ha retirado el permiso (también sirve para reconocer ese fallo en lo guardado). */
+const REVOKED = "Google ha retirado el permiso";
+const isRevoked = (m: string | null | undefined) => !!m && m.includes(REVOKED);
+
 export class GmailError extends Error {
   constructor(
     message: string,
@@ -152,6 +158,7 @@ export async function statusOf(userId: string): Promise<GmailStatus> {
     id: a.id,
     email: a.email,
     connected: !!a.refreshToken,
+    needsReconnect: !a.refreshToken || isRevoked(a.lastError) || isRevoked(a.photosError),
     tagIds: a.tagIds,
     linked: byAcc.get(a.id) ?? 0,
     lastSyncAt: a.lastSyncAt,
@@ -256,6 +263,7 @@ export async function finishAuth(state: string, code: string): Promise<AccountRe
   acc.scopes = t.scope ?? null;
   acc.email = email ?? acc.email;
   acc.lastError = null;
+  acc.photosError = null;
   await saveAccounts(p.userId, list);
   const ref = { userId: p.userId, accId: acc.id };
   tokens.set(refKey(ref), { token: t.access_token, exp: Date.now() + (t.expires_in ?? 3600) * 1000 - 60_000 });
@@ -366,11 +374,29 @@ async function accessToken(r: AccountRef): Promise<string> {
   });
   const t = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error?: string };
   if (!res.ok || !t.access_token) {
-    if (t.error === "invalid_grant") throw new GmailError("Google ha retirado el permiso (¿la app sigue «en pruebas» o se quitó el acceso?). Vuelve a conectar la cuenta.", 401);
+    if (t.error === "invalid_grant") throw new GmailError(`${REVOKED} (¿la app seguía «en pruebas» cuando se conectó, o se quitó el acceso?). Vuelve a conectar la cuenta.`, 401);
     throw new GmailError("Google no renueva el permiso de acceso");
   }
   tokens.set(refKey(r), { token: t.access_token, exp: Date.now() + (t.expires_in ?? 3600) * 1000 - 60_000 });
   return t.access_token;
+}
+
+/** Revisar la conexión de una cuenta ahora mismo: pide un permiso nuevo a Google y dice si sigue valiendo. */
+export async function checkAccount(r: AccountRef): Promise<{ ok: boolean; message: string }> {
+  tokens.delete(refKey(r));
+  try {
+    await accessToken(r);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "No se ha podido comprobar la conexión";
+    if (e instanceof GmailError && e.status === 401) await updateAccount(r, (a) => { a.lastError = message; });
+    return { ok: false, message };
+  }
+  // Funciona: se olvidan los avisos viejos de permiso retirado
+  await updateAccount(r, (a) => {
+    if (isRevoked(a.lastError)) a.lastError = null;
+    if (isRevoked(a.photosError)) a.photosError = null;
+  });
+  return { ok: true, message: "La conexión con Google funciona." };
 }
 
 const hasCalendar = (a: GmailAccount) => CALENDAR_SCOPES.every((x) => (a.scopes ?? "").split(/\s+/).includes(x));
@@ -553,7 +579,9 @@ async function doSync(r: AccountRef): Promise<{ created: number; updated: number
   const tagById = new Map(allTags.map((t) => [t.id, t]));
   const selected = a.tagIds.filter((id) => tagById.has(id));
   const tagIds = new Set(await expandTagIds(userId, selected));
-  const rows = tagIds.size ? await db.select().from(c).where(and(isNull(c.deletedAt), canReadSql(userId))) : [];
+  // Los contactos privados no se sincronizan (con el espacio abierto tampoco): ni se suben ni se tocan
+  const rows = tagIds.size ? await db.select().from(c).where(and(isNull(c.deletedAt), canReadSql(userId), onlyNormal(c.privateLevel))) : [];
+  const privateIds = new Set((await db.select({ id: c.id }).from(c).where(and(eq(c.ownerId, userId), gt(c.privateLevel, 0)))).map((x) => x.id));
   const tagMap = await tagsForContacts(
     rows.map((x) => x.id),
     userId,
@@ -639,7 +667,8 @@ async function doSync(r: AccountRef): Promise<{ created: number; updated: number
 
   // Fuera de la sincronización (sin la etiqueta, borrado o etiqueta quitada de la cuenta): se borra de Google
   for (const l of links.values()) {
-    if (keep.has(l.contactId)) continue;
+    // Si lo marcas como privado, su copia en Google se queda como está (y el enlace, para no duplicar si lo desmarcas)
+    if (keep.has(l.contactId) || privateIds.has(l.contactId)) continue;
     await call(r, "DELETE", `/${l.resourceName}:deleteContact`).catch(ignore404);
     await db.delete(gl).where(and(mine, eq(gl.contactId, l.contactId)));
     result.deleted++;
@@ -901,6 +930,7 @@ export async function kickAll() {
 
 export function startGmailScheduler() {
   const tick = async () => {
+    if (config.testMode) return; // modo prueba: se consulta en cada vuelta, se puede apagar sin reiniciar
     try {
       for (const r of await connectedAccounts()) await runSync(r, true).catch(() => undefined);
     } catch (e) {

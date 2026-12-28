@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { openedSince } from "./lib/vault";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { createStore, del, get, set } from "idb-keyval";
@@ -8,6 +9,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
+import { LockGate } from "./components/LockScreen";
 import { ConfirmProvider } from "./components/Dialogs";
 import "./styles.css";
 import "./dark.css";
@@ -22,7 +24,6 @@ import { initTheme } from "./lib/theme";
 import { initNative } from "./lib/native";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Toasts } from "./components/Toasts";
-import { LockGate } from "./components/LockScreen";
 import { reloadOnce } from "./lib/lazyRetry";
 
 initTheme();
@@ -64,15 +65,18 @@ createRoot(document.getElementById("root")!).render(
         persister,
         maxAge: 7 * 24 * 3600_000,
         buster: APP_VERSION,
-        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && !["contact", "link-preview", "history"].includes(String(q.queryKey[0])) },
+        dehydrateOptions: {
+          // Con el espacio privado abierto, lo que se pida desde entonces no se guarda en el dispositivo
+          shouldDehydrateQuery: (q) => q.state.status === "success" && !["contact", "link-preview", "history"].includes(String(q.queryKey[0])) && !(openedSince() !== null && q.state.dataUpdatedAt >= openedSince()!),
+        },
       }}
     >
       <BrowserRouter>
         <ErrorBoundary>
           <ConfirmProvider>
             <App />
-            <Toasts />
             <LockGate />
+            <Toasts />
           </ConfirmProvider>
         </ErrorBoundary>
       </BrowserRouter>

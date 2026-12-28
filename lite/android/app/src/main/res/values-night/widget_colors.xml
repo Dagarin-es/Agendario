@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#FF1E293B</color>
+    <color name="widget_text">#FFF1F5F9</color>
+    <color name="widget_sub">#FFCBD5E1</color>
+    <color name="widget_btn">#FFFB923C</color>
+    <color name="widget_card">#FF334155</color>
+    <color name="widget_glass_1">#4D0F172A</color>
+    <color name="widget_glass_2">#8C0F172A</color>
+    <color name="widget_glass_3">#CC0F172A</color>
+    <color name="widget_glass_card">#26FFFFFF</color>
+    <color name="widget_stroke">#55FFFFFF</color>
+    <color name="widget_shadow">#99000000</color>
+    <!-- Botones de cristal de la cabecera (3.2.1) -->
+    <color name="widget_gb_top">#70FB923C</color>
+    <color name="widget_gb_bot">#2EFB923C</color>
+    <color name="widget_gb_edge">#99FED7AA</color>
+    <color name="widget_gb_shine">#66FFFFFF</color>
+</resources>

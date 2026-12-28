@@ -46,7 +46,7 @@ MOCK = """
 window.androidBridge={postMessage(){}};
 const m=(n,ms)=>({name:n,methods:ms.map(x=>({name:x,rtype:'promise'}))});
 window.Capacitor={PluginHeaders:[m('MaterialYou',['getPalette','consumeShare','consumeOpen','openExternal','installedApps']),m('Ficheros',['escribir','compartir','guardar','abrir']),
-  m('Avisos',['programar','acciones','estado','pedirPermiso','ajustes','ajustesAlarmas','probar']),m('Drive',['token','olvidar']),m('CapacitorHttp',['request'])],
+  m('Avisos',['programar','acciones','estado','pedirPermiso','ajustes','ajustesAlarmas','probar','widgets']),m('Drive',['token','olvidar']),m('CapacitorHttp',['request'])],
  nativePromise:async(p,me,o)=>{
   if(p==='CapacitorHttp') return o.url.endsWith('.jpg')?{status:200,headers:{'content-type':'image/jpeg'},data:'__FOTO__'}:{status:200,headers:{'content-type':'text/html; charset=utf-8'},data:'__PAGINA__'};
   if(p==='Drive'&&me==='token')return {token:'t0k'};

@@ -1,4 +1,5 @@
 import { isLite } from "../lib/platform";
+import { ErrorText } from "../components/ErrorText";
 import { fmtDuration } from "../lib/duration";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
@@ -96,7 +97,7 @@ export function NotesPage() {
       </div>
 
       {query.isLoading && <p className="text-slate-500">Cargando…</p>}
-      {query.error && <p className="text-red-600">{(query.error as Error).message}</p>}
+      {query.error && <ErrorText className="text-red-600">{(query.error as Error).message}</ErrorText>}
       {!query.isLoading && items.length === 0 && (
         <div className="card text-center text-slate-500">
           {deferred || kind || tag ? "No hay notas con esos filtros." : isLite ? "Aún no has escrito ninguna nota. Los apuntes de tus contactos aparecerán aquí." : "Aún no has escrito ninguna nota. Las notas de las llamadas y los apuntes de tus contactos aparecerán aquí."}
