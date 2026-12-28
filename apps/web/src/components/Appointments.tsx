@@ -1031,7 +1031,8 @@ function AppointmentsMore({ next, old, showPeople, initialView = "list", initial
     finally { setSyncing(false); }
   };
 
-  const goToday = () => { const t = todayKey(); setCursor(t); setFrom(t); };
+  // Además de volver a hoy, sube arriba: en la Agenda, hoy es el principio de la lista
+  const goToday = () => { const t = todayKey(); setCursor(t); setFrom(t); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const clear = () => { setProject(""); setOnlyFuture(false); setFrom(todayKey()); };
   const newAt = (start: Date) => setDlg({ when: { start, end: new Date(start.getTime() + 3600_000) } });
   // En la pestaña «Calendario», los botones van en la cabecera y el selector en la banda fija de Fechas

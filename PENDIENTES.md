@@ -1,6 +1,6 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (28-12):** **3.6.0** publicada. La **Lite 1.1.0 ya está en Google Play**; la 2.0 está en preparación en la rama `lite`.
+> **Dónde está el trabajo (28-12):** **3.6.1** publicada. La **Lite 1.1.0 ya está en Google Play**; la 2.0 está en preparación en la rama `lite`.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
@@ -52,5 +52,5 @@ Todo en `LITE.md` (rama `lite`). Producción aprobada el 28-12; Daniel pidió ge
 
 ## Estado
 
-- **Última generada: 3.6.0** (28-12). Última instalada y comprobada: 3.5.0 (27-12).
+- **Última generada: 3.6.1** (28-12). Última instalada y comprobada: 3.6.0 (28-12; «Hoy», el hueco de la cabecera y la vista del enlace se arreglan en la 3.6.1).
 - Al empezar otro chat: clonar el repo, leer `CLAUDE.md` y este fichero. Para generar: esperar a «genera».

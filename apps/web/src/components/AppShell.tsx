@@ -212,7 +212,9 @@ export function AppShell() {
   const showSpacer = isTab && !wide && !onContacts && location.pathname !== "/gifts";
   // En Fechas › Citas la página pone aquí «Hoy» y «Nueva cita»
   const citas = location.pathname === "/upcoming" && params.get("vista") === "citas";
-  const rightCount = Number(showSort) + Number(showGiftSort) + Number(showAdd) + (citas ? 2 : Number(showSpacer));
+  // En Fechas › Calendario la página pone tres botones: sin huecos de relleno, para que «Fechas» quepa
+  const calendario = location.pathname === "/upcoming" && params.get("vista") === "calendario";
+  const rightCount = Number(showSort) + Number(showGiftSort) + Number(showAdd) + (citas ? 2 : calendario ? 1 : Number(showSpacer));
   return (
     <div className={`m3 flex min-h-dvh flex-col ${wide ? "pl-[calc(88px+var(--sal,0px))]" : ""}`}>
       {/* Cabecera sin barra: tu foto (menú) o «atrás» y, a la derecha, los botones de cristal de cada sección */}
@@ -251,7 +253,7 @@ export function AppShell() {
         {showAdd && (
           <Link to="/contacts/new" onClick={() => void haptic()} className="glass glass-btn" aria-label="Nuevo contacto">{icons.add()}</Link>
         )}
-        {showSpacer && !citas && <span className="w-11 shrink-0" aria-hidden="true" />}
+        {showSpacer && !citas && !calendario && <span className="w-11 shrink-0" aria-hidden="true" />}
         <h1 className="sr-only">{title}</h1>
       </div>
       <DiskAlertBanner />

@@ -12,6 +12,7 @@ Para la sesión de Claude Code del Mac (rama `ios`). El iPad ya tiene sus widget
 
 **Revisar o adaptar**
 - Cabecera del calendario en iPad y pantalla dividida (los botones usan `#header-actions`).
+- 3.6.1: «Hoy» del calendario sube al principio; vista del enlace de la efeméride (`EventLink`, usa `/link-preview`).
 - El botón de llamar en un iPad sin teléfono: ver qué hace y si conviene quitarlo.
 
 ## Cómo se trabaja

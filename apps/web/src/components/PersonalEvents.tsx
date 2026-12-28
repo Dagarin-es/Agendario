@@ -10,6 +10,8 @@ import { ContactMultiPicker } from "./ContactMultiPicker";
 import { Modal, useAlert, useConfirm } from "./Dialogs";
 import { EmojiPicker } from "./EmojiPicker";
 import { PhotoViewer } from "./PhotoViewer";
+import { useLinkImage } from "../lib/linkRead";
+import { SiteIcon } from "./SiteIcon";
 import { Icon, Emo } from "./Icon";
 import { Select } from "./Select";
 import { AttachButton, AttachmentList, PendingFiles, uploadAttachments } from "./Attachments";
@@ -170,6 +172,21 @@ export function PersonalEventsView({ openId, onOpen }: { openId: string | null; 
   );
 }
 
+/** El enlace de la efeméride: con la imagen destacada de la web si la tiene y, siempre, su icono. */
+function EventLink({ href }: { href: string }) {
+  const web = useLinkImage(href);
+  const text = href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+  return (
+    <a className="block overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-200 hover:ring-indigo-300" href={href} target="_blank" rel="noreferrer noopener">
+      {web.src && <img src={web.src} alt="" className="aspect-[1200/630] max-h-52 w-full object-cover" />}
+      <span className="flex items-center gap-2 px-3 py-2">
+        <SiteIcon href={href} />
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-indigo-700">{text}</span>
+      </span>
+    </a>
+  );
+}
+
 function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => void; onEdit: () => void }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
@@ -206,11 +223,7 @@ function EventDetail({ e, onClose, onEdit }: { e: PersonalEvent; onClose: () => 
             </div>
           </div>
         )}
-        {webHref(e.url) && (
-          <a className="glass glass-btn gb max-w-full" href={webHref(e.url)!} target="_blank" rel="noreferrer noopener">
-            <Emo e="🌐" /> <span className="truncate">{webHref(e.url)!.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
-          </a>
-        )}
+        {webHref(e.url) && <EventLink href={webHref(e.url)!} />}
         {(e.attachments?.length ?? 0) > 0 && (
           <div>
             <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"><Emo e="🖼️" /> Galería</div>

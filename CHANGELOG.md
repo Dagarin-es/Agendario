@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 3.6.1 — Retoques
+Sin cambios en la base de datos. Instala también la APK.
+
+- **Calendario**: «Hoy» vuelve a hoy y sube al principio de la lista; los tres botones de la cabecera llegan hasta el borde (app).
+- **Efemérides**: el enlace se enseña con la imagen destacada de la web, si la tiene, y con su icono.
+
 ## 3.6.0 — Llamar y escribir desde la ficha
 Cambia la base de datos (un campo nuevo; se hace solo). Instala también la APK.
 
