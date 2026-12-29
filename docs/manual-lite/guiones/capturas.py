@@ -45,12 +45,14 @@ PAGINA = base64.b64encode("""<html><head><title>Prismáticos compactos 8×25</ti
 MOCK = """
 window.androidBridge={postMessage(){}};
 const m=(n,ms)=>({name:n,methods:ms.map(x=>({name:x,rtype:'promise'}))});
-window.Capacitor={PluginHeaders:[m('MaterialYou',['getPalette','consumeShare','consumeOpen','openExternal','installedApps']),m('Ficheros',['escribir','compartir','guardar','abrir']),
+window.Capacitor={PluginHeaders:[m('MaterialYou',['getPalette','consumeShare','consumeOpen','openExternal','installedApps','directCallStatus','setDirectCall']),m('Permisos',['getStatus','request','openSettings']),m('Ficheros',['escribir','compartir','guardar','abrir']),
   m('Avisos',['programar','acciones','estado','pedirPermiso','ajustes','ajustesAlarmas','probar','widgets']),m('Drive',['token','olvidar']),m('CapacitorHttp',['request'])],
  nativePromise:async(p,me,o)=>{
   if(p==='CapacitorHttp') return o.url.endsWith('.jpg')?{status:200,headers:{'content-type':'image/jpeg'},data:'__FOTO__'}:{status:200,headers:{'content-type':'text/html; charset=utf-8'},data:'__PAGINA__'};
   if(p==='Drive'&&me==='token')return {token:'t0k'};
   if(me==='acciones')return {acciones:[]};
+  if(p==='Permisos'&&me==='getStatus')return {notifications:true,exactAlarms:true,callPhone:false,location:false};
+  if(me==='directCallStatus'||me==='setDirectCall')return {enabled:true,granted:true};
   if(me==='estado')return {permitido:true,exactas:true};
   if(me==='installedApps')return {apps:['com.whatsapp','org.telegram.messenger']};
   return {}}};
@@ -168,7 +170,21 @@ def main():
         foto(pg, "menu", "/menu")
         foto(pg, "ficha", f"/contacts/{carla}")
         foto(pg, "ficha-bajada", f"/contacts/{carla}", lambda pg: pg.evaluate("()=>window.scrollTo(0,520)"))
-        foto(pg, "ficha-apuntes", f"/contacts/{carla}", pestana("Apuntes"))
+        def linea(pg):
+            h = pg.get_by_role("heading", name="Línea de tiempo")
+            h.click(); pg.wait_for_timeout(700)
+            h.evaluate("e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)")
+        foto(pg, "ficha-linea", f"/contacts/{carla}", linea)
+        foto(pg, "calendario", "/upcoming?vista=calendario", espera=2500)
+        def etiqueta(pg):
+            pg.get_by_text("Familia ·", exact=False).first.click(); pg.wait_for_timeout(900)
+        foto(pg, "etiqueta", "/", etiqueta)
+        def escribir(pg):
+            etiqueta(pg); pg.get_by_role("button", name="Escribir a «", exact=False).click(); pg.wait_for_timeout(600)
+            pg.get_by_label("Mensaje").fill("¡Hola, {nombre}! Este año la comida de Reyes es en casa. ¿Te apuntas?")
+        foto(pg, "escribir", "/", escribir)
+        foto(pg, "llamadas", "/settings?tab=contactos")
+        foto(pg, "permisos", "/settings?tab=contactos", bajar("Permisos de la app"))
         foto(pg, "ficha-regalos", f"/contacts/{carla}", bajar("Regalos"))
         foto(pg, "editar", f"/contacts/{carla}/edit")
         foto(pg, "nuevo", "/contacts/new")
