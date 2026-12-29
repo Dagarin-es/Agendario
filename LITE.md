@@ -110,6 +110,7 @@ Sustituye, cuando se haga, a lo decidido el 30-11 (en la Lite no se crean listas
 
 ## Donaciones (decidido el 09-12-2026; actualizado el 10-12-2026)
 
+- **29-12-2026: Daniel cierra la cuenta de Ko-fi y se ha quitado de todas las webs; lo que sigue sobre Ko-fi queda anulado.**
 - **Ko-fi solo en la web (dagarin.es/agendario) y en la versión completa.** **Ni botón ni enlace en la app Lite, en Google Play ni en iOS**: la política de pagos de Play puede dar aviso por enlazar a otro método de pago, y Apple tampoco los admite bien. Daniel prefiere no arriesgar la Lite.
 - **10-12**: página creada, **ko-fi.com/dagarin**, con la meta de **150 €** «¿Quieres Agendario Lite en tu iPhone?» (cuenta de Apple Developer, unos 120 €/año, más comisiones de PayPal). Mensaje: solo una propina, la Lite es y seguirá siendo gratis, y la versión para iPhone **solo se hará si se llega a la meta**.
 - **Landing de la Lite**: Daniel pidió la sección «Solo si te apetece» (`#cafe`) y el enlace en el pie; está preparada en `docs/web/lite-landing.html`, pero **esa landing es la web que Google Play enseña en la ficha**, y choca con lo decidido arriba. **No publicarla en WordPress hasta que Google apruebe la producción** (o decidirlo de nuevo). Dentro de la app Lite, nada.
