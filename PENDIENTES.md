@@ -1,13 +1,12 @@
 # Pendiente para la próxima versión
 
-> **Dónde está el trabajo (28-12):** **3.6.1** publicada. La **Lite 1.1.0 ya está en Google Play**; la 2.0 está en preparación en la rama `lite`.
+> **Dónde está el trabajo (29-12):** completa **3.6.1** publicada. **Lite 2.0.0 publicada en Google Play**, con su web y su manual al día. Daniel da las dos por buenas por un tiempo.
 
 Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «genera»; al generar, se borra de aquí lo hecho (el detalle técnico queda en `CLAUDE.md` y el resumen en `CHANGELOG.md`).
 
 ## Para la próxima versión
 
-- **(28-12) «Enviar a una etiqueta» por WhatsApp:** escribir el mensaje una vez y abrir uno a uno el chat de cada contacto de la etiqueta con el texto puesto (Daniel pulsa enviar en cada uno). Con el nombre de cada persona si se quiere. No es una lista de difusión: WhatsApp no deja crearlas ni tocar sus etiquetas desde fuera.
-(Nada apuntado.)
+- **(28-12) «Enviar a una etiqueta» por WhatsApp:** escribir el mensaje una vez y abrir uno a uno el chat de cada contacto de la etiqueta con el texto puesto (Daniel pulsa enviar en cada uno). Con el nombre de cada persona si se quiere. No es una lista de difusión: WhatsApp no deja crearlas ni tocar sus etiquetas desde fuera. La Lite 2.0 ya lo tiene (`components/TagMessage.tsx` en la rama `lite`).
 
 ## Versiones mayores
 
@@ -38,9 +37,13 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Pendiente de la Lite
 
-Todo en `LITE.md` (rama `lite`). Producción aprobada el 28-12; Daniel pidió generar la 2.0. **Ko-fi: nunca en la landing de la Lite.**
+Detalle en `LITE.md` (rama `lite`). **Ko-fi: nunca en la landing de la Lite.**
 
-- **(25-12) Listas de deseos con «buzón» en la nube** (probablemente Cloudflare): solo cuando la Lite esté aprobada, publicada en Google Play y al día con `main`. Detalle en `LITE.md` (rama `lite`).
+- **Sincronización con la agenda del móvil** (2.1).
+- **Contactos privados** (más adelante).
+- **(25-12) Listas de deseos con «buzón» en la nube** (probablemente Cloudflare; más adelante).
+- **Widgets de calendario**.
+- **(29-12) Textos anticuados en la app**: «Llamar directamente» remite a «Ajustes › Cuenta» (en la Lite es Ajustes › Contactos) y «Pasar a Agendario» dice «Ajustes › Sincronización» (ahora es Ajustes › Datos). El manual ya lo dice bien.
 
 ## Decisiones tomadas
 
