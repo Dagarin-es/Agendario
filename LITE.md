@@ -452,3 +452,11 @@ Como en la completa: junto a los mensajes de error, una (i) en un círculo que e
 - **Ficha › Teléfonos y Emails: «Llamar» y «Correo» en cada dato en lugar de «Borrar»**; borrar pasa a la ventana del lápiz (con confirmación). Correos largos en dos líneas. Aplica: mismo código.
 
 - **(28-12) «Enviar a una etiqueta» por WhatsApp** (uno a uno, con el texto puesto). Aplica: no necesita servidor.
+
+## Lista de pendientes tras publicar la 2.0 (29-12; la que vale)
+
+- **Sincronización con la agenda del móvil** (2.1).
+- **Contactos privados** (más adelante).
+- **Listas de deseos con «buzón» en la nube** (más adelante).
+- **Widgets de calendario**.
+- **Textos anticuados en la app**: `DirectCallSetting.tsx` remite a «Ajustes › Cuenta › Permisos de la app» (en la Lite es Ajustes › Contactos); `LiteCopias.tsx` («Pasar a Agendario») dice «Ajustes › Sincronización › Traer de Agendario Lite» (ahora es Ajustes › Datos). Al arreglar el segundo, quitar el retoque de la captura «pasar» en `docs/manual-lite/guiones/capturas.py`.

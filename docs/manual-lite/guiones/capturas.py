@@ -212,7 +212,9 @@ def main():
         foto(pg, "apariencia", "/settings?tab=apariencia")
         foto(pg, "ajustes-importar", "/settings?tab=sync")
         foto(pg, "copias", "/settings?tab=copias")
-        foto(pg, "pasar", "/settings?tab=copias&pasar=1")
+        # La app 2.0.0 aún dice «Sincronización»; en la completa esa pantalla está en «Datos» (quitar al arreglar LiteCopias.tsx)
+        foto(pg, "pasar", "/settings?tab=copias&pasar=1", lambda pg: pg.evaluate(
+            "()=>document.querySelectorAll('[role=dialog] strong').forEach(e=>{if(e.textContent==='Sincronización')e.textContent='Datos'})"))
         foto(pg, "acerca", "/menu", lambda pg: pg.evaluate("()=>dispatchEvent(new Event('agendario-about'))"))
 
         def clave(pg):
