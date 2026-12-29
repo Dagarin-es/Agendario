@@ -6,6 +6,7 @@ Aquí se apunta lo que Daniel va pidiendo. No se genera nada hasta que diga «ge
 
 ## Para la próxima versión
 
+- **(29-12) Enlaces de dagarin.es a dagalab.es** (aprobado por Daniel): `apps/web/src/components/SelfHosted.tsx` (`https://dagalab.es/agendario/` y `…/agendario/#instalar`) y `apps/server/src/lib/wishPage.ts` (tres enlaces, a `https://dagalab.es/regalario/`); también las direcciones de `docs/registrar-apps.md`. Hasta que se publique, la 3.6.1 sigue abriendo `dagarin.es/agendario` y `dagarin.es/regalario`: Daniel no debe borrar esas páginas sin redirigirlas.
 - **(28-12) «Enviar a una etiqueta» por WhatsApp:** escribir el mensaje una vez y abrir uno a uno el chat de cada contacto de la etiqueta con el texto puesto (Daniel pulsa enviar en cada uno). Con el nombre de cada persona si se quiere. No es una lista de difusión: WhatsApp no deja crearlas ni tocar sus etiquetas desde fuera. La Lite 2.0 ya lo tiene (`components/TagMessage.tsx` en la rama `lite`).
 
 ## Versiones mayores
