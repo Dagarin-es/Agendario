@@ -14,7 +14,7 @@ Agenda de contactos **autoalojada** («agenda + diario»): servidor Docker + web
 - Nada de diálogos nativos del navegador (`alert/confirm`): usar `useConfirm`/`useAlert` de `components/Dialogs.tsx`.
 
 - **Agendario Lite se desarrolla solo en la rama `lite`** (ver `LITE.md`). Nunca llevar nada de `lite` a `main` sin que Daniel lo pida, ni crear etiquetas `v*` desde ella. Las versiones de Agendario salen siempre de `main`.
-- **Landings (regla fija, pedida por Daniel el 12-12)**: cada vez que Daniel pase una landing actualizada (la que se publica en dagalab.es), **ponerla también en el repositorio** (`docs/web/` en `main`; la de la Lite en la rama `lite`, `docs/web/lite-landing.html`) y en la copia del proyecto de Claude, en el momento. Ko-fi solo en la web (landings de Agendario, inglés y Regalario); **nunca en la landing de la Lite**.
+- **Landings (regla fija, pedida por Daniel el 12-12)**: cada vez que Daniel pase una landing actualizada (la que se publica en dagalab.es), **ponerla también en el repositorio** (`docs/web/` en `main`; la de la Lite en la rama `lite`, `docs/web/lite-landing.html`) y en la copia del proyecto de Claude, en el momento. **Ko-fi, retirado de todas las webs el 29-12-2026** (Daniel cierra la cuenta): no volver a poner enlaces, botón ni sección del café.
 - **Antes de montar el zip, `git pull`** y partir de lo último de `main`: el zip sustituye el repositorio entero, y lo que otro chat haya subido y no vaya dentro se pierde (pasó con la 2.5.0, que borró el README en inglés y `agendario_en.html`).
 
 ## «Actualiza la web» / «actualiza los manuales» (orden fija, pedida por Daniel el 27-12)

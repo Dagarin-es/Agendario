@@ -84,6 +84,7 @@ Contactos, etiquetas (con subetiquetas y colores), favoritos, fechas y calendari
 
 ## Donaciones (decidido el 09-12-2026)
 
+- **29-12-2026: Daniel cierra la cuenta de Ko-fi y se ha quitado de todas las webs; lo que sigue sobre Ko-fi queda anulado.**
 - **Ko-fi solo en la web (dagarin.es/agendario) y en la versión completa.** **Ni botón ni enlace en la Lite, en Google Play ni en iOS**: la política de pagos de Play puede dar aviso por enlazar a otro método de pago, y Apple tampoco los admite bien. Daniel prefiere no arriesgar la Lite.
 - **F-Droid descartado** (ni oficial ni repositorio propio por ahora).
 
